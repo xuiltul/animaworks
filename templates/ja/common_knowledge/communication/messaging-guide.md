@@ -7,62 +7,26 @@
 
 メッセージ送信には `send_message` ツールを使用する（推奨）。
 
-<!-- AUTO-GENERATED:START tool_parameters -->
-### ツールパラメータリファレンス（自動生成）
-
-#### `search_memory`
-
-Search the anima's long-term memory (knowledge, episodes, procedures) by keyword.
-
-| パラメータ | 型 | 必須 | 説明 |
-|-----------|-----|------|------|
-| `query` | string | Yes | Search keyword |
-| `scope` | `knowledge` \| `episodes` \| `procedures` \| `common_knowledge` \| `all` | No | Memory category to search |
-
-#### `read_memory_file`
-
-Read a file from the anima's memory directory by relative path.
-
-| パラメータ | 型 | 必須 | 説明 |
-|-----------|-----|------|------|
-| `path` | string | Yes | Relative path within anima dir |
-
-#### `write_memory_file`
-
-Write or append to a file in the anima's memory directory.
-
-| パラメータ | 型 | 必須 | 説明 |
-|-----------|-----|------|------|
-| `path` | string | Yes |  |
-| `content` | string | Yes |  |
-| `mode` | `overwrite` \| `append` | No |  |
-
-#### `send_message`
-
-Send a message to another anima.
-
-| パラメータ | 型 | 必須 | 説明 |
-|-----------|-----|------|------|
-| `to` | string | Yes | Recipient anima name |
-| `content` | string | Yes | Message content |
-| `reply_to` | string | No | Message ID to reply to |
-| `thread_id` | string | No | Thread ID |
-
-<!-- AUTO-GENERATED:END -->
-
 ### パラメータ一覧
 
 | パラメータ | 型 | 必須 | 説明 |
 |-----------|------|------|------|
-| `to` | string | MUST | 宛先の Anima 名（例: `alice`） |
+| `to` | string | MUST | 宛先。Anima 名（例: `alice`）または人間のエイリアス（例: `user`, `owner`）。人間エイリアスは外部チャネル（Slack/Chatwork）経由で配信される |
 | `content` | string | MUST | メッセージ本文 |
+| `intent` | string | MUST | メッセージの意図。許可値: `report`（進捗・結果報告）, `delegation`（タスク委譲）, `question`（質問・返答が必要な問い合わせ）のみ。acknowledgment・感謝・FYI は Board（post_channel）を使用すること |
 | `reply_to` | string | MAY | 返信先メッセージの ID（例: `20260215_093000_123456`） |
 | `thread_id` | string | MAY | スレッド ID。既存スレッドに参加する場合に指定 |
+
+### DM の制限（1回の run あたり）
+
+- 最大 **2人** まで送信可能
+- 同一宛先への **2回目の送信は不可**（追加連絡は Board を使用）
+- 3人以上への伝達は Board（post_channel）を使用すること
 
 ### 基本的な送信例
 
 ```
-send_message(to="alice", content="レビュー完了しました。修正点は3箇所です。")
+send_message(to="alice", content="レビュー完了しました。修正点は3箇所です。", intent="report")
 ```
 
 ### 返信の送信例
@@ -73,10 +37,32 @@ send_message(to="alice", content="レビュー完了しました。修正点は3
 send_message(
     to="alice",
     content="了解しました。15時までに対応します。",
+    intent="report",
     reply_to="20260215_093000_123456",
     thread_id="20260215_090000_000000"
 )
 ```
+
+### intent の使い分け
+
+| intent | 用途 | 例 |
+|--------|------|-----|
+| `report` | 進捗・結果の報告 | タスク完了報告、上司への状況報告 |
+| `delegation` | タスク委譲（部下への指示） | delegate_task と併用する受領確認 |
+| `question` | 返答が必要な質問 | 不明点の確認、判断を仰ぐ問い合わせ |
+
+**注意**: 「了解しました」「ありがとうございます」などの acknowledgment・感謝・FYI は DM では送れない。Board（post_channel）を使用すること。
+
+### Board と DM の使い分け
+
+| 用途 | 使用ツール | 例 |
+|------|-----------|-----|
+| 進捗報告・結果報告 | send_message (intent=report) | 上司へのタスク完了報告 |
+| タスク委譲 | send_message (intent=delegation) | 部下への委譲受領確認 |
+| 質問・問い合わせ | send_message (intent=question) | 不明点の確認 |
+| 了解・感謝・FYI | post_channel（Board） | 「了解しました」「共有しました」 |
+| 3人以上への伝達 | post_channel（Board） | チーム全体へのお知らせ |
+| 同一宛先への2通目 | post_channel（Board） | 追加情報の共有 |
 
 ## スレッド管理
 
@@ -86,7 +72,7 @@ send_message(
 新しい話題を始める場合は `thread_id` を指定しないこと。
 
 ```
-send_message(to="bob", content="新しいプロジェクトの件で相談があります。")
+send_message(to="bob", content="新しいプロジェクトの件で相談があります。", intent="question")
 # → thread_id は自動生成される（メッセージIDと同じ値）
 ```
 
@@ -103,6 +89,7 @@ send_message(to="bob", content="新しいプロジェクトの件で相談があ
 send_message(
     to="alice",
     content="レビュー完了しました。",
+    intent="report",
     reply_to="20260215_093000_123456",
     thread_id="20260215_090000_000000"
 )
@@ -122,17 +109,17 @@ send_message(
 ### 基本構文
 
 ```bash
-python main.py send {自分の名前} <宛先> "メッセージ内容"
+animaworks send {送信者名} {宛先} "メッセージ内容" [--intent report|delegation|question] [--reply-to ID] [--thread-id ID]
 ```
 
 ### 具体例
 
 ```bash
-# 基本送信
-python main.py send bob alice "作業完了しました。確認をお願いします。"
+# 基本送信（intent は省略可、CLI 経由では空でも送信可能）
+animaworks send bob alice "作業完了しました。確認をお願いします。" --intent report
 
 # スレッド返信
-python main.py send bob alice "了解しました" --reply-to 20260215_093000_123456 --thread-id 20260215_090000_000000
+animaworks send bob alice "了解しました" --intent report --reply-to 20260215_093000_123456 --thread-id 20260215_090000_000000
 ```
 
 ### 注意事項
@@ -158,7 +145,10 @@ python main.py send bob alice "了解しました" --reply-to 20260215_093000_12
 | `thread_id` | スレッド識別子 | `20260215_090000_000000` |
 | `reply_to` | 返信先メッセージ ID | `20260215_085500_789012` |
 | `from_person` | 送信者名 | `alice` |
+| `to_person` | 受信者名（自分） | `bob` |
+| `type` | メッセージ種別 | `message`（通常）, `board_mention`（Board メンション）, `ack`（既読通知） |
 | `content` | メッセージ本文 | `レビューお願いします` |
+| `intent` | 送信者の意図 | `report`, `delegation`, `question` |
 | `timestamp` | 送信日時 | `2026-02-15T09:30:00` |
 
 ### 返信の義務
@@ -207,13 +197,21 @@ python main.py send bob alice "了解しました" --reply-to 20260215_093000_12
 
 ## よくある失敗と対策
 
+### intent の指定ミス
+
+**症状**: `Error: DMのintentは 'report', 'delegation', 'question' のみ許可されています` と表示される
+
+**原因**: `intent` を省略した、または acknowledgment・感謝・FYI を DM で送ろうとした
+
+**対策**: DM では必ず `intent` に `report`, `delegation`, `question` のいずれかを指定する。了解・感謝・FYI は Board（post_channel）を使用する
+
 ### 宛先名の間違い
 
 **症状**: 送信しても相手に届かない
 
-**原因**: `to` パラメータの Anima 名が正確でない
+**原因**: `to` パラメータの Anima 名が正確でない、または人間エイリアスが config.json に未登録
 
-**対策**: Anima 名は大文字・小文字を区別する。不明な場合は `search_memory(query="メンバー", scope="knowledge")` で組織メンバーを確認する
+**対策**: Anima 名は大文字・小文字を区別する。人間への送信は `config.json` の `external_messaging.user_aliases` にエイリアスを登録すること。不明な場合は `search_memory(query="メンバー", scope="knowledge")` で組織メンバーを確認する
 
 ### スレッドの断絶
 
@@ -229,6 +227,20 @@ python main.py send bob alice "了解しました" --reply-to 20260215_093000_12
 
 **対策**: 結論を先頭に置き、詳細はファイルに分離する。メッセージ本文は要約+ファイル参照の形式にする
 
+### 同一宛先への2回目送信
+
+**症状**: `Error: このrunで既に {to} にメッセージを送信済みです` と表示される
+
+**原因**: 1回の run で同一宛先に2回以上 send_message を呼んだ
+
+**対策**: 追加の連絡は Board（post_channel）を使用する。または次の run（ハートビート等）で送信する
+
+### 3人以上への送信
+
+**症状**: `Error: 1回のrunでDMを送れるのは最大2人までです` と表示される
+
+**対策**: 3人以上への伝達は Board（post_channel）を使用する
+
 ### 返信を忘れる
 
 **症状**: 相手が対応状況を把握できず、再度問い合わせが来る
@@ -240,31 +252,37 @@ python main.py send bob alice "了解しました" --reply-to 20260215_093000_12
 メッセージの送信にはシステム全体のレート制限が適用される。
 過剰な送信はループや障害の原因となるため、以下の制限を理解して行動すること。
 
-### グローバル送信制限
+### グローバル送信制限（activity_log ベース）
 
-| 制限 | 値 | 対象 |
-|------|-----|------|
-| 時間あたり上限 | 30通/時 | DM・Board投稿を合算 |
-| 日あたり上限 | 100通/日 | DM・Board投稿を合算 |
+| 制限 | デフォルト値 | 対象 |
+|------|-------------|------|
+| 時間あたり上限 | 30通/時 | DM（message_sent）をカウント |
+| 日あたり上限 | 100通/日 | DM（message_sent）をカウント |
 
 制限に達すると送信がエラーになる。`ack`、`error`、`system_alert` タイプのメッセージは制限対象外。
+値は `config.json` の `heartbeat.max_messages_per_hour` / `heartbeat.max_messages_per_day` で変更可能。
 
-### セッション内制限
+### 1回の run あたりの制限
 
-- 同一の Board チャネルへの投稿は 1セッション（1回のハートビート等）につき **1回** まで
-- 同一宛先への同一内容の再送は自動的にブロックされる
+- **DM**: 最大2人まで、同一宛先へは1通のみ
+- **Board**: 同一チャネルへの投稿は1回まで（クールダウンあり）
+
+### カスケード検出（2者間の往復制限）
+
+同一の相手との短時間での往復が多すぎると、送信がブロックされる。
+`config.json` の `heartbeat.depth_window_s`（時間窓）と `heartbeat.max_depth`（最大深度）で制御される。
 
 ### 制限に達した場合の対処
 
 1. 制限は activity_log のスライディングウィンドウで計算される
-2. 時間制限に達した場合: 次の1時間枠まで待機するか、ハートビートで再試行する
+2. 時間制限に達した場合: 送信内容を current_task.md に記録し、次のセッションで送信する
 3. 日制限に達した場合: 本当に必要なメッセージのみに絞り、翌日まで待つ
 4. 緊急連絡が必要な場合は `call_human` を使う（レート制限の対象外）
 
 ### 送信を節約するためのベストプラクティス
 
 - 複数の報告事項は1通のメッセージにまとめる
-- 「了解しました」だけの短い返信は避け、次のアクションも含める
+- acknowledgment・感謝・FYI は Board に投稿する（DM の枠を節約）
 - 定期的な情報共有は Board チャネルへの投稿にまとめる
 
 ## 1ラウンドルール
@@ -280,7 +298,7 @@ DM（`send_message`）でのやり取りは **1トピック1往復** を原則�
 ### なぜ1ラウンドルールが必要か
 
 - DM の往復が増えるとレート制限に達しやすくなる
-- 2者間のメッセージループはカスケード検出で抑制される（10分以内に4往復超）
+- 2者間のメッセージループは **カスケード検出** で抑制される（設定可能な時間窓内で最大深度を超えると送信がブロックされる）
 - Board への投稿は他のメンバーも参照でき、情報の重複を防げる
 
 ### 例外
@@ -294,10 +312,10 @@ DM（`send_message`）でのやり取りは **1トピック1往復** を原則�
 
 | 場面 | 宛先 | 例 |
 |------|------|-----|
-| 重要な進捗・問題の報告 | 上司 | `send_message(to="manager", content="タスクA完了")` |
-| タスクの指示・確認 | 部下 | `send_message(to="worker", content="レポート作成をお願い")` |
-| 同僚との連携 | 同僚（同じ上司） | `send_message(to="peer", content="レビューお願い")` |
-| 他部署への連絡 | 自分の上司を経由 | `send_message(to="manager", content="開発部のXさんに確認してほしい件が...")` |
+| 重要な進捗・問題の報告 | 上司 | `send_message(to="manager", content="タスクA完了", intent="report")` |
+| タスクの指示・確認 | 部下 | `send_message(to="worker", content="レポート作成をお願い", intent="delegation")` |
+| 同僚との連携 | 同僚（同じ上司） | `send_message(to="peer", content="レビューお願い", intent="question")` |
+| 他部署への連絡 | 自分の上司を経由 | `send_message(to="manager", content="開発部のXさんに確認してほしい件が...", intent="question")` |
 
 - MUST: 他部署のメンバーに直接連絡しないこと。自分の上司または相手の上司を経由する
 - MAY: 同僚（同じ上司を持つメンバー）とは直接やりとりしてよい
@@ -325,7 +343,8 @@ send_message(
 
 状況: 指定されたファイル /shared/data/sales_202601.csv が存在しません。
 影響: 集計作業を開始できません。
-必要なアクション: ファイルパスの確認、またはファイルの配置をお願いします。"""
+必要なアクション: ファイルパスの確認、またはファイルの配置をお願いします。""",
+    intent="report"
 )
 ```
 
