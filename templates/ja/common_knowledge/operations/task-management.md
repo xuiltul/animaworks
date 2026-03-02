@@ -38,7 +38,7 @@ Heartbeat は **実行しない**。実行が必要なタスクを発見した�
 #### add_task
 
 ```
-add_task(source="human", original_instruction="月次売上レポートを作成し、hinataに提出してください", assignee="自分自身の名前", summary="月次レポート作成", deadline="1d")
+add_task(source="human", original_instruction="月次売上レポートを作成し、aoiに提出してください", assignee="自分自身の名前", summary="月次レポート作成", deadline="1d")
 ```
 
 | パラメータ | 必須 | 説明 |
@@ -48,7 +48,7 @@ add_task(source="human", original_instruction="月次売上レポートを作成
 | `assignee` | MUST | 担当者名（自分自身または委任先のAnima名） |
 | `summary` | SHOULD | タスクの1行要約（省略時は original_instruction の先頭100文字） |
 | `deadline` | MUST | 期限。相対形式 `30m` / `2h` / `1d` または ISO8601 |
-| `relay_chain` | MAY | 委任経路（例: `["owner", "sakura"]`） |
+| `relay_chain` | MAY | 委任経路（例: `["aoi", "taro"]`） |
 
 - 人間からの指示を受けたら、必ず `add_task` で `source="human"` を指定して記録する（MUST）
 - `source: human` のタスクは最優先で処理する（MUST）
@@ -102,10 +102,10 @@ Priming 表示では、30分以上更新されていないタスクに ⚠️ ST
 ```markdown
 status: in-progress
 task: Slack連携機能のテスト
-assigned_by: hinata
+assigned_by: aoi
 started: 2026-02-15 10:00
 context: |
-  hinataからの指示: Slack APIの接続テストを行い、
+  aoiからの指示: Slack APIの接続テストを行い、
   #generalチャンネルへの投稿が正常に動作するか確認する。
   テスト完了後に結果を報告すること。
 blockers: なし
@@ -144,12 +144,12 @@ status: idle
 # Pending Tasks
 
 ## [HIGH] Gmail通知テンプレートの作成
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-15 11:00
 deadline: 2026-02-16 EOD
 notes: |
   新規クライアント向けの自動通知メール。
-  テンプレート案を3パターン作成して hinata に提出。
+  テンプレート案を3パターン作成して aoi に提出。
 
 ## [MEDIUM] ナレッジベースの整理
 assigned_by: self
@@ -159,7 +159,7 @@ notes: |
   検索効率を改善する。
 
 ## [LOW] 週次レポートフォーマットの改善案
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-13 15:00
 notes: |
   現在のレポート形式を見直し、改善提案をまとめる。
@@ -237,7 +237,7 @@ pending.md に戻す際のフォーマット例:
 
 ```markdown
 ## [HIGH] Slack連携機能のテスト（中断中）
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-15 10:00
 progress: |
   API接続テストは完了。チャンネル投稿テストの途中で中断。
@@ -258,7 +258,7 @@ task: AWS S3バケット設定
 blockers: |
   AWS クレデンシャルが未設定。
   config.json に aws credential が存在しない。
-  hinata に設定依頼が必要。
+  aoi に設定依頼が必要。
 ```
 
 ### ステップ2: 解消アクション
@@ -279,9 +279,9 @@ blockers: |
 
 ```markdown
 ## [HIGH] AWS S3バケット設定（ブロック中）
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-15 10:00
-blocked_reason: AWS クレデンシャル未設定。hinata に依頼済み（2026-02-15 11:00）
+blocked_reason: AWS クレデンシャル未設定。aoi に依頼済み（2026-02-15 11:00）
 ```
 
 ### ステップ4: ブロック解消後の再開
@@ -346,13 +346,13 @@ notes: |
 ```markdown
 ## 10:00 タスク着手: Slack連携テスト
 
-hinata からの指示を受け、Slack API の接続テストを開始。
+aoi からの指示を受け、Slack API の接続テストを開始。
 permissions.md で slack: yes を確認済み。
 
 ## 11:30 タスク完了: Slack連携テスト
 
 Slack API 接続テスト完了。#general への投稿テストも成功。
-結果を hinata に報告済み。
+結果を aoi に報告済み。
 
 [IMPORTANT] Slack API のレート制限: 1分間に最大1メッセージの制限あり。
 バースト送信時は間隔を空ける必要がある。
