@@ -38,7 +38,7 @@ Heartbeat は **実行しない**。実行が必要なタスクを発見した�
 #### add_task
 
 ```
-add_task(source="human", original_instruction="月次売上レポートを作成し、hinataに提出してください", assignee="自分自身の名前", summary="月次レポート作成", deadline="1d")
+add_task(source="human", original_instruction="月次売上レポートを作成し、aoiに提出してください", assignee="自分自身の名前", summary="月次レポート作成", deadline="1d")
 ```
 
 | パラメータ | 必須 | 説明 |
@@ -48,7 +48,7 @@ add_task(source="human", original_instruction="月次売上レポートを作成
 | `assignee` | MUST | 担当者名（自分自身または委任先のAnima名） |
 | `summary` | SHOULD | タスクの1行要約（省略時は original_instruction の先頭100文字） |
 | `deadline` | MUST | 期限。相対形式 `30m` / `2h` / `1d` または ISO8601 |
-| `relay_chain` | MAY | 委任経路（例: `["owner", "sakura"]`） |
+| `relay_chain` | MAY | 委任経路（例: `["aoi", "taro"]`） |
 
 - 人間からの指示を受けたら、必ず `add_task` で `source="human"` を指定して記録する（MUST）
 - `source: human` のタスクは最優先で処理する（MUST）
@@ -102,10 +102,10 @@ Priming 表示では、30分以上更新されていないタスクに ⚠️ ST
 ```markdown
 status: in-progress
 task: Slack連携機能のテスト
-assigned_by: hinata
+assigned_by: aoi
 started: 2026-02-15 10:00
 context: |
-  hinataからの指示: Slack APIの接続テストを行い、
+  aoiからの指示: Slack APIの接続テストを行い、
   #generalチャンネルへの投稿が正常に動作するか確認する。
   テスト完了後に結果を報告すること。
 blockers: なし
@@ -144,12 +144,12 @@ status: idle
 # Pending Tasks
 
 ## [HIGH] Gmail通知テンプレートの作成
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-15 11:00
 deadline: 2026-02-16 EOD
 notes: |
   新規クライアント向けの自動通知メール。
-  テンプレート案を3パターン作成して hinata に提出。
+  テンプレート案を3パターン作成して aoi に提出。
 
 ## [MEDIUM] ナレッジベースの整理
 assigned_by: self
@@ -159,7 +159,7 @@ notes: |
   検索効率を改善する。
 
 ## [LOW] 週次レポートフォーマットの改善案
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-13 15:00
 notes: |
   現在のレポート形式を見直し、改善提案をまとめる。
@@ -237,7 +237,7 @@ pending.md に戻す際のフォーマット例:
 
 ```markdown
 ## [HIGH] Slack連携機能のテスト（中断中）
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-15 10:00
 progress: |
   API接続テストは完了。チャンネル投稿テストの途中で中断。
@@ -258,7 +258,7 @@ task: AWS S3バケット設定
 blockers: |
   AWS クレデンシャルが未設定。
   config.json に aws credential が存在しない。
-  hinata に設定依頼が必要。
+  aoi に設定依頼が必要。
 ```
 
 ### ステップ2: 解消アクション
@@ -279,9 +279,9 @@ blockers: |
 
 ```markdown
 ## [HIGH] AWS S3バケット設定（ブロック中）
-assigned_by: hinata
+assigned_by: aoi
 received: 2026-02-15 10:00
-blocked_reason: AWS クレデンシャル未設定。hinata に依頼済み（2026-02-15 11:00）
+blocked_reason: AWS クレデンシャル未設定。aoi に依頼済み（2026-02-15 11:00）
 ```
 
 ### ステップ4: ブロック解消後の再開
@@ -346,19 +346,71 @@ notes: |
 ```markdown
 ## 10:00 タスク着手: Slack連携テスト
 
-hinata からの指示を受け、Slack API の接続テストを開始。
+aoi からの指示を受け、Slack API の接続テストを開始。
 permissions.md で slack: yes を確認済み。
 
 ## 11:30 タスク完了: Slack連携テスト
 
 Slack API 接続テスト完了。#general への投稿テストも成功。
-結果を hinata に報告済み。
+結果を aoi に報告済み。
 
 [IMPORTANT] Slack API のレート制限: 1分間に最大1メッセージの制限あり。
 バースト送信時は間隔を空ける必要がある。
 ```
 
 重要な学びには `[IMPORTANT]` タグを付ける（SHOULD）。後のハートビートや記憶統合で優先的に抽出される。
+
+## 並列タスク実行（plan_tasks）
+
+`plan_tasks` ツールを使うと、複数のタスクを依存関係付きで一括投入し、並列実行できる。
+TaskExec がDAG（有向非巡回グラフ）として依存関係を解決し、独立タスクを同時実行する。
+
+### 使い方
+
+```
+plan_tasks(batch_id="build-20260301", tasks=[
+  {{"task_id": "compile", "title": "コンパイル", "description": "ソースをビルド", "parallel": true}},
+  {{"task_id": "lint", "title": "Lint", "description": "静的解析", "parallel": true}},
+  {{"task_id": "package", "title": "パッケージ", "description": "ビルド成果物をパッケージ化",
+   "depends_on": ["compile", "lint"]}}
+])
+```
+
+| パラメータ | 必須 | 説明 |
+|-----------|------|------|
+| `batch_id` | MUST | バッチの一意識別子 |
+| `tasks[].task_id` | MUST | バッチ内で一意のタスクID |
+| `tasks[].title` | MUST | タスクタイトル |
+| `tasks[].description` | MUST | 作業内容 |
+| `tasks[].parallel` | MAY | `true` で並列実行可能（デフォルト: `false`） |
+| `tasks[].depends_on` | MAY | 先行タスクIDの配列 |
+
+### 実行の仕組み
+
+1. `plan_tasks` がバリデーション（ID一意性、依存先存在、循環検出）を行う
+2. タスクファイルが `state/pending/` に `batch_id` 付きで書き出される
+3. TaskExec がバッチを検出し、トポロジカルソートで実行順を決定する
+4. 依存なしの `parallel: true` タスクはセマフォ上限内で同時実行される
+5. 先行タスクの結果は依存タスクのコンテキストに自動注入される
+6. 先行タスクが失敗した場合、依存タスクはスキップされる
+
+### 並列実行の上限
+
+同時実行数は `config.json` の `background_task.max_parallel_llm_tasks`（デフォルト: 3、1〜10）で制御される。
+
+### タスク結果の保存
+
+完了タスクの結果要約は `state/task_results/{task_id}.json` に保存される。
+依存タスクはこの結果をコンテキストとして自動的に受け取る。
+
+### plan_tasks と直接書き出しの使い分け
+
+| シナリオ | 方法 |
+|---------|------|
+| 単一タスク | `state/pending/` に直接JSON書き出し |
+| 複数独立タスク | `plan_tasks` で `parallel: true` |
+| 依存関係付きタスク群 | `plan_tasks` で `depends_on` 指定 |
+| 部下への委譲 | `delegate_task`（別メカニズム） |
 
 ## タスク委譲（delegate_task）
 
