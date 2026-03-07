@@ -1,4 +1,4 @@
 # ruff format + ruff check --fix 一括適用
 # git config blame.ignoreRevsFile .git-blame-ignore-revs
-931055273daa5d3bfe7931f840a3dcfbc323bef9
-73801c6c514651821ba00d31722ec8bea1be6868
+3c5e0d8b29c9bdb44bd4462153ad51ea0d6f200f
+893dee73c6c649cc94e59833151d38d1936c35ed
