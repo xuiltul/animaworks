@@ -13,7 +13,7 @@
 |-----------|------|------|------|
 | `to` | string | MUST | 宛先。Anima 名（例: `alice`）または人間のエイリアス（例: `user`, `owner`）。人間エイリアスは外部チャネル（Slack/Chatwork）経由で配信される |
 | `content` | string | MUST | メッセージ本文 |
-| `intent` | string | MUST | メッセージの意図。許可値: `report`（進捗・結果報告）, `delegation`（タスク委譲）, `question`（質問・返答が必要な問い合わせ）のみ。acknowledgment・感謝・FYI は Board（post_channel）を使用すること |
+| `intent` | string | MUST | メッセージの意図。許可値: `report`（進捗・結果報告）, `question`（質問・返答が必要な問い合わせ）のみ。タスク委譲には `delegate_task` ツールを使用すること。acknowledgment・感謝・FYI は Board（post_channel）を使用すること |
 | `reply_to` | string | MAY | 返信先メッセージの ID（例: `20260215_093000_123456`） |
 | `thread_id` | string | MAY | スレッド ID。既存スレッドに参加する場合に指定 |
 
@@ -48,8 +48,9 @@ send_message(
 | intent | 用途 | 例 |
 |--------|------|-----|
 | `report` | 進捗・結果の報告 | タスク完了報告、上司への状況報告 |
-| `delegation` | タスク委譲（部下への指示） | delegate_task と併用する受領確認 |
 | `question` | 返答が必要な質問 | 不明点の確認、判断を仰ぐ問い合わせ |
+
+**廃止**: `intent="delegation"` は廃止されました。タスク委譲には `delegate_task` ツールを使用してください。
 
 **注意**: 「了解しました」「ありがとうございます」などの acknowledgment・感謝・FYI は DM では送れない。Board（post_channel）を使用すること。
 
@@ -58,7 +59,7 @@ send_message(
 | 用途 | 使用ツール | 例 |
 |------|-----------|-----|
 | 進捗報告・結果報告 | send_message (intent=report) | 上司へのタスク完了報告 |
-| タスク委譲 | send_message (intent=delegation) | 部下への委譲受領確認 |
+| タスク委譲 | delegate_task | 部下へのタスク委任（state/pending/ に書き出し即時実行） |
 | 質問・問い合わせ | send_message (intent=question) | 不明点の確認 |
 | 了解・感謝・FYI | post_channel（Board） | 「了解しました」「共有しました」 |
 | 3人以上への伝達 | post_channel（Board） | チーム全体へのお知らせ |
@@ -109,7 +110,7 @@ send_message(
 ### 基本構文
 
 ```bash
-animaworks send {送信者名} {宛先} "メッセージ内容" [--intent report|delegation|question] [--reply-to ID] [--thread-id ID]
+animaworks send {送信者名} {宛先} "メッセージ内容" [--intent report|question] [--reply-to ID] [--thread-id ID]
 ```
 
 ### 具体例
@@ -148,7 +149,7 @@ animaworks send bob alice "了解しました" --intent report --reply-to 202602
 | `to_person` | 受信者名（自分） | `bob` |
 | `type` | メッセージ種別 | `message`（通常）, `board_mention`（Board メンション）, `ack`（既読通知） |
 | `content` | メッセージ本文 | `レビューお願いします` |
-| `intent` | 送信者の意図 | `report`, `delegation`, `question` |
+| `intent` | 送信者の意図 | `report`, `question`（委譲は delegate_task 経由で `delegation` が付与される） |
 | `timestamp` | 送信日時 | `2026-02-15T09:30:00` |
 
 ### 返信の義務
@@ -247,11 +248,11 @@ Slack からのメッセージは、内容に応じて即時処理されるか�
 
 ### intent の指定ミス
 
-**症状**: `Error: DMのintentは 'report', 'delegation', 'question' のみ許可されています` と表示される
+**症状**: `Error: DMのintentは 'report', 'question' のみ許可されています` と表示される
 
-**原因**: `intent` を省略した、または acknowledgment・感謝・FYI を DM で送ろうとした
+**原因**: `intent` を省略した、`intent="delegation"` を使った（廃止済み）、または acknowledgment・感謝・FYI を DM で送ろうとした
 
-**対策**: DM では必ず `intent` に `report`, `delegation`, `question` のいずれかを指定する。了解・感謝・FYI は Board（post_channel）を使用する
+**対策**: DM では必ず `intent` に `report` または `question` を指定する。タスク委譲には `delegate_task` を使用する。了解・感謝・FYI は Board（post_channel）を使用する
 
 ### 宛先名の間違い
 
@@ -351,7 +352,6 @@ DM（`send_message`）でのやり取りは **1トピック1往復** を原則�
 
 ### 例外
 
-- タスク委譲（`intent: delegation`）の受領確認は1往復として許容される
 - 緊急のブロッカー報告は回数制限の対象外
 
 ## コミュニケーション経路のルール
@@ -361,7 +361,7 @@ DM（`send_message`）でのやり取りは **1トピック1往復** を原則�
 | 場面 | 宛先 | 例 |
 |------|------|-----|
 | 重要な進捗・問題の報告 | 上司 | `send_message(to="manager", content="タスクA完了", intent="report")` |
-| タスクの指示・確認 | 部下 | `send_message(to="worker", content="レポート作成をお願い", intent="delegation")` |
+| タスクの指示・委譲 | 部下 | `delegate_task(name="worker", instruction="レポート作成をお願い", deadline="1d")` |
 | 同僚との連携 | 同僚（同じ上司） | `send_message(to="peer", content="レビューお願い", intent="question")` |
 | 他部署への連絡 | 自分の上司を経由 | `send_message(to="manager", content="開発部のXさんに確認してほしい件が...", intent="question")` |
 
