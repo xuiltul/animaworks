@@ -58,24 +58,25 @@ config.json の workspaces セクションから該当エントリを削除す�
 
 ### 自分のデフォルトワークスペース変更
 
-自分の injection.md の ## ワークスペース セクションを更新する:
-1. `read_memory_file(path="injection.md")` で現在の内容を確認
-2. 既存内容を保持しつつ `## ワークスペース` セクションを追加/更新
-3. `write_memory_file(path="injection.md", content=...)` で保存
+自分の `status.json` の `default_workspace` フィールドを更新する:
+1. `read_memory_file(path="status.json")` で現在の内容を確認
+2. `default_workspace` にエイリアス（例: `examplerepo`）または完全形（例: `examplerepo#3af4be6e`）を設定
+3. `write_memory_file(path="status.json", content=...)` で保存
 
 記載例:
-```markdown
-## ワークスペース
-- デフォルト: examplerepo#3af4be6e (/home/main/dev/Example-Repo)
+```json
+{
+  "default_workspace": "examplerepo#3af4be6e"
+}
 ```
 
 ### 部下への割り当て（スーパバイザー用）
 
 1. ワークスペースを登録（上記）
-2. 部下の injection.md に「あなたの主な作業ディレクトリ」として記載:
-   - `read_memory_file(path="../{subordinate}/injection.md")`
-   - 既存内容を保持しつつ `## ワークスペース` セクションを追加/更新
-   - `write_memory_file(path="../{subordinate}/injection.md", content=...)`
+2. 部下の `status.json` の `default_workspace` フィールドを更新する:
+   - `read_memory_file(path="../{subordinate}/status.json")`
+   - `default_workspace` にエイリアスを設定
+   - `write_memory_file(path="../{subordinate}/status.json", content=...)`
 
 ## ツールでの使用
 
