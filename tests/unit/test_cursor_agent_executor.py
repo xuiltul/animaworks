@@ -407,6 +407,12 @@ class TestSessionTypeResolution:
     def test_chat_trigger(self):
         assert _resolve_session_type("chat") == "chat"
 
+    def test_message_trigger_maps_to_chat(self):
+        assert _resolve_session_type("message:alex") == "chat"
+
+    def test_message_bare_maps_to_chat(self):
+        assert _resolve_session_type("message") == "chat"
+
     def test_heartbeat_trigger(self):
         assert _resolve_session_type("heartbeat") == "heartbeat"
 
