@@ -11,7 +11,7 @@
 
 | パラメータ | 型 | 必須 | 説明 |
 |-----------|------|------|------|
-| `to` | string | MUST | 宛先。Anima 名（例: `alice`）または人間のエイリアス（例: `user`, `owner`）。人間エイリアスは外部チャネル（Slack/Chatwork）経由で配信される |
+| `to` | string | MUST | 宛先。解決ルールは下記「宛先 `to` の解決」。Anima 名・`config.json` の人間エイリアス・`slack:USERID` / `chatwork:ROOMID`・Slack ユーザー ID 単体（`U` + 英数字 8 文字以上）が使える |
 | `content` | string | MUST | メッセージ本文 |
 | `intent` | string | MUST | メッセージの意図。許可値: `report`（進捗・結果報告）, `question`（質問・返答が必要な問い合わせ）のみ。タスク委譲には `delegate_task` ツールを使用すること。acknowledgment・感謝・FYI は Board（post_channel）を使用すること |
 | `reply_to` | string | MAY | 返信先メッセージの ID（例: `20260215_093000_123456`） |
@@ -22,6 +22,46 @@
 - 最大 **2人** まで送信可能
 - 同一宛先への **2回目の送信は不可**（追加連絡は Board を使用）
 - 3人以上への伝達は Board（post_channel）を使用すること
+
+### 宛先 `to` の解決（統一アウトバウンド）
+
+`send_message` の宛先は `core/outbound.resolve_recipient` で次の**優先順位**に従って解決される（表記ゆれに強い順になっている）。
+
+- 宛先文字列の**前後の空白**は解決前にトリムされる。
+
+| 順位 | 条件 | 結果 |
+|------|------|------|
+| 1 | 既存 Anima ディレクトリ名と**完全一致**（大文字・小文字を区別） | 社内 Inbox へ |
+| 2 | `config.json` の `external_messaging.user_aliases` のキーと**一致**（大文字・小文字は無視） | 外部（Slack または Chatwork）へ。`preferred_channel` を優先し、そちらに連絡先がなければ、設定されているもう一方へフォールバック |
+| 3 | `slack:` で始まる（大文字小文字は区別しない。例: `slack:U0123456789`、`Slack:u06…`） | コロン以降をトリムし、ユーザー ID は**大文字に正規化**したうえで Slack DM |
+| 4 | `chatwork:` で始まる（プレフィックスは大文字小文字を区別しない） | コロン以降をトリムしたルーム ID で Chatwork 投稿（ルーム ID の大文字小文字はそのまま） |
+| 5 | **Slack ユーザー ID 形式**単体: 先頭が `U` で、その後に英数字が **8 文字以上**（全体で正規表現 `^U[A-Z0-9]{8,}$` に一致） | Slack DM（プレフィックスなしで ID のみ指定したいとき）。**短すぎる文字列**（例: `U12345`）はこの段階ではマッチせず、下位ルールへ進む |
+| 6 | 既存 Anima 名と**大文字・小文字を無視して一致** | 社内 Inbox へ（ディスク上の正式名で配信） |
+| 7 | 上記のいずれでもない | 宛先不明（`RecipientNotFoundError`。低レベルでは既知の Anima 名・エイリアス名がメッセージに含まれることがある） |
+
+**Anima 名とエイリアスの競合**: ある文字列が `user_aliases` のキーと同じでも、**既存 Anima のディレクトリ名と完全一致**するなら常に **1 番**が優先され、社内 Inbox へ届く（エイリアスは使われない）。
+
+#### `send_message` ツールが宛先解決に失敗したとき
+
+`resolve_recipient` が失敗しても、ツール結果には例外全文がそのまま返らない。セッション種別に応じた**ガイダンス**が返る（`core/tooling/handler_comms.py`）。
+
+- **人間とのチャット中**（`chat`）: その宛先には `send_message` できない旨と、**テキストで直接返答すれば人間ユーザーに届く**こと、`send_message` は他 Anima 向けに使うこと、が示される。
+- **チャット以外**（ハートビート・cron 等）: 人間への連絡は **`call_human`** を使うこと、`send_message` は他 Anima 向けに使うこと、が示される。
+
+そのため「Known animas: …」のような低レベル文言はツール利用者には出ないことが多い。設定・エイリアスを直す場合は `config.json` の `external_messaging` を確認する。
+
+#### 人間エイリアスと `preferred_channel`
+
+`external_messaging.user_aliases` の各エントリには `slack_user_id` と／または `chatwork_room_id` を設定する。`external_messaging.preferred_channel` が `slack` のときは、Slack 用 ID があれば Slack を選ぶ。Slack ID が空で Chatwork だけあれば Chatwork にフォールバックする（`preferred_channel` が `chatwork` のときの逆も同様）。**どちらの ID も無い**エイリアスは解決時にエラーになる。
+
+#### 外部へ届いたあとの配信（概要）
+
+外部ルートに解決された場合、`send_message` は社内 Messenger を経由せず `core/outbound.send_external` から API で送信する。
+
+- **試行順**: まず解決結果の `channel`（`slack` または `chatwork`）で送り、例外時は `_build_channel_order` に従い、相手先に Slack ID と Chatwork ルーム ID の**両方**があれば、もう一方のチャネルも順に試す。
+- **Slack**: `core/outbound._send_via_slack` が利用するトークンは、Vault／共有クレデンシャルの **`SLACK_BOT_TOKEN__{送信元Anima名}`**（あれば）。本文は `md_to_slack_mrkdwn` で Slack 向けに整形される。`core/tools._anima_icon_url` でアイコン URL が解決できれば `post_message` に渡される。
+  - **本文先頭の `[送信者名]` プレフィックス**: **Anima 専用 Bot トークンが無い**場合のみ、本文の先頭に `[{送信元Anima名}] ` が付く（誰からの文面かを DM 上で示すため）。**トークンがある**場合はプレフィックスは付けず、`username`（Anima 名）と `icon_url` で送信者を表す。
+- **Chatwork**: 書き込み用トークン（`CHATWORK_API_TOKEN_WRITE` 系）経由でルームに投稿。送信元 Anima 名があれば本文先頭に `[送信者名] ` を付け、`md_to_chatwork` で整形される。
 
 ### 基本的な送信例
 
@@ -41,6 +81,12 @@ send_message(
     reply_to="20260215_093000_123456",
     thread_id="20260215_090000_000000"
 )
+```
+
+`user_aliases` に登録したエイリアス（例: `user`）へは、社内 Anima と同様に `send_message` で送れる（外部チャネルにルーティングされる）。
+
+```
+send_message(to="user", content="対応完了しました。", intent="report")
 ```
 
 ### intent の使い分け
@@ -201,7 +247,7 @@ Slack からのメッセージは、内容に応じて即時処理されるか�
 外部メッセージを受け取ったら:
 
 - `call_human` への返信の場合: チャット応答または `call_human` で応答する
-- 人間からの DM の場合: チャット応答で対応する（`send_message` は Anima 間メッセージ用であり、外部プラットフォームのユーザーには直接送れない場合がある）
+- 人間からの DM の場合: チャット（Web UI）で返すか、登録済みの人間エイリアスへ `send_message` するか、相手の Slack ユーザー ID が分かれば `to="slack:U0123456789"`（または ID のみ、実装が認める形式のとき）で **`send_message` による返信が可能**（上記「宛先 `to` の解決」を満たすこと）
 - 不明な送信元の場合: メッセージの `source` と `from_person` を確認し、必要に応じて上司に報告する
 
 ## メッセージ本文のベストプラクティス
@@ -252,13 +298,26 @@ Slack からのメッセージは、内容に応じて即時処理されるか�
 
 **対策**: DM では必ず `intent` に `report` または `question` を指定する。タスク委譲には `delegate_task` を使用する。了解・感謝・FYI は Board（post_channel）を使用する
 
+**症状**: `intent='delegation' は廃止されました` などと表示される
+
+**原因**: 旧来の `send_message(..., intent="delegation")` を使っている
+
+**対策**: タスク委任は **`delegate_task`** のみを使う。`send_message` の `intent` は `report` / `question` のみ
+
 ### 宛先名の間違い
 
-**症状**: 送信しても相手に届かない
+**症状**: 宛先不明エラーになる、または意図しない相手に届く
 
-**原因**: `to` パラメータの Anima 名が正確でない、または人間エイリアスが config.json に未登録
+**原因**: `to` が解決ルールに合っていない（Anima 名の綴り、`user_aliases` 未登録、Slack/Chatwork の ID 未設定など）
 
-**対策**: Anima 名は大文字・小文字を区別する。人間への送信は `config.json` の `external_messaging.user_aliases` にエイリアスを登録すること。不明な場合は `search_memory(query="メンバー", scope="knowledge")` で組織メンバーを確認する
+**対策**:
+
+- 最速で届けたい Anima 名は**ディレクトリ名と同じ表記**（大文字・小文字含む）で指定する。異なる表記でも、大文字・小文字だけが違う場合は 6 番目のルールで社内配信にマッチする
+- **Anima 名と同名のエイリアス**がある場合は、**完全一致する Anima ディレクトリ名**があれば常に社内が優先される（意図と逆なら Anima 名のリネームやエイリアス名の変更が必要）
+- 人間へは `external_messaging.user_aliases` にエイリアスと `slack_user_id` / `chatwork_room_id` を設定し、`preferred_channel` を確認する
+- 既知の Slack ユーザー ID が分かる場合は `slack:USERID` または ID 単体（`U` の後に英数字 **8 文字以上**）を `to` にする。**短い ID**（例: `U12345`）は Slack 形式として認められず、宛先不明扱いになりうる
+- ツールが「チャットでは直接返答」「call_human を使え」などのヒントだけ返した場合は、上記「`send_message` ツールが宛先解決に失敗したとき」を参照し、`config.json` の `external_messaging` とセッション種別を確認する
+- 不明な場合は `search_memory(query="メンバー", scope="knowledge")` 等で組織情報を確認する
 
 ### スレッドの断絶
 
