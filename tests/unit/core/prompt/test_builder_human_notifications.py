@@ -136,9 +136,10 @@ class TestPendingHumanNotificationsInjection:
             )
         assert "Pending Human Notifications" not in result.system_prompt
 
-    def test_inbox_excludes_notifications(self, tmp_path):
+    def test_inbox_includes_notifications(self, tmp_path):
+        """Inbox is chat-equivalent; notifications should be included."""
         memory = _mock_memory(tmp_path)
-        notifications = "## Pending Human Notifications (last 24h)\n\nShould not appear"
+        notifications = "## Pending Human Notifications (last 24h)\n\nShould appear for inbox"
 
         with ExitStack() as stack:
             _apply_patches(stack, tmp_path)
@@ -149,7 +150,7 @@ class TestPendingHumanNotificationsInjection:
                 context_window=200_000,
                 pending_human_notifications=notifications,
             )
-        assert "Pending Human Notifications" not in result.system_prompt
+        assert "Pending Human Notifications" in result.system_prompt
 
     def test_task_excludes_notifications(self, tmp_path):
         memory = _mock_memory(tmp_path)
