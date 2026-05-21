@@ -10,7 +10,7 @@ Digital Anima가 태스크를 수신하고, 추적하며, 완료하기 위한 �
 | 리소스 | 역할 |
 |--------|------|
 | `state/current_state.md` | 워킹 메모리 (현재 상태, 관찰, 계획, 블로커) |
-| `state/pending/` 디렉토리 | LLM 태스크 (JSON 형식). Heartbeat, submit_tasks, Task tool, Agent tool이 기록. TaskExec 경로가 자동 가져오기 및 실행 |
+| `state/pending/` 디렉토리 | LLM 태스크 (JSON 형식). `submit_tasks`와 `delegate_task`가 기록. TaskExec 경로가 자동 가져오기 및 실행 |
 | `state/task_queue.jsonl` | 영구 태스크 큐 (append-only JSONL). 사람과 Anima의 요청을 추적 |
 | `state/task_results/` 디렉토리 | TaskExec 완료 결과 (`{task_id}.md`, 최대 2,000자). 의존 태스크에 자동 주입. 7일 TTL |
 
@@ -29,21 +29,19 @@ AnimaWorks에서는 태스크가 3개의 독립 경로에서 처리됩니다:
 
 Heartbeat은 **실행하지 않습니다**. 실행이 필요한 태스크를 발견하면 부하가 있을 경우 `delegate_task`로 위임하거나, `submit_tasks`로 태스크를 투입하여 TaskExec 경로에 위임합니다.
 
-또한 S모드 (Claude Agent SDK)의 Chat 경로에서는 **Task tool** (및 Agent tool)을 사용하면 자동 라우팅이 이루어집니다:
-- 부하가 있는 경우 → workload 최소이고 role이 매치하는 부하에게 즉시 위임 (delegate_task와 동일한 흐름)
-- 부하가 없거나 위임 실패 시 → `state/pending/`에 기록되어 TaskExec 경로가 실행
+**주의**: Agent/Task 도구(서브에이전트 생성)는 비활성화되어 있습니다. 백그라운드 실행에는 `submit_tasks`, 부하 위임에는 `delegate_task`를 사용하세요.
 
 ### 태스크 큐 (submit_tasks / update_task / 목록은 CLI)
 
 영구 태스크 큐는 `state/task_queue.jsonl`에 append-only JSONL 형식으로 기록됩니다.
-`submit_tasks`로 태스크를 등록하고, `update_task`로 상태를 업데이트합니다. 목록 조회는 CLI의 `animaworks-tool task list`를 사용합니다.
+명시적인 백그라운드 실행이나 후속 추적이 필요한 경우 `submit_tasks`로 태스크를 등록하고, `update_task`로 상태를 업데이트합니다. 목록 조회는 CLI의 `animaworks-tool task list`를 사용합니다.
 큐에 등록된 태스크는 시스템 프롬프트의 Priming 섹션에 요약 표시됩니다.
 
 #### submit_tasks (태스크 등록 — 자신이 직접 실행)
 
 > **중요**: `submit_tasks`로 투입한 태스크는 **자신의 TaskExec**이 실행합니다 (부하에게 전달되지 않습니다). 부하에게 태스크를 위임하려면 `delegate_task`를 사용하세요.
 
-태스크의 생성 및 등록에는 `submit_tasks`를 사용합니다. 단일 태스크의 경우 tasks 배열에 1건만 지정합니다.
+TaskExec로 넘길 태스크의 생성 및 등록에는 `submit_tasks`를 사용합니다. 일반 채팅에서 바로 처리할 수 있는 사람의 지시는 직접 실행하고, 후속 추적·병렬 실행·백그라운드 실행이 필요한 경우에만 `submit_tasks`, `update_task`, 또는 `state/current_state.md`로 기록합니다. 단일 태스크의 경우 tasks 배열에 1건만 지정합니다.
 
 ```
 submit_tasks(batch_id="human-20260313", tasks=[
@@ -61,7 +59,7 @@ submit_tasks(batch_id="human-20260313", tasks=[
 | `tasks[].depends_on` | MAY | 선행 태스크 ID의 배열 |
 | `tasks[].workspace` | MAY | 작업 디렉토리. 워크스페이스 에일리어스 (예: `examplerepo`)를 지정하면 TaskExec가 해당 디렉토리에서 실행. 생략 시 Anima 기본값 |
 
-- 사람의 지시를 받으면 반드시 `submit_tasks`로 태스크 큐에 등록 (MUST)
+- 일반 채팅에서는 사람의 지시를 반드시 `submit_tasks`에 등록할 필요가 없습니다. 직접 처리할 수 없거나 병렬/백그라운드 실행 또는 후속 추적이 필요한 경우에만 등록합니다
 - 사람 유래 태스크 (source=human 해당)는 최우선으로 처리 (MUST)
 - 큐의 태스크는 Heartbeat에서 확인하고, 착수 시 `update_task`로 `in_progress`로 업데이트
 

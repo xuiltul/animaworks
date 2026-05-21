@@ -41,14 +41,14 @@ Heartbeat は **実行しない**。実行が必要なタスクを発見した�
 ### タスクキュー（submit_tasks / update_task / 一覧はCLI）
 
 永続タスクキューは `state/task_queue.jsonl` に append-only JSONL 形式で記録される。
-`submit_tasks` でタスクを登録し、`update_task` でステータスを更新する。一覧取得は CLI の `animaworks-tool task list` を使用する。
+明示的なバックグラウンド実行や後続追跡が必要な場合に `submit_tasks` でタスクを登録し、`update_task` でステータスを更新する。一覧取得は CLI の `animaworks-tool task list` を使用する。
 キューに登録されたタスクはシステムプロンプトの Priming セクションに要約表示される。
 
 #### submit_tasks（タスク登録 — 自分自身が実行する）
 
 > **重要**: `submit_tasks` で投入したタスクは**あなた自身の TaskExec** が実行します（部下には送られません）。部下にタスクを委任する場合は `delegate_task` を使ってください。
 
-タスクの作成・登録には `submit_tasks` を使用する。単一タスクの場合は tasks 配列に1件だけ指定する。
+TaskExec に回すタスクの作成・登録には `submit_tasks` を使用する。通常チャットでその場で処理できる人間の指示は直接実行し、後続管理が必要な場合だけ `submit_tasks`、`update_task`、または `state/current_state.md` で記録する。単一タスクの場合は tasks 配列に1件だけ指定する。
 
 ```
 submit_tasks(batch_id="human-20260313", tasks=[
@@ -66,7 +66,7 @@ submit_tasks(batch_id="human-20260313", tasks=[
 | `tasks[].depends_on` | MAY | 先行タスクIDの配列 |
 | `tasks[].workspace` | MAY | 作業ディレクトリ。ワークスペースエイリアス（例: `examplerepo`）を指定すると TaskExec がそのディレクトリで実行する。省略時は Anima のデフォルト |
 
-- 人間からの指示を受けたら、必ず `submit_tasks` でタスクキューに登録する（MUST）
+- 通常チャットでは、人間からの指示を必ず `submit_tasks` に登録する必要はない。直接実行できない・並列化したい・後続追跡が必要な場合に登録する
 - 人間由来タスク（source=human 相当）は最優先で処理する（MUST）
 - キューのタスクは Heartbeat で確認され、着手時に `update_task` で `in_progress` に更新する
 
