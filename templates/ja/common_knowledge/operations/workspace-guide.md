@@ -20,10 +20,10 @@ Animaは普段「自分の家」（`~/.animaworks/animas/{name}/`）にいる。
 
 | 形式 | 例 | 用途 |
 |------|-----|------|
-| エイリアスのみ | `examplerepo` | 通常の参照（衝突時はハッシュ付きを推奨） |
-| 完全形 | `examplerepo#3af4be6e` | 衝突ゼロの厳密参照 |
+| エイリアスのみ | `myproject` | 通常の参照（衝突時はハッシュ付きを推奨） |
+| 完全形 | `myproject#3af4be6e` | 衝突ゼロの厳密参照 |
 | ハッシュのみ | `3af4be6e` | エイリアスが分からない場合 |
-| 絶対パス | `/home/main/dev/Example-Repo` | 直接指定（レジストリ未登録でも可） |
+| 絶対パス | `/home/user/dev/myproject` | 直接指定（レジストリ未登録でも可） |
 
 ## ツールでの使用
 
@@ -32,9 +32,9 @@ Animaは普段「自分の家」（`~/.animaworks/animas/{name}/`）にいる。
 `working_directory` にエイリアス、完全形、ハッシュ、または絶対パスを指定できる。
 
 ```bash
-animaworks-tool machine run "コードをリファクタして" -d examplerepo
-animaworks-tool machine run "テストを実行して" -d examplerepo#3af4be6e
-animaworks-tool machine run "ビルドして" -d /home/main/dev/Example-Repo
+animaworks-tool machine run "コードをリファクタして" -d myproject
+animaworks-tool machine run "テストを実行して" -d myproject#3af4be6e
+animaworks-tool machine run "ビルドして" -d /home/user/dev/myproject
 ```
 
 ### submit_tasks
@@ -44,7 +44,7 @@ TaskExec がそのワークスペースを作業ディレクトリとして使�
 
 ```
 submit_tasks(batch_id="build", tasks=[
-  {"task_id": "t1", "title": "コンパイル", "description": "...", "workspace": "examplerepo", "parallel": true}
+  {"task_id": "t1", "title": "コンパイル", "description": "...", "workspace": "myproject", "parallel": true}
 ])
 ```
 
@@ -54,7 +54,7 @@ submit_tasks(batch_id="build", tasks=[
 委譲先の部下がそのワークスペースで作業する。
 
 ```
-delegate_task(name="aoi", instruction="API テストを実施して", deadline="2d", workspace="examplerepo")
+delegate_task(name="aoi", instruction="API テストを実施して", deadline="2d", workspace="myproject")
 ```
 
 ## 登録と割り当て
