@@ -10,7 +10,7 @@ Animaの外向き成果物（human_notify=ownerへの通知、response_sent=チ�
 - 検証層の判定も鵜呑みにさせない（レポートには原文抜粋を併記）
 
 使い方:
-    ~/dev/animaworks-bak/.venv/bin/python3 scripts/quality_gate.py \
+    .venv/bin/python3 scripts/quality_gate.py \
         [--anima mei] [--date 2026-07-02] [--max-items 20]
 
 出力: ~/.animaworks/shared/quality_reports/<date>_quality-gate.md
