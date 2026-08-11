@@ -16,20 +16,63 @@ scene_dir = Path(sys.argv[2])
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 scene = manifest["scene"]
 
-expected_items = {f"item_{index:02d}" for index in range(1, 15)}
-if set(scene["items"]) != expected_items:
-    raise SystemExit("scene item keys must be item_01 through item_14")
+office_bg = scene_dir / "office_bg.png"
+if office_bg.is_file():
+    with Image.open(office_bg) as image:
+        if image.size != (1120, 736):
+            raise SystemExit(f"office_bg.png: expected 1120x736, got {image.size}")
+
+if "items" in scene:
+    raise SystemExit("legacy scene items must not be declared")
 if "desk_owner" not in scene["props"]:
     raise SystemExit("scene props must declare desk_owner")
-if "wall_bottom" not in scene["walls"]:
-    raise SystemExit("scene walls must declare wall_bottom")
-if "door_frame" not in scene["props"]:
-    raise SystemExit("scene props must declare door_frame")
+if set(scene["walls"]) != {"segment", "plain"}:
+    raise SystemExit("scene walls must declare segment and plain")
+if set(scene["tiles"]) != {"floor_wood", "floor_carpet"}:
+    raise SystemExit("scene tiles must declare floor_wood and floor_carpet")
 
 expected_prop_sizes = {
     "desk": (112, 72),
     "desk_owner": (136, 80),
-    "door_frame": (192, 112),
+    "whiteboard": (160, 72),
+    "coffee_corner": (96, 72),
+    "sofa": (96, 56),
+    "vending": (56, 88),
+    "server_rack": (56, 88),
+    "meeting_table": (96, 56),
+    "welcome_mat": (96, 48),
+    "entrance": (176, 120),
+    "bookshelf": (112, 64),
+    "plant_large": (32, 56),
+    "cat": (28, 20),
+    "rug": (144, 96),
+    "trash_bin": (20, 28),
+    "side_table": (56, 44),
+    "trolley": (56, 56),
+    "cat_bed": (32, 20),
+    "sign_stand": (24, 44),
+    "poster_a": (24, 36),
+    "poster_b": (24, 36),
+    "desk64": (108, 48),
+    "chair64": (39, 58),
+    "pc_laptop": (26, 18),
+    "pc_desktop": (32, 24),
+    "prop_mug": (16, 16),
+    "prop_plant": (20, 24),
+    "prop_documents": (20, 16),
+    "prop_papers_stack": (20, 12),
+    "prop_pen_stand": (12, 20),
+    "prop_books": (22, 16),
+    "prop_book_open": (24, 16),
+    "prop_binder": (20, 20),
+    "prop_sticky_notes": (14, 10),
+    "prop_photo_frame": (16, 20),
+    "prop_tissue_box": (20, 14),
+    "prop_headphones": (22, 16),
+    "prop_water_bottle": (10, 22),
+    "prop_figurine": (12, 20),
+    "prop_mug_red": (16, 16),
+    "prop_mug_green": (16, 16),
 }
 for prop_name, expected_size in expected_prop_sizes.items():
     prop = scene["props"][prop_name]
@@ -43,10 +86,7 @@ entries = [
     *scene["tiles"].values(),
     *scene["walls"].values(),
     *scene["props"].values(),
-    *scene["items"].values(),
 ]
-if len(entries) != 49:
-    raise SystemExit(f"expected 49 scene assets, got {len(entries)}")
 for entry in entries:
     for field in ("file", "w", "h", "anchor"):
         if field not in entry:
@@ -62,7 +102,49 @@ for entry in entries:
                 f"{entry['file']}: expected {(entry['w'], entry['h'])}, got {image.size}"
             )
 
-for prop_name in ("door_frame", "desk", "desk_owner"):
+for prop_name in (
+    "entrance",
+    "whiteboard",
+    "coffee_corner",
+    "sofa",
+    "vending",
+    "server_rack",
+    "meeting_table",
+    "welcome_mat",
+    "bookshelf",
+    "plant_large",
+    "cat",
+    "rug",
+    "trash_bin",
+    "side_table",
+    "trolley",
+    "cat_bed",
+    "sign_stand",
+    "poster_a",
+    "poster_b",
+    "desk",
+    "desk_owner",
+    "desk64",
+    "chair64",
+    "pc_laptop",
+    "pc_desktop",
+    "prop_mug",
+    "prop_plant",
+    "prop_documents",
+    "prop_papers_stack",
+    "prop_pen_stand",
+    "prop_books",
+    "prop_book_open",
+    "prop_binder",
+    "prop_sticky_notes",
+    "prop_photo_frame",
+    "prop_tissue_box",
+    "prop_headphones",
+    "prop_water_bottle",
+    "prop_figurine",
+    "prop_mug_red",
+    "prop_mug_green",
+):
     prop_path = manifest_path.parent / scene["props"][prop_name]["file"]
     with Image.open(prop_path) as image:
         alpha_values = set(
@@ -73,32 +155,17 @@ for prop_name in ("door_frame", "desk", "desk_owner"):
                 f"{prop_path.name} must use clean binary transparency"
             )
 
-for tile_name in ("wood_warm", "wood_cool"):
+for tile_name in ("floor_wood", "floor_carpet"):
     tile_path = manifest_path.parent / scene["tiles"][tile_name]["file"]
     with Image.open(tile_path) as image:
         rgb = image.convert("RGB")
-        top = [rgb.getpixel((x, 0)) for x in range(32)]
-        left = [rgb.getpixel((0, y)) for y in range(32)]
-        if len(set(top + left)) != 1:
-            raise SystemExit(f"{tile_path.name}: grout must be a solid 1px top/left edge")
-        grout = top[0]
-        if all(rgb.getpixel((x, 1)) == grout for x in range(1, 32)):
-            raise SystemExit(f"{tile_path.name}: top grout is thicker than 1px")
-        if all(rgb.getpixel((1, y)) == grout for y in range(1, 32)):
-            raise SystemExit(f"{tile_path.name}: left grout is thicker than 1px")
-        interior = [
-            rgb.getpixel((x, y))
-            for y in range(1, 32)
-            for x in range(1, 32)
-        ]
-        grout_luma = sum(grout) / 3
-        interior_luma = sum(sum(pixel) / 3 for pixel in interior) / len(interior)
-        if grout_luma >= interior_luma:
-            raise SystemExit(f"{tile_path.name}: grout must be darker than the floor")
+        if any(rgb.getpixel((0, y)) != rgb.getpixel((127, y)) for y in range(128)):
+            raise SystemExit(f"{tile_path.name}: horizontal seam mismatch")
+        if any(rgb.getpixel((x, 0)) != rgb.getpixel((x, 127)) for x in range(128)):
+            raise SystemExit(f"{tile_path.name}: vertical seam mismatch")
 
-disk_items = {path.stem for path in scene_dir.glob("item_*.png")}
-if disk_items != expected_items:
-    raise SystemExit(f"unexpected item assets: {sorted(disk_items ^ expected_items)}")
+if list(scene_dir.glob("item_*.png")):
+    raise SystemExit("legacy item assets must be removed")
 PY
 
 printf 'OK: verified generic scene assets and manifest\n'
