@@ -237,9 +237,9 @@ class TestRepairJsonArguments:
     def test_glm_complex_duplicate(self) -> None:
         raw = (
             '{"command":"docker ps -a --format \\"table {{.Names}}\\\\t{{.Status}}'
-            "\\\\t{{.Ports}} | grep -E 'example-repo|bitcoin'\\\"\"}"
+            "\\\\t{{.Ports}} | grep -E 'example-repo|worker'\\\"\"}"
             + '{"command": "docker ps -a --format \\"table {{.Names}}\\\\t{{.Status}}'
-            "\\\\t{{.Ports}} | grep -E 'example-repo|bitcoin'\\\"\"}"
+            "\\\\t{{.Ports}} | grep -E 'example-repo|worker'\\\"\"}"
         )
         result = _repair_json_arguments(raw)
         assert result is not None
