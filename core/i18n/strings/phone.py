@@ -29,6 +29,22 @@ STRINGS: dict[str, dict[str, str]] = {
             'You may append the usual final emotion tag: <!-- emotion: {"emotion": "..."} -->.]'
         ),
     },
+    "phone.link_placeholder": {
+        "ja": "リンク",
+        "en": "link",
+    },
+    "phone.delegation_note": {
+        "ja": (
+            "\n\n[電話の前さばきからの委譲] オーナーが電話で依頼した内容（音声認識の結果）。"
+            "送金と削除は電話だけでは実行せず、Slack でオーナーに確認を取る。"
+            "結果は電話で読み上げるので要点を短く返す。"
+        ),
+        "en": (
+            "\n\n[Delegated from the phone voice front] The owner made this request by phone (speech-recognition output). "
+            "Do not make transfers or deletions based only on the call; confirm with the owner in Slack. "
+            "The result will be read aloud, so keep the summary brief."
+        ),
+    },
     "phone.pin_prompt": {
         "ja": "暗証番号を入力してください。",
         "en": "Please enter your PIN.",
