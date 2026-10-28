@@ -95,6 +95,46 @@ class TestEntriesToMessages:
         assert msg["source_key"] == "call_human_reply"
         assert msg["tool_calls"] == []
 
+    def test_response_emotion_is_extracted_and_tag_removed(self, activity_logger: ActivityLogger) -> None:
+        tagged = _make_entry(
+            "response_sent",
+            "2026-08-09T10:00:00+09:00",
+            content='こんにちは。 <!-- emotion: {"emotion": "smile"} -->',
+        )
+        plain = _make_entry("response_sent", "2026-08-09T10:01:00+09:00", content="普通の返答")
+
+        messages = activity_logger._entries_to_messages([tagged, plain])
+
+        assert messages[0]["content"] == "こんにちは。"
+        assert messages[0]["emotion"] == "smile"
+        assert messages[1]["content"] == "普通の返答"
+        assert messages[1]["emotion"] is None
+
+    def test_notification_id_and_replied_state(self, activity_logger: ActivityLogger) -> None:
+        notification_ts = "2026-08-09T10:00:00+09:00"
+        entries = [
+            _make_entry(
+                "human_notify",
+                notification_ts,
+                content="Please approve",
+                meta={"callback_id": "cb-1"},
+            ),
+            _make_entry(
+                "human_reply",
+                "2026-08-09T10:05:00+09:00",
+                content="approve",
+                from_person="alice",
+                via="web",
+                meta={"notification_id": notification_ts},
+            ),
+        ]
+
+        messages = activity_logger._entries_to_messages(entries)
+
+        notification = messages[0]
+        assert notification["notification_id"] == notification_ts
+        assert notification["replied"] is True
+
     def test_call_human_tool_use_skipped(self, activity_logger: ActivityLogger) -> None:
         """call_human tool_use is not nested; human_notify card is canonical."""
         entries = [
@@ -203,3 +243,47 @@ class TestConversationViewLoad:
         assert "Inbox-originated notify" in contents
         assert "got it" in contents
         assert "secret inbox only" not in contents
+
+
+class TestExternalUserAliases:
+    def test_slack_user_id_is_shown_as_configured_alias(
+        self, activity_logger: ActivityLogger, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import core.activity.conversation as conversation
+
+        monkeypatch.setattr(conversation, "_external_user_aliases", lambda: {"U06TEST": "alex"})
+        entries = [
+            _make_entry("human_reply", "2026-10-28T09:00:00+09:00", content="ok", from_person="U06TEST", via="slack"),
+            _make_entry("message_received", "2026-10-28T09:01:00+09:00", content="hi", from_person="someone"),
+        ]
+        messages = activity_logger._entries_to_messages(entries)
+        assert messages[0]["from_person"] == "alex"
+        assert messages[1]["from_person"] == "someone"
+
+
+class TestInterimTexts:
+    def test_progress_remarks_move_out_of_reply_body(self, activity_logger: ActivityLogger) -> None:
+        entries = [
+            _make_entry(
+                "response_sent",
+                "2026-10-28T10:00:00+09:00",
+                content="Cause confirmed.\nChecking sites.\n\nnginx は直りました。",
+                meta={"interim_texts": ["Cause confirmed.", "Checking sites."]},
+            )
+        ]
+        msg = activity_logger._entries_to_messages(entries)[0]
+        assert msg["content"] == "nginx は直りました。"
+        assert msg["interim_texts"] == ["Cause confirmed.", "Checking sites."]
+
+    def test_reply_unchanged_when_remarks_do_not_line_up(self, activity_logger: ActivityLogger) -> None:
+        entries = [
+            _make_entry(
+                "response_sent",
+                "2026-10-28T10:00:00+09:00",
+                content="nginx は直りました。",
+                meta={"interim_texts": ["Cause confirmed."]},
+            )
+        ]
+        msg = activity_logger._entries_to_messages(entries)[0]
+        assert msg["content"] == "nginx は直りました。"
+        assert "interim_texts" not in msg
