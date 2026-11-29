@@ -168,14 +168,12 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "sdk_hooks.submit_tasks_unavailable": {
         "ja": (
-            "BLOCKED: submit_tasksは通常チャット/heartbeat/cron/TaskExecでは利用できません。"
-            "この場ではRead/Bash/Grep/Edit等で直接作業してください。"
-            "バックグラウンド実行が必要な場合は、明示的なバックグラウンド実行ワークフローから起動してください。"
+            "BLOCKED: submit_tasks を使えるのは heartbeat・cron・バックグラウンド実行のときです。"
+            "この場では Read/Bash/Grep/Edit 等で直接作業してください。"
         ),
         "en": (
-            "BLOCKED: submit_tasks is not available in normal chat/heartbeat/cron/TaskExec sessions. "
-            "Do the work directly with Read/Bash/Grep/Edit here. "
-            "Use an explicit background execution workflow when background task submission is required."
+            "BLOCKED: submit_tasks is available in heartbeat, cron and background runs. "
+            "Do the work directly with Read/Bash/Grep/Edit here."
         ),
     },
     "sdk_hooks.agent_task_blocked": {

@@ -7,7 +7,7 @@
 
 ### タスク
 - タスクはタスクツールで管理する。着手前に list_tasks で重複を確認し、完了・保留・中止は update_task で宣言する。
-- 会話を越える完了条件は backlog_task で着手前に記録し、すべての完了条件の証跡を確認してから done にする。
+- 会話を越える仕事は、heartbeat と cron では submit_tasks で、実行中のタスクでは update_task の pending と waiting_for で残す。done にするのは、すべての完了条件の証跡を確かめてから。
 - 中断した未完了タスクは、原因の解消を確認できたときだけ、既存の task_id と resume:true で再開する。
 - current_state.md は観察・計画・ブロッカーを書くワーキングメモリで、タスクリストや恒久知識を書く場所ではない。
 

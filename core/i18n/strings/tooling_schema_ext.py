@@ -83,8 +83,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "ko": "완료 결과 요약(선택 사항)",
     },
     "schema.update_task.task_id": {
-        "ja": "タスクID（backlog_task時に返されたID）",
-        "en": "Task ID (the ID returned by backlog_task)",
+        "ja": "タスクID（submit_tasks で付けたID、または list_tasks に出るID）",
+        "en": "Task ID (the ID you gave in submit_tasks, or one shown by list_tasks)",
     },
     "schema.vault_get.desc": {
         "ja": (
