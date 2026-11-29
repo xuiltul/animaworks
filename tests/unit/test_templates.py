@@ -83,15 +83,17 @@ class TestActionRulesGuideTemplate:
                     assert name not in text, f"{path} still points at {name}"
 
     def test_standing_instructions_go_to_canonical_owner(self):
+        # ja is the source; en/ko/zh are machine translations, so check their key words.
         expected = {
-            "ja": "継続的な業務指示は、その決まりの正本（組織設計書・リポジトリ）の持ち主に渡す",
-            "en": "Hand standing work instructions to the owner of that rule's canonical source",
-            "ko": "지속적인 업무 지시는 그 규칙의 정본(조직 설계서·리포지토리) 소유자에게 넘긴다",
-            "zh": "持续性的业务指令，交给该规则正本（组织设计书・代码仓库）的负责人",
+            "ja": ["継続的な業務指示は、その決まりの正本（組織設計書・リポジトリ）の持ち主に渡す"],
+            "en": ["owner", "organization design"],
+            "ko": ["정본", "소유자"],
+            "zh": ["组织设计书", "负责人"],
         }
-        for locale, line in expected.items():
+        for locale, words in expected.items():
             behavior = (TEMPLATES_ROOT / locale / "prompts" / "behavior_rules.md").read_text(encoding="utf-8")
-            assert line in behavior
+            for word in words:
+                assert word in behavior, (locale, word)
             assert "[IMPORTANT]" not in behavior
             assert "HEARTBEAT.md" not in behavior
             summary = (TEMPLATES_ROOT / locale / "prompts" / "memory" / "session_summary.md").read_text(
