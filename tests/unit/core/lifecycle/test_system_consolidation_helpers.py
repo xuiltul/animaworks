@@ -91,14 +91,12 @@ async def test_daily_post_processing_runs_forgetting_vector_calls_in_worker_thre
         return scanned
 
     monkeypatch.setattr(ForgettingEngine, "synaptic_downscaling", capture_result)
-    # This post-processing call should skip knowledge correction and isolate the
-    # event-loop regression test to the synchronous vector scan.
+    # Isolate the event-loop regression test to the synchronous vector scan.
     await run_daily_consolidation_post_processing(
         "alice",
         tmp_path / "alice",
         consolidation_cfg=SimpleNamespace(
             synaptic_downscaling_enabled=True,
-            knowledge_self_correction_enabled=False,
         ),
         model="test-model",
     )
@@ -109,35 +107,27 @@ async def test_daily_post_processing_runs_forgetting_vector_calls_in_worker_thre
 
 
 @pytest.mark.asyncio
-async def test_consolidation_post_processing_does_not_rebuild_rag_index(monkeypatch, tmp_path: Path) -> None:
+async def test_daily_post_processing_only_runs_downscaling(monkeypatch, tmp_path: Path) -> None:
     from types import SimpleNamespace
-    from unittest.mock import AsyncMock
 
-    from core.lifecycle.system_consolidation import (
-        run_daily_consolidation_post_processing,
-        run_weekly_integration_post_processing,
-    )
+    from core.lifecycle import system_consolidation
+    from core.memory.maintenance.forgetting import ForgettingEngine
 
-    knowledge_correction = AsyncMock()
-    weekly_distillation = AsyncMock()
-    monkeypatch.setattr(
-        "core.lifecycle.system_consolidation.run_knowledge_self_correction_if_enabled",
-        knowledge_correction,
-    )
-    monkeypatch.setattr("core.lifecycle.system_consolidation.run_weekly_pattern_distillation", weekly_distillation)
+    def _fail(*args, **kwargs):  # noqa: ANN002, ANN003
+        raise AssertionError("downscaling must not run when disabled")
 
-    await run_daily_consolidation_post_processing(
+    monkeypatch.setattr(ForgettingEngine, "synaptic_downscaling", _fail)
+
+    await system_consolidation.run_daily_consolidation_post_processing(
         "alice",
         tmp_path / "alice",
         consolidation_cfg=SimpleNamespace(synaptic_downscaling_enabled=False),
         model="test-model",
     )
-    await run_weekly_integration_post_processing(
-        "alice",
-        tmp_path / "alice",
-        consolidation_cfg=SimpleNamespace(weekly_distillation_enabled=True),
-        model="test-model",
-    )
 
-    knowledge_correction.assert_awaited_once()
-    weekly_distillation.assert_awaited_once_with(tmp_path / "alice", "alice", model="")
+    for removed in (
+        "run_knowledge_self_correction_if_enabled",
+        "run_weekly_integration_post_processing",
+        "run_weekly_pattern_distillation",
+    ):
+        assert not hasattr(system_consolidation, removed)

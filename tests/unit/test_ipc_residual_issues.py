@@ -211,12 +211,3 @@ class TestCallersSendAnimaName:
         # _get_or_create_locked.
         source = inspect.getsource(RetrieverCache._get_or_create_locked)
         assert "get_vector_store(anima_name)" in source
-
-    def test_distillation_passes_anima_name(self):
-        """ProceduralDistiller uses get_vector_store(self.anima_name)."""
-        import inspect
-
-        from core.memory.maintenance.distillation import ProceduralDistiller
-
-        source = inspect.getsource(ProceduralDistiller._check_rag_duplicate)
-        assert "get_vector_store(self.anima_name)" in source
