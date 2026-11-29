@@ -86,7 +86,7 @@ The report message MUST include the following:
 - `intent` is MUST: either `report` (report) or `question` (question). It cannot be omitted. `intent="delegation"` is **rejected** (task delegation is only `delegate_task`)
 - Acknowledgments, thanks, and FYIs cannot be sent by DM. Share them on the Board using `animaworks-tool board post <channel> <text>`
 - Only one DM can be sent to the same recipient in the same run. There is no limit on the number of recipients
-- There are no send rejections based on hourly or daily sending budgets or conversation depth. See `communication/sending-limits.md` for details
+- There are no send rejections based on hourly or daily sending budgets or conversation depth. See `common_knowledge/communication/sending-limits.md` for details
 - **Recipient**: Anima name or human alias (if configured, messages are delivered externally to Slack/Chatwork, etc.)
 - **During chat**: Reply to human users directly in text. Use `send_message` only for other Anima (or external recipients via configured aliases)
 - **Contacting humans** (recipients unreachable through `send_message`, such as when no alias is configured): If you are a top-level Anima and notification settings are configured, use `call_human` (see below)

@@ -385,7 +385,7 @@ send_message(
 3. **调查配送失败**: 若为 Slack / Chatwork 等外部频道，则确认返回的配送错误和连接配置
 4. **Inbox 的 Provider 错误的情况**: 在 `rate_guard` 指定的恢复时间后，未读消息会被重新处理
 
-详情请参照 `communication/sending-limits.md`。
+详情请参照 `common_knowledge/communication/sending-limits.md`。
 
 ---
 

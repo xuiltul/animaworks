@@ -1,6 +1,6 @@
 # 报告与升级的方法
 
-> **必须**：在报告与升级之前，确认 `communication/message-quality-protocol.md` 的必填项目。
+> **必须**：在报告与升级之前，确认 `common_knowledge/communication/message-quality-protocol.md` 的必填项目。
 
 向上司报告是组织运作的生命线。
 通过以适当的时机和形式进行报告，支持问题的早期发现与快速决策。

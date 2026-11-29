@@ -12,9 +12,9 @@ AnimaWorks의 모든 조작은 `animaworks` 명령어로 수행한다.
 이 스킬은 모든 서브커맨드의 형식·인자·구체적인 예를 정리한 참조다.
 
 운영의 개념이나 규칙은 `common_knowledge/` 및 `reference/`를 참조:
-- 메시징 규칙 → `communication/messaging-guide.md`
-- 작업 관리 → `operations/task-management.md`
-- 도구 체계 → `operations/tool-usage-overview.md`
+- 메시징 규칙 → `reference/communication/messaging-guide.md`
+- 작업 관리 → `reference/operations/task-management.md`
+- 도구 체계 → `reference/operations/tool-usage-overview.md`
 - 조직 구조 → `reference/organization/structure.md`
 - 모델 선택·설정 → `reference/operations/model-guide.md`
 

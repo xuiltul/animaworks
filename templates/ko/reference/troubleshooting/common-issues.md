@@ -389,7 +389,7 @@ send_message(
 3. **배송 실패를 조사한다**: Slack / Chatwork 등 외부 채널의 경우 반환된 배송 오류와 연결 설정을 확인한다
 4. **Inbox의 Provider 오류의 경우**: `rate_guard`이 지정하는 복구 시간 후에 읽지 않은 메시지가 재처리된다
 
-자세한 내용은 `communication/sending-limits.md`를 참조한다.
+자세한 내용은 `common_knowledge/communication/sending-limits.md`를 참조한다.
 
 ---
 

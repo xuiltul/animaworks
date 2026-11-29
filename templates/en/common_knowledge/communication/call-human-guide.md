@@ -26,7 +26,7 @@ call_human(
 - Decisions are needed that go beyond your own scope of judgment
 - Escalation needed at the top-level Anima when there is no supervisor
 
-See `troubleshooting/escalation-flowchart.md` for detailed decision criteria.
+See `reference/troubleshooting/escalation-flowchart.md` for detailed decision criteria.
 
 ### Use when:
 

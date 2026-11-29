@@ -99,4 +99,4 @@ Chat과 Heartbeat(그리고 cron / TaskExec 등의 백그라운드 처리)는 **
 | **작업 상태** | 정식 작업 저장소, state/current_state.md、task_results/、background_tasks/ | 영구 작업·시도, 현재 초점, 성과 및 명령형 도구 기록 |
 
 각 파일의 상세한 역할과 변경 규칙은 `reference/anatomy/anima-anatomy.md`을 참조한다.
-기억 시스템의 작동 방식은 `anatomy/memory-system.md`을 참조한다.
+기억 시스템의 작동 방식은 `reference/anatomy/memory-system.md`을 참조한다.
