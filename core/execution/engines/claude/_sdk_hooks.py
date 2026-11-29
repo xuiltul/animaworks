@@ -566,8 +566,7 @@ def _log_compaction_event(anima_dir: Path, trigger: str, *, blocked: bool) -> No
 
 
 def _build_post_tool_hook(anima_dir: Path) -> Callable:
-    """Build a PostToolUse hook that attaches ACTION-RULE bodies to side-effect
-    tool results and updates knowledge frontmatter after Write/Edit."""
+    """Build a PostToolUse hook that updates knowledge frontmatter after Write/Edit."""
 
     knowledge_dir_str = str(anima_dir / "knowledge")
 
@@ -579,35 +578,6 @@ def _build_post_tool_hook(anima_dir: Path) -> Callable:
         tool_name = input_data.get("tool_name", "")
         raw_input = input_data.get("tool_input", {})
         tool_input = raw_input if isinstance(raw_input, dict) else {}
-
-        # Attach relevant ACTION-RULE bodies to side-effect tool results.
-        #
-        # MCP aw tools (``mcp__aw__*``) already have their rules attached by
-        # the handler itself (core.tooling.handler._attach_action_rules);
-        # attaching again here would duplicate the rule body in the result.
-        # Attach here only for SDK-native tool names (Bash, Write, ...).
-        if not tool_name.startswith("mcp__aw__"):
-            try:
-                from core.tooling.policy.action_gate import (
-                    action_tool_name_for_sdk,
-                    find_action_rules,
-                    format_action_rules,
-                )
-
-                action_tool = action_tool_name_for_sdk(tool_name)
-                if action_tool is not None:
-                    rules = await asyncio.to_thread(find_action_rules, anima_dir, action_tool, tool_input)
-                    rendered = format_action_rules(rules)
-                    if rendered:
-                        return {
-                            "hookSpecificOutput": {
-                                "hookEventName": "PostToolUse",
-                                "additionalContext": rendered,
-                            }
-                        }
-                    return {}
-            except Exception:
-                logger.debug("Failed to attach action rules in PostToolUse for %s", tool_name, exc_info=True)
 
         if tool_name not in ("Write", "Edit"):
             return {}
