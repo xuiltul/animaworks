@@ -100,11 +100,9 @@ def _disable_skill_dense_embeddings(
     import core.skills.dense as skill_dense
 
     monkeypatch.setattr(skill_dense, "generate_embeddings", lambda *a, **k: [])
-    skill_dense._PROCESS_CACHE.clear()
-    skill_dense._QUERY_LRU.clear()
+    skill_dense._reset_caches()
     yield
-    skill_dense._PROCESS_CACHE.clear()
-    skill_dense._QUERY_LRU.clear()
+    skill_dense._reset_caches()
 
 
 @pytest.fixture(autouse=True)
