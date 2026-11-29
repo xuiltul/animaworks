@@ -1,7 +1,7 @@
-# Reporting and Escalation Methods
+# Methods of Reporting and Escalation
 
-Reporting to your supervisor is the lifeline of organizational operations.
-Reporting at the right time and in the right format supports early problem detection and rapid decision-making.
+Reporting to your supervisor is the lifeblood of organizational operations.
+By reporting at the appropriate timing and in the appropriate format, you support early problem detection and rapid decision-making.
 
 ## Tool Usage
 

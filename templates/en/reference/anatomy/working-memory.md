@@ -93,11 +93,11 @@ If `state/current_task.md` is specified in `read_memory_file` / `write_memory_fi
 
 ## Task Execution and Results
 
-The host saves the original instructions and tasks in bulk, retrieves executable work, and records each attempt. `in_progress` is managed by the host. The agent declares `done` / `pending` / `cancelled` via `update_task`. Dependencies and reasons requiring action are confirmed via `list_tasks(detail=true)`. Pending does not mean retry. After the cause is resolved, explicitly resume the same task via `submit_tasks(..., tasks=[{"task_id": "ID", "resume": true}])`.
+The host saves the original instructions and tasks together, retrieves executable work, and records each attempt. `in_progress` is host-managed. The agent declares `done` / `pending` / `cancelled` in `update_task`. It checks dependencies and the reason action is needed in `list_tasks(detail=true)`. Pending does not mean retry. After the cause is resolved, explicitly resume the same task in `submit_tasks(..., tasks=[{"task_id": "ID", "resume": true}])`.
 
-Accepted result summaries are stored in `state/task_results/{task_id}/{attempt_token}.md` (up to 2000 characters). For subsequent steps, the host passes the accepted result it has selected. Do not judge completion based solely on the existence of old files. Save the original records, write the results, and do not pretend an attempt succeeded.
+Accepted result summaries are saved in `state/task_results/{task_id}/{attempt_token}.md` (maximum 2000 characters). Subsequent steps receive the accepted result chosen by the host. Do not judge completion merely by the existence of an old file. Save the original record, write the result, and do not pretend an attempt succeeded.
 
-Long-running command tools are also registered in TaskStore as `task_type="command"`. PendingTaskExecutor retrieves attempts, and BackgroundTaskManager executes them. Attempts are recorded in TaskStore, and for compatibility, `state/background_tasks/{task_id}.json` and completion notifications are also maintained. For details, see `common_knowledge/operations/background-tasks.md` and `operations/task-management.md`.
+Long-running command tools are also registered in TaskStore as `task_type="command"`. PendingTaskExecutor retrieves the attempt, and BackgroundTaskManager executes it. The attempt is recorded in TaskStore, and for compatibility `state/background_tasks/{task_id}.json` and completion notifications are also maintained. For details, see `common_knowledge/operations/background-tasks.md` and `operations/task-management.md`.
 
 ## read_subordinate_state
 

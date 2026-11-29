@@ -20,13 +20,13 @@ call_human(
 | `body` | MUST | 본문 (상황·시도한 것·요청 포함) |
 | `priority` | MAY | `normal` (기본값), `high`, `urgent` |
 
-### 언제 사용하는가
+### 사용 시기
 
-- 긴급도가 "높음"인 문제 (데이터 손실 위험, 보안, 서비스 중단)
+- 긴급도가 "높음"인 문제(데이터 손실 위험, 보안, 서비스 종료)
 - 자신의 판단 범위를 넘는 결정이 필요한 경우
-- 최상위 Anima에서 상급자가 없는 경우의 에스컬레이션
+- 최상위 Anima에서 상급자가 없을 경우의 에스컬레이션
 
-자세한 판단 기준은 `reference/troubleshooting/escalation-flowchart.md`을 참조.
+상세한 판단 기준은 `reference/troubleshooting/escalation-flowchart.md`을 참조.
 
 ### 용도 구분
 

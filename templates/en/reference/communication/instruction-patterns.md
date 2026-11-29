@@ -1,9 +1,9 @@
-# Instruction Patterns Collection
+# Instruction-Giving Pattern Collection
 
-> **Required**: Before delegating instructions, check the required items in `common_knowledge/communication/message-quality-protocol.md`.
+> **Required**: Before giving a delegation instruction, confirm the required items in `common_knowledge/communication/message-quality-protocol.md`.
 
 A collection of patterns for giving clear, actionable instructions to subordinates and team members.
-Vague instructions cause rework and confusion. Follow this guide to give instructions that allow the other party to act without hesitation.
+Vague instructions cause rework and confusion. Follow this guide and aim for instructions that let the other person act without hesitation.
 
 ## How to Choose the Right Tool
 

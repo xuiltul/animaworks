@@ -8,10 +8,10 @@ description: >-
 
 # AnimaWorks CLI 완전 참조
 
-AnimaWorks의 모든 조작은 `animaworks` 명령어로 수행한다.
-이 스킬은 모든 서브커맨드의 형식·인자·구체적인 예를 정리한 참조다.
+AnimaWorks의 조작은 전부 `animaworks` 명령으로 수행한다.
+이 스킬은 모든 서브커맨드의 서식·인수·구체 예시를 정리한 참조이다.
 
-운영의 개념이나 규칙은 `common_knowledge/` 및 `reference/`를 참조:
+운영의 사고방식과 규칙은 `common_knowledge/` 및 `reference/`를 참조:
 - 메시징 규칙 → `reference/communication/messaging-guide.md`
 - 작업 관리 → `reference/operations/task-management.md`
 - 도구 체계 → `reference/operations/tool-usage-overview.md`

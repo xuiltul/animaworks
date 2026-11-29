@@ -85,7 +85,7 @@ command: /path/to/script.sh
 
 ## 5-field cron expression reference
 
-### Field structure
+### Field Structure
 
 ```
 schedule: 分 時 日 月 曜日
@@ -93,13 +93,13 @@ schedule: 分 時 日 月 曜日
 
 | Field | Position | Range | Description |
 |-----------|------|------|------|
-| Minute | 1 | 0-59 | At what minute to execute |
-| Hour | 2 | 0-23 | At what hour to execute (24-hour format) |
-| Day | 3 | 1-31 | On what day to execute |
-| Month | 4 | 1-12 | In what month to execute |
-| Weekday | 5 | 0-7 | On what weekday to execute (0=Sun, 1=Mon … 6=Sat; 7 is also Sun) |
+| Minute | 1 | 0-59 | At which minute to run |
+| Hour | 2 | 0-23 | At which hour to run (24-hour format) |
+| Day | 3 | 1-31 | On which day to run |
+| Month | 4 | 1-12 | In which month to run |
+| Day of week | 5 | 0-7 | On which day of the week to run (0=Sun, 1=Mon … 6=Sat. 7 is also Sun) |
 
-Weekdays follow standard cron: **0=Sunday, 1=Monday … 6=Saturday** (7 is also Sunday). Monday–Friday is `1-5`.
+The day of week is the same as standard cron: **0=Sunday, 1=Monday … 6=Saturday** (7 is also Sunday). Monday–Friday is `1-5`.
 
 ### Special characters
 
@@ -137,16 +137,16 @@ Weekdays follow standard cron: **0=Sunday, 1=Monday … 6=Saturday** (7 is also 
 | Every 5 minutes during business hours only | `*/5 9-17 * * *` | every 5 minutes from 9:00 to 17:55 |
 | Every hour during business hours only | `0 9-17 * * *` | every hour on the hour from 9:00 to 17:00 |
 
-#### Weekday-based
+#### Day-of-Week Patterns
 
 | What you want to do | cron expression | Explanation |
 |-------------|--------|------|
-| Every weekday morning at 9:00 | `0 9 * * 1-5` | weekday=1-5 (Mon-Fri) |
-| Every Monday at 9:00 | `0 9 * * 1` | weekday=1 (Mon) |
-| Every Friday at 17:00 | `0 17 * * 5` | weekday=5 (Fri) |
-| Every Friday at 18:00 | `0 18 * * 5` | weekday=5 (Fri) |
-| Every 30 minutes during business hours on weekdays | `*/30 9-17 * * 1-5` | weekdays 9:00-17:30 |
-| Every weekend morning at 10:00 | `0 10 * * 0,6` | weekday=0,6 (Sun, Sat) |
+| Every weekday at 9:00 AM | `0 9 * * 1-5` | Day of week=1-5 (Mon–Fri) |
+| Every Monday at 9:00 | `0 9 * * 1` | Day of week=1 (Mon) |
+| Every Friday at 17:00 | `0 17 * * 5` | Day of week=5 (Fri) |
+| Every Friday at 18:00 | `0 18 * * 5` | Day of week=5 (Fri) |
+| Every 30 minutes during weekday business hours | `*/30 9-17 * * 1-5` | Weekdays 9:00–17:30 |
+| Every weekend morning at 10:00 | `0 10 * * 0,6` | Day of week=0,6 (Sun, Sat) |
 
 #### Monthly
 
@@ -196,7 +196,7 @@ command: /usr/local/bin/backup.sh
 - Shell redirection (`>`, `>>`, `|`) is usable
 - Multi-line commands are not recommended (combine into one line or use a script file)
 
-#### Pattern B: tool call
+#### Pattern B: Tool Invocation
 
 ```markdown
 ## Slack朝の通知
@@ -208,9 +208,9 @@ args:
   text: "おはようございます！"
 ```
 
-- Write the tool name in `tool:` (a schema name included in the permission settings of `permissions.json`. For example, for Slack posting, use `slack_channel_post`)
-- After `args:`, use a YAML block format with 2-space indentation
-- It is executed with `ToolHandler.handle(tool, args)`, and the result string is treated as the equivalent of stdout
+- In `tool:`, specify the tool name (the schema name included in the permission configuration of `permissions.json`. Example: for Slack posting, `slack_channel_post`, etc.)
+- From `args:` onward, use YAML block format with 2-space indentation
+- It is executed by `ToolHandler.handle(tool, args)`, and the result string is treated as equivalent to stdout
 
 ### Option: skip_pattern
 
@@ -343,17 +343,17 @@ type: llm
 
 ## Pre-Write Checklist
 
-Before updating cron.md, **always** verify the following:
+Before updating cron.md, **always** check the following:
 
-- [ ] Each task starts with `## タスク名` (not `###` or `#`)
-- [ ] A `schedule:` line exists (not a `###` heading or natural language)
-- [ ] The schedule is a 5-field cron expression (`分 時 日 月 曜日`)
-- [ ] Each field's value is within the valid range (minute: 0-59, hour: 0-23, day: 1-31, month: 1-12, weekday: 0-7)
-- [ ] A `type:` line exists (`llm` or `command`)
-- [ ] For command type, `command:` or `tool:` exists
-- [ ] For tool type, the indentation of `args:` is correct (2 spaces)
-- [ ] There is a blank line between tasks
-- [ ] `schedule:` is not written inside a code block (this can cause health warnings)
+- [ ] Does each task start with `## タスク名` (not `###` or `#`)?
+- [ ] Is there a `schedule:` line (not a `###` heading or natural language)?
+- [ ] Is the schedule a 5-field cron expression (`分 時 日 月 曜日`)?
+- [ ] Is each field's value within the valid range (minute: 0-59, hour: 0-23, day: 1-31, month: 1-12, day of week: 0-7)?
+- [ ] Is there a `type:` line (`llm` or `command`)?
+- [ ] For command type, is there `command:` or `tool:`?
+- [ ] For tool type, is the indentation of `args:` correct (2 spaces)?
+- [ ] Is there a blank line between tasks?
+- [ ] Is `schedule:` not written inside a code block (which can cause health warnings)?
 
 ### Validation Method
 
@@ -424,17 +424,17 @@ type: llm
 
 ## Common Mistakes and Fixes
 
-| Mistake | Correct Form | Reason |
+| Mistake | Correct Form | Cause |
 |--------|------------|------|
 | `### */5 * * * *` | `schedule: */5 * * * *` | H3 headings cannot be used as task separators |
-| `### 09:00` | `schedule: 0 9 * * *` | Natural language times cannot be parsed |
+| `### 09:00` | `schedule: 0 9 * * *` | Natural-language times cannot be parsed |
 | `### 毎週金曜 17:00` | `schedule: 0 17 * * 5` | Japanese notation cannot be parsed |
 | `schedule: 9:00` | `schedule: 0 9 * * *` | HH:MM format is not a 5-field cron expression |
 | `schedule: every 5 minutes` | `schedule: */5 * * * *` | English notation cannot be parsed |
-| `schedule: 0 9 * * SUN` | `schedule: 0 9 * * 0` | Weekday names cannot be used (numbers only) |
-| `schedule: 0 25 * * *` | `schedule: 0 23 * * *` | Hour must be in the range 0-23 |
-| `schedule: 60 * * * *` | `schedule: 0 * * * *` | Minute must be in the range 0-59 |
-| `skip_pattern: ^\[\]$` (without quotes) | `skip_pattern: "^\[\]$"` | `[]` is interpreted as an empty list in YAML. Wrap it in quotes |
+| `schedule: 0 9 * * SUN` | `schedule: 0 9 * * 0` | Day-of-week names cannot be used (numbers only) |
+| `schedule: 0 25 * * *` | `schedule: 0 23 * * *` | Hour is in the range 0-23 |
+| `schedule: 60 * * * *` | `schedule: 0 * * * *` | Minute is in the range 0-59 |
+| `skip_pattern: ^\[\]$` (without quotes) | `skip_pattern: "^\[\]$"` | `[]` is interpreted as an empty list in YAML. Enclose it in quotes |
 
 ---
 

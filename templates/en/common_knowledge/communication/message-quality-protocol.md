@@ -1,16 +1,16 @@
 # Message Quality Protocol
 
-The items to write when you hand work over.
+Items to write when asking someone to do work.
 
-## Four Required Items for Delegation Instructions
+## The 4 Required Items for Delegation Instructions
 
-Must be included in `delegate_task` or any request message:
+Be sure to include them in `delegate_task` or the request message:
 
 | # | Item | Content |
 |---|------|------|
-| 1 | Task description | What to do (1-2 line summary including background) |
-| 2 | Completion criteria | What constitutes completion |
+| 1 | Work content | What to do (a 1-2 line summary including background) |
+| 2 | Completion criteria | What must be done for it to be considered complete |
 | 3 | Reference information | File path / Issue・PR URL / related materials |
-| 4 | Deadline and report destination | By when, and to whom to report |
+| 4 | Deadline and reporting destination | By when, and to whom to report |
 
-**Pre-delegation check**: Verify via `list_tasks` that there are no incomplete delegations for the same Issue/PR.
+**Pre-delegation check**: Confirm with `list_tasks` that there is no incomplete delegation for the same Issue/PR.

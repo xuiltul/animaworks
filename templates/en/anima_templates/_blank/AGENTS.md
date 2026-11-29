@@ -2,9 +2,9 @@
 
 (Undefined - configured during bootstrap)
 
-## Hiring Rules (commander only)
+## Employment Rules (applies only to commander)
 
-Create new Animas by following the `newstaff` skill.
+Create new Anima according to the `newstaff` skill.
 
 ## Keep the User Informed About the Team (top-level only)
 

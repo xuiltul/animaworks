@@ -20,9 +20,9 @@
 call_human을 사용하는 상황: 예산 판단 / 보안 인시던트 / 방침 변경 / 부하로 해결 불가 / 외부 협상 / 대폭 지연
 → 문제 + 자신의 대응안 + 긴급도 + 방치 시 영향을 첨부한다
 
-## Heartbeat 권장 플로우
+## Heartbeat 권장 흐름
 
-1. `org_dashboard`로 전체 파악 → 2. 무응답자에게 `ping_subordinate` → 3. 위화감이 있으면 `audit_subordinate` → 4. `task_tracker`로 위임 작업 확인
+1. `org_dashboard`에서 전체 파악 → 2. 무응답자에게 `ping_subordinate` → 3. 위화감이 있으면 `audit_subordinate` → 4. `task_tracker`에서 위임 작업 확인
 
 상세: `read_memory_file(path="reference/organization/roles.md")`
-보고서 형식: `read_memory_file(path="common_knowledge/operations/report-formats.md")`
+리포트 포맷: `read_memory_file(path="common_knowledge/operations/report-formats.md")`
