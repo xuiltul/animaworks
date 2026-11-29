@@ -173,3 +173,27 @@ async def test_intercepted_submit_tasks_keeps_successful_tool_use_logging(hook_b
         tool_use_id="tool-submit-1",
         blocked=False,
     )
+
+
+@pytest.mark.parametrize(
+    ("tool_name", "field"),
+    [("Write", "content"), ("Edit", "new_string")],
+)
+@pytest.mark.asyncio
+async def test_native_write_with_truncation_marker_is_denied(hook_builder, tool_name: str, field: str) -> None:
+    from core.i18n import t
+
+    anima_dir, build_hook = hook_builder
+    hook = build_hook()
+    marker_text = t("handler.output_truncated", locale="ja", size=61234)
+    tool_input = {"file_path": str(anima_dir / "cron.md"), field: f"# cron\n\n{marker_text}\n"}
+
+    with (
+        patch("core.execution.engines.claude._sdk_hooks._check_a1_file_access", return_value=None),
+        patch("core.execution.engines.claude._sdk_hooks._log_tool_use"),
+    ):
+        result = await hook({"tool_name": tool_name, "tool_input": tool_input}, "tool-guard-trunc", MagicMock())
+
+    output = result["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert marker_text.split("{", 1)[0].strip()[:12] in output["permissionDecisionReason"]

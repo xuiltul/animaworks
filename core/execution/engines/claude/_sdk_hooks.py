@@ -266,6 +266,14 @@ def _build_pre_tool_hook(
         violation = _check_a1_file_access(file_path, anima_dir, write=write, **check_kwargs)
         if violation:
             return _deny(violation, block_reason=violation)
+        if write:
+            from core.tooling.truncation_markers import find_truncation_marker, truncation_marker_message
+
+            marker = find_truncation_marker(tool_input.get("content")) or find_truncation_marker(
+                tool_input.get("new_string")
+            )
+            if marker:
+                return _deny(truncation_marker_message(marker), block_reason="truncation marker in content")
         return None
 
     def _guard_bash(_tool_name: str, tool_input: dict[str, Any]) -> _PreToolGuardDecision | None:

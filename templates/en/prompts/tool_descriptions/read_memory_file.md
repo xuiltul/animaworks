@@ -1,1 +1,2 @@
 Read files in your own memory directory using relative paths. Use when checking the current contents of HEARTBEAT.md or cron.md, reading details of procedures (procedures/）) or skills (skills/）), or checking the specific contents of files indicated by “->” pointers in Priming.
+Large files come back in line-based pages of about 45KB, with the next offset in the footer. Pass that offset to read the rest; limit sets how many lines one call returns. mode='overwrite' works on a file you read whole in one call. Split a large file into smaller files by chapter.
