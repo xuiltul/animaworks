@@ -20,9 +20,9 @@
 使用 call_human 的场景：预算判断 / 安全事件 / 方针变更 / 部下无法解决 / 外部交涉 / 大幅延迟
 → 附上问题 + 自己的应对方案 + 紧急度 + 搁置时的影响
 
-## Heartbeat 推荐流程
+## Heartbeat推荐流程
 
-1. 通过 `org_dashboard` 掌握整体情况 → 2. 对无响应者使用 `ping_subordinate` → 3. 如有违和感使用 `audit_subordinate` → 4. 通过 `task_tracker` 确认委派任务
+1. `org_dashboard` 掌握整体情况 → 2. 对无响应者使用 `ping_subordinate` → 3. 如有违和感则使用 `audit_subordinate` → 4. 通过 `task_tracker` 确认委派任务
 
-详情：`read_memory_file(path="reference/organization/roles.md")`
-报告格式：`read_memory_file(path="common_knowledge/operations/report-formats.md")`
+详情: `read_memory_file(path="reference/organization/roles.md")`
+报告格式: `read_memory_file(path="common_knowledge/operations/report-formats.md")`

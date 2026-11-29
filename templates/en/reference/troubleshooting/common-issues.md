@@ -58,7 +58,7 @@ If the issue is not resolved here, refer to `troubleshooting/escalation-flowchar
    - Note the situation in `state/current_state.md`
    - Report to your supervisor
 
-### Examples
+### Concrete Examples
 
 ```
 # 名前を間違えていた場合
@@ -376,14 +376,14 @@ For an overview of the tool system, see `operations/tool-usage-overview.md`.
 - In `send_message`, attempting to send a second message to the same recipient in the same run is rejected (duplicate prevention). There is no limit on the number of recipients
 - Sending is not rejected due to hourly or daily send budgets or conversation depth. Depth between internal Anima may be recorded in diagnostic logs
 
-### Handling Procedure
+### Troubleshooting Steps
 
-1. **Check the error content**: Check the resolution target of `to`, the intent (`report` / `question`), channel ACL, company boundaries, and the external API response
-2. **Check for duplicate sending**: Additional DMs cannot be sent to destinations already sent to within the same run. There is no need to wait based on the number of destinations
-3. **Investigate delivery failures**: For external channels such as Slack / Chatwork, check the returned delivery error and the connection configuration
+1. **Check the error details**: Check the resolution target of `to`, the intent (`report` / `question`), the channel ACL, company boundaries, and the external API response
+2. **Check for duplicate sends**: Additional DMs cannot be sent to recipients already sent to in the same run. There is no need to wait because of the number of recipients
+3. **Investigate delivery failures**: For external channels such as Slack / Chatwork, check the returned delivery error and connection configuration
 4. **For Inbox Provider errors**: Unread messages are reprocessed after the recovery time specified by `rate_guard`
 
-See `common_knowledge/communication/sending-limits.md` for details.
+For details, refer to `common_knowledge/communication/sending-limits.md`.
 
 ---
 

@@ -38,18 +38,18 @@ Chat and Heartbeat run on **separate locks**, so it can respond immediately to h
 
 ## Heartbeat vs Cron — Two Types of Autonomous Action
 
-Both are mechanisms that “operate without human instructions,” but their purposes are fundamentally different.
+Both are mechanisms that "operate without human instructions," but their purposes are fundamentally different.
 
-| Aspect | Heartbeat (regular rounds) | Cron (scheduled tasks) |
+| Aspect | Heartbeat (periodic patrol) | Cron (scheduled tasks) |
 |------|---------------------|------------------|
-| **Analogy** | A security guard who regularly patrols the office | Newspaper delivery that arrives at 9 a.m. every morning |
-| **Purpose** | Checking the situation, planning, and reflection | Executing predefined work |
-| **Does it execute?** | **No.** When it discovers a task, it only submits it via `submit_tasks` or `delegate_task` | **Yes.** An LLM-type thinks and executes; a Command-type executes immediately |
-| **Interval** | Fixed intervals (30 minutes by default, varies with Activity Level) | Flexible scheduling using cron expressions (every day at 9:00, every Friday at 17:00, etc.) |
+| **Analogy** | A security guard who periodically walks around the office | A newspaper delivery that arrives at 9 AM every morning |
+| **Purpose** | Status check, planning, reflection | Execution of defined operations |
+| **Does it execute?** | **No**. When it finds a task, it simply submits it via `submit_tasks` or `delegate_task` | **Yes**. LLM type performs thinking and execution; Command type executes immediately |
+| **Interval** | Fixed interval (default 30 minutes, varies by Activity Level) | Flexibly specified via cron expression (daily 9:00, every Friday 17:00, etc.) |
 | **Configuration file** | `HEARTBEAT.md` (checklist) | `cron.md` (task definitions) |
-| **Typical examples** | Checking unread messages, detecting blockers, reviewing progress | Morning work plans, weekly reports, running backups |
+| **Typical examples** | Checking unread messages, detecting blockers, reflecting on progress | Morning work planning, weekly reports, backup execution |
 
-**If you’re unsure**: “Just check and decide” → Add it to the Heartbeat checklist. “Do something at a set time” → Define it as a Cron task.
+**If unsure**: "Just check and judge" → add to the Heartbeat checklist. "Do something at a fixed time" → define as a Cron task.
 
 → Details: `reference/operations/heartbeat-cron-guide.md`
 
@@ -93,7 +93,7 @@ Options to control this follow-up:
   → コマンド実行 + 毎回結果の解釈が必要 → LLM型（description にコマンド実行を指示）
 ```
 
-### Example descriptions
+### Example description
 
 ```markdown
 ## 毎朝の業務計画（LLM型）
@@ -119,17 +119,17 @@ command: /usr/local/bin/health-check.sh
 ---
 
 
-## How to Flow Tasks — submit_tasks vs delegate_task
+## How to route tasks — submit_tasks vs delegate_task
 
-There are two ways to put tasks into execution.
+There are two ways to move a task into execution.
 
-| Perspective | `submit_tasks` | `delegate_task` |
+| Aspect | `submit_tasks` | `delegate_task` |
 |------|---------------|----------------|
-| **Who executes** | **Your own** TaskExec path | **Direct subordinates** |
-| **When to use** | When you want to asynchronously execute tasks you should do yourself | When you want to delegate to subordinates |
-| **DAG/parallel** | Parallel via `parallel: true`, dependencies via `depends_on` | Delegate one at a time |
-| **Progress tracking** | `list_tasks` / TaskBoard referencing the regular task store | Track via `task_tracker` |
-| **Typical examples** | Executing tasks found in Heartbeat yourself | A supervisor delegating work to subordinates |
+| **Who executes it** | **Your own** TaskExec path | **Your direct subordinate** |
+| **When to use** | When you want to asynchronously execute a task you should do yourself | When you want to delegate to a subordinate |
+| **DAG/parallelism** | Parallel via `parallel: true`, dependencies via `depends_on` | Delegate one at a time |
+| **Progress tracking** | `list_tasks` / TaskBoard referencing the canonical task store | Track via `task_tracker` |
+| **Typical examples** | Executing a task discovered by Heartbeat yourself | A supervisor delegating work to a subordinate |
 
 **Decision flow**:
 ```
@@ -171,19 +171,19 @@ There are two ways to put tasks into execution.
 
 ---
 
-## Memory — Using the 5 Types Properly
+## Memory — Using the 5 types appropriately
 
-| Memory type | Directory | In one word | Example |
+| Memory type | Directory | In a word | Example |
 |-----------|------------|--------|-----|
-| **Episodic memory** | `episodes/` | What was done when | "Researched the Slack API on 3/15" |
-| **Semantic memory** | `knowledge/` | What was learned | "Slack API rate limit is 100 times/minute" |
+| **Episodic memory** | `episodes/` | What you did and when | "Investigated the Slack API in 3/15" |
+| **Semantic memory** | `knowledge/` | What you learned | "The Slack API rate limit is 100 requests/minute" |
 | **Procedural memory** | `procedures/` | How to do it | "Gmail authentication setup procedure" |
 | **Skills** | `skills/` | Executable procedure documents | Image generation skill, research skill |
 | **Short-term memory** | `shortterm/` | Recent context | The flow of the current conversation |
 
-**Priming (automatic recall)** automatically recalls relevant memories during each conversation or patrol and injects the necessary context into the system prompt. Additionally, you can actively search via `search_memory`.
+**Priming (automatic recall)** automatically recalls relevant memories on each conversation or patrol, injecting the necessary context into the system prompt. In addition, you can actively search via `search_memory`.
 
-**Consolidation** only episodicizes new activity chunks and does not generate them for re-executions with no changes. Automatic knowledge changes, weekly/monthly organization, and automatic skill learning are disabled by default. Memory storage and on-demand search remain.
+**Consolidation (memory consolidation)** turns only new activity chunks into episodes and does not generate them on re-executions with no changes. Automatic knowledge changes, weekly/monthly organization, and automatic skill learning are disabled by default. Memory saving and on-demand search remain.
 
 → Details: `reference/anatomy/memory-system.md`
 
@@ -206,43 +206,43 @@ Configuration: `animaworks anima set-background-model {名前} claude-sonnet-5-5
 
 The overall activity frequency can be adjusted from 10% to 400%. It directly affects the Heartbeat interval.
 
-| Activity Level | Heartbeat interval (with 30-minute base) | Use case |
+| Activity Level | Heartbeat interval (when base is 30 minutes) | Use case |
 |---------------|-------------------------------|------|
 | 200% | 15 minutes | Busy periods, active development |
 | 100% (default) | 30 minutes | Normal operation |
-| 50% | 60 minutes | Low load, cost savings |
+| 50% | 60 minutes | Low load, cost saving |
 | 30% | 100 minutes | Nighttime, holidays |
 
-**Activity Schedule** also allows automatic switching by time period (e.g., 100% from 9:00-22:00, 30% from 22:00-6:00).
+**Activity Schedule** also allows automatic switching by time slot (e.g., 100% from 9:00-22:00, 30% from 22:00-6:00).
 
 → Details: `reference/operations/model-guide.md`, `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
-## Organization Basics — Supervisors, Subordinates, Colleagues
+## Organization basics — supervisor, subordinate, colleague
 
-Anima's hierarchy is determined by the `supervisor` field in `status.json`.
+In Anima, the hierarchy is determined by the `supervisor` field of `status.json`.
 
 | Relationship | Definition | Communication |
 |------|------|------------------|
-| **Supervisor** | Anima specified in `supervisor` | Progress reports (MUST), issue escalation |
-| **Subordinate** | Anima whose `supervisor` is you | Delegate via `delegate_task`, monitor via `org_dashboard` |
-| **Colleague** | Anima with the same `supervisor` | Direct contact OK |
-| **Other department** | None of the above | Via your supervisor (direct contact is generally prohibited) |
+| **Supervisor** | The Anima specified in `supervisor` | Progress reports (MUST), problem escalation |
+| **Subordinate** | An Anima whose `supervisor` is yourself | Delegate via `delegate_task`, monitor via `org_dashboard` |
+| **Colleague** | An Anima with the same `supervisor` | Direct contact OK |
+| **Other departments** | None of the above | Via your own supervisor (direct contact generally prohibited) |
 | **Human** | When `supervisor: null` (top level) | Notify via `call_human` |
 
 → Details: `organization/hierarchy-rules.md`, `reference/organization/roles.md`
 
 ---
 
-## First Steps When Stuck
+## First step when in trouble
 
 | Situation | What to do |
 |------|---------|
 | Don't know how to operate | `search_memory(query="キーワード", scope="common_knowledge")` |
 | Task is blocked | Refer to `reference/troubleshooting/escalation-flowchart.md` |
-| Tool is not working | Refer to `reference/troubleshooting/common-issues.md` |
-| Don't know what to do | Check current_state.md and `list_tasks`. If needed, refer to the configured Heartbeat checklist |
-| Unsure how to decide | Consult your supervisor via `send_message(intent="question")` |
+| Tool doesn't work | Refer to `reference/troubleshooting/common-issues.md` |
+| Don't know what to do | Check current_state.md and `list_tasks`. If necessary, refer to the configured Heartbeat checklist |
+| Unsure about a decision | Consult your supervisor via `send_message(intent="question")` |
 
-→ Full documentation index: `common_knowledge/00_index.md`
+→ Full documentation table of contents: `common_knowledge/00_index.md`

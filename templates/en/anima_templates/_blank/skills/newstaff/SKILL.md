@@ -46,15 +46,15 @@ Do not show the model table to the user to choose from (since unusable models ar
 
 ※ If not specified, omit the model, execution mode, and credential rows (defaults will be used).
 
-### 2. Character design (auto-generated)
+### 2. Character Design (Automatic Generation)
 
-Flesh out the character from the information gathered in the interview. **Personality comes first, function comes second.**
+Flesh out the character from the information obtained during the interview. **Personality first, professional role second.**
 
 Always Read the following in this order:
 1. `{data_dir}/prompts/face_types.md`
 2. `{data_dir}/prompts/character_design_guide.md`
 
-Choose appearance and hobbies independently of the role. Give the new Anima a hair color, face type, and speech style that differ from existing members.
+Choose appearance and hobbies separately from the role. Hair color, face type, and speaking style should differ from existing members.
 
 ### 3. Create a character sheet and create everything at once via the CLI
 
@@ -149,15 +149,15 @@ Message-triggered heartbeats and cron run independently of this configuration, s
 Bash: curl -s -X POST "${ANIMAWORKS_SERVER_URL:-http://localhost:18500}"/api/system/reload
 ```
 
-### 6. Report to the requester
+### 6. Report to the Requester
 
-Report the completion of hiring:
+Report the hiring completion:
 - The new employee's name and role
-- The configured technical stack (model, execution mode)
+- The configured tech stack (model, execution mode)
 
-- Upon arrival, they should immediately start on the first small task, and you should report the results in a summary
+- Upon taking the position, they will immediately begin their first small task, and you should relay the results together
 
-Report only the items above. The new Anima generates its own avatar image during bootstrap.
+Limit the report to the items above. The avatar image will be created by the new Anima itself during bootstrap.
 
 ### The new Anima autonomously performs the following thereafter:
 - Enriches IDENTITY.md / SOUL.md / AGENTS.md
