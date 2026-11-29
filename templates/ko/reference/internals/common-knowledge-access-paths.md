@@ -30,7 +30,7 @@ Anima가 common_knowledge에 접근하는 5가지 경로와 백그라운드의 R
 `PrimingEngine`이 메시지의 키워드에서 자동으로 벡터 검색을 수행하고, 개인 knowledge와 공유 common_knowledge를 통합하여 시스템 프롬프트에 주입한다.
 
 - **Channel C 버짓**: 1200토큰
-- **Channel C0 버짓**: 300토큰 (`[IMPORTANT]` 태그가 붙은 청크의 개요 포인터 전용)
+- **Channel C0 버짓**: 300토큰 (frontmatter에 `always_prime: true`가 있는 청크의 개요 포인터 전용)
 - **검색 대상**: `shared_common_knowledge` 컬렉션 (ChromaDB)
 - **병합 방법**: 개인 knowledge의 검색 결과와 스코어로 병합·정렬
 - **신뢰도 분리**: Channel C의 결과는 trust 레벨로 분리됨 (medium / untrusted). 외부 플랫폼에서 유래한 청크는 untrusted로 취급됨
@@ -39,7 +39,7 @@ Anima가 common_knowledge에 접근하는 5가지 경로와 백그라운드의 R
 ### 주의점
 - 1200토큰의 제약이 있으므로 전체 텍스트가 아닌 관련 조각만 표시됨
 - common_knowledge의 문서 수가 늘어나면 개인 knowledge의 청크가 밀려날 위험이 있음
-- `[IMPORTANT]` 청크는 Channel C0에서 항상 주입되므로 중요한 업무 규칙의 확실한 회상에 유효함
+- frontmatter에 `always_prime: true`가 있는 청크는 Channel C0에서 항상 주입되므로 중요한 업무 규칙의 확실한 회상에 유효함
 
 ## 경로 3: `search_memory` 도구
 

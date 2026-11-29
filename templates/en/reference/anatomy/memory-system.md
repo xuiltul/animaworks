@@ -72,7 +72,6 @@ search_memory(query="Slack API接続テスト", scope="episodes")
 - Technical notes, response strategies, decision criteria
 - Accumulated automatically through Consolidation, and can also be written actively by you
 - Legacy-format files are migrated to YAML frontmatter format on first access (`knowledge/.migrated` marker)
-- **Reconsolidation**: knowledge with frontmatter `failure_count >= 2` and `confidence < 0.6` can be revised by the LLM, just like procedures (knowledge path `ReconsolidationEngine`)
 
 Examples:
 - "Slack API rate limit is 1req/sec」 for Tier 1"
@@ -98,9 +97,7 @@ search_memory(query="Slack API レート制限", scope="knowledge")
 **Step-by-step procedure documents for "how to do things"**. Equivalent to "body-learned procedures" in humans.
 
 - Problem-solving procedures, routine workflow steps
-- May be automatically generated from events such as `issue_resolved` (with metadata like confidence 0.4)
 - **Not as fully protected as skills**: can be subject to the forgetting pipeline based on metadata (see the procedure-specific rules below)
-- **Reconsolidation**: when frontmatter has **`failure_count >= 2` and `confidence < 0.6`**, the LLM revises the procedure document. After revision, the counter is reset, the version number is updated, and the old version is moved to `archive/` (implementation: `ReconsolidationEngine`)
 - Version history remains in `archive/`, and old versions are pruned once they exceed a certain count (linked to the forgetting engine's procedure archive retention limit)
 
 Examples:
@@ -129,7 +126,7 @@ search_memory(query="SSL証明書 更新", scope="procedures")
 - Includes personal skills (`skills/`) and common skills (`common_skills/`)
 - Required skills are read via active skill context, Skill Router, Skill Hub, or `read_memory_file(path="...")`
 - You do not need to read the full skill body every time. First look at the name, description, and pointers; read the body only when needed
-- Proven `procedures/` may be promoted as probation skills or quarantine skills
+- Proven `procedures/` may be promoted as quarantine skills
 - **Always exempt from forgetting in the vector store** (`skills` / `shared_users` types are protected)
 
 ### Checking Skills
@@ -152,9 +149,9 @@ Automatic recall during compact includes sender information, incomplete tasks, e
 
 Search when past instructions, customer information, or ongoing work are needed. There is no need to search ritualistically for every response or report success every time you use it. Read the body of a skill or procedure when needed. Only explicitly designated memories are automatically persistent; `[IMPORTANT]` alone does not designate something as persistent.
 
-`[ACTION-RULE]`, permissions, approvals, and duplicate-execution prevention continue to apply to actions with side effects. If stopped, read the specified rules. Untrusted search results are kept separate from trusted context.
+Permissions, approvals, and duplicate-execution prevention apply to actions with side effects. Untrusted search results are kept separate from trusted context.
 
-Daily consolidation only generates episodes and does not rewrite knowledge (except for consolidating project archives). Original activity records and memory sources are retained. Weekly/monthly changes, distillation, low-activation, self-correction, automatic skill learning, and automatic generation of facts are also disabled by default. Indexing, repair, and reading existing facts remain enabled. Optional maintenance also preserves customer-specific details, sources, and safety rules. Skipping or making no changes is normal and is not a reason to retry.
+Daily consolidation only generates episodes and does not rewrite knowledge (except for consolidating project archives). Original activity records and memory sources are retained. Weekly/monthly changes, low-activation, and automatic generation of facts are also disabled by default. Indexing, repair, and reading existing facts remain enabled. Optional maintenance also preserves customer-specific details, sources, and safety rules. Skipping or making no changes is normal and is not a reason to retry.
 
 Curator promotion and retirement are suggestions only by default. Safety blocks can be quarantined immediately, and operators can also take explicit action. The number of usage results is diagnostic information and does not prove the quality of the work.
 

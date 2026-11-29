@@ -124,16 +124,6 @@ class TestActionRuleMetadataExtraction:
         assert metadata["type"] == "action_rule"
         assert metadata["trigger_tools"] == "call_human"
 
-    def test_guide_template_is_not_indexed_as_action_rule(self):
-        """The shipped action-rules-guide template must not become an action rule."""
-        from pathlib import Path
-
-        repo = Path(__file__).resolve().parents[2] / ".." / ".."
-        guide = repo / "templates" / "ja" / "common_knowledge" / "operations" / "action-rules-guide.md"
-        metadata = self._call_extract(guide.read_text(encoding="utf-8"))
-        assert metadata.get("type") != "action_rule"
-        assert "trigger_tools" not in metadata
-
     def _chunk(self, content: str):
         """Run the real ## chunker (the path used for knowledge/common_knowledge)."""
         indexer = MemoryIndexer.__new__(MemoryIndexer)
@@ -151,11 +141,12 @@ class TestActionRuleMetadataExtraction:
         were then indexed as real rules (the write_memory_file example blocked
         every memory write in production).
         """
-        from pathlib import Path
-
-        repo = Path(__file__).resolve().parents[2] / ".." / ".."
-        guide = repo / "templates" / "ja" / "common_knowledge" / "operations" / "action-rules-guide.md"
-        chunks = self._chunk(guide.read_text(encoding="utf-8"))
+        guide = (
+            "# アクションルールの書き方\n\n"
+            "## 例1\n\n```markdown\n## [ACTION-RULE] 送信前確認\ntrigger_tools: gmail_send\n---\n宛先を確認する。\n```\n\n"
+            "## 例2\n\n```markdown\n## [ACTION-RULE] 記憶の書き込み先\ntrigger_tools: write_memory_file\n---\n本文\n```\n"
+        )
+        chunks = self._chunk(guide)
         assert chunks, "guide should produce chunks"
         offenders = [c.content[:60] for c in chunks if c.metadata.get("type") == "action_rule"]
         assert offenders == []

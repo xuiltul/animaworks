@@ -189,7 +189,7 @@ def test_mode_s_tool_guides_are_compact_and_keep_safety_constraints(data_dir: Pa
     assert len(guide) <= 700
     assert guide.count("20分") == 1
     assert "state/cmd_output/{id}.txt" in guide
-    assert "ACTION-RULE" in guide
+    assert "ACTION-RULE" not in guide
     assert "同一宛先" in guide
     assert "宛先数の上限はない" in guide
     assert "delegate_task" in guide
@@ -218,7 +218,7 @@ def test_memory_guide_is_under_500_and_hints_are_merged(data_dir: Path, tmp_path
     content = _sections_by_id(groups)
 
     assert len(content["memory_guide"]) <= 500
-    assert "common_knowledge/operations/action-rules-guide.md" in content["memory_guide"]
+    assert "action-rules-guide.md" not in content["memory_guide"]
     assert "reference/" in content["memory_guide"]
     assert "common_knowledge_hint" not in content
     assert "reference_hint" not in content

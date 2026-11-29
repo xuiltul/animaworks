@@ -11,7 +11,7 @@ Priming operates through a single compact path. It retrieves the sender, task, r
 | A: sender_profile | `shared/users/{sender}/index.md` | medium |
 | B: recent_activity | `activity_log/` + shared channels | trusted |
 | C: related_knowledge | RAG vector search (knowledge + common_knowledge) | medium / untrusted |
-| C0: important_knowledge | `[IMPORTANT]` tagged chunks | medium |
+| C0: important_knowledge | Chunks whose frontmatter has `always_prime: true` | medium |
 | E: pending_tasks | TaskStore + task results | trusted |
 | F: episodes | RAG vector search (episodes/） | medium |
 
@@ -74,9 +74,9 @@ Search results are separated by trust level based on the chunk's `origin`:
 
 ## Channel C0: important_knowledge
 
-Injects summary pointers for `[IMPORTANT]` tagged chunks.
+Injects summary pointers for chunks whose frontmatter has `always_prime: true`.
 
-- **Target**: `[IMPORTANT]` tagged chunks within `knowledge/`
+- **Target**: chunks in `knowledge/` and common_knowledge whose frontmatter has `always_prime: true`
 - **Injection format**: Summary pointers. Details are retrieved via `read_memory_file`
 - **Purpose**: Recall of important business rules and decision criteria
 

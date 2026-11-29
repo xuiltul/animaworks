@@ -30,7 +30,7 @@ When `builder.py` builds the system prompt, if a file exists at `~/.animaworks/c
 `PrimingEngine` automatically performs a vector search based on message keywords, merges personal knowledge and shared common_knowledge, and injects the results into the system prompt.
 
 - **Channel C budget**: 1200 tokens
-- **Channel C0 budget**: 300 tokens (exclusively for overview pointers of chunks tagged with `[IMPORTANT]`)
+- **Channel C0 budget**: 300 tokens (exclusively for overview pointers of chunks whose frontmatter has `always_prime: true`)
 - **Search target**: `shared_common_knowledge` collection (ChromaDB)
 - **Merge method**: Merges and sorts with personal knowledge search results by score
 - **Trust separation**: Channel C results are separated by trust level (medium / untrusted). Chunks originating from external platforms are treated as untrusted
@@ -39,7 +39,7 @@ When `builder.py` builds the system prompt, if a file exists at `~/.animaworks/c
 ### Notes
 - Due to the 1200-token constraint, only relevant fragments are shown, not the full text
 - As the number of documents in common_knowledge grows, there is a risk that personal knowledge chunks get pushed out
-- `[IMPORTANT]` chunks are always injected via Channel C0, making them effective for reliably recalling important business rules
+- Chunks whose frontmatter has `always_prime: true` are always injected via Channel C0, making them effective for reliably recalling important business rules
 
 ## Path 3: `search_memory` tool
 
