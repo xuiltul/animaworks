@@ -15,9 +15,7 @@ and correctly fall back to ``get_consolidation_llm_kwargs()["model"]`` or
 Modified files under test:
   - core/memory/maintenance/consolidation.py
   - core/memory/contradiction.py
-  - core/memory/maintenance/distillation.py
   - core/memory/maintenance/forgetting.py
-  - core/memory/maintenance/reconsolidation.py
   - core/prompt/context.py
   - core/lifecycle.py
   - server/supervisor/manager.py
@@ -112,9 +110,7 @@ class TestNoHardcodedModelDefaults:
     MODIFIED_FILES = [
         "core/lifecycle.py",
         "core/memory/maintenance/consolidation.py",
-        "core/memory/maintenance/distillation.py",
         "core/memory/maintenance/forgetting.py",
-        "core/memory/maintenance/reconsolidation.py",
         "core/prompt/context.py",
         "server/supervisor/manager.py",
     ]
@@ -182,10 +178,9 @@ class TestNoHardcodedModelDefaults:
             if empty_default_pattern.search(content):
                 files_with_empty_default.append(relpath)
 
-        # At minimum, consolidation.py and context.py should have this pattern
-        assert len(files_with_empty_default) >= 2, (
-            f"Expected at least 2 files with model: str = '' default, "
-            f"found {len(files_with_empty_default)}: {files_with_empty_default}"
+        # context.py keeps this pattern; the other files resolve models per helper role.
+        assert "core/prompt/context.py" in files_with_empty_default, (
+            f"Expected core/prompt/context.py with model: str = '' default, found {files_with_empty_default}"
         )
 
     def test_fallback_pattern_present(self):
@@ -197,8 +192,7 @@ class TestNoHardcodedModelDefaults:
         # which resolves the model per helper role (status.json -> config
         # helper_models -> legacy consolidation keys -> code default).
         expected_roles = {
-            "core/memory/maintenance/distillation.py": "distillation",
-            "core/memory/maintenance/reconsolidation.py": "reconsolidation",
+            "core/anima/asset_reconciler.py": "asset_reconcile",
         }
 
         missing: list[str] = []

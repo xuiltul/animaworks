@@ -21,7 +21,7 @@ sentence-transformers, NLI models) are mocked.
 """
 
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -89,114 +89,6 @@ def _current_consolidation_helper_model() -> str:
 # The methods it tested (daily_consolidate, weekly_integrate, _compress_old_episodes)
 # were deleted in the consolidation refactor. Consolidation is now Anima-driven
 # via run_consolidation() with tool-call loops.
-
-
-# ── 2. distillation.py ───────────────────────────────────────────
-
-
-class TestProceduralDistillerModelDefault:
-    """ProceduralDistiller.weekly_pattern_distill."""
-
-    @pytest.fixture
-    def distiller(self, temp_anima_dir: Path):
-        from core.memory.maintenance.distillation import ProceduralDistiller
-
-        return ProceduralDistiller(
-            anima_dir=temp_anima_dir,
-            anima_name="test_anima",
-        )
-
-    # ── weekly_pattern_distill ───────────────────────────────
-
-    @pytest.mark.asyncio
-    async def test_weekly_pattern_distill_default_model(self, distiller):
-        """weekly_pattern_distill(model='') resolves to get_consolidation_llm_kwargs()['model']."""
-        # No activity entries → returns early before LLM call, but model is resolved
-        result = await distiller.weekly_pattern_distill()
-        assert result["patterns_detected"] == 0
-
-    @pytest.mark.asyncio
-    async def test_weekly_pattern_distill_explicit_model(self, distiller):
-        """weekly_pattern_distill(model='x') uses that model."""
-        result = await distiller.weekly_pattern_distill(model="explicit/weekly")
-        assert result["patterns_detected"] == 0
-
-
-# ── 3. reconsolidation.py ────────────────────────────────────────
-
-
-class TestReconsolidationEngineModelDefault:
-    """ReconsolidationEngine.apply_reconsolidation / reconsolidate_knowledge."""
-
-    @pytest.fixture
-    def recon_engine(self, temp_anima_dir: Path):
-        from core.memory.maintenance.reconsolidation import ReconsolidationEngine
-
-        mm = MagicMock()
-        mm.read_procedure_metadata.return_value = {
-            "failure_count": 3,
-            "confidence": 0.3,
-            "version": 1,
-            "description": "test",
-        }
-        mm.read_procedure_content.return_value = "test content"
-        mm.read_knowledge_metadata.return_value = {
-            "failure_count": 3,
-            "confidence": 0.3,
-            "version": 1,
-        }
-        mm.read_knowledge_content.return_value = "knowledge content"
-
-        al = MagicMock()
-
-        return ReconsolidationEngine(
-            anima_dir=temp_anima_dir,
-            anima_name="test_anima",
-            memory_manager=mm,
-            activity_logger=al,
-        )
-
-    # ── apply_reconsolidation ────────────────────────────────
-
-    @pytest.mark.asyncio
-    async def test_apply_reconsolidation_default_model(self, recon_engine):
-        """apply_reconsolidation(targets, model='') resolves to config default."""
-        result = await recon_engine.apply_reconsolidation([])
-        assert result == {"updated": 0, "skipped": 0, "errors": 0}
-
-    @pytest.mark.asyncio
-    async def test_apply_reconsolidation_explicit_model(
-        self,
-        recon_engine,
-        temp_anima_dir,
-    ):
-        """apply_reconsolidation(targets, model='x') uses that model."""
-        proc_dir = temp_anima_dir / "procedures"
-        proc_file = proc_dir / "test_proc.md"
-        proc_file.write_text("---\nversion: 1\n---\ntest", encoding="utf-8")
-
-        mock_resp = _make_mock_llm_response("revised procedure content")
-        with patch("litellm.acompletion", new_callable=AsyncMock) as mock_llm:
-            mock_llm.return_value = mock_resp
-            await recon_engine.apply_reconsolidation(
-                [proc_file],
-                model="google/gemini-2.5-pro",
-            )
-            _assert_model_in_acompletion(mock_llm, "google/gemini-2.5-pro")
-
-    # ── reconsolidate_knowledge ──────────────────────────────
-
-    @pytest.mark.asyncio
-    async def test_reconsolidate_knowledge_default_model(self, recon_engine):
-        """reconsolidate_knowledge(model='') resolves to config default."""
-        result = await recon_engine.reconsolidate_knowledge()
-        assert result["targets_found"] == 0
-
-    @pytest.mark.asyncio
-    async def test_reconsolidate_knowledge_explicit_model(self, recon_engine):
-        """reconsolidate_knowledge(model='x') uses that model."""
-        result = await recon_engine.reconsolidate_knowledge(model="explicit/k-model")
-        assert result["targets_found"] == 0
 
 
 # ══════════════════════════════════════════════════════════════════

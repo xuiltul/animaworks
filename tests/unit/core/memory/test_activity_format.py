@@ -315,21 +315,3 @@ def test_gather_activity_context_golden(log_dir: Path):
         "- [cron_executed] " + "x" * 100 + "\n"
         "- [message_received] from human"
     )
-
-
-# ── Golden: distillation cluster prompt formatting ─────────
-
-
-def test_distillation_format_clusters_golden():
-    from core.memory.maintenance.distillation import ProceduralDistiller
-
-    clusters = [
-        [
-            {"ts": "2026-01-01T10:00:00+09:00", "type": "tool_use", "tool": "read", "summary": "did read file"},
-            {"ts": "2026-01-01T10:01:00+09:00", "type": "message_sent", "content": "plain act"},
-        ]
-    ]
-    out = ProceduralDistiller._format_clusters_for_prompt(clusters)
-    assert "### パターン 1 (2回繰り返し)" in out
-    assert "- 2026-01-01T10:00 tool_use [tool: read]: did read file" in out
-    assert "- 2026-01-01T10:01 message_sent: plain act" in out

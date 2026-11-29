@@ -730,10 +730,7 @@ class SchedulerMixin:
             consolidation_cfg = None
 
         from core.config.models import ConsolidationConfig
-        from core.lifecycle.system_consolidation import (
-            run_weekly_integration_post_processing,
-            should_skip_inactive_consolidation,
-        )
+        from core.lifecycle.system_consolidation import should_skip_inactive_consolidation
 
         defaults = ConsolidationConfig()
 
@@ -828,17 +825,6 @@ class SchedulerMixin:
                 logger.exception("Weekly integration failed for %s", anima_name)
                 failed = True
             finally:
-                try:
-                    await run_weekly_integration_post_processing(
-                        anima_name,
-                        anima_dir,
-                        consolidation_cfg=consolidation_cfg,
-                        model="",
-                    )
-                except Exception:
-                    logger.exception("Weekly integration post-processing failed for %s", anima_name)
-                    failed = True
-
                 try:
                     await self._broadcast_event(
                         "system.consolidation",

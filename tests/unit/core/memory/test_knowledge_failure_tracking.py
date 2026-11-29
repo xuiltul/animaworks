@@ -11,7 +11,6 @@ Tests cover:
 - Knowledge metadata creation via consolidation
 - report_knowledge_outcome handler
 - Knowledge protection in forgetting
-- Knowledge reconsolidation targets
 - Backward compatibility with legacy knowledge files
 """
 
@@ -246,87 +245,6 @@ class TestKnowledgeForgettingProtection:
 
         engine = ForgettingEngine(anima_dir, "test_anima")
         assert engine._is_protected_knowledge({"success_count": "3"}) is True
-
-
-# ── 4. Reconsolidation targets ─────────────────────────────────
-
-
-class TestKnowledgeReconsolidation:
-    @pytest.fixture
-    def engine(self, anima_dir: Path):
-        from core.activity.logger import ActivityLogger
-        from core.memory.maintenance.reconsolidation import ReconsolidationEngine
-        from core.memory.manager import MemoryManager
-
-        mm = MemoryManager(anima_dir)
-        al = ActivityLogger(anima_dir)
-        return ReconsolidationEngine(
-            anima_dir,
-            "test_anima",
-            memory_manager=mm,
-            activity_logger=al,
-        )
-
-    @pytest.mark.asyncio
-    async def test_finds_targets_with_high_failure_low_confidence(
-        self,
-        anima_dir: Path,
-        engine,
-    ) -> None:
-        _write_knowledge(
-            anima_dir,
-            "bad.md",
-            "bad content",
-            {
-                "failure_count": 3,
-                "confidence": 0.3,
-                "success_count": 0,
-                "version": 1,
-            },
-        )
-        _write_knowledge(
-            anima_dir,
-            "good.md",
-            "good content",
-            {
-                "failure_count": 0,
-                "confidence": 0.9,
-                "success_count": 5,
-                "version": 1,
-            },
-        )
-
-        targets = await engine.find_knowledge_reconsolidation_targets()
-        names = [t.name for t in targets]
-        assert "bad.md" in names
-        assert "good.md" not in names
-
-    @pytest.mark.asyncio
-    async def test_triggers_below_threshold(self, anima_dir: Path, engine) -> None:
-        # A single unprocessed failure is sufficient, independent of confidence.
-        _write_knowledge(
-            anima_dir,
-            "borderline.md",
-            "content",
-            {
-                "failure_count": 1,
-                "confidence": 0.5,
-                "success_count": 1,
-                "version": 1,
-            },
-        )
-
-        targets = await engine.find_knowledge_reconsolidation_targets()
-        assert len(targets) == 1
-        assert targets[0].name == "borderline.md"
-
-    @pytest.mark.asyncio
-    async def test_defaults_when_no_metadata(self, anima_dir: Path, engine) -> None:
-        """Legacy files without frontmatter should not be targets."""
-        _write_knowledge(anima_dir, "legacy.md", "no frontmatter")
-
-        targets = await engine.find_knowledge_reconsolidation_targets()
-        assert len(targets) == 0
 
 
 # ── 5. Contradiction failure_count increment ───────────────────

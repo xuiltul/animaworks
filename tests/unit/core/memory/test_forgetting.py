@@ -112,7 +112,7 @@ class TestIsProtected:
 
     def test_is_protected_expired_important_knowledge_can_forget(self, forgetting_engine):
         """[IMPORTANT] knowledge becomes eligible after the safety-net window."""
-        old_date = (now_jst() - timedelta(days=370)).isoformat()
+        old_date = (now_jst() - timedelta(days=100)).isoformat()
         meta = {
             "memory_type": "knowledge",
             "importance": "important",
@@ -123,7 +123,7 @@ class TestIsProtected:
 
     def test_is_protected_expired_important_procedure_can_forget(self, forgetting_engine):
         """[IMPORTANT] procedures lose tag protection after the safety-net window."""
-        old_date = (now_jst() - timedelta(days=370)).isoformat()
+        old_date = (now_jst() - timedelta(days=100)).isoformat()
         meta = {
             "memory_type": "procedures",
             "importance": "important",
@@ -144,6 +144,34 @@ class TestIsProtected:
         }
         assert forgetting_engine._is_protected({**base, "memory_type": "skills"}) is True
         assert forgetting_engine._is_protected({**base, "memory_type": "shared_users"}) is False
+
+    def test_important_safety_net_is_90_days(self, forgetting_engine):
+        """[IMPORTANT] protects an unaccessed chunk for 90 days, then expires."""
+        from core.memory.maintenance.forgetting import IMPORTANT_SAFETY_NET_DAYS
+
+        assert IMPORTANT_SAFETY_NET_DAYS == 90
+        base = {"memory_type": "knowledge", "importance": "important", "access_count": 0}
+        fresh = (now_jst() - timedelta(days=80)).isoformat()
+        stale = (now_jst() - timedelta(days=95)).isoformat()
+        assert forgetting_engine._is_protected({**base, "updated_at": fresh}) is True
+        assert forgetting_engine._is_protected({**base, "updated_at": stale}) is False
+
+    def test_synaptic_downscaling_marks_important_past_safety_net(self, forgetting_engine):
+        """An [IMPORTANT] chunk unaccessed for 120 days is downscaled like any other."""
+        old_date = (now_jst() - timedelta(days=120)).isoformat()
+        chunks = [_make_chunk(doc_id="old_important", importance="important", updated_at=old_date)]
+        mock_store = MagicMock()
+        with (
+            patch.object(forgetting_engine, "_get_vector_store", return_value=mock_store),
+            patch.object(
+                forgetting_engine,
+                "_get_all_chunks",
+                side_effect=lambda name: chunks if name.endswith("_knowledge") else [],
+            ),
+        ):
+            result = forgetting_engine.synaptic_downscaling()
+
+        assert result["marked_low"] == 1
 
     def test_is_protected_normal_knowledge(self, forgetting_engine):
         """Verify that memory_type='knowledge', importance='normal' is NOT protected."""
@@ -221,21 +249,17 @@ class TestSynapticDownscaling:
         assert call_args[2][0]["low_activation_since"] != ""
 
     def test_synaptic_downscaling_skips_protected(self, forgetting_engine):
-        """Test that chunks with importance='important' are NOT marked.
-
-        Protected chunks should be skipped even if they are old and unaccessed.
-        """
+        """Protected chunks are skipped even if they are old and unaccessed."""
         old_date = (now_jst() - timedelta(days=120)).isoformat()
-        knowledge_chunks = [
-            _make_chunk(
-                doc_id="important_chunk",
-                importance="important",
-                access_count=0,
-                last_accessed_at="",
-                updated_at=old_date,
-                activation_level="normal",
-            ),
-        ]
+        protected = _make_chunk(
+            doc_id="useful_chunk",
+            access_count=0,
+            last_accessed_at="",
+            updated_at=old_date,
+            activation_level="normal",
+        )
+        protected["metadata"]["success_count"] = 2
+        knowledge_chunks = [protected]
 
         def get_chunks(collection_name):
             if "knowledge" in collection_name:
@@ -397,11 +421,11 @@ class TestSynapticDownscaling:
             ),
             _make_chunk(
                 doc_id="protected",
-                importance="important",
                 updated_at=old_date,
                 activation_level="normal",
             ),
         ]
+        chunks[2]["metadata"]["success_count"] = 2
 
         def get_chunks(collection_name):
             return chunks if collection_name == "test_anima_knowledge" else []

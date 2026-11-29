@@ -46,17 +46,16 @@ After reading, follow the table of contents below for details on each topic.
 
 ### Tasks and Operations
 
-| Issue | Reference |
+| Problem | Reference |
 |---------|--------|
-| I don't know how to manage tasks | `reference/operations/task-management.md` |
-| I want to use the task board (human-facing dashboard) | `operations/task-board-guide.md` |
-| I don't know how to configure heartbeats or cron | `reference/operations/heartbeat-cron-guide.md` |
-| I want to add confirmation rules before sending, posting, or writing to memory | `operations/action-rules-guide.md` |
-| I don't know how to run long-running tools | `operations/background-tasks.md` |
-| I don't know how to register or use workspaces | `operations/workspace-guide.md` |
-| Where to put worktrees, temporary files, and caches | `operations/scratch-and-worktrees.md` |
-| I want to learn how to create a new skill and check its metadata | `common_skills/skill-creator/SKILL.md` |
-| I want to change project settings | `reference/operations/project-setup.md` ※Technical reference |
+| Don't know how to manage tasks | `reference/operations/task-management.md` |
+| Want to use the task board (human-facing dashboard) | `operations/task-board-guide.md` |
+| Don't know how to configure heartbeats or cron | `reference/operations/heartbeat-cron-guide.md` |
+| Don't know how to run long-running tools | `operations/background-tasks.md` |
+| Don't know how to register or use a workspace | `operations/workspace-guide.md` |
+| Where to place worktrees, temporary files, and caches | `operations/scratch-and-worktrees.md` |
+| Want to check how to create new skills and their metadata | `common_skills/skill-creator/SKILL.md` |
+| Want to change project configuration | `reference/operations/project-setup.md` * Technical reference |
 
 ### Tools, Models & Technology
 
@@ -136,18 +135,17 @@ After reading, follow the table of contents below for details on each topic.
 
 | File | Overview |
 |---------|------|
-| `project-setup.md` | → Moved to `reference/operations/project-setup.md`. How to configure projects |
-| `task-management.md` | Task management (how to use current_state.md, task queues, status transitions, and priorities) |
+| `project-setup.md` | Moved to `reference/operations/project-setup.md`. How to configure a project |
+| `task-management.md` | Task management (how to use current_state.md, task queue, status transitions, priorities) |
 | `task-board-guide.md` | How the task board (human-facing dashboard) works and how to operate it |
-| `heartbeat-cron-guide.md` | Configuring and operating scheduled execution (how heartbeats work, defining cron tasks, self-updates) |
-| `action-rules-guide.md` | Action rules (`[ACTION-RULE]`, `trigger_tools`, pre-send confirmation, required `read_memory_file`) |
-| `tool-usage-overview.md` | Overview of tool usage (tool systems by S/C/D/G/A/B mode, internal/external tools, how to invoke them) |
+| `heartbeat-cron-guide.md` | Configuration and operation of scheduled execution (heartbeat mechanism, cron task definitions, self-update) |
+| `tool-usage-overview.md` | Overview of tool usage (tool system per S/C/D/G/A/B mode, internal/external tools, how to invoke) |
 | `background-tasks.md` | Background task execution guide (how to use submit, decision criteria, how to receive results) |
-| `workspace-guide.md` | Workspace guide (concepts, registration, using workspaces with tools, troubleshooting) |
-| `scratch-and-worktrees.md` | Where to put work products (scratch, shared worktrees, caches, automatic deletion) |
-| `model-guide.md` | → Moved to `reference/operations/model-guide.md`. Model selection and configuration guide |
-| `mode-s-auth-guide.md` | → Moved to `reference/operations/mode-s-auth-guide.md`. Mode S authentication mode configuration guide |
-| `voice-chat-guide.md` | → Moved to `reference/operations/voice-chat-guide.md`. Voice chat guide |
+| `workspace-guide.md` | Workspace guide (concepts, registration, usage via tools, troubleshooting) |
+| `scratch-and-worktrees.md` | Where to place work artifacts (scratch, shared worktree, cache, automatic deletion) |
+| `model-guide.md` | Moved to `reference/operations/model-guide.md`. Model selection and configuration guide |
+| `mode-s-auth-guide.md` | Moved to `reference/operations/mode-s-auth-guide.md`. Mode S authentication mode configuration guide |
+| `voice-chat-guide.md` | Moved to `reference/operations/voice-chat-guide.md`. Voice chat guide |
 
 ### security/ — Security
 
