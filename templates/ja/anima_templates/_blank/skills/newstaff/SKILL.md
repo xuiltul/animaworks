@@ -54,7 +54,7 @@ description: >-
 1. `{data_dir}/prompts/face_types.md`
 2. `{data_dir}/prompts/character_design_guide.md`
 
-役割からクール美人を連想しない。趣味は仕事の延長にしない。既存メンバの髪色・顔タイプ・口調とかぶらないか確認する。
+外見と趣味は役割と切り離して選ぶ。髪色・顔タイプ・口調は既存メンバーと違うものにする。
 
 ### 3. キャラクターシートを作成し、CLIで一括作成
 
@@ -157,7 +157,7 @@ Bash: curl -s -X POST "${ANIMAWORKS_SERVER_URL:-http://localhost:18500}"/api/sys
 
 - 着任するとすぐ最初の小さな仕事に取りかかり、結果はあなたからまとめて伝えること
 
-⚠️ アバター画像の生成は報告しない（新Anima自身がbootstrapで生成する）
+報告は上の項目だけにする。アバター画像は新Anima自身が bootstrap で作る。
 
 ### 以降は新Anima自身が自律的に実行:
 - IDENTITY.md / SOUL.md / AGENTS.md の充実化
