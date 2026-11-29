@@ -30,7 +30,7 @@ TaskExec 从正本 TaskStore 获取可执行的持久任务。起床通知与恢
 
 ### 通过 submit_tasks 投入任务
 
-当发现应在心跳中执行的任务时，使用 `submit_tasks` 工具投入任务：
+当心跳中发现应执行的任务时，使用 `submit_tasks` 工具投入任务：
 
 ```
 submit_tasks(batch_id="hb-20260301-api-test", tasks=[
@@ -39,16 +39,16 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 ])
 ```
 
-`submit_tasks` 在验证后，将任务与完整的执行输入一并保存到一个正本 TaskStore 中。
-执行权的获取与尝试历史由主机管理。`in_progress` 用于查看，agent 通过 `update_task` 声明 `done` / `pending` / `cancelled`。中断的 pending 任务应对同一 ID 指定 `resume: true` 显式恢复，不要用其他任务替换。
+`submit_tasks` 在验证后，将任务和完整的执行输入一并保存到一个正本 TaskStore 中。
+执行权的获取和尝试历史由主机管理。`in_progress` 用于查看，代理通过 `update_task` 声明 `done` / `pending` / `cancelled`。对于中断的 pending 任务，对同一 ID 指定 `resume: true` 来显式恢复，不要用其他任务替换。
 
-**长时间 CLI 工具**（`animaworks-tool submit …`）作为 `task_type="command"` 登记到 TaskStore，由 PendingTaskExecutor 获取尝试并在后台执行。完成结果通过 `state/background_tasks/{task_id}.json` 与通知确认。详情请参照 `operations/background-tasks.md`。
+**长时间 CLI 工具**（`animaworks-tool submit …`）作为 `task_type="command"` 注册到 TaskStore，由 PendingTaskExecutor 获取尝试并在后台执行。完成结果通过 `state/background_tasks/{task_id}.json` 和通知确认。详情请参阅 `common_knowledge/operations/background-tasks.md`。
 
-**注意**：不要直接编辑保存位置。旧的 `state/task_queue.jsonl` 与 `state/pending/` 作为迁移、导出用的证据保存，不要作为运行中的投入目标。
+**注意**：不要直接编辑保存目标。旧的 `state/task_queue.jsonl` 和 `state/pending/` 作为迁移/导出用的证据保存，不要作为运行中的投入目标。
 
-即使是单一任务也使用 `submit_tasks`（tasks 数组 1 条）。
-多个独立任务用 `parallel: true` 并行执行，若有依赖关系则指定 `depends_on`。
-详情请参照 task-management。
+即使是单个任务也使用 `submit_tasks`（tasks 数组 1 条）。
+多个独立任务用 `parallel: true` 并行执行，存在依赖关系时指定 `depends_on`。
+详情请参阅 task-management。
 
 ### 心跳的触发类型
 
@@ -57,11 +57,11 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 | 触发器 | 说明 |
 |---------|------|
 | 定期心跳 | 按照 `config.json` 的 `heartbeat.interval_minutes`，由 APScheduler 定期启动 |
-| 消息触发 | 当 Inbox 有未读消息到达时立即启动（作为 Inbox 路径处理） |
+| 消息触发 | 当 Inbox 中有未读消息到达时立即启动（作为 Inbox 路径处理） |
 
-消息触发通过 Inbox 的 JSON 文件变更通知启动。为防遗漏通知，每 45 秒重新确认未读。
-同时运行的 Inbox 处理只有 1 个，执行中到达的消息会合并到下一次统一处理。Provider 错误时等待 `rate_guard` 的恢复时间，保留未读消息。
-没有基于接收 intent 的启动过滤，也没有以消息为起点的 cooldown / cascade 抑制。仅对了解、感谢类消息不回复的行动规则在 Inbox 提示词中指示。
+消息触发通过 Inbox 的 JSON 文件变更通知启动。为防止遗漏通知，每 45 秒重新检查未读。
+同时运行的 Inbox 处理只有 1 个，执行期间到达的消息会在下一次统一处理。Provider 错误时等待 `rate_guard` 的恢复时间，保留未读消息。
+没有基于接收 intent 的启动过滤，也没有以消息为起点的 cooldown / cascade 抑制。回复方针在系统提示词的行为规则中。
 
 ## HEARTBEAT.md 的配置
 
@@ -121,13 +121,13 @@ Chat（与人类的对话）与 TaskExec（实际作业）维持主模型。
 设置方法：`animaworks anima set-background-model {名前} claude-sonnet-5-5`
 详情请参照 `reference/operations/model-guide.md` 的“后台模型”章节。
 
-### 心跳的内部动作
+### 心跳的内部行为
 
-- **崩溃恢复**：若上次心跳失败，错误信息会保存到 `state/recovery_note.md`。下次启动时会注入提示词，恢复后文件被删除。
-- **与上次相比的变化**：从 activity_log、cron 的日志、任务状态中，将按发送方的消息、cron 的启动、跳过、失败、任务状态的变化、已解除的等待、人的回复、fallback 汇总后放入提示词（有大小上限）。
-- **自发案件**：通过 `heartbeat_done` 登记、记录的自发案件保留在 `state/initiatives.jsonl` 中（open 最多 10 条）。每周 1 次评估（上司的 `review_initiative`、GitHub 的状态、7 天无反应）会赋予 accepted／ignored／rejected，接受比例会出现在下次心跳中。
-- **会话时间限制**（`config.json` 的 `heartbeat`）：经过 `soft_timeout_seconds`（默认 300 秒）后注入用于收尾的提醒，在 `hard_timeout_seconds`（默认 600 秒）强制结束会话。
-- **空闲时自动压缩**：`heartbeat.idle_compaction_minutes`（默认 10 分钟）— 流结束后经过此时间会运行空闲自动压缩（执行引擎侧的设置）。
+- **崩溃恢复**：如果上次心跳失败，错误信息会保存到 `state/recovery_note.md`。下次启动时会注入到提示词中，恢复后文件会被删除。
+- **与上次相比的变化**：从 activity_log、cron 日志、任务状态中，将每个发送者的消息、cron 的启动/跳过/失败、任务状态的变化、已解决的等待、人的回复、fallback 汇总后放入提示词（有大小上限）。
+- **自发案件**：通过 `heartbeat_done` 注册/记录的自发案件保留在 `state/initiatives.jsonl` 中（open 最多 10 件）。每周一次评估（上司的 `review_initiative`、GitHub 的状态、7 天无反应）会标记 accepted／ignored／rejected，接受比例会出现在下一次心跳中。
+- **会话时间限制**（`config.json` 的 `heartbeat`）：经过 `soft_timeout_seconds`（默认 300 秒）后注入用于收尾的提醒，设置 `hard_timeout_seconds` 后会在该秒数强制结束会话（默认 0＝无效）。
+- **空闲时自动压缩**：`heartbeat.idle_compaction_minutes`（默认 10 分钟）— 流结束后经过该时间会触发空闲自动压缩（执行引擎侧的配置）。
 
 ### 定期心跳的调度方式
 
@@ -137,7 +137,7 @@ full 配置的模型（models.json 的 `harness_profile` 不存在或为 `full`�
 
 ### 后台工具（core/tasks/background.py）
 
-`core/tasks/background.py` 并非 Heartbeat/Cron 的调度本身，而是负责 **长时间工具调用的后台执行**（包括状态的 JSON 持久化）。运维详情与 CLI 路径也请参照 `operations/background-tasks.md`。
+`core/tasks/background.py` 不是心跳/Cron 的调度本身，而是负责**长时间工具调用的后台执行**（包括状态的 JSON 持久化）。运行详情和 CLI 路径也请参阅 `common_knowledge/operations/background-tasks.md`。
 
 #### BackgroundTaskManager
 

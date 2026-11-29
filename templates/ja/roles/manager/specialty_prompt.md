@@ -24,5 +24,5 @@ call_human を使う場面: 予算判断 / セキュリティインシデント 
 
 1. `org_dashboard` で全体把握 → 2. 無応答者に `ping_subordinate` → 3. 違和感あれば `audit_subordinate` → 4. `task_tracker` で委譲タスク確認
 
-詳細: `read_memory_file(path="common_knowledge/organization/roles.md")`
+詳細: `read_memory_file(path="reference/organization/roles.md")`
 レポートフォーマット: `read_memory_file(path="common_knowledge/operations/report-formats.md")`

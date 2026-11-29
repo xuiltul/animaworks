@@ -32,7 +32,7 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 | Board（共有チャネル）の使い方がわからない | `communication/board-guide.md` |
 | 社外 AI を Hub につなぐ方法がわからない | `communication/hub-guide.md` |
 | 指示の出し方・報告の仕方がわからない | `reference/communication/instruction-patterns.md` / `reference/communication/reporting-guide.md` |
-| 委譲・完了報告・エスカレーションの必須項目を確認したい | `communication/message-quality-protocol.md` |
+| 仕事を頼むときに書く項目を確認したい | `communication/message-quality-protocol.md` |
 | Inbox 起動やメッセージ送信の挙動を確認したい | `communication/sending-limits.md` |
 | 人間への通知方法がわからない | `communication/call-human-guide.md` |
 | Slack ボットトークンの設定がわからない | `reference/communication/slack-bot-token-guide.md` ※技術リファレンス |
@@ -99,84 +99,6 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 
 ---
 
-## ドキュメント一覧
-
-### anatomy/ — Animaの構成要素
-
-| ファイル | 概要 |
-|---------|------|
-| ⭐ `essentials.md` | **エッセンシャルガイド** — AnimaWorks の全体像を1枚で俯瞰（実行パス・Heartbeat vs Cron・チーム設計・記憶・コスト最適化） |
-| `what-is-anima.md` | Animaとは何か（概念・設計思想・ライフサイクル・実行パス） |
-| `anima-anatomy.md` | → `reference/anatomy/anima-anatomy.md` に移動。構成ファイル完全ガイド |
-| `memory-system.md` | 記憶システムガイド（記憶の種類・Priming・Consolidation・Forgetting・ツール使い分け） |
-
-### organization/ — 組織・構造
-
-| ファイル | 概要 |
-|---------|------|
-| `structure.md` | → `reference/organization/structure.md` に移動。組織構造の仕組み |
-| `roles.md` | 役割と責任範囲（トップレベル / 中間管理 / 実行 Anima の責務） |
-| `hierarchy-rules.md` | 階層間のルール（通信経路、スーパーバイザーツール、緊急時の例外） |
-
-### communication/ — コミュニケーション
-
-| ファイル | 概要 |
-|---------|------|
-| `messaging-guide.md` | メッセージ送受信のガイド（send_message のパラメータ、スレッド管理、返信方針） |
-| `board-guide.md` | Board（共有チャネル）ガイド（CLIでの読み出し・投稿方法、投稿ルール） |
-| `hub-guide.md` | AnimaWorks Hub ガイド（社外 AI の名簿、セットアップ文面、Board のルール） |
-| `instruction-patterns.md` | 指示の出し方パターン集（明確な指示の書き方、委任パターン、進捗確認） |
-| `reporting-guide.md` | 報告・エスカレーションの方法（報告タイミング、フォーマット、緊急 vs 定期） |
-| `message-quality-protocol.md` | メッセージ品質プロトコル（委譲4項目・完了報告3項目・エスカレーション4項目の必須チェック） |
-| `sending-limits.md` | Inbox のファイル wake・メッセージ集約・run 内重複防止・ループ回避 |
-| `call-human-guide.md` | 人間への通知ガイド（call_human の使い方、返信の受け取り、通知チャネル設定） |
-| `slack-bot-token-guide.md` | → `reference/communication/slack-bot-token-guide.md` に移動。Slack ボットトークン設定ガイド |
-
-### operations/ — 運用・タスク管理
-
-| ファイル | 概要 |
-|---------|------|
-| `project-setup.md` | → `reference/operations/project-setup.md` に移動。プロジェクト設定方法 |
-| `task-management.md` | タスク管理（current_state.md の使い方とタスクキュー、状態遷移、優先順位） |
-| `task-board-guide.md` | タスクボード（人間向けダッシュボード）の仕組みと運用方法 |
-| `heartbeat-cron-guide.md` | 定期実行の設定と運用（ハートビートの仕組み、cron タスク定義、自己更新） |
-| `tool-usage-overview.md` | ツール使用の概要（S/C/D/G/A/B モード別のツール体系、内部/外部ツール、呼び出し方法） |
-| `background-tasks.md` | バックグラウンドタスク実行ガイド（submit の使い方、判断基準、結果の受け取り方） |
-| `workspace-guide.md` | ワークスペースガイド（概念・登録・ツールでの使用・トラブルシューティング） |
-| `scratch-and-worktrees.md` | 作業物の置き場所（scratch・共有 worktree・キャッシュ・自動削除） |
-| `model-guide.md` | → `reference/operations/model-guide.md` に移動。モデル選択・設定ガイド |
-| `mode-s-auth-guide.md` | → `reference/operations/mode-s-auth-guide.md` に移動。Mode S 認証モード設定ガイド |
-| `voice-chat-guide.md` | → `reference/operations/voice-chat-guide.md` に移動。音声チャットガイド |
-
-### security/ — セキュリティ
-
-| ファイル | 概要 |
-|---------|------|
-| `prompt-injection-awareness.md` | プロンプトインジェクション防御ガイド（信頼レベル、境界タグ、untrusted データの処理ルール） |
-
-### troubleshooting/ — トラブルシューティング
-
-| ファイル | 概要 |
-|---------|------|
-| `common-issues.md` | よくある問題と対処法（メッセージ不達、送信制限、権限、ツール、コンテキスト） |
-| `escalation-flowchart.md` | 困ったときの判断フローチャート（問題分類、緊急度判定、エスカレーション先） |
-| `gmail-credential-setup.md` | → `reference/troubleshooting/gmail-credential-setup.md` に移動。Gmail Tool認証設定ガイド |
-
-### usecases/ — ユースケースガイド
-
-| ファイル | 概要 |
-|---------|------|
-| `usecase-overview.md` | ユースケースガイド概要（AnimaWorksでできること・始め方・全テーマ一覧） |
-| `usecase-communication.md` | コミュニケーション自動化（チャット・メール監視、エスカレーション、定期連絡） |
-| `usecase-development.md` | ソフトウェア開発支援（コードレビュー、CI/CD監視、Issue実装、バグ調査） |
-| `usecase-monitoring.md` | インフラ・サービス監視（死活監視、リソース監視、SSL証明書、ログ分析） |
-| `usecase-secretary.md` | 秘書・事務サポート（スケジュール管理、連絡調整、日報作成、リマインダー） |
-| `usecase-research.md` | 調査・リサーチ・分析（Web検索、競合分析、市場調査、レポート作成） |
-| `usecase-knowledge.md` | ナレッジ管理・ドキュメント整備（手順書作成、FAQ構築、教訓の蓄積） |
-| `usecase-customer-support.md` | カスタマーサポート（一次対応、FAQ自動回答、エスカレーション管理） |
-
----
-
 ## キーワード索引
 
 | キーワード | 参照先 |
@@ -187,8 +109,8 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 | DM履歴, `animaworks-tool board dm-history`, 過去の会話 | `communication/board-guide.md` |
 | 指示, 委任, タスク依頼, デリゲーション | `reference/communication/instruction-patterns.md` |
 | 報告, 日報, サマリー, 完了報告, エスカレーション | `reference/communication/reporting-guide.md` |
-| 品質プロトコル, 必須項目, 検証根拠, 完了条件, 委譲チェック | `communication/message-quality-protocol.md` |
-| Inbox wake, メッセージ集約, 重複送信防止, 了解への返信, 会話ループ | `communication/sending-limits.md` |
+| 品質プロトコル, 委譲, 完了条件, 委譲チェック | `communication/message-quality-protocol.md` |
+| Inbox wake, メッセージ集約, 重複送信防止, 会話ループ | `communication/sending-limits.md` |
 | call_human, 人間通知, 人間に連絡, 通知チャネル | `communication/call-human-guide.md` |
 | Slack, ボットトークン, SLACK_BOT_TOKEN, not_in_channel | `reference/communication/slack-bot-token-guide.md` |
 | 組織, supervisor, 上司, 部下, 同僚 | `reference/organization/structure.md` |

@@ -22,11 +22,11 @@ call_human(
 
 ### Use when:
 
-- Issues with "high" urgency (risk of data loss, security, service shutdown)
-- Decisions are needed that go beyond your own scope of judgment
-- Escalation needed at the top-level Anima when there is no supervisor
+- Issues with "high" urgency (data loss risk, security, service shutdown)
+- When a decision beyond your scope of judgment is needed
+- Escalation when there is no supervisor at the top-level Anima
 
-See `troubleshooting/escalation-flowchart.md` for detailed decision criteria.
+For detailed criteria, refer to `reference/troubleshooting/escalation-flowchart.md`.
 
 ### Use when:
 
