@@ -36,22 +36,22 @@ Chat 和 Heartbeat 以**不同的锁**运行，因此即使在巡回中也能立
 
 ---
 
-## Heartbeat vs Cron — 两种自律行动
+## Heartbeat vs Cron — 两种自主行动
 
 两者都是“在没有人类指令的情况下行动”的机制，但目的有根本性不同。
 
 | 观点 | Heartbeat（定期巡回） | Cron（定时任务） |
 |------|---------------------|------------------|
-| **比喻** | 定期巡视办公室的保安 | 每天早上 9 点送达的报纸投递 |
-| **目的** | 状况确认・计划制定・回顾 | 执行既定业务 |
-| **是否执行** | **不执行**。发现任务时只是通过 `submit_tasks` 或 `delegate_task` 投入 | **执行**。LLM 型则思考并执行，Command 型则立即执行 |
-| **间隔** | 固定间隔（默认 30 分钟，随 Activity Level 变动） | 用 cron 表达式灵活指定（每天 9:00、每周五 17:00 等） |
+| **比喻** | 定期巡视办公室的保安 | 每天早上9点送达的报纸投递 |
+| **目的** | 状况确认、计划制定、回顾 | 执行既定业务 |
+| **是否执行** | **不执行**。发现任务后只是通过 `submit_tasks` 或 `delegate_task` 投入 | **执行**。LLM型则思考并执行，Command型则立即执行 |
+| **间隔** | 固定间隔（默认30分钟，随 Activity Level 变动） | 用cron表达式灵活指定（每天9:00、每周五17:00 等） |
 | **配置文件** | `HEARTBEAT.md`（检查清单） | `cron.md`（任务定义） |
-| **典型示例** | 未读消息确认、阻塞项检测、进度回顾 | 早晨业务计划、周报、备份执行 |
+| **典型示例** | 未读消息确认、阻塞检测、进度回顾 | 早晨业务计划、周报、备份执行 |
 
-**判断迷茫时**：“只确认并判断” → 添加到 Heartbeat 的检查清单。“在固定时间做某事” → 定义为 Cron 任务。
+**拿不准时**：“只确认并判断”→ 添加到 Heartbeat 的检查清单。“在固定时间做某事”→ 定义为 Cron 任务。
 
-→ 详情: `operations/heartbeat-cron-guide.md`
+→ 详情: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -114,7 +114,7 @@ skip_pattern: ^OK$
 command: /usr/local/bin/health-check.sh
 ```
 
-→ 详情: `operations/heartbeat-cron-guide.md`
+→ 详情: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -125,9 +125,9 @@ command: /usr/local/bin/health-check.sh
 
 | 观点 | `submit_tasks` | `delegate_task` |
 |------|---------------|----------------|
-| **谁执行** | **自己**的 TaskExec 路径 | **直属部下** |
-| **使用场景** | 想异步执行自己应做的任务 | 想委派给部下 |
-| **DAG/并行** | 用 `parallel: true` 并行，用 `depends_on` 依赖 | 逐件委派 |
+| **由谁执行** | **自己自身**的 TaskExec 路径 | **直属部下** |
+| **使用场景** | 想异步执行应由自己完成的任务 | 想委派给部下 |
+| **DAG/并行** | 用 `parallel: true` 并行，用 `depends_on` 表示依赖 | 逐件委派 |
 | **进度追踪** | 参照正规任务存储的 `list_tasks` / TaskBoard | 用 `task_tracker` 追踪 |
 | **典型示例** | 自己执行 Heartbeat 中发现的任务 | 上司将工作委派给部下 |
 
@@ -139,7 +139,7 @@ command: /usr/local/bin/health-check.sh
   → 部下がいない → submit_tasks
 ```
 
-→ 详情: `operations/task-management.md`, `anatomy/task-architecture.md`
+→ 详情: `reference/operations/task-management.md`, `anatomy/task-architecture.md`
 
 ---
 
@@ -171,21 +171,21 @@ command: /usr/local/bin/health-check.sh
 
 ---
 
-## 记忆 — 区分使用 5 种类型
+## 记忆 — 区分使用5种类型
 
 | 记忆类型 | 目录 | 一句话 | 示例 |
 |-----------|------------|--------|-----|
-| **情节记忆** | `episodes/` | 何时做了什么 | “3/15 做了 Slack API 调查” |
-| **语义记忆** | `knowledge/` | 学到的东西 | “Slack API 的速率限制是 100 次/分” |
-| **程序性记忆** | `procedures/` | 如何做 | “Gmail 认证的设置步骤” |
+| **情节记忆** | `episodes/` | 何时做了什么 | “在3/15进行了Slack API调查” |
+| **语义记忆** | `knowledge/` | 学到的东西 | “Slack API的速率限制是100次/分” |
+| **程序性记忆** | `procedures/` | 怎么做 | “Gmail认证的设置步骤” |
 | **技能** | `skills/` | 可执行的步骤书 | 图像生成技能、调查技能 |
 | **短期记忆** | `shortterm/` | 最近的上下文 | 当前对话的流程 |
 
-**Priming（自动想起）** 在每次对话或巡回时自动想起相关记忆，并将必要的上下文注入系统提示词。此外还可以通过 `search_memory` 主动搜索。
+**Priming（自动想起）** 会在每次对话或巡回时自动想起相关记忆，并将必要的上下文注入系统提示词。此外，还可以通过 `search_memory` 主动搜索。
 
-**Consolidation（记忆整合）** 只将新的活动块情节化，在没有变化的重新执行中不生成。知识的自动变更・周次月度整理・技能自动学习默认禁用。记忆保存和必要时的搜索保留。
+**Consolidation（记忆整合）** 只将新的活动块情节化，在没有变化的重复执行中不生成。知识的自动变更、周次月度整理、技能自动学习默认无效。记忆保存和必要时的搜索仍然保留。
 
-→ 详情: `anatomy/memory-system.md`
+→ 详情: `reference/anatomy/memory-system.md`
 
 ---
 
@@ -204,34 +204,34 @@ Heartbeat / Cron 可以使用显式配置的 background_model。Inbox 使用主�
 
 ### Activity Level
 
-可将整体活动频率调整为 10%〜400%。直接影响 Heartbeat 间隔。
+可以将整体活动频率调整为 10%〜400%。它直接影响 Heartbeat 间隔。
 
-| Activity Level | Heartbeat 间隔（基准 30 分钟时） | 用途 |
+| Activity Level | Heartbeat间隔（基准30分钟时） | 用途 |
 |---------------|-------------------------------|------|
-| 200% | 15 分钟 | 繁忙期・活跃开发 |
-| 100%（默认） | 30 分钟 | 常规运营 |
-| 50% | 60 分钟 | 低负载・节约成本 |
-| 30% | 100 分钟 | 夜间・休息日 |
+| 200% | 15分钟 | 繁忙期、活跃开发 |
+| 100%（默认） | 30分钟 | 常规运行 |
+| 50% | 60分钟 | 低负载、节约成本 |
+| 30% | 100分钟 | 夜间、休息日 |
 
-**Activity Schedule** 可按时间段自动切换（例：9:00-22:00 为 100%，22:00-6:00 为 30%）。
+**Activity Schedule** 还可以按时间段自动切换（例: 9:00-22:00 为 100%，22:00-6:00 为 30%）。
 
-→ 详情: `reference/operations/model-guide.md`, `operations/heartbeat-cron-guide.md`
+→ 详情: `reference/operations/model-guide.md`, `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
-## 组织基础 — 上司・部下・同僚
+## 组织基础 — 上司、部下、同僚
 
-Anima 的层级由 `status.json` 的 `supervisor` 字段决定。
+Anima 通过 `status.json` 的 `supervisor` 字段决定层级。
 
 | 关系 | 定义 | 沟通 |
 |------|------|------------------|
 | **上司** | 在 `supervisor` 中指定的 Anima | 进度报告（MUST）、问题升级 |
 | **部下** | `supervisor` 为自己的 Anima | 用 `delegate_task` 委派，用 `org_dashboard` 监控 |
-| **同僚** | 拥有相同 `supervisor` 的 Anima | 可直接联系 |
+| **同僚** | 拥有相同 `supervisor` 的 Anima | 可直接联系OK |
 | **其他部门** | 不属于上述任一 | 经由自己的上司（原则上禁止直接联系） |
 | **人类** | 为 `supervisor: null`（顶层）时 | 用 `call_human` 通知 |
 
-→ 详情: `organization/hierarchy-rules.md`, `organization/roles.md`
+→ 详情: `organization/hierarchy-rules.md`, `reference/organization/roles.md`
 
 ---
 
@@ -240,9 +240,9 @@ Anima 的层级由 `status.json` 的 `supervisor` 字段决定。
 | 状况 | 要做的事 |
 |------|---------|
 | 不知道操作方法 | `search_memory(query="キーワード", scope="common_knowledge")` |
-| 任务被阻塞 | 参照 `troubleshooting/escalation-flowchart.md` |
-| 工具无法运行 | 参照 `troubleshooting/common-issues.md` |
-| 不知道做什么 | 确认 current_state.md 和 `list_tasks`。必要时参照已配置的 Heartbeat 检查清单 |
-| 判断迷茫 | 用 `send_message(intent="question")` 向上司咨询 |
+| 任务被阻塞 | 参照 `reference/troubleshooting/escalation-flowchart.md` |
+| 工具无法运行 | 参照 `reference/troubleshooting/common-issues.md` |
+| 不知道要做什么 | 确认 current_state.md 和 `list_tasks`。如有需要，参照已配置的Heartbeat检查清单 |
+| 拿不准判断 | 用 `send_message(intent="question")` 向上司咨询 |
 
 → 全部文档目录: `common_knowledge/00_index.md`

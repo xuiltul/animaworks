@@ -42,7 +42,7 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 `submit_tasks` は検証後、タスクと完全な実行入力を一つの正本 TaskStore に一括保存する。
 実行権の取得と試行履歴はホストが管理する。`in_progress` は閲覧用で、エージェントは `update_task` で `done` / `pending` / `cancelled` を宣言する。中断した pending タスクは同じ ID に `resume: true` を指定して明示的に再開し、別タスクで置き換えない。
 
-**長時間 CLI ツール**（`animaworks-tool submit …`）は `task_type="command"` として TaskStore に登録され、PendingTaskExecutor が試行を取得してバックグラウンド実行する。完了結果は `state/background_tasks/{task_id}.json` と通知から確認する。詳細は `operations/background-tasks.md` を参照。
+**長時間 CLI ツール**（`animaworks-tool submit …`）は `task_type="command"` として TaskStore に登録され、PendingTaskExecutor が試行を取得してバックグラウンド実行する。完了結果は `state/background_tasks/{task_id}.json` と通知から確認する。詳細は `common_knowledge/operations/background-tasks.md` を参照。
 
 **注意**: 保存先を直接編集しない。旧 `state/task_queue.jsonl` と `state/pending/` は移行・エクスポート用の証跡として保存し、稼働中の投入先にしない。
 
@@ -61,7 +61,7 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 
 メッセージトリガーは Inbox の JSON ファイル変更通知で起動する。通知を取りこぼした場合に備え、45 秒ごとに未読を再確認する。
 同時に動く Inbox 処理は 1 本だけで、実行中に届いたメッセージは次の 1 回にまとめて処理する。Provider エラー時は `rate_guard` の回復時間を待ち、未読メッセージを残す。
-受信 intent による起動フィルタやメッセージ起点の cooldown / cascade 抑止はない。了解・感謝だけのメッセージに返信しない行動ルールは Inbox プロンプトで指示する。
+受信 intent による起動フィルタやメッセージ起点の cooldown / cascade 抑止はない。返信の方針はシステムプロンプトの行動ルールにある。
 
 ## HEARTBEAT.md の設定
 
@@ -126,7 +126,7 @@ Chat（人間との対話）と TaskExec（実作業）はメインモデルを�
 - **クラッシュ復旧**: 前回ハートビートが失敗した場合、`state/recovery_note.md` にエラー情報が保存される。次回起動時にプロンプトに注入され、復旧後にファイルは削除される。
 - **前回からの変化**: activity_log・cron のログ・タスクの状態から、送り手ごとのメッセージ、cron の起動・スキップ・失敗、タスクの状態の変化、解けた待ち、人の返事、fallback をまとめてプロンプトに入れる（大きさに上限あり）。
 - **自発案件**: `heartbeat_done` で登録・記録した自発案件は `state/initiatives.jsonl` に残る（open は10件まで）。週1回の評価（上司の `review_initiative`、GitHub の状態、7日間の無反応）で accepted／ignored／rejected が付き、受け入れの割合が次のハートビートに出る。
-- **セッション時間制限**（`config.json` の `heartbeat`）: `soft_timeout_seconds`（デフォルト300秒）経過でラップアップ用のリマインダを注入、`hard_timeout_seconds`（デフォルト600秒）でセッションを強制終了する。
+- **セッション時間制限**（`config.json` の `heartbeat`）: `soft_timeout_seconds`（デフォルト300秒）経過でラップアップ用のリマインダを注入、`hard_timeout_seconds` を設定するとその秒数でセッションを強制終了する（デフォルト0＝無効）。
 - **アイドル時の自動コンパクト**: `heartbeat.idle_compaction_minutes`（デフォルト10分）— ストリーム終了からこの時間経過後にアイドル自動コンパクションが走る（実行エンジン側の設定）。
 
 ### 定期ハートビートのスケジュール方式
@@ -137,7 +137,7 @@ full プロファイルのモデル（models.json の `harness_profile` が無�
 
 ### バックグラウンドツール（core/tasks/background.py）
 
-`core/tasks/background.py` はハートビート/Cron のスケジュールそのものではなく、**長時間ツール呼び出しのバックグラウンド実行**（状態の JSON 永続化を含む）を担う。運用の詳細・CLI 経路は `operations/background-tasks.md` も参照。
+`core/tasks/background.py` はハートビート/Cron のスケジュールそのものではなく、**長時間ツール呼び出しのバックグラウンド実行**（状態の JSON 永続化を含む）を担う。運用の詳細・CLI 経路は `common_knowledge/operations/background-tasks.md` も参照。
 
 #### BackgroundTaskManager
 

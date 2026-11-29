@@ -28,7 +28,7 @@ TaskExec는 정본 TaskStore에서 실행 가능한 영속 작업을 가져온�
 하트비트와 인간과의 대화는 **별도 잠금**으로 관리되므로 동시에 동작할 수 있다.
 하트비트 실행 중에도 인간의 메시지에 즉시 응답 가능.
 
-### submit_tasks에 의한 작업 투입
+### submit_tasks를 통한 작업 투입
 
 하트비트에서 실행해야 할 작업을 발견한 경우, `submit_tasks` 도구로 작업을 투입한다:
 
@@ -40,28 +40,28 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 ```
 
 `submit_tasks`는 검증 후 작업과 완전한 실행 입력을 하나의 정본 TaskStore에 일괄 저장한다.
-실행권 획득과 시도 이력은 호스트가 관리한다. `in_progress`은 열람용이며, 에이전트는 `update_task`로 `done` / `pending` / `cancelled`을 선언한다. 중단된 pending 작업은 같은 ID에 `resume: true`을 지정하여 명시적으로 재개하고, 별도 작업으로 대체하지 않는다.
+실행권 획득과 시도 이력은 호스트가 관리한다. `in_progress`는 열람용이며, 에이전트는 `update_task`에서 `done` / `pending` / `cancelled`을 선언한다. 중단된 pending 작업은 같은 ID에 `resume: true`을 지정하여 명시적으로 재개하고, 다른 작업으로 대체하지 않는다.
 
-**장시간 CLI 도구**(`animaworks-tool submit …`)는 `task_type="command"`으로 TaskStore에 등록되며, PendingTaskExecutor가 시도를 가져와 백그라운드 실행한다. 완료 결과는 `state/background_tasks/{task_id}.json`과 알림에서 확인한다. 자세한 내용은 `operations/background-tasks.md`를 참조.
+**장시간 CLI 도구**(`animaworks-tool submit …`)는 `task_type="command"`으로서 TaskStore에 등록되며, PendingTaskExecutor가 시도를 획득하여 백그라운드 실행한다. 완료 결과는 `state/background_tasks/{task_id}.json`과 알림에서 확인한다. 자세한 내용은 `common_knowledge/operations/background-tasks.md`를 참조.
 
-**주의**: 저장처를 직접 편집하지 않는다. 구 `state/task_queue.jsonl`과 `state/pending/`는 이관·내보내기용 증적으로 저장하고, 가동 중인 투입처로 삼지 않는다.
+**주의**: 저장 위치를 직접 편집하지 않는다. 구 `state/task_queue.jsonl`과 `state/pending/`는 마이그레이션·내보내기용 증적으로 보존하고, 운용 중인 투입처로 사용하지 않는다.
 
 단일 작업이라도 `submit_tasks`(tasks 배열 1건)를 사용한다.
-여러 독립 작업은 `parallel: true`으로 병렬 실행하고, 의존 관계가 있으면 `depends_on`을 지정한다.
+여러 독립 작업은 `parallel: true`으로 병렬 실행하고, 의존 관계가 있는 경우 `depends_on`을 지정한다.
 자세한 내용은 task-management를 참조.
 
 ### 하트비트의 트리거 종류
 
-하트비트에는 2종류의 트리거가 있다:
+하트비트에는 두 종류의 트리거가 있다:
 
 | 트리거 | 설명 |
 |---------|------|
 | 정기 하트비트 | `config.json`의 `heartbeat.interval_minutes`에 따라 APScheduler가 정기적으로 시작 |
-| 메시지 트리거 | Inbox에 미독 메시지가 도착했을 때 즉시 시작(Inbox 경로로 처리) |
+| 메시지 트리거 | Inbox에 미수신 메시지가 도착했을 때 즉시 시작(Inbox 경로로 처리) |
 
-메시지 트리거는 Inbox의 JSON 파일 변경 알림으로 시작한다. 알림을 놓친 경우에 대비해 45초마다 미독을 재확인한다.
-동시에 동작하는 Inbox 처리는 1개뿐이며, 실행 중에 도착한 메시지는 다음 1회에 모아서 처리한다. Provider 오류 시에는 `rate_guard`의 회복 시간을 기다리고 미독 메시지를 남긴다.
-수신 intent에 의한 시작 필터나 메시지 기점의 cooldown / cascade 억제는 없다. 이해·감사만 있는 메시지에 답장하지 않는 행동 규칙은 Inbox 프롬프트에서 지침한다.
+메시지 트리거는 Inbox의 JSON 파일 변경 알림으로 시작한다. 알림을 놓친 경우에 대비해 45초마다 미수신을 재확인한다.
+동시에 동작하는 Inbox 처리는 1개뿐이며, 실행 중에 도착한 메시지는 다음 1회에 모아서 처리한다. Provider 오류 시에는 `rate_guard`의 회복 시간을 기다리고, 미수신 메시지를 남긴다.
+수신 intent에 의한 시작 필터나 메시지 기점의 cooldown / cascade 억제는 없다. 답장 방침은 시스템 프롬프트의 행동 규칙에 있다.
 
 ## HEARTBEAT.md의 설정
 
@@ -124,10 +124,10 @@ Chat(인간과의 대화)과 TaskExec(실작업)은 메인 모델을 유지한�
 ### 하트비트의 내부 동작
 
 - **크래시 복구**: 이전 하트비트가 실패한 경우, `state/recovery_note.md`에 오류 정보가 저장된다. 다음 시작 시 프롬프트에 주입되고, 복구 후 파일은 삭제된다.
-- **이전부터의 변화**: activity_log·cron의 로그·작업의 상태에서, 송신자별 메시지, cron의 시작·스킵·실패, 작업의 상태 변화, 해소된 대기, 사람의 답장, fallback을 모아 프롬프트에 넣는다(크기에 상한 있음).
-- **자발 사건**: `heartbeat_done`에서 등록·기록한 자발 사건은 `state/initiatives.jsonl`에 남는다(open은 10건까지). 주 1회의 평가(상급자의 `review_initiative`, GitHub의 상태, 7일간의 무반응)로 accepted／ignored／rejected가 붙고, 수용 비율이 다음 하트비트에 나온다.
-- **세션 시간 제한**(`config.json`의 `heartbeat`): `soft_timeout_seconds`(기본 300초) 경과 시 랩업용 리마인더를 주입, `hard_timeout_seconds`(기본 600초)에서 세션을 강제 종료한다.
-- **아이들 시 자동 컴팩트**: `heartbeat.idle_compaction_minutes`(기본 10분) — 스트림 종료 후 이 시간 경과 시 아이들 자동 컴팩션이 실행된다(실행 엔진 측 설정).
+- **이전으로부터의 변화**: activity_log·cron 로그·작업 상태에서 발신자별 메시지, cron의 시작·스킵·실패, 작업 상태의 변화, 해소된 대기, 사람의 답장, fallback을 모아서 프롬프트에 넣는다(크기에 상한 있음).
+- **자발 안건**: `heartbeat_done`에서 등록·기록한 자발 안건은 `state/initiatives.jsonl`에 남는다(open은 10건까지). 주 1회 평가(상급자의 `review_initiative`, GitHub의 상태, 7일간의 무반응)로 accepted／ignored／rejected가 붙고, 수용 비율이 다음 하트비트에 나온다.
+- **세션 시간 제한**(`config.json`의 `heartbeat`): `soft_timeout_seconds`(기본 300초) 경과 시 랩업용 리마인더를 주입하고, `hard_timeout_seconds`을 설정하면 해당 초 수로 세션을 강제 종료한다(기본 0＝무효).
+- **아이들 시 자동 컴팩트**: `heartbeat.idle_compaction_minutes`(기본 10분) — 스트림 종료 후 이 시간이 경과하면 아이들 자동 컴팩션이 실행된다(실행 엔진 측 설정).
 
 ### 정기 하트비트의 스케줄 방식
 
@@ -137,7 +137,7 @@ full 프로파일의 모델(models.json의 `harness_profile`가 없거나 `full`
 
 ### 백그라운드 도구(core/tasks/background.py）
 
-`core/tasks/background.py`은 하트비트/Cron의 스케줄 자체가 아니라, **장시간 도구 호출의 백그라운드 실행**(상태의 JSON 영속화 포함)을 담당한다. 운영의 상세·CLI 경로는 `operations/background-tasks.md`도 참조.
+`core/tasks/background.py`은 하트비트/Cron의 스케줄 자체가 아니라, **장시간 도구 호출의 백그라운드 실행**(상태의 JSON 영속화 포함)을 담당한다. 운용의 상세·CLI 경로는 `common_knowledge/operations/background-tasks.md`도 참조.
 
 #### BackgroundTaskManager
 

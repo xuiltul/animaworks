@@ -116,6 +116,7 @@ class TestPromptTemplates:
         result = load_prompt("inbox_message", messages="test msg")
         assert "test msg" in result
         assert "delegate_task" in result
+        # Inbox runs can file open work with submit_tasks.
         assert "submit_tasks" in result
 
     def test_task_exec_template_loads(self):

@@ -4,15 +4,7 @@
 
 ## 雇用规则（仅适用于 commander）
 
-雇用新的 Anima 时，**务必使用 `animaworks anima create` 命令**。
-不得手动逐个创建文件。
-
-步骤：
-1. 将角色表（character_sheet.md）创建为单个文件
-2. 执行 `animaworks anima create --from-md <パス>` 命令
-3. 服务器的 Reconciliation 会自动检测并启动新的 Anima
-
-详情请参阅 `newstaff` 技能。
+新的 Anima 按照 `newstaff` 技能创建。
 
 ## 向用户传达团队情况（仅适用于顶层）
 

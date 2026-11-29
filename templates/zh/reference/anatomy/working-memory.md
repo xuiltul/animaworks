@@ -93,11 +93,11 @@ Anima 的工作记忆。以自由形式记录“现在正在做什么”“观�
 
 ## 任务执行与结果
 
-宿主会一并保存原始指令和任务，获取可执行的工作并记录每次尝试。`in_progress` 由宿主管理。代理在 `update_task` 中声明 `done` / `pending` / `cancelled`。在 `list_tasks(detail=true)` 中确认依赖关系和需要处理的原因。pending 并不意味着重试。原因解决后，通过 `submit_tasks(..., tasks=[{"task_id": "ID", "resume": true}])` 显式重新开始同一任务。
+主机将原始指令和任务一并保存，获取可执行的工作并记录每次尝试。`in_progress` 由主机管理。代理在 `update_task` 中声明 `done` / `pending` / `cancelled`。在 `list_tasks(detail=true)` 中确认依赖关系和需要处理的原因。pending 并不意味着重试。原因消除后，在 `submit_tasks(..., tasks=[{"task_id": "ID", "resume": true}])` 中显式重新开始同一任务。
 
-被接受的结果摘要会保存到 `state/task_results/{task_id}/{attempt_token}.md`（最多 2000 字符）。后续会传递宿主选择的已接受结果。不要仅凭旧文件存在就判断为完成。保存原始记录，写入结果，不要伪装成成功的尝试。
+被接受的结果摘要保存在 `state/task_results/{task_id}/{attempt_token}.md`（最多2000字符）中。后续会传递主机选定的已接受结果。不要仅凭旧文件存在就判断为完成。保存原始记录，写入结果，不要伪装成成功的尝试。
 
-长时间命令工具也会作为 `task_type="command"` 注册到 TaskStore。PendingTaskExecutor 获取尝试，BackgroundTaskManager 执行。尝试会记录到 TaskStore，并且为了兼容性会保留 `state/background_tasks/{task_id}.json` 和完成通知。详情见 `operations/background-tasks.md` 和 `operations/task-management.md`。
+长时间命令工具也作为 `task_type="command"` 注册到 TaskStore。PendingTaskExecutor 获取尝试，BackgroundTaskManager 执行。尝试记录在 TaskStore 中，为兼容性还保留 `state/background_tasks/{task_id}.json` 和完成通知。详情见 `common_knowledge/operations/background-tasks.md` 和 `operations/task-management.md`。
 
 ## read_subordinate_state
 
