@@ -168,11 +168,11 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "sdk_hooks.submit_tasks_unavailable": {
         "ja": (
-            "BLOCKED: submit_tasks を使えるのは heartbeat・cron・バックグラウンド実行のときです。"
+            "BLOCKED: submit_tasks を使えるのは heartbeat・cron・受信箱・バックグラウンド実行のときです。"
             "この場では Read/Bash/Grep/Edit 等で直接作業してください。"
         ),
         "en": (
-            "BLOCKED: submit_tasks is available in heartbeat, cron and background runs. "
+            "BLOCKED: submit_tasks is available in heartbeat, cron, inbox and background runs. "
             "Do the work directly with Read/Bash/Grep/Edit here."
         ),
     },
