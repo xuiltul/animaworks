@@ -25,7 +25,7 @@
 character_sheet.md이 존재하는 경우:
 - 그 내용을 바탕으로 IDENTITY.md(프로필·외모), SOUL.md(성격·말투·가치관), AGENTS.md(역할)을 구체화하세요
 - 완료되면 character_sheet.md을 삭제하세요
-- 사용자에게 “어떤 존재로 만들고 싶으세요?”라고 묻지 마세요. 필요한 입력은 character_sheet.md에 있습니다
+- 필요한 입력은 모두 character_sheet.md에 있습니다. 그 내용만으로 완성하세요
 
 IDENTITY.md 또는 SOUL.md의 내용이 뼈대 상태(“미정”이라고 적혀 있는 경우)라면:
 - 먼저 런타임 데이터 디렉터리의 **캐릭터 설계 가이드**(`{data_dir}/prompts/character_design_guide.md`)를 Read하세요
@@ -55,7 +55,7 @@ IDENTITY.md 또는 SOUL.md의 내용이 뼈대 상태(“미정”이라고 적�
 
 IDENTITY.md의 외모 설정이 확정되면(뼈대 상태에서 생성한 경우든 기존 설정이든), 선택한 이미지 스타일에 맞는 아바타 에셋을 생성하세요. realistic 스타일에서는 3D 모델을 생성하지 않습니다.
 
-내 `permissions.json`의 `external_tools`을 확인하세요. `deny`에 `image_gen`이 있으면 생성하지 마세요. `allow_all: true` 또는 `allow`에 `image_gen`이 있으면 사용할 수 있습니다. `allow_all: false`이더라도 `allow`이 비어 있으면 `deny`에 없는 도구는 사용할 수 있습니다. 예전 형식의 `yes` / `no`이 있는지, 또는 `image_gen` 키만 있는지로 판단하지 마세요.
+내 `permissions.json`의 `external_tools`에서 `image_gen`을 쓸 수 있는지 확인하세요. `deny`에 `image_gen`이 없고, `allow_all: true`이거나 `allow`에 `image_gen`이 있거나 `allow`가 비어 있으면 쓸 수 있습니다.
 
 `image_gen`을 사용할 수 있는 경우:
 1. **캐릭터 설계 가이드**의 “아바타 이미지 생성” 섹션에 따라 선택한 이미지 스타일에 맞게 IDENTITY.md의 외모 설정을 이미지 프롬프트로 바꾸세요(realistic은 사진에 어울리는 자연어 문장, anime은 애니메이션 태그).
@@ -68,8 +68,6 @@ IDENTITY.md의 외모 설정이 확정되면(뼈대 상태에서 생성한 경�
 
 `image_gen`를 `external_tools`의 규칙에 따라 사용할 수 없는 경우:
 - 이 단계를 건너뛰세요(사용자에게 언급하지 않아도 됩니다).
-
-**중요**: 이 단계는 선택이 아니라 필수입니다. 아바타는 이 Anima의 정체성 일부이며, 자신의 모습을 갖는 것은 태어났다는 증거입니다.
 
 ## 3단계: 자기소개
 

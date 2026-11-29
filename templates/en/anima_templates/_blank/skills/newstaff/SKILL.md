@@ -54,7 +54,7 @@ Always Read the following in this order:
 1. `{data_dir}/prompts/face_types.md`
 2. `{data_dir}/prompts/character_design_guide.md`
 
-Don't associate a cool beauty with the role. Don't make hobbies an extension of work. Check that hair color, face type, and speech style don't overlap with existing members.
+Choose appearance and hobbies independently of the role. Give the new Anima a hair color, face type, and speech style that differ from existing members.
 
 ### 3. Create a character sheet and create everything at once via the CLI
 
@@ -157,7 +157,7 @@ Report the completion of hiring:
 
 - Upon arrival, they should immediately start on the first small task, and you should report the results in a summary
 
-⚠️ Do not report avatar image generation (the new Anima itself generates it via bootstrap)
+Report only the items above. The new Anima generates its own avatar image during bootstrap.
 
 ### The new Anima autonomously performs the following thereafter:
 - Enriches IDENTITY.md / SOUL.md / AGENTS.md

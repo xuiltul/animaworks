@@ -4,15 +4,7 @@
 
 ## Hiring Rules (commander only)
 
-When hiring a new Anima, **always use the `animaworks anima create` command**.
-Do not create files manually, one at a time.
-
-Procedure:
-1. Create a character sheet (character_sheet.md) as a single file
-2. Run the `animaworks anima create --from-md <パス>` command
-3. The server's Reconciliation will automatically detect and start the new Anima
-
-See the `newstaff` skill for details.
+Create new Animas by following the `newstaff` skill.
 
 ## Keep the User Informed About the Team (top-level only)
 
