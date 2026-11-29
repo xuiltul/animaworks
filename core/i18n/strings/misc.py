@@ -361,18 +361,18 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "reminder.hb_hard_timeout_recovery": {
         "ja": (
-            "前回のHeartbeatが制限時間（{timeout}秒）を超過したため強制終了されました。中断時点の作業内容を確認し、必要であれば backlog_task でタスク登録してください。"
+            "前回のHeartbeatは制限時間（{timeout}秒）を超えたため強制終了されました。中断した時点の作業を確かめ、続きが要るものは submit_tasks でタスクに入れてください。"
         ),
         "en": (
-            "Previous heartbeat was terminated due to exceeding the time limit ({timeout}s). Review the work in progress and use backlog_task to register tasks if needed."
+            "The previous heartbeat was stopped because it exceeded the time limit ({timeout}s). Check the work in progress at that point and put whatever still needs doing into a task with submit_tasks."
         ),
     },
     "reminder.hb_time_limit": {
         "ja": (
-            "⏰ Heartbeatの制限時間が近づいています。今すぐ以下を実行して終了してください:\n1. 未完了の作業があれば backlog_task ツールでタスクキューに登録する\n2. 観察結果・計画を current_state.md に update_task または write_memory_file で記録する\n3. [REFLECTION] ブロックを出力してHeartbeatを終了する"
+            "⏰ Heartbeatの制限時間が近づいています。次の2つを済ませて終了してください:\n1. 未完了の作業は submit_tasks でタスクに入れる\n2. 観察と計画は write_memory_file で state/current_state.md に書く"
         ),
         "en": (
-            "⏰ Heartbeat time limit approaching. Execute the following immediately and finish:\n1. Use backlog_task tool to register any remaining work in the task queue\n2. Record observations/plans in current_state.md via update_task or write_memory_file\n3. Output a [REFLECTION] block and end the heartbeat"
+            "⏰ Heartbeat time limit approaching. Finish these two steps and end:\n1. Put any unfinished work into a task with submit_tasks\n2. Write observations and plans to state/current_state.md with write_memory_file"
         ),
     },
     "reminder.output_truncated": {

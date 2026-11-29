@@ -30,7 +30,8 @@ class TestCommunicationRulesTemplate:
 class TestBehaviorRulesTemplate:
     def test_task_recording_rules(self):
         behavior = (TEMPLATES_DIR / "behavior_rules.md").read_text(encoding="utf-8")
-        assert "backlog_task" in behavior
+        assert "backlog_task" not in behavior
+        assert "submit_tasks" in behavior
         assert "完了条件の証跡" in behavior
         assert "resume" in behavior
 
@@ -64,7 +65,8 @@ class TestBehaviorRulesTemplate:
             for token in required:
                 assert token in content, f"{locale} behavior_rules missing {token}"
             behavior = (locale_root / "prompts" / "behavior_rules.md").read_text(encoding="utf-8")
-            assert "backlog_task" in behavior
+            assert "backlog_task" not in behavior
+            assert "submit_tasks" in behavior
             assert "update_task" in behavior
             assert 'update_task(status="in_progress")' not in content
             assert "must be registered with `submit_tasks`" not in content

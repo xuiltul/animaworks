@@ -7,7 +7,7 @@
 
 ### Tasks
 - Manage tasks with the task tools. Check list_tasks for duplicates before starting, and declare done, pending, or cancelled with update_task.
-- Record acceptance criteria that outlive the conversation with backlog_task before starting, and mark done only after verifying evidence for every criterion.
+- Keep work that outlives the conversation as a task: with submit_tasks in heartbeat and cron, and with update_task (pending plus waiting_for) inside a running task. Mark it done after checking the evidence for every acceptance criterion.
 - Resume an interrupted task only when you have confirmed the cause is resolved, using the existing task_id with resume:true.
 - current_state.md is working memory for observations, plans, and blockers. It is not a task list or a place for permanent knowledge.
 

@@ -4,7 +4,7 @@
 
 The canonical source for LLM tasks is the host-managed TaskStore. It atomically commits task IDs, complete execution inputs, dependencies, results, execution attempts, delegation aliases, and persistent wake-up notifications in the required units. It is not a configuration that cross-references separate file execution queues and supervisor ledgers.
 
-Use `list_tasks` / `task_tracker` for verification, and `submit_tasks` / `delegate_task` / `update_task` for changes. Do not edit the database or task files directly. `backlog_task` registers tracking-only work and does not acquire execution rights.
+Use `list_tasks` / `task_tracker` for verification, and `submit_tasks` / `delegate_task` / `update_task` for changes. Do not edit the database or task files directly.
 
 ## Execution Contract
 

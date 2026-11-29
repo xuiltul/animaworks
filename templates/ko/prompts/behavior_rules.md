@@ -7,7 +7,7 @@
 
 ### 태스크
 - 태스크는 태스크 도구로 관리한다. 시작 전에 list_tasks로 중복을 확인하고, 완료·보류·중지는 update_task로 선언한다.
-- 대화를 넘어서는 완료 조건은 backlog_task로 시작 전에 기록하고, 모든 완료 조건의 증거를 확인한 뒤 done으로 한다.
+- 대화를 넘어서는 일은 heartbeat와 cron에서는 submit_tasks로, 실행 중인 태스크에서는 update_task의 pending과 waiting_for로 남긴다. done은 모든 완료 조건의 증거를 확인한 뒤에 한다.
 - 중단된 미완료 태스크는 원인이 해소되었음을 확인했을 때만 기존 task_id와 resume:true로 재개한다.
 - current_state.md는 관찰·계획·블로커를 기록하는 워킹 메모리이며, 태스크 목록이나 항구 지식을 쓰는 곳이 아니다.
 

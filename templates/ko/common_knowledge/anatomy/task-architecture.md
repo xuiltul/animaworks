@@ -4,7 +4,7 @@
 
 LLM 작업의 정본은 호스트가 관리하는 TaskStore입니다. 작업 ID, 완전한 실행 입력, 의존성, 결과, 실행 시도, 위임 별칭, 영속적인 기상 알림을 필요한 단위로 일괄 확정합니다. 별도의 파일 실행 큐와 상급자 장부를 대조하는 구성이 아닙니다.
 
-확인은 `list_tasks` / `task_tracker`, 변경은 `submit_tasks` / `delegate_task` / `update_task`를 사용합니다. DB나 작업 파일을 직접 편집하지 않습니다. `backlog_task`는 추적 전용 작업을 등록하며 실행 권한은 획득하지 않습니다.
+확인은 `list_tasks` / `task_tracker`, 변경은 `submit_tasks` / `delegate_task` / `update_task`를 사용합니다. DB나 작업 파일을 직접 편집하지 않습니다.
 
 ## 실행 계약
 

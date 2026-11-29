@@ -3,8 +3,8 @@
 ## Execution Paths
 
 Do not use the native sub-agent startup of Agent/Task; use the publicly available task tools instead.
-Work that can be completed in normal chat should be executed directly. For continuous tracking only, use `backlog_task`;
-for your own background execution, use `submit_tasks`; for delegation to a valid direct subordinate, use
+Work that can be completed in normal chat should be executed directly.
+For your own background execution, use `submit_tasks`; for delegation to a valid direct subordinate, use
 `delegate_task(name="担当名", instruction="原指示と完了条件", summary="要約")`.
 Follow the tools' provided scope and permissions; do not delegate to invalid assignees or switch to another path without authorization.
 Use Heartbeat for judgment and submission; hand off long-running actual work to TaskExec.

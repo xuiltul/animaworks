@@ -7,7 +7,7 @@
 
 ### 任务
 - 任务用任务工具管理。着手前用 list_tasks 确认是否重复，完成、保留、中止用 update_task 声明。
-- 跨对话的完成条件要在着手前用 backlog_task 记录，确认所有完成条件的证据后再设为 done。
+- 跨对话的工作，在 heartbeat 和 cron 中用 submit_tasks 留下，在执行中的任务里用 update_task 的 pending 和 waiting_for 留下。确认所有完成条件的证据后再设为 done。
 - 中断的未完成任务，只在确认原因已解决时，用既有 task_id 和 resume:true 重新开始。
 - current_state.md 是记录观察、计划、阻塞项的工作记忆，不是写任务列表或永久知识的地方。
 

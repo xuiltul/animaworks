@@ -1,1 +1,1 @@
-List the task queue, filterable by status. Use it before creating a task (delegate_task / submit_tasks / backlog_task) and to read back after creating one, and for heartbeat progress checks. Find duplicates for the same target via the `[PR #N]` prefix in summaries.
+List the task queue, filterable by status. Use it before creating a task (delegate_task / submit_tasks) and to read back after creating one, and for heartbeat progress checks. Find duplicates for the same target via the `[PR #N]` prefix in summaries.
