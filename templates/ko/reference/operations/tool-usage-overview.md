@@ -131,11 +131,6 @@ Mode A의 스키마에서는 **PascalCase 이름**입니다. `ToolHandler` 내�
 스킬 본문·절차의 전문은 **`read_memory_file`**으로 상대 경로를 지정해 로드합니다(시스템 프롬프트의 스킬 카탈로그에 `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` 등의 경로가 표시됨).
 새 스킬을 만들기 전에 **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`**을 읽고, `write_memory_file`으로 `skills/foo.md`만 만들지 않고 `create_skill`을 사용합니다.
 
-### 액션 규칙
-
-전송·게시·알림·기억 쓰기 전에 반드시 확인해야 하는 절차가 있는 경우, `knowledge/action-rule-*.md`에 `[ACTION-RULE]`과 `trigger_tools:`를 작성합니다. 자세한 내용은 **`read_memory_file(path="common_knowledge/operations/action-rules-guide.md")`**을 참고하세요.
-Board 게시 CLI도 액션 규칙의 적용 대상입니다. `animaworks-tool board post`를 실행하면 게시 규칙을 검색합니다.
-
 ### 절차·지식의 피드백
 
 | 도구 | 설명 |

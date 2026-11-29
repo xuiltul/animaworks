@@ -72,7 +72,6 @@ search_memory(query="Slack API接続テスト", scope="episodes")
 - 技术笔记、应对方针、判断标准
 - 除通过 Consolidation 自动积累外，也可自己主动写入
 - 旧格式的文件会在首次时迁移为带 YAML frontmatter 的形式（`knowledge/.migrated` 标记）
-- **再固定化**：frontmatter 中 `failure_count >= 2` 且 `confidence < 0.6` 的 knowledge 与程序一样，可能成为 LLM 修订对象（`ReconsolidationEngine` 的 knowledge 路径）
 
 例：
 - “Slack API 的速率限制在 Tier 1 为 1req/sec」
@@ -98,9 +97,7 @@ search_memory(query="Slack API レート制限", scope="knowledge")
 **“如何做”的分步步骤手册**。相当于人类的“身体记住的步骤”。
 
 - 问题解决的步骤、定型作业的流程
-- 有时会从 `issue_resolved` 等事件自动生成（附带 confidence 0.4 等元数据）
 - **没有像技能那样的全面保护**：基于元数据可能成为遗忘管道的对象（后述的程序专用规则）
-- **再固定化（reconsolidation）**：frontmatter 中 **`failure_count >= 2` 且 `confidence < 0.6`** 时，会进行 LLM 对步骤手册的修订。修订后重置计数器・更新版本号・将旧版退避到 `archive/`（实现：`ReconsolidationEngine`）
 - 版本历史保留在 `archive/` 中，旧版本超过一定数量后会被整理（也与遗忘引擎侧的程序归档保留数量联动）
 
 例：
@@ -129,7 +126,7 @@ search_memory(query="SSL証明書 更新", scope="procedures")
 - 有个人技能（`skills/`）和共通技能（`common_skills/`）
 - 需要的技能通过 active skill context、Skill Router、Skill Hub 或 `read_memory_file(path="...")` 读取
 - 不必总是阅读技能全文。先看名称・说明・指针，只在需要时才阅读正文
-- 有实绩的 `procedures/` 可能作为 probation skill 或 quarantine skill 晋升
+- 有实绩的 `procedures/` 可能作为 quarantine skill 晋升
 - **在向量存储上始终不属于遗忘对象**（`skills` / `shared_users` 类型受保护）
 
 ### 技能的确认
@@ -152,9 +149,9 @@ compact 的自动想起包括发送者信息、未完成任务、明确指定的
 
 在需要过去的指令・客户信息・持续作业时请搜索。不必在所有回答中仪式性地搜索，也不必在每次使用时报告成功。技能・程序的正文在需要时阅读。自动常驻的只是明确指定的记忆，仅凭 `[IMPORTANT]` 不构成常驻指定。
 
-有副作用的行动仍适用 `[ACTION-RULE]`、权限、批准、防止重复执行。被停止时请阅读指定的规则。不可信的搜索结果会与可信上下文分离。
+有副作用的行动适用权限、批准、防止重复执行。不可信的搜索结果会与可信上下文分离。
 
-每日整合只进行情节生成，不进行知识改写（项目归档的整合除外）。保留活动原始记录和记忆原本。每周・每月的变更、蒸馏、低激活化、自我修正、技能自动学习、facts 的自动生成也默认无效。维持索引・修复・既有 facts 的读取。任意维护中也保留客户别详细・出处・安全规则。跳过・无变更属正常，不构成重试的理由。
+每日整合只进行情节生成，不进行知识改写（项目归档的整合除外）。保留活动原始记录和记忆原本。每周・每月的变更、低激活化、facts 的自动生成也默认无效。维持索引・修复・既有 facts 的读取。任意维护中也保留客户别详细・出处・安全规则。跳过・无变更属正常，不构成重试的理由。
 
 Curator 的晋升・退役默认仅为提案。安全上的阻断可立即隔离，也可由操作者显式操作。使用结果的件数是诊断材料，并不证明工作质量。
 

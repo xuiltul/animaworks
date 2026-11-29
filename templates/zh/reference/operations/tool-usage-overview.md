@@ -131,11 +131,6 @@ description: "工具体系全貌与使用指南"
 技能正文・程序全文通过 **`read_memory_file`** 指定相对路径读取（系统提示词的技能目录中会显示 `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` 等路径）。
 创建新技能前先阅读 **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`**，通过 `write_memory_file` 不要只创建 `skills/foo.md`，而要使用 `create_skill`。
 
-### 操作规则
-
-如果发送、发布、通知或写入记忆之前有必须确认的步骤，请在 `knowledge/action-rule-*.md` 中写入 `[ACTION-RULE]` 和 `trigger_tools:`。详情见 **`read_memory_file(path="common_knowledge/operations/action-rules-guide.md")`**。
-Board 发布的 CLI 也适用操作规则。执行 `animaworks-tool board post` 时会搜索发布规则。
-
 ### 程序・知识的反馈
 
 | 工具 | 说明 |

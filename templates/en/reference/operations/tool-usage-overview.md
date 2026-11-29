@@ -131,11 +131,6 @@ The following is a summary of tools processed directly by `ToolHandler` (some ar
 The full text of skill bodies and procedures is loaded via **`read_memory_file`** by specifying a relative path (the system prompt's skill catalog shows paths such as `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...`).
 Before creating a new skill, read **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`** and use `create_skill` rather than creating only `skills/foo.md` via `write_memory_file`.
 
-### Action Rules
-
-If there are procedures you always want checked before sending, posting, notifying, or writing to memory, write `[ACTION-RULE]` and `trigger_tools:` in `knowledge/action-rule-*.md`. For details, see **`read_memory_file(path="common_knowledge/operations/action-rules-guide.md")`**.
-The Board posting CLI is also subject to action rules. Running `animaworks-tool board post` searches for rules on posting.
-
 ### Procedure and Knowledge Feedback
 
 | Tool | Description |

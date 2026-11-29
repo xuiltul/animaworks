@@ -11,7 +11,7 @@ Priming 在 compact 的单一流程中运行。获取发送者、任务、常驻
 | A: sender_profile | `shared/users/{sender}/index.md` | medium |
 | B: recent_activity | `activity_log/` + shared channels | trusted |
 | C: related_knowledge | RAG 向量搜索（knowledge + common_knowledge） | medium / untrusted |
-| C0: important_knowledge | `[IMPORTANT]` 带标签的块 | medium |
+| C0: important_knowledge | frontmatter 中带 `always_prime: true` 的块 | medium |
 | E: pending_tasks | TaskStore + task results | trusted |
 | F: episodes | RAG 向量搜索（episodes/） | medium |
 
@@ -74,9 +74,9 @@ Priming 在 compact 的单一流程中运行。获取发送者、任务、常驻
 
 ## Channel C0: important_knowledge
 
-注入带 `[IMPORTANT]` 标签的块的摘要指针。
+注入 frontmatter 中带 `always_prime: true` 的块的摘要指针。
 
-- **对象**: `knowledge/` 内带 `[IMPORTANT]` 标签的块
+- **对象**: `knowledge/` 与 common_knowledge 中，frontmatter 带 `always_prime: true` 的块
 - **注入形式**: 摘要指针。详情通过 `read_memory_file` 获取
 - **用途**: 回忆重要的业务规则与判断标准
 

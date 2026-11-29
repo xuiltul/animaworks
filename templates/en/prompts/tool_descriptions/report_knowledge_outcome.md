@@ -1,5 +1,3 @@
-Report usefulness of a knowledge file.
-Always report after using knowledge from search_memory or Priming:
-- Accurate and helpful → success=true
-- Inaccurate, stale, or irrelevant → success=false + notes with issues
-Data feeds forgetting and quality. Unreported knowledge cannot be evaluated.
+Report on a knowledge file.
+When a knowledge file you used turned out wrong or stale, report success=false with notes on what was wrong.
+To record that it was correct and helpful, report success=true.
