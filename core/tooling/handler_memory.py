@@ -35,7 +35,7 @@ from core.tooling.handler_base import (
     _validate_procedure_format,
     _validate_skill_format,
 )
-from core.tooling.truncation_markers import truncation_marker_error
+from core.tooling.truncation_markers import find_truncation_marker, truncation_marker_message
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1230,9 +1230,9 @@ class MemoryToolsMixin:
 
         mode = args.get("mode", "overwrite")
         content = args.get("content", "")
-        marker_err = truncation_marker_error(content)
-        if marker_err:
-            return marker_err
+        marker = find_truncation_marker(content)
+        if marker:
+            return _error_result("TruncatedContent", truncation_marker_message(marker))
         if not rel.startswith(("common_knowledge/", "common_skills/")):
             try:
                 from core.paths import get_animas_dir

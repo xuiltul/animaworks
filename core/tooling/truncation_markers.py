@@ -64,19 +64,8 @@ def truncation_marker_message(marker: str) -> str:
     return t("handler.truncation_marker_rejected", marker=marker.strip())
 
 
-def truncation_marker_error(text: object) -> str | None:
-    """Return a structured tool error when *text* carries a truncation marker."""
-    marker = find_truncation_marker(text)
-    if marker is None:
-        return None
-    from core.tooling.handler_base import _error_result
-
-    return _error_result("TruncatedContent", truncation_marker_message(marker))
-
-
 __all__ = [
     "find_truncation_marker",
-    "truncation_marker_error",
     "truncation_marker_message",
     "truncation_markers",
 ]
