@@ -1,6 +1,6 @@
 # 指令下达模式集
 
-> **必须**：在委派指令之前，确认 `communication/message-quality-protocol.md` 的必填项。
+> **必须**：在委派指令之前，确认 `common_knowledge/communication/message-quality-protocol.md` 的必填项。
 
 这是为向部下或团队成员下达清晰、可执行指令而准备的模式集。
 模糊的指令会导致返工和混乱。请遵循本指南，力求下达让对方无需困惑即可行动的指令。

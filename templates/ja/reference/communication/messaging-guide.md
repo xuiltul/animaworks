@@ -226,7 +226,7 @@ Slack や Chatwork などの外部プラットフォームからのメッセー�
 ### 外部メッセージが届くケース
 
 1. **人間からの DM**: Slack/Chatwork で人間が Anima 宛にメッセージを送信した場合
-2. **call_human への返信**: `call_human` で送った通知の Slack スレッドに人間が返信した場合（詳細: `communication/call-human-guide.md`）
+2. **call_human への返信**: `call_human` で送った通知の Slack スレッドに人間が返信した場合（詳細: `common_knowledge/communication/call-human-guide.md`）
 3. **チャネル経由のメンション**: Slack チャネルで Anima 宛のメッセージが投稿された場合
 
 ### Slack メッセージの Inbox 処理

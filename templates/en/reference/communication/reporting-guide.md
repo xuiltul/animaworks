@@ -1,6 +1,6 @@
 # Reporting and Escalation Methods
 
-> **Required**: Before reporting or escalating, check the required items in `communication/message-quality-protocol.md`.
+> **Required**: Before reporting or escalating, check the required items in `common_knowledge/communication/message-quality-protocol.md`.
 
 Reporting to your supervisor is the lifeline of organizational operations.
 Reporting at the right time and in the right format supports early problem detection and rapid decision-making.

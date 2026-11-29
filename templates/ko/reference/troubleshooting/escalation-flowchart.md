@@ -86,7 +86,7 @@
 - `intent`은 MUST: `report`(보고), `question`(질문) 중 하나여야 한다. 생략 불가. `intent="delegation"`은 **거부**된다(작업 위임은 `delegate_task`만 가능)
 - 확인 응답·감사 인사·FYI는 DM으로 보낼 수 없다. `animaworks-tool board post <channel> <text>`로 Board에 공유한다
 - 동일한 run에서 같은 수신자에게 DM을 보낼 수 있는 횟수는 1회다. 수신자 수에는 제한이 없다
-- 시간 또는 일 단위의 전송 예산이나 대화 깊이에 따른 전송 거부는 없다. 자세한 내용은 `communication/sending-limits.md` 참조
+- 시간 또는 일 단위의 전송 예산이나 대화 깊이에 따른 전송 거부는 없다. 자세한 내용은 `common_knowledge/communication/sending-limits.md` 참조
 - **수신자**: Anima 이름 또는 인간 별칭(config에서 설정된 경우 Slack/Chatwork 등으로 외부 전송)
 - **채팅 중**: 인간 사용자에게는 직접 텍스트로 답변한다. `send_message`은 다른 Anima를 수신자로 지정할 때(또는 설정된 별칭을 통한 외부 전송)에만 사용한다
 - **인간에게 연락**(별칭이 설정되지 않은 경우 등 `send_message`로 연락할 수 없는 수신자): 최상위 Anima이고 알림 설정이 있으면 `call_human`를 사용한다(아래 참조)

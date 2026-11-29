@@ -385,7 +385,7 @@ send_message(
 3. **配信失敗を調べる**: Slack / Chatwork 等の外部チャネルの場合は、返された配送エラーと接続設定を確認する
 4. **Inbox の Provider エラーの場合**: `rate_guard` が指定する回復時間後に未読メッセージが再処理される
 
-詳細は `communication/sending-limits.md` を参照。
+詳細は `common_knowledge/communication/sending-limits.md` を参照。
 
 ---
 

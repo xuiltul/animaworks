@@ -1,6 +1,6 @@
 # 지시 전달 방법 패턴 모음
 
-> **필수**: 위임 지시 전에 `communication/message-quality-protocol.md`의 필수 항목을 확인할 것.
+> **필수**: 위임 지시 전에 `common_knowledge/communication/message-quality-protocol.md`의 필수 항목을 확인할 것.
 
 부하나 팀 멤버에게 명확하고 실행 가능한 지시를 내리기 위한 패턴 모음.
 모호한 지시는 재작업과 혼란의 원인이 된다. 이 가이드에 따라 상대가 망설임 없이 행동할 수 있는 지시를 하도록 하자.

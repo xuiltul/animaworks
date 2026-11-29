@@ -97,7 +97,7 @@ Anima 的工作记忆。以自由形式记录“现在正在做什么”“观�
 
 被接受的结果摘要会保存到 `state/task_results/{task_id}/{attempt_token}.md`（最多 2000 字符）。后续会传递宿主选择的已接受结果。不要仅凭旧文件存在就判断为完成。保存原始记录，写入结果，不要伪装成成功的尝试。
 
-长时间命令工具也会作为 `task_type="command"` 注册到 TaskStore。PendingTaskExecutor 获取尝试，BackgroundTaskManager 执行。尝试会记录到 TaskStore，并且为了兼容性会保留 `state/background_tasks/{task_id}.json` 和完成通知。详情见 `operations/background-tasks.md` 和 `operations/task-management.md`。
+长时间命令工具也会作为 `task_type="command"` 注册到 TaskStore。PendingTaskExecutor 获取尝试，BackgroundTaskManager 执行。尝试会记录到 TaskStore，并且为了兼容性会保留 `state/background_tasks/{task_id}.json` 和完成通知。详情见 `common_knowledge/operations/background-tasks.md` 和 `operations/task-management.md`。
 
 ## read_subordinate_state
 

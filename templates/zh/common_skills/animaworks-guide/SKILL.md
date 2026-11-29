@@ -12,9 +12,9 @@ AnimaWorks 的所有操作均通过 `animaworks` 命令进行。
 本技能汇总了所有子命令的格式、参数和具体示例的参考。
 
 运用思路和规则请参阅 `common_knowledge/` 及 `reference/`：
-- 消息传递规则 → `communication/messaging-guide.md`
-- 任务管理 → `operations/task-management.md`
-- 工具体系 → `operations/tool-usage-overview.md`
+- 消息传递规则 → `reference/communication/messaging-guide.md`
+- 任务管理 → `reference/operations/task-management.md`
+- 工具体系 → `reference/operations/tool-usage-overview.md`
 - 组织结构 → `reference/organization/structure.md`
 - 模型选择・配置 → `reference/operations/model-guide.md`
 

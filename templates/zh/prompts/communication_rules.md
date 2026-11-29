@@ -7,4 +7,4 @@
 **部下报告的验证**：不要照单全收。先用自身工具核实事实后再上报
 
 **质量**：在委派、完成报告、上报之前确认 `common_knowledge/communication/message-quality-protocol.md` 的必填项（MUST）
-详情：`read_memory_file(path="common_knowledge/communication/messaging-guide.md")`
+详情：`read_memory_file(path="reference/communication/messaging-guide.md")`

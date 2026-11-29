@@ -385,7 +385,7 @@ For an overview of the tool system, see `operations/tool-usage-overview.md`.
 3. **Investigate delivery failures**: For external channels such as Slack / Chatwork, check the returned delivery error and the connection configuration
 4. **For Inbox Provider errors**: Unread messages are reprocessed after the recovery time specified by `rate_guard`
 
-See `communication/sending-limits.md` for details.
+See `common_knowledge/communication/sending-limits.md` for details.
 
 ---
 

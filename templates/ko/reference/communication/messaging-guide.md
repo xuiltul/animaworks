@@ -226,7 +226,7 @@ Slack이나 Chatwork 등의 외부 플랫폼에서 온 메시지는, **AnimaWork
 ### 외부 메시지가 도착하는 경우
 
 1. **인간으로부터의 DM**: Slack/Chatwork 에서 인간이 Anima에게 메시지를 전송한 경우
-2. **call_human에 대한 답장**: `call_human` 에서 보낸 알림의 Slack 스레드에 인간이 답장한 경우 (상세: `communication/call-human-guide.md`)
+2. **call_human에 대한 답장**: `call_human` 에서 보낸 알림의 Slack 스레드에 인간이 답장한 경우 (상세: `common_knowledge/communication/call-human-guide.md`)
 3. **채널 경유 멘션**: Slack 채널에서 Anima에게 보내는 메시지가 게시된 경우
 
 ### Slack 메시지의 Inbox 처리

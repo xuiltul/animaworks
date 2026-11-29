@@ -1,6 +1,6 @@
 # 指示の出し方パターン集
 
-> **必須**: 委譲指示の前に `communication/message-quality-protocol.md` の必須項目を確認すること。
+> **必須**: 委譲指示の前に `common_knowledge/communication/message-quality-protocol.md` の必須項目を確認すること。
 
 部下やチームメンバーに対して明確で実行可能な指示を出すためのパターン集。
 曖昧な指示は手戻りと混乱の原因になる。このガイドに従い、相手が迷わず行動できる指示を心がける。

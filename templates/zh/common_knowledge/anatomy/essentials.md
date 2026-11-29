@@ -51,7 +51,7 @@ Chat 和 Heartbeat 以**不同的锁**运行，因此即使在巡回中也能立
 
 **判断迷茫时**：“只确认并判断” → 添加到 Heartbeat 的检查清单。“在固定时间做某事” → 定义为 Cron 任务。
 
-→ 详情: `operations/heartbeat-cron-guide.md`
+→ 详情: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -114,7 +114,7 @@ skip_pattern: ^OK$
 command: /usr/local/bin/health-check.sh
 ```
 
-→ 详情: `operations/heartbeat-cron-guide.md`
+→ 详情: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -139,7 +139,7 @@ command: /usr/local/bin/health-check.sh
   → 部下がいない → submit_tasks
 ```
 
-→ 详情: `operations/task-management.md`, `anatomy/task-architecture.md`
+→ 详情: `reference/operations/task-management.md`, `anatomy/task-architecture.md`
 
 ---
 
@@ -185,7 +185,7 @@ command: /usr/local/bin/health-check.sh
 
 **Consolidation（记忆整合）** 只将新的活动块情节化，在没有变化的重新执行中不生成。知识的自动变更・周次月度整理・技能自动学习默认禁用。记忆保存和必要时的搜索保留。
 
-→ 详情: `anatomy/memory-system.md`
+→ 详情: `reference/anatomy/memory-system.md`
 
 ---
 
@@ -215,7 +215,7 @@ Heartbeat / Cron 可以使用显式配置的 background_model。Inbox 使用主�
 
 **Activity Schedule** 可按时间段自动切换（例：9:00-22:00 为 100%，22:00-6:00 为 30%）。
 
-→ 详情: `reference/operations/model-guide.md`, `operations/heartbeat-cron-guide.md`
+→ 详情: `reference/operations/model-guide.md`, `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -231,7 +231,7 @@ Anima 的层级由 `status.json` 的 `supervisor` 字段决定。
 | **其他部门** | 不属于上述任一 | 经由自己的上司（原则上禁止直接联系） |
 | **人类** | 为 `supervisor: null`（顶层）时 | 用 `call_human` 通知 |
 
-→ 详情: `organization/hierarchy-rules.md`, `organization/roles.md`
+→ 详情: `organization/hierarchy-rules.md`, `reference/organization/roles.md`
 
 ---
 
@@ -240,8 +240,8 @@ Anima 的层级由 `status.json` 的 `supervisor` 字段决定。
 | 状况 | 要做的事 |
 |------|---------|
 | 不知道操作方法 | `search_memory(query="キーワード", scope="common_knowledge")` |
-| 任务被阻塞 | 参照 `troubleshooting/escalation-flowchart.md` |
-| 工具无法运行 | 参照 `troubleshooting/common-issues.md` |
+| 任务被阻塞 | 参照 `reference/troubleshooting/escalation-flowchart.md` |
+| 工具无法运行 | 参照 `reference/troubleshooting/common-issues.md` |
 | 不知道做什么 | 确认 current_state.md 和 `list_tasks`。必要时参照已配置的 Heartbeat 检查清单 |
 | 判断迷茫 | 用 `send_message(intent="question")` 向上司咨询 |
 

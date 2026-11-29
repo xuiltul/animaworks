@@ -26,7 +26,7 @@ call_human(
 - 자신의 판단 범위를 넘는 결정이 필요한 경우
 - 최상위 Anima에서 상급자가 없는 경우의 에스컬레이션
 
-자세한 판단 기준은 `troubleshooting/escalation-flowchart.md`을 참조.
+자세한 판단 기준은 `reference/troubleshooting/escalation-flowchart.md`을 참조.
 
 ### 용도 구분
 

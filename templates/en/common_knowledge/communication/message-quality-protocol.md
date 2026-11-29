@@ -1,7 +1,6 @@
 # Message Quality Protocol
 
 Required items to check before sending a message.
-See `communication/reporting-guide.md` / `communication/instruction-patterns.md` for detailed examples.
 
 ---
 

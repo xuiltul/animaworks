@@ -226,7 +226,7 @@ animaworks send bob alice "了解しました" --intent report --reply-to 202602
 ### 外部消息到达的情况
 
 1. **来自人类的 DM**：在 Slack/Chatwork 中人类向 Anima 发送消息时
-2. **对 call_human 的回复**：在 `call_human` 中发送的通知的 Slack 线程中人类回复时（详情：`communication/call-human-guide.md`）
+2. **对 call_human 的回复**：在 `call_human` 中发送的通知的 Slack 线程中人类回复时（详情：`common_knowledge/communication/call-human-guide.md`）
 3. **经由频道的提及**：在 Slack 频道中发布了发给 Anima 的消息时
 
 ### Slack 消息的 Inbox 处理

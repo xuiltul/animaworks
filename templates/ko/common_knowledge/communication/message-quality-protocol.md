@@ -1,7 +1,6 @@
 # 메시지 품질 프로토콜
 
 메시지 전송 전에 확인해야 하는 필수 항목.
-상세 예시는 `communication/reporting-guide.md` / `communication/instruction-patterns.md` 참조.
 
 ---
 

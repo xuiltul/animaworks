@@ -98,4 +98,4 @@ Chat 与 Heartbeat（以及 cron / TaskExec 等后台处理）以 **不同的锁
 | **作业状态** | 正规任务存储、state/current_state.md、task_results/、background_tasks/ | 持久任务·尝试、当前焦点、成果与命令型工具的记录 |
 
 各文件的详细角色与变更规则请参照 `reference/anatomy/anima-anatomy.md`。
-记忆系统的机制请参照 `anatomy/memory-system.md`。
+记忆系统的机制请参照 `reference/anatomy/memory-system.md`。

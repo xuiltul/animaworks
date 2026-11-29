@@ -51,7 +51,7 @@ Chat과 Heartbeat는 **별도 락**으로 움직이므로 순회 중에도 인�
 
 **판단이 어려우면**: “확인만 하고 판단한다” → Heartbeat 체크리스트에 추가. “정해진 시간에 무언가를 한다” → Cron 작업으로 정의.
 
-→ 자세한 내용: `operations/heartbeat-cron-guide.md`
+→ 자세한 내용: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -114,7 +114,7 @@ skip_pattern: ^OK$
 command: /usr/local/bin/health-check.sh
 ```
 
-→ 상세: `operations/heartbeat-cron-guide.md`
+→ 상세: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -139,7 +139,7 @@ command: /usr/local/bin/health-check.sh
   → 部下がいない → submit_tasks
 ```
 
-→ 상세: `operations/task-management.md`, `anatomy/task-architecture.md`
+→ 상세: `reference/operations/task-management.md`, `anatomy/task-architecture.md`
 
 ---
 
@@ -185,7 +185,7 @@ command: /usr/local/bin/health-check.sh
 
 **Consolidation (기억 통합)** 은 새로운 활동 청크만 에피소드화하고, 변화 없는 재실행에서는 생성하지 않는다. 지식의 자동 변경·주간 월간 정리·스킬 자동 학습은 기본적으로 비활성화. 기억 저장과 필요 시 검색은 남는다.
 
-→ 상세: `anatomy/memory-system.md`
+→ 상세: `reference/anatomy/memory-system.md`
 
 ---
 
@@ -215,7 +215,7 @@ Heartbeat / Cron은 명시적으로 설정된 background_model을 사용할 수 
 
 **Activity Schedule**로 시간대별 자동 전환도 가능하다 (예: 9:00-22:00는 100%, 22:00-6:00는 30%).
 
-→ 상세: `reference/operations/model-guide.md`, `operations/heartbeat-cron-guide.md`
+→ 상세: `reference/operations/model-guide.md`, `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -231,7 +231,7 @@ Anima는 `status.json`의 `supervisor` 필드로 계층이 결정된다.
 | **타 부서** | 위 어느 것에도 해당하지 않음 | 자신의 상급자 경유 (직접 연락은 원칙적으로 금지) |
 | **인간** | `supervisor: null` (최상위 레벨)인 경우 | `call_human`로 알림 |
 
-→ 상세: `organization/hierarchy-rules.md`, `organization/roles.md`
+→ 상세: `organization/hierarchy-rules.md`, `reference/organization/roles.md`
 
 ---
 
@@ -240,8 +240,8 @@ Anima는 `status.json`의 `supervisor` 필드로 계층이 결정된다.
 | 상황 | 할 일 |
 |------|---------|
 | 조작 방법을 모르겠음 | `search_memory(query="キーワード", scope="common_knowledge")` |
-| 작업이 블록되었음 | `troubleshooting/escalation-flowchart.md`을 참조 |
-| 도구가 작동하지 않음 | `troubleshooting/common-issues.md`을 참조 |
+| 작업이 블록되었음 | `reference/troubleshooting/escalation-flowchart.md`을 참조 |
+| 도구가 작동하지 않음 | `reference/troubleshooting/common-issues.md`을 참조 |
 | 무엇을 해야 할지 모르겠음 | current_state.md과 `list_tasks`을 확인. 필요하면 설정된 Heartbeat 체크리스트를 참조 |
 | 판단이 어려움 | 상급자에게 `send_message(intent="question")`로 상담 |
 

@@ -226,7 +226,7 @@ Messages arriving from external platforms differ from normal Anima-to-Anima mess
 ### Cases Where External Messages Arrive
 
 1. **DM from a human**: When a human sends a message to Anima via Slack/Chatwork
-2. **Reply to call_human**: When a human replies in the Slack thread of the notification sent via `call_human` (details: `communication/call-human-guide.md`)
+2. **Reply to call_human**: When a human replies in the Slack thread of the notification sent via `call_human` (details: `common_knowledge/communication/call-human-guide.md`)
 3. **Mention via channel**: When a message addressed to Anima is posted in a Slack channel
 
 ### Inbox Processing for Slack Messages
