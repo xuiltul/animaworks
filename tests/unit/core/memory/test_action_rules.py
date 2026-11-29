@@ -56,6 +56,18 @@ class TestActionRuleMetadataExtraction:
 
     def test_action_rule_with_important(self):
         content = (
+            "## [ACTION-RULE] 顧客データ変更前の承認\n"
+            "trigger_tools: write_memory_file\n"
+            "---\n"
+            "[IMPORTANT] 上司の承認を得ること。\n"
+        )
+        metadata = self._call_extract(content)
+        assert metadata["type"] == "action_rule"
+        assert metadata["trigger_tools"] == "write_memory_file"
+        assert metadata["importance"] == "important"
+
+    def test_mid_line_important_is_not_a_tag(self):
+        content = (
             "## [ACTION-RULE] [IMPORTANT] 顧客データ変更前の承認\n"
             "trigger_tools: write_memory_file\n"
             "---\n"
@@ -63,8 +75,7 @@ class TestActionRuleMetadataExtraction:
         )
         metadata = self._call_extract(content)
         assert metadata["type"] == "action_rule"
-        assert metadata["trigger_tools"] == "write_memory_file"
-        assert metadata["importance"] == "important"
+        assert metadata["importance"] == "normal"
 
     def test_action_rule_missing_trigger_tools(self):
         content = "## [ACTION-RULE] ルール名\nkeywords: something\n---\n本文\n"

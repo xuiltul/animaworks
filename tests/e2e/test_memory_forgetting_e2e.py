@@ -218,7 +218,7 @@ def test_synaptic_downscaling_e2e(anima_dir, vector_store, indexer):
     2. Manually set metadata to simulate old, unaccessed chunks
     3. Run synaptic_downscaling()
     4. Verify chunks are marked activation_level="low"
-    5. Verify protected chunks (importance="important") are NOT marked
+    5. Verify [IMPORTANT] chunks past the 90-day safety net are marked too
     """
     from core.memory.maintenance.forgetting import ForgettingEngine
 
@@ -276,12 +276,12 @@ def test_synaptic_downscaling_e2e(anima_dir, vector_store, indexer):
         )
         assert meta["low_activation_since"] != "", f"low_activation_since should be set for {doc_id}"
 
-    # Verify important chunks are NOT marked
+    # [IMPORTANT] protection lasts 90 days without access; these are 100 days old.
     for doc_id in important_ids:
         data = coll.get(ids=[doc_id], include=["metadatas"])
         meta = data["metadatas"][0]
-        assert meta["activation_level"] == "normal", (
-            f"Important chunk {doc_id} should remain normal, got {meta['activation_level']}"
+        assert meta["activation_level"] == "low", (
+            f"Important chunk {doc_id} past the safety net should be low, got {meta['activation_level']}"
         )
 
 
