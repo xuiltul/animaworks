@@ -98,16 +98,16 @@ def test_episode_summary_candidates_resolve_role_and_ignore_caller_model(tmp_pat
 async def test_helper_one_shot_uses_resolved_fallbacks_and_policy() -> None:
     from core.llm.helper_completion import one_shot_helper_completion
 
-    helper = _resolved("distillation")
+    helper = _resolved("conversation_compression")
     completion = AsyncMock(side_effect=[None, "fallback response"])
     with (
         patch("core.llm.helper_completion.resolve_helper_model", return_value=helper) as resolver,
         patch("core.llm.oneshot.one_shot_completion", completion),
     ):
-        result = await one_shot_helper_completion("prompt", role="distillation", max_tokens=2048)
+        result = await one_shot_helper_completion("prompt", role="conversation_compression", max_tokens=2048)
 
     assert result == "fallback response"
-    resolver.assert_called_once_with("distillation", None)
+    resolver.assert_called_once_with("conversation_compression", None)
     assert [call.kwargs["model"] for call in completion.await_args_list] == [helper.model, "openai/fallback"]
     assert all(call.kwargs["max_tokens"] == 321 for call in completion.await_args_list)
     assert all(call.kwargs["allow_agent_sdk_fallback"] is False for call in completion.await_args_list)
@@ -129,44 +129,6 @@ async def test_conversation_helpers_select_distinct_registered_roles(tmp_path: P
 
 
 @pytest.mark.asyncio
-async def test_distillation_and_reconsolidation_calls_pass_their_helper_roles(tmp_path: Path) -> None:
-    from core.memory.maintenance.distillation import ProceduralDistiller
-    from core.memory.maintenance.reconsolidation import ReconsolidationEngine
-
-    distiller = ProceduralDistiller(tmp_path / "alice", "alice")
-    distiller._load_activity_entries = lambda **_kwargs: [{"type": "tool_use"}]  # type: ignore[method-assign]
-    distiller._cluster_activities = lambda *_args, **_kwargs: [[]]  # type: ignore[method-assign]
-    distiller._format_clusters_for_prompt = lambda _clusters: "clusters"  # type: ignore[method-assign]
-    distiller._load_existing_procedures = lambda: ""  # type: ignore[method-assign]
-
-    helper_completion = AsyncMock(return_value="[]")
-    with patch("core.llm.helper_completion.one_shot_helper_completion", helper_completion):
-        result = await distiller.weekly_pattern_distill()
-    assert result["patterns_detected"] == 1
-    assert helper_completion.await_args.kwargs["role"] == "distillation"
-
-    engine = ReconsolidationEngine(
-        tmp_path / "alice",
-        "alice",
-        memory_manager=MagicMock(),
-        activity_logger=MagicMock(),
-    )
-    engine._archive_version = MagicMock()  # type: ignore[method-assign]
-    with (
-        patch("core.memory.maintenance.reconsolidation.load_prompt", return_value="revise prompt"),
-        patch(
-            "core.llm.helper_completion.one_shot_helper_completion",
-            new=AsyncMock(return_value="revised procedure"),
-        ) as helper_call,
-    ):
-        revised = await engine._revise_procedure("procedure", {}, "")
-
-    assert revised == "revised procedure"
-    assert helper_call.await_args.kwargs["role"] == "reconsolidation"
-    assert helper_call.await_args.kwargs["anima_dir"] == tmp_path / "alice"
-
-
-@pytest.mark.asyncio
 async def test_project_and_weekly_consolidation_resolve_distinct_roles(tmp_path: Path) -> None:
     from core.anima.lifecycle import LifecycleMixin
     from core.schemas import CycleResult, ModelConfig
@@ -183,7 +145,6 @@ async def test_project_and_weekly_consolidation_resolve_distinct_roles(tmp_path:
         anima_dir=anima_dir,
         memory=MagicMock(),
         _agent_session_lock=asyncio.Lock(),
-        _run_autonomous_skill_learning=lambda: None,
     )
     owner.memory.read_model_config.return_value = ModelConfig(model="claude-opus-5-5")
     agent = MagicMock()

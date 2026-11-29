@@ -9,7 +9,7 @@ from __future__ import annotations
 Background LLM work falls into two groups:
 
 * **Self roles** reflect on the Anima's own experience (episode summaries,
-  project/weekly consolidation, reconsolidation, distillation).  They run on
+  project/weekly consolidation).  They run on
   the Anima's own main model and credential unless the role itself names a
   model in ``status.json`` or ``config.json`` ``helper_models.<role>``.
 * **Helper roles** (fact extraction/reconcile, conversation compression, asset
@@ -44,8 +44,6 @@ HELPER_MODEL_ROLES: tuple[str, ...] = (
     "weekly_consolidation",
     "project_consolidation",
     "conversation_compression",
-    "distillation",
-    "reconsolidation",
     "asset_reconcile",
 )
 
@@ -55,8 +53,6 @@ SELF_HELPER_ROLES: frozenset[str] = frozenset(
         "episode_summary",
         "project_consolidation",
         "weekly_consolidation",
-        "reconsolidation",
-        "distillation",
     }
 )
 
@@ -107,8 +103,6 @@ _ROLE_LEGACY_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("llm_model", "llm_credential"),
     ),
     "episode_summary": (("llm_model", "llm_credential"),),
-    "distillation": (("llm_model", "llm_credential"),),
-    "reconsolidation": (("llm_model", "llm_credential"),),
     "conversation_compression": (("llm_model", "llm_credential"),),
     "asset_reconcile": (("llm_model", "llm_credential"),),
     "weekly_consolidation": (
@@ -123,8 +117,6 @@ _ROLE_LEGACY_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
 _ROLES_WITH_LEGACY_FALLBACK = frozenset(
     {
         "episode_summary",
-        "distillation",
-        "reconsolidation",
         "conversation_compression",
         "asset_reconcile",
     }

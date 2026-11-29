@@ -44,8 +44,6 @@ from core.time_utils import now_iso
 
 PROMOTION_DRAFT_CREATED = "promotion_draft_created"
 PROMOTION_APPROVED = "promotion_approved"
-AUTO_SKILL_CREATED = "auto_skill_created"
-AUTO_SKILL_BLOCKED = "auto_skill_blocked"
 
 
 @dataclass(slots=True)
@@ -313,25 +311,6 @@ class ProcedureToSkillConverter:
             message="Quarantine skill draft created. Human approval is required before activation.",
             findings=[f.model_dump(mode="json") for f in scan_result.findings],
             size_violations=scan_result.size_violations,
-        )
-
-    def create_probation_skill(
-        self,
-        procedure_path: str | Path,
-        *,
-        skill_name: str | None = None,
-        metadata_overrides: dict[str, Any] | None = None,
-        enforce_policy: bool = True,
-    ) -> SkillPromotionResult:
-        """Generate an active low-risk probation skill without human approval."""
-        from core.skills.probation_promotion import create_probation_skill_for_converter
-
-        return create_probation_skill_for_converter(
-            self,
-            procedure_path,
-            skill_name=skill_name,
-            metadata_overrides=metadata_overrides,
-            enforce_policy=enforce_policy,
         )
 
     def register_approval_request(self, skill_name: str, callback_id: str) -> None:
