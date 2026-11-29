@@ -198,7 +198,6 @@ Received messages contain the following information:
 ### Reply Policy
 
 - MUST: Respond to unread messages that contain questions, requests, or require action
-- MUST NOT: Continue replying to mere acknowledgments, thanks, or praise
 - SHOULD: If an acknowledgment is needed, include not just "Understood" but also the next action
 
 ## Receiving Messages from External Platforms
@@ -238,8 +237,6 @@ When a Slack message is written to the Inbox, a file change notification trigger
 | **With @mention** (Bot is mentioned) | Triggered by file notification | `intent="question"` is automatically assigned. Respond according to the content |
 | **DM** (Direct message to the Bot) | Triggered by file notification | `intent="question"` is automatically assigned. Respond according to the content |
 | **Channel message without mention** | Triggered by file notification | For messages not addressed to you, just stay informed; replies or actions may not be necessary |
-
-Being triggered does not mean you must always reply. Do not reply to mere acknowledgments, thanks, or praise; only respond when there are additional questions, requests, or new information.
 
 ### Responding to External Messages
 
@@ -344,7 +341,7 @@ When you receive an external message:
 
 **Symptom**: The other party cannot track the status and sends a follow-up inquiry
 
-**Countermeasure**: Reply to messages that require a response. If you cannot respond immediately, communicate the outlook, e.g., "Confirmed. I will respond by XX o'clock." Do not reply to mere acknowledgments or thanks
+**Countermeasure**: Reply to messages that require a response. If you cannot respond immediately, communicate the outlook, e.g., "Confirmed. I will respond by XX o'clock."
 
 ## Sending Rules
 
@@ -355,7 +352,7 @@ When you receive an external message:
 
 ## Reply Policy
 
-Reply to messages that require a response, and if an acknowledgment is needed, communicate it once with the next action or outlook. Do not reply to mere acknowledgments, thanks, or praise, and do not continue the exchange.
+Reply to messages that require a response, and if an acknowledgment is needed, communicate it once with the next action or outlook.
 
 ## Recommendations for Keeping Conversations Concise
 

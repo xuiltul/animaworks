@@ -74,8 +74,6 @@ send_message(
     reply_to="msg-abc123",     # 任意: 元メッセージのID
     thread_id="thread-xyz789"  # 任意: スレッドID
 )
-
-# 確認・お礼・称賛だけのメッセージには返信しない。全体共有が必要なら `animaworks-tool board post <channel> <text>` を使用
 ```
 
 ---
