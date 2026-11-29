@@ -4,7 +4,7 @@
 
 LLM 任务的正本是主机管理的 TaskStore。任务 ID、完整执行输入、依赖关系、结果、执行尝试、委派别名、持久唤醒通知按所需单位一次性确定。并非将独立的文件执行队列与上司台账进行比对的结构。
 
-确认使用 `list_tasks` / `task_tracker`，变更使用 `submit_tasks` / `delegate_task` / `update_task`。不要直接编辑 DB 或任务文件。`backlog_task` 登记仅追踪的工作，不获取执行权。
+确认使用 `list_tasks` / `task_tracker`，变更使用 `submit_tasks` / `delegate_task` / `update_task`。不要直接编辑 DB 或任务文件。
 
 ## 执行契约
 
