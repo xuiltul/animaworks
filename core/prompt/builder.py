@@ -142,6 +142,8 @@ class BuildResult:
 
 @dataclass(frozen=True)
 class _SkillCatalogRouterSettings:
+    """Per-message skill routing; only the mode A catalog uses it."""
+
     enabled: bool = True
     top_k: int = 5
     min_score: float = 1.15
@@ -722,7 +724,7 @@ def _dedupe_skill_catalog_metas(metas: list[Any]) -> list[Any]:
     return deduped
 
 
-def _limit_skill_catalog_entries(entries: list[str], max_items: int) -> list[str]:
+def _limit_skill_catalog_entries(entries: list[Any], max_items: int) -> list[Any]:
     """Apply the configured catalog ceiling without changing router order."""
     return entries[: max(1, max_items)]
 
@@ -734,7 +736,6 @@ def _format_skill_catalog_line(
     common_label: str,
     procedure_label: str,
     desc_limit: int,
-    match_confidence: str | None = None,
 ) -> str:
     description = getattr(meta, "description", "")
     desc = (description[:desc_limit] + "…") if len(description) > desc_limit else description
@@ -746,8 +747,6 @@ def _format_skill_catalog_line(
     risk = getattr(meta, "risk", None)
     if bool(getattr(risk, "requires_human_approval", False)):
         labels.append("human-approval")
-    if match_confidence:
-        labels.append(f"match={match_confidence}")
     label_text = f" ({', '.join(labels)})" if labels else ""
     ext_tag = ""
     if bool(getattr(meta, "is_external", False)):
@@ -781,8 +780,110 @@ def _requires_human_approval(meta: Any) -> bool:
     return bool(getattr(risk, "requires_human_approval", False))
 
 
+def _is_probation_or_auto_created(meta: Any) -> bool:
+    """True for unreviewed skill copies (probation status or autolearn origin)."""
+    if str(getattr(meta, "promotion_status", "") or "").strip().lower() == "probation":
+        return True
+    source = getattr(meta, "source", None)
+    origin = source.get("origin") if isinstance(source, dict) else getattr(source, "origin", None)
+    return str(origin or "").strip().lower() == "auto_created"
+
+
 def _skill_visible_in_prompt_context(meta: Any, *, is_background_auto: bool) -> bool:
+    if _is_probation_or_auto_created(meta):
+        return False
     return not (is_background_auto and _requires_human_approval(meta))
+
+
+#: Pointer prefixes of the skills listed in the stable catalog: the anima's own
+#: skills and its company's skills. Common skills and procedures are found with
+#: ``search_memory``; host-side (external) skills are listed only by mode A routing.
+_STABLE_CATALOG_PREFIXES = ("skills/", "companies/")
+
+
+def _skill_in_stable_catalog(meta: Any) -> bool:
+    if not _skill_catalog_pointer(meta).startswith(_STABLE_CATALOG_PREFIXES):
+        return False
+    try:
+        from core.skills.policy import policy_for_skill
+
+        return policy_for_skill(meta).render_section == "trusted"
+    except Exception:
+        logger.debug("Skipped skill without a readable trust policy", exc_info=True)
+        return False
+
+
+def _routed_skill_catalog_metas(metas: list[Any], message: str) -> list[Any]:
+    """Route *message* over *metas* (mode A only); empty when routing is off or nothing matches."""
+    settings = _load_skill_catalog_router_settings()
+    if not settings.enabled:
+        return []
+
+    from core.skills.router import SkillRouter
+
+    dense_scores = None
+    if settings.dense_enabled:
+        import time
+
+        from core.skills.dense import skill_dense_scores
+
+        t0 = time.monotonic()
+        dense_scores = skill_dense_scores(message, metas)
+        logger.debug("skill dense scoring took %.3fs (skills=%d)", time.monotonic() - t0, len(metas))
+
+    candidates = SkillRouter(
+        min_score=settings.min_score,
+        include_body=settings.include_body,
+        dense_weight=settings.dense_weight,
+    ).route(message, metas, top_k=settings.top_k, dense_scores=dense_scores)
+    metas_by_pointer = {_skill_catalog_pointer(meta): meta for meta in metas}
+    routed = [metas_by_pointer[c.path] for c in candidates if c.path in metas_by_pointer]
+    return _limit_skill_catalog_entries(routed, getattr(settings, "max_items", 3))
+
+
+def _build_skill_catalog(
+    skill_index: Any,
+    execution_mode: str,
+    is_heartbeat: bool,
+    is_background_auto: bool,
+    message: str = "",
+) -> list[SectionEntry]:
+    """Skill catalog (Agent Skills standard), placed after group 6.
+
+    Every mode except A lists the same trusted personal and company skills on
+    every turn, so the prompt stays byte-stable for prefix caching. Mode A
+    (LiteLLM, weaker models) routes the catalog per message and falls back to
+    that stable list when nothing matches. SkillIndex already drops blocked and
+    quarantined skills; background automation also hides skills that need
+    separate human approval.
+    """
+    if is_heartbeat:
+        return []
+    visible = [
+        meta
+        for meta in skill_index.all_skills
+        if _skill_visible_in_prompt_context(meta, is_background_auto=is_background_auto)
+    ]
+    metas: list[Any] = []
+    if (execution_mode or "").lower() == "a" and message.strip():
+        metas = _routed_skill_catalog_metas(_dedupe_skill_catalog_metas(visible), message)
+    if not metas:
+        metas = _dedupe_skill_catalog_metas([meta for meta in visible if _skill_in_stable_catalog(meta)])
+    if not metas:
+        return []
+    common_label = t("skill.label_common")
+    procedure_label = t("skill.label_procedure")
+    entries = [
+        _format_skill_catalog_line(
+            meta,
+            path=_skill_catalog_pointer(meta),
+            common_label=common_label,
+            procedure_label=procedure_label,
+            desc_limit=250,
+        )
+        for meta in metas
+    ]
+    return _skill_catalog_sections(entries)
 
 
 def _host_tool_line(execution_mode: str) -> str:
@@ -807,7 +908,6 @@ def _build_group4(
     memory: MemoryManager,
     scale: float,
     execution_mode: str,
-    skill_index: Any,
     is_heartbeat: bool,
     is_background_auto: bool,
     is_chat: bool,
@@ -816,7 +916,6 @@ def _build_group4(
     personal_tools: dict[str, str] | None,
     _ss: dict[str, str],
     _fs: dict[str, str],
-    message: str = "",
     thread_id: str = "default",
 ) -> list[SectionEntry]:
     """Group 4: Memory guide, common knowledge, tool guides."""
@@ -879,87 +978,6 @@ def _build_group4(
                 _add(rendered_active, "active_skills", 1, "elastic")
         except Exception:
             logger.debug("Skipped active skill context injection", exc_info=True)
-
-    # ── Skill catalog (Agent Skills standard) ───
-    # Uses SkillIndex which excludes blocked/quarantine skills. Background
-    # automation also excludes skills that need separate human approval.
-    if not is_heartbeat:
-        _DESC_LIMIT = 250
-        common_label = t("skill.label_common")
-        procedure_label = t("skill.label_procedure")
-        settings = _load_skill_catalog_router_settings()
-        all_skills = _dedupe_skill_catalog_metas(
-            [
-                meta
-                for meta in skill_index.all_skills
-                if _skill_visible_in_prompt_context(meta, is_background_auto=is_background_auto)
-            ]
-        )
-        catalog_entries: list[str] = []
-
-        if settings.enabled and message.strip():
-            from core.skills.router import SkillRouter
-
-            dense_scores = None
-            if settings.dense_enabled:
-                import time
-
-                from core.skills.dense import skill_dense_scores
-
-                t0 = time.monotonic()
-                dense_scores = skill_dense_scores(message, all_skills)
-                logger.debug(
-                    "skill dense scoring took %.3fs (skills=%d)",
-                    time.monotonic() - t0,
-                    len(all_skills),
-                )
-
-            candidates = SkillRouter(
-                min_score=settings.min_score,
-                include_body=settings.include_body,
-                dense_weight=settings.dense_weight,
-            ).route(message, all_skills, top_k=settings.top_k, dense_scores=dense_scores)
-            metas_by_pointer = {_skill_catalog_pointer(meta): meta for meta in all_skills}
-            for candidate in candidates:
-                meta = metas_by_pointer.get(candidate.path)
-                if meta is None:
-                    continue
-                catalog_entries.append(
-                    _format_skill_catalog_line(
-                        meta,
-                        path=candidate.path,
-                        common_label=common_label,
-                        procedure_label=procedure_label,
-                        desc_limit=_DESC_LIMIT,
-                        match_confidence=candidate.confidence,
-                    )
-                )
-            if not catalog_entries:
-                for meta in all_skills:
-                    catalog_entries.append(
-                        _format_skill_catalog_line(
-                            meta,
-                            path=_skill_catalog_pointer(meta),
-                            common_label=common_label,
-                            procedure_label=procedure_label,
-                            desc_limit=_DESC_LIMIT,
-                        )
-                    )
-        else:
-            for meta in all_skills:
-                catalog_entries.append(
-                    _format_skill_catalog_line(
-                        meta,
-                        path=_skill_catalog_pointer(meta),
-                        common_label=common_label,
-                        procedure_label=procedure_label,
-                        desc_limit=_DESC_LIMIT,
-                    )
-                )
-
-        catalog_entries = _limit_skill_catalog_entries(catalog_entries, getattr(settings, "max_items", 3))
-        if catalog_entries or not (settings.enabled and message.strip()):
-            out.extend(_skill_catalog_sections(catalog_entries))
 
     return out
 
@@ -1136,7 +1154,6 @@ def build_system_prompt(
         memory,
         scale,
         execution_mode,
-        skill_index,
         is_heartbeat,
         is_background_auto,
         is_chat,
@@ -1145,7 +1162,6 @@ def build_system_prompt(
         personal_tools,
         _ss,
         _fs,
-        message=message,
         thread_id=thread_id,
     )
     group5 = _build_group5(
@@ -1169,9 +1185,11 @@ def build_system_prompt(
         tier=tier,
     )
 
-    # Dynamic current-state content stays last so the preceding static groups
-    # form a stable prefix that providers can cache across turns.
-    sections = group1 + group2 + g4 + group5 + group6 + group3
+    skill_catalog = _build_skill_catalog(skill_index, execution_mode, is_heartbeat, is_background_auto, message)
+
+    # Static groups first, then the skill catalog (stable outside mode A), then
+    # dynamic current-state content, so providers can cache the prefix across turns.
+    sections = group1 + group2 + g4 + group5 + group6 + skill_catalog + group3
 
     # Budget allocation + Final assembly
     allocated = _allocate_sections(sections, budget)
