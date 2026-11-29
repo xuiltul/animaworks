@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from core.runtime.heartbeat_pacing import (
+from core.anima.heartbeat_pacing import (
     HEARTBEAT_NEXT_FILE,
     build_next_wake,
     clamp_next_wake_minutes,

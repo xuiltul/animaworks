@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.anima.heartbeat import HeartbeatMixin
-from core.runtime.heartbeat_pacing import HEARTBEAT_DONE_FILE, HEARTBEAT_NEXT_FILE
+from core.anima.heartbeat_pacing import HEARTBEAT_DONE_FILE, HEARTBEAT_NEXT_FILE
 from core.time_utils import now_iso
 
 _TEMPLATE_MODELS = Path(__file__).resolve().parents[4] / "templates" / "_shared" / "config_defaults" / "models.json"
@@ -79,7 +79,7 @@ async def _run_cycle(anima: HeartbeatMixin, config: SimpleNamespace, run_with_fa
     patches = [
         patch("core.config.models.load_config", return_value=config),
         patch("core.config.model_mode._load_models_json", return_value=_models()),
-        patch("core.runtime.heartbeat_pacing.current_effective_interval", return_value=43),
+        patch("core.anima.heartbeat_pacing.current_effective_interval", return_value=43),
         patch("core.anima.heartbeat.StreamingJournal"),
         patch("core.tasks.queue.TaskQueueManager"),
         patch("core.hub.timeline_activity.record_activity"),

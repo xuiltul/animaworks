@@ -36,16 +36,28 @@ def effective_interval_minutes(base_interval: int, activity_level: int) -> int:
     return round(max(float(MIN_EFFECTIVE_INTERVAL_MINUTES), base_interval / (activity_pct / 100.0)))
 
 
+def read_base_interval(anima_dir: Path, app_config: Any) -> int:
+    """Read heartbeat_interval_minutes from the anima status, falling back to global config.
+
+    Only int/float values in [1, 1440] are accepted; anything else (missing,
+    malformed, or out of range) falls back to ``app_config.heartbeat.interval_minutes``.
+    """
+    from core.platform.status_store import read_status
+
+    val = read_status(Path(anima_dir)).get("heartbeat_interval_minutes")
+    if isinstance(val, (int, float)) and not isinstance(val, bool) and 1 <= val <= 1440:
+        return int(val)
+    return app_config.heartbeat.interval_minutes
+
+
 def current_effective_interval(anima_dir: Path, app_config: Any | None = None) -> int:
     """Return the current effective interval for one anima (never raises)."""
     try:
-        from core.runtime.scheduler_manager import read_per_anima_heartbeat_interval
-
         if app_config is None:
             from core.config.models import load_config
 
             app_config = load_config()
-        base = read_per_anima_heartbeat_interval(anima_dir, app_config)
+        base = read_base_interval(anima_dir, app_config)
         return effective_interval_minutes(base, app_config.activity_level)
     except Exception:
         logger.debug("Failed to resolve effective heartbeat interval for %s", anima_dir, exc_info=True)
@@ -173,6 +185,7 @@ __all__ = [
     "clamp_next_wake_minutes",
     "current_effective_interval",
     "effective_interval_minutes",
+    "read_base_interval",
     "read_heartbeat_done",
     "read_next_wake",
     "self_scheduled_due",

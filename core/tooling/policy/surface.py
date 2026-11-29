@@ -69,6 +69,7 @@ CONSOLIDATION_BLOCKED_TOOL_NAMES: frozenset[str] = frozenset(
         "submit_tasks",
         "send_message",
         "grant_workspace_access",
+        "review_initiative",
     }
 )
 
