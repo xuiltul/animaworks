@@ -32,7 +32,7 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 | 不知道如何使用 Board（共享频道） | `communication/board-guide.md` |
 | 不知道如何将外部 AI 连接到 Hub | `communication/hub-guide.md` |
 | 不知道如何发出指令、如何报告 | `reference/communication/instruction-patterns.md` / `reference/communication/reporting-guide.md` |
-| 想确认委派、完成报告、升级的必填项 | `communication/message-quality-protocol.md` |
+| 想确认交接工作时要写的项目 | `communication/message-quality-protocol.md` |
 | 想确认 Inbox 启动和消息发送的行为 | `communication/sending-limits.md` |
 | 不知道如何通知人类 | `communication/call-human-guide.md` |
 | 不知道如何配置 Slack 机器人令牌 | `reference/communication/slack-bot-token-guide.md` ※技术参考 |
@@ -187,8 +187,8 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 | DM 历史, `animaworks-tool board dm-history`, 过往对话 | `communication/board-guide.md` |
 | 指令, 委派, 任务请求, delegation | `reference/communication/instruction-patterns.md` |
 | 报告, 每日报告, 摘要, 完成报告, 升级处理 | `reference/communication/reporting-guide.md` |
-| 质量协议, 必查项目, 验证依据, 完成条件, 委派检查 | `communication/message-quality-protocol.md` |
-| Inbox wake, 消息汇总, 防止重复发送, 回复“收到”, 对话循环 | `communication/sending-limits.md` |
+| 质量协议, 委派, 完成条件, 委派检查 | `communication/message-quality-protocol.md` |
+| Inbox wake, 消息汇总, 防止重复发送, 对话循环 | `communication/sending-limits.md` |
 | call_human, 人类通知, 联系人类, 通知频道 | `communication/call-human-guide.md` |
 | Slack, 机器人令牌, SLACK_BOT_TOKEN, not_in_channel | `reference/communication/slack-bot-token-guide.md` |
 | 组织, supervisor, 上司, 部下, 同事 | `reference/organization/structure.md` |
