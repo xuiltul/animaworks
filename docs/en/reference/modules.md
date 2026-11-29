@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=900e72f0a8205d6fb0e3f9ba24d2e76a34093741494a055235f942116d38d75c generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=e9fdf42c83db1e406aee28e960ecdd9429733eec4b28298bcd221b31c48ce173 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Module List
 
@@ -858,11 +858,11 @@ Integration layer that absorbs differences between execution engines and OSes.
 
 System prompt and context construction.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 1301 | — |
+| `core.prompt.builder` | 1319 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 379 | — |
@@ -904,7 +904,7 @@ Skill discovery, loading, and execution support.
 | `core.skills.activation_state` | 89 | — |
 | `core.skills.cron_context` | 251 | — |
 | `core.skills.curator` | 555 | — |
-| `core.skills.dense` | 226 | — |
+| `core.skills.dense` | 251 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
