@@ -9,11 +9,6 @@ This document summarizes the operations for message delivery, Inbox startup, and
 - There are no send budgets per hour or per day, and no send refusals based on conversation depth between pairs.
 - Conversation depth between internal Anima may be logged for diagnostic purposes. This is for observation only; it does not discard message contents or refuse to send.
 
-## Responses to Acknowledgments, Thanks, and Praise
-
-If the received content is only an acknowledgment, thanks, or praise, do not reply. Do not continue the exchange; only take necessary action if there are additional questions, requests, or new information.
-For a work request, send an acknowledgment once, if needed, along with the outlook and next steps.
-
 ## Inbox Startup and Processing
 
 Detect new JSON files in the Inbox via file change notifications, and start Inbox processing if there are unread messages.

@@ -61,7 +61,7 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 
 メッセージトリガーは Inbox の JSON ファイル変更通知で起動する。通知を取りこぼした場合に備え、45 秒ごとに未読を再確認する。
 同時に動く Inbox 処理は 1 本だけで、実行中に届いたメッセージは次の 1 回にまとめて処理する。Provider エラー時は `rate_guard` の回復時間を待ち、未読メッセージを残す。
-受信 intent による起動フィルタやメッセージ起点の cooldown / cascade 抑止はない。了解・感謝だけのメッセージに返信しない行動ルールは Inbox プロンプトで指示する。
+受信 intent による起動フィルタやメッセージ起点の cooldown / cascade 抑止はない。返信の方針はシステムプロンプトの行動ルールにある。
 
 ## HEARTBEAT.md の設定
 
