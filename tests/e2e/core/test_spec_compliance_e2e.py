@@ -145,60 +145,6 @@ def test_error_events_across_phases(anima_dir: Path) -> None:
 # ── Fix 6: heartbeat history from activity log E2E ────────────
 
 
-def test_heartbeat_history_from_activity_log(anima_dir: Path) -> None:
-    """_load_heartbeat_history reads from activity_log, not legacy files."""
-    # Import Anima dependencies minimally
-    from core.anima.digital_anima import DigitalAnima
-
-    # Record heartbeat_end events to activity log
-    al = ActivityLogger(anima_dir)
-    al.log("heartbeat_end", summary="チェックリスト完了: inbox確認済み")
-    al.log("heartbeat_end", summary="チェックリスト完了: タスク状況確認済み")
-    al.log("heartbeat_end", summary="チェックリスト完了: 全員の状態確認済み")
-
-    # Also create a legacy heartbeat_history file to verify it's NOT read
-    legacy_dir = anima_dir / "shortterm" / "heartbeat_history"
-    legacy_dir.mkdir(parents=True, exist_ok=True)
-    legacy_entry = json.dumps(
-        {
-            "timestamp": "2026-02-17T09:00:00",
-            "trigger": "heartbeat",
-            "action": "checked",
-            "summary": "LEGACY_SHOULD_NOT_APPEAR",
-        }
-    )
-    (legacy_dir / f"{today_local().isoformat()}.jsonl").write_text(
-        legacy_entry + "\n",
-        encoding="utf-8",
-    )
-
-    # Create minimal Anima-like object to test _load_heartbeat_history
-    # We'll create a simple mock that has the method
-    class _MinimalAnima:
-        def __init__(self, anima_dir):
-            self.anima_dir = anima_dir
-            self.name = "test-anima"
-            self._HEARTBEAT_HISTORY_N = 3
-            self._PLAN_OUTCOME_MAX_CHARS = 200
-            self._activity = ActivityLogger(anima_dir)
-
-    # Bind the method
-    import types
-
-    obj = _MinimalAnima(anima_dir)
-    obj._load_heartbeat_history = types.MethodType(
-        DigitalAnima._load_heartbeat_history,
-        obj,
-    )
-
-    text = obj._load_heartbeat_history()
-    assert text != ""
-    assert "LEGACY_SHOULD_NOT_APPEAR" not in text
-    assert "チェックリスト完了" in text
-    lines = text.strip().splitlines()
-    assert len(lines) == 3
-
-
 # ── Fix 5: dead code removed E2E ──────────────────────────────
 
 

@@ -71,7 +71,7 @@ async def test_heartbeat_tick_delegates_even_with_legacy_status(tmp_path: Path, 
     await manager.heartbeat_tick()
 
     anima.run_heartbeat.assert_not_awaited()
-    manager._task_runner_supervisor.run_heartbeat.assert_awaited_once_with()
+    manager._task_runner_supervisor.run_heartbeat.assert_awaited_once_with({"wake": {"kind": "manual"}})
 
 
 @pytest.mark.asyncio

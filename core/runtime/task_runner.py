@@ -161,9 +161,15 @@ async def execute_cron_followup_contract(
     }
 
 
-async def execute_heartbeat_contract(anima: DigitalAnima) -> dict[str, Any]:
-    """Execute the legacy heartbeat contract inside the child process."""
-    result = await anima.run_heartbeat()
+async def execute_heartbeat_contract(
+    anima: DigitalAnima,
+    heartbeat_context: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Execute the heartbeat contract inside the child process."""
+    if heartbeat_context:
+        result = await anima.run_heartbeat(heartbeat_context=heartbeat_context)
+    else:
+        result = await anima.run_heartbeat()
     result_dict = result.model_dump(mode="json")
     return {
         "task_type": "heartbeat",
@@ -705,7 +711,10 @@ async def _prepare_execution(
             )
         )
     if identity.lane == "heartbeat":
-        return asyncio.create_task(execute_heartbeat_contract(anima))
+        heartbeat_context = params.get("heartbeat_context")
+        if not isinstance(heartbeat_context, dict):
+            heartbeat_context = None
+        return asyncio.create_task(execute_heartbeat_contract(anima, heartbeat_context))
 
     if identity.lane == "inbox":
         return asyncio.create_task(execute_inbox_contract(anima))

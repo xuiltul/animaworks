@@ -6,7 +6,7 @@ from __future__ import annotations
 
 """Issue B: Verify current_state trim is disabled by default and configurable."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -40,7 +40,6 @@ def mixin(anima_dir):
     m.anima_dir = anima_dir
     m.memory = MagicMock()
     m._get_heartbeat_md_max_bytes = MagicMock(return_value=0)
-    m._get_current_state_cleanup_chars = MagicMock(return_value=0)
     m._archive_heartbeat_md_before_cleanup = lambda: HeartbeatMixin._archive_heartbeat_md_before_cleanup(m)
     m._build_heartbeat_md_cleanup_instruction = lambda hb: HeartbeatMixin._build_heartbeat_md_cleanup_instruction(m, hb)
     return m
@@ -84,14 +83,15 @@ class TestEnforceStateSizeLimit:
         mixin.memory.update_state.assert_not_called()
 
 
-class TestHeartbeatPromptCleanupInstruction:
-    """Heartbeat prompt injects cleanup only when threshold is active."""
+class TestCurrentStateNudgeRemoved:
+    """current_state.md keeps only the hard trim; no cleanup nudge is injected."""
 
     @pytest.mark.asyncio
-    async def test_no_injection_when_disabled(self, mixin):
-        mixin._get_current_state_max_chars = MagicMock(return_value=0)
-        mixin._build_state_cleanup_instruction = lambda: HeartbeatMixin._build_state_cleanup_instruction(mixin)
+    async def test_heartbeat_prompt_has_no_current_state_nudge(self, mixin):
+        mixin._get_current_state_max_chars = MagicMock(return_value=100)
+        mixin.memory.read_current_state.return_value = "x" * 200
         mixin.memory.read_heartbeat_config.return_value = None
+        mixin._build_heartbeat_main_part = AsyncMock(return_value="hb")
         mixin._build_background_context_parts = MagicMock(return_value=[])
 
         with patch("core.anima.heartbeat.load_prompt", return_value="hb"):
@@ -99,89 +99,15 @@ class TestHeartbeatPromptCleanupInstruction:
 
         assert parts == ["hb"]
 
-    @pytest.mark.asyncio
-    async def test_injection_when_over_threshold(self, mixin):
+    def test_cron_prompt_has_no_current_state_nudge(self, mixin):
         mixin._get_current_state_max_chars = MagicMock(return_value=100)
         mixin.memory.read_current_state.return_value = "x" * 200
-        mixin._build_state_cleanup_instruction = lambda: HeartbeatMixin._build_state_cleanup_instruction(mixin)
-        mixin.memory.read_heartbeat_config.return_value = None
-        mixin._build_background_context_parts = MagicMock(return_value=[])
-
-        with patch("core.anima.heartbeat.load_prompt", return_value="hb"):
-            parts = await HeartbeatMixin._build_heartbeat_prompt(mixin)
-
-        assert len(parts) == 2
-        assert "current_state.md" in parts[1]
-        assert "200" in parts[1] and "100" in parts[1]
-
-
-class TestStateCleanupInstruction:
-    """_build_state_cleanup_instruction fires at 80% of the limit."""
-
-    def test_i18n_string_defined(self):
-        """Regression: the cleanup key must exist in the i18n catalog.
-
-        When the key is missing, t() silently returns the raw key string and
-        animas receive a meaningless token instead of an instruction.
-        """
-        from core.i18n import _STRINGS
-
-        assert "heartbeat.current_state_cleanup_required" in _STRINGS
-
-    def test_none_when_disabled(self, mixin):
-        mixin._get_current_state_max_chars = MagicMock(return_value=0)
-
-        assert HeartbeatMixin._build_state_cleanup_instruction(mixin) is None
-
-    def test_fires_above_soft_threshold(self, mixin):
-        """State between 80% and 100% of the limit must trigger the nudge.
-
-        The hard trim keeps the file just under the limit, so a 100% trigger
-        would never fire again once trimming starts.
-        """
-        mixin._get_current_state_max_chars = MagicMock(return_value=100)
-        mixin.memory.read_current_state.return_value = "x" * 90
-
-        result = HeartbeatMixin._build_state_cleanup_instruction(mixin)
-
-        assert result is not None
-        assert "current_state.md" in result
-        assert result != "heartbeat.current_state_cleanup_required"
-
-    def test_none_below_soft_threshold(self, mixin):
-        mixin._get_current_state_max_chars = MagicMock(return_value=100)
-        mixin.memory.read_current_state.return_value = "x" * 70
-
-        assert HeartbeatMixin._build_state_cleanup_instruction(mixin) is None
-
-    def test_configured_cleanup_threshold_fires_independently_of_hard_limit(self, mixin):
-        mixin._get_current_state_max_chars = MagicMock(return_value=8000)
-        mixin._get_current_state_cleanup_chars = MagicMock(return_value=2000)
-        mixin.memory.read_current_state.return_value = "x" * 2001
-
-        result = HeartbeatMixin._build_state_cleanup_instruction(mixin)
-
-        assert result is not None
-        assert "2001" in result
-        assert "1000" in result
-
-    def test_configured_cleanup_threshold_does_not_fire_below_limit(self, mixin):
-        mixin._get_current_state_max_chars = MagicMock(return_value=8000)
-        mixin._get_current_state_cleanup_chars = MagicMock(return_value=2000)
-        mixin.memory.read_current_state.return_value = "x" * 2000
-
-        assert HeartbeatMixin._build_state_cleanup_instruction(mixin) is None
-
-    def test_cron_prompt_includes_cleanup(self, mixin):
-        mixin._get_current_state_max_chars = MagicMock(return_value=100)
-        mixin.memory.read_current_state.return_value = "x" * 200
-        mixin._build_state_cleanup_instruction = lambda: HeartbeatMixin._build_state_cleanup_instruction(mixin)
         mixin._build_background_context_parts = MagicMock(return_value=[])
 
         with patch("core.anima.heartbeat.load_prompt", return_value="cron"):
             prompt = HeartbeatMixin._build_cron_prompt(mixin, "task", "desc")
 
-        assert "current_state.md" in prompt
+        assert "current_state.md" not in prompt
 
 
 class TestHeartbeatMdCleanupInstruction:
@@ -245,13 +171,12 @@ class TestHeartbeatMdCleanupInstruction:
     async def test_heartbeat_prompt_includes_instruction(self, mixin):
         mixin.memory.read_heartbeat_config.return_value = "x" * 30000
         mixin._get_heartbeat_md_max_bytes = MagicMock(return_value=8000)
-        mixin._build_state_cleanup_instruction = MagicMock(return_value=None)
+        mixin._build_heartbeat_main_part = AsyncMock(return_value="hb")
         mixin._build_background_context_parts = MagicMock(return_value=[])
 
         with (
             patch("core.anima.heartbeat._build_cron_rejected_notice", return_value=None),
             patch("core.anima.heartbeat._build_stale_task_scoreboard", return_value=None),
-            patch("core.anima.heartbeat._build_curator_review_part", return_value=None),
         ):
             parts = await HeartbeatMixin._build_heartbeat_prompt(mixin)
 

@@ -114,11 +114,13 @@ description: "工具体系全貌与使用指南"
 
 | 工具 | 说明 |
 |--------|------|
-| **update_task** | 更新状态 |
+| **update_task** | 状态更新 |
 | **list_tasks** | 队列列表 |
+| **heartbeat_done** | 在心跳结束时记录成果、自发性案件的一步、下次起床（仅心跳） |
+| **review_initiative** | 评估部下的自发性案件（accepted / ignored / rejected，仅上司） |
 | **submit_tasks** | DAG 批量投入（并行・依赖） |
-| **delegate_task** | 向直属部下委派（作为主管时） |
-| **task_tracker** | 跟踪委派任务 |
+| **delegate_task** | 委派给直属部下（监督者时） |
+| **task_tracker** | 追踪委派任务 |
 
 ### 会话辅助・技能
 
