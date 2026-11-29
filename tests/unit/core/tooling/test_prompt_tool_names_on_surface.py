@@ -40,10 +40,7 @@ _FULL_CONTEXT = ToolSurfaceContext(
 )
 
 # (tool, path under templates/<locale>/) pairs that another PR rewrites.
-# org_context_toplevel.md line 11 is reworded by the template-wording PR.
-_PENDING_REWRITE: frozenset[tuple[str, str]] = frozenset(
-    {("backlog_task", "prompts/builder/org_context_toplevel.md")},
-)
+_PENDING_REWRITE: frozenset[tuple[str, str]] = frozenset()
 
 
 @pytest.fixture(scope="module")
