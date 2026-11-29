@@ -279,7 +279,7 @@ animaworks cost --json                   # JSON出力
 
 ## 任务管理（task 子命令）
 
-**前提**：执行前需将 `ANIMAWORKS_ANIMA_DIR` 设置到目标 Anima 的目录（例：`~/.animaworks/animas/{名前}`）。未设置会报错（预期用途为 Anima 子进程内的 `animaworks-tool task`，或在 shell 中附加变量的 `animaworks task`）。
+**前提**：执行前，须将 `ANIMAWORKS_ANIMA_DIR` 设置到目标 Anima 的目录（例如：`~/.animaworks/animas/{名前}`）。若未设置则会报错（预期用途为 Anima 子进程内的 `animaworks-tool task`，或在 shell 中附加变量的 `animaworks task`）。
 
 ```bash
 animaworks task list                     # タスク一覧（JSON）
@@ -288,7 +288,6 @@ animaworks task add --assignee {名前} --instruction "タスク内容"   # 既�
 animaworks task add --assignee {名前} --instruction "内容" --source human
 animaworks task add ... --relay-chain alice,bob   # カンマ区切りリレー鎖（任意）
 animaworks task add ... --summary "1行要約"       # 省略時は instruction の先頭100文字
-# task add は実行可能タスク。追跡専用の backlog_task ツールとは用途が異なる
 animaworks task update --task-id {ID} --status done
 animaworks task update --task-id {ID} --status done --summary "完了サマリー"
 ```

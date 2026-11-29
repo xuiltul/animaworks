@@ -277,9 +277,9 @@ animaworks cost --json                   # JSON出力
 
 ---
 
-## 작업 관리 (task 하위 명령어)
+## 작업 관리(task 하위 명령)
 
-**전제**: 실행 전에 `ANIMAWORKS_ANIMA_DIR`을 대상 Anima의 디렉터리(예: `~/.animaworks/animas/{名前}`)로 설정해야 합니다. 설정하지 않으면 오류가 발생합니다(Anima 하위 프로세스 내의 `animaworks-tool task` 또는 셸에서 변수를 지정한 `animaworks task`가 예상된 용도입니다).
+**전제**: 실행 전에 `ANIMAWORKS_ANIMA_DIR`을 대상 Anima의 디렉터리(예: `~/.animaworks/animas/{名前}`)에 설정해야 한다. 미설정 시 오류가 발생한다(Anima 자식 프로세스 내의 `animaworks-tool task`이나, 셸에서 변수를 부여한 `animaworks task`가 예상 용도).
 
 ```bash
 animaworks task list                     # タスク一覧（JSON）
@@ -288,7 +288,6 @@ animaworks task add --assignee {名前} --instruction "タスク内容"   # 既�
 animaworks task add --assignee {名前} --instruction "内容" --source human
 animaworks task add ... --relay-chain alice,bob   # カンマ区切りリレー鎖（任意）
 animaworks task add ... --summary "1行要約"       # 省略時は instruction の先頭100文字
-# task add は実行可能タスク。追跡専用の backlog_task ツールとは用途が異なる
 animaworks task update --task-id {ID} --status done
 animaworks task update --task-id {ID} --status done --summary "完了サマリー"
 ```

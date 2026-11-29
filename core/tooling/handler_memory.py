@@ -35,6 +35,7 @@ from core.tooling.handler_base import (
     _validate_procedure_format,
     _validate_skill_format,
 )
+from core.tooling.truncation_markers import find_truncation_marker, truncation_marker_message
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -58,6 +59,64 @@ _CASE_RECORD_SHA_RE = re.compile(
 _CASE_RECORD_DATE_RE = re.compile(
     r"(?<!\d)(?:19|20)\d{2}(?:-\d{1,2}-\d{1,2}|/\d{1,2}/\d{1,2}|年\d{1,2}月\d{1,2}日)(?!\d)"
 )
+
+# Page size for read_memory_file. Leaves room under the 50KB tool-output cap
+# (handler._MAX_TOOL_OUTPUT_BYTES) so a page never gets the truncation marker.
+_MEMORY_READ_PAGE_BYTES = 45_000
+
+
+def _int_arg(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _memory_read_page(content: str, offset: Any, limit: Any) -> str | None:
+    """Return one line-based page of *content*, or ``None`` when it fits whole.
+
+    ``offset`` is a 1-based line number and ``limit`` a maximum line count.
+    A page stops before it would exceed ``_MEMORY_READ_PAGE_BYTES`` and ends
+    with a footer naming the next offset. A single line longer than a page is
+    cut at the page size, so the result still fits under the tool-output cap.
+    """
+    lines = content.splitlines(keepends=True)
+    total = len(lines)
+    start = max(1, _int_arg(offset) or 1)
+    max_lines = _int_arg(limit)
+    if max_lines is None or max_lines <= 0:
+        max_lines = total
+    if total == 0:
+        return None
+    if start > total:
+        return _error_result("InvalidArguments", f"offset={start} is past the end of the file ({total} lines).")
+
+    selected: list[str] = []
+    used = 0
+    for line in lines[start - 1 : start - 1 + max_lines]:
+        size = len(line.encode("utf-8"))
+        if selected and used + size > _MEMORY_READ_PAGE_BYTES:
+            break
+        selected.append(line)
+        used += size
+    end = start - 1 + len(selected)
+    body = "".join(selected)
+    line_cut = used > _MEMORY_READ_PAGE_BYTES
+    if line_cut:
+        body = body.encode("utf-8")[:_MEMORY_READ_PAGE_BYTES].decode("utf-8", errors="ignore")
+    if start == 1 and end == total and not line_cut:
+        return None
+
+    if end < total:
+        footer = t("handler.memory_read_page", start=start, end=end, total=total, next_offset=end + 1)
+    else:
+        footer = t("handler.memory_read_page_end", start=start, end=end, total=total)
+    if not body.endswith("\n"):
+        body += "\n"
+    return f"{body}\n{footer}"
+
 
 _PROMPT_SETTING_FILES = {
     "identity": IDENTITY_FILE,
@@ -923,7 +982,6 @@ class MemoryToolsMixin:
                     logger.debug("Failed to check skill block status for %s", rel, exc_info=True)
 
             logger.debug("read_memory_file path=%s", rel)
-            self._read_paths.add(rel)
 
             # Record skill view event
             self._record_skill_view_if_applicable(rel)
@@ -933,21 +991,18 @@ class MemoryToolsMixin:
             if soul_path is not None:
                 soul_content = soul_path.read_text(encoding="utf-8") if soul_path.is_file() else ""
                 content = "\n\n".join(part for part in (content, soul_content) if part)
-                self._read_paths.add(rel)
-                self._read_paths.add(_replace_workspace_basename(rel, SOUL_FILE))
             if ext_origin is not None and rel.endswith("SKILL.md"):
                 content = f"> Real directory: {ext_origin}\n{content}"
             if redirect_note:
                 content = f"{content}\n\n{redirect_note}" if content else redirect_note
-            lines = content.splitlines(keepends=True)
-            MAX_LINES = 2000
-            if len(lines) > MAX_LINES:
-                truncated = "".join(lines[:MAX_LINES])
-                return (
-                    truncated
-                    + f"\n[Truncated: showing {MAX_LINES} of {len(lines)} lines. Use read_file tool or narrow your search to access more.]"
-                )
-            return content
+            page = _memory_read_page(content, args.get("offset"), args.get("limit"))
+            if page is None:
+                # Returned whole: the read-before-write guard may now pass.
+                self._read_paths.add(rel)
+                if soul_path is not None:
+                    self._read_paths.add(_replace_workspace_basename(rel, SOUL_FILE))
+                return content
+            return page
         logger.debug("read_memory_file NOT FOUND path=%s", rel)
         parent = path.parent
         hint = ""
@@ -1175,6 +1230,9 @@ class MemoryToolsMixin:
 
         mode = args.get("mode", "overwrite")
         content = args.get("content", "")
+        marker = find_truncation_marker(content)
+        if marker:
+            return _error_result("TruncatedContent", truncation_marker_message(marker))
         if not rel.startswith(("common_knowledge/", "common_skills/")):
             try:
                 from core.paths import get_animas_dir

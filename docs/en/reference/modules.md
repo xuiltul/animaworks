@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=958636378740e9fd8463d86547a9ea5858401bf56cbb597a4ba734a17f2ae292 generated=2026-11-15 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=406fb5ad4d7f4331b5ab76d8bbdb5c82114238c78019002765c722396000fa8e generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Module List
 
@@ -146,7 +146,7 @@ LLM agent execution, conversation control, and engine integration.
 
 Digital Anima lifecycle and runtime objects.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.anima` | 23 | — |
 | `core.anima._mixin_protocols（非公開）` | 130 | Structural host protocols for the compositional mixins. |
@@ -162,9 +162,9 @@ Digital Anima lifecycle and runtime objects.
 | `core.anima.image_artifacts` | 219 | — |
 | `core.anima.inbox` | 1130 | — |
 | `core.anima.inbox_overflow` | 100 | — |
-| `core.anima.lifecycle` | 1683 | — |
+| `core.anima.lifecycle` | 1706 | — |
 | `core.anima.messaging` | 1332 | — |
-| `core.anima.response_normalize` | 141 | — |
+| `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
 | `core.anima.settings_store` | 111 | — |
 | `core.anima.skills_check` | 15 | — |
@@ -194,7 +194,7 @@ Shared send clients and token resolution for Slack, Discord, and Chatwork.
 
 ## `core.config`
 
-Application configuration schema, loading, validation, and migration.
+Application configuration schemas, loading, validation, and migration.
 
 | Module | Lines | docstring first line |
 |---|---:|---|
@@ -203,7 +203,7 @@ Application configuration schema, loading, validation, and migration.
 | `core.config.env_slots` | 92 | — |
 | `core.config.file_access_policy` | 608 | — |
 | `core.config.global_permissions` | 259 | — |
-| `core.config.helper_models` | 497 | — |
+| `core.config.helper_models` | 627 | — |
 | `core.config.io` | 530 | Configuration I/O: singleton cache, load, and save. |
 | `core.config.local_llm` | 69 | Helpers for local Ollama-backed model defaults and role presets. |
 | `core.config.migrate` | 201 | — |
@@ -215,7 +215,7 @@ Application configuration schema, loading, validation, and migration.
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
 | `core.config.resolver` | 160 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1588 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.schemas` | 1597 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -240,13 +240,13 @@ Configuration models and startup security guards for isolated enclave mode.
 | `core.enclave.egress.stages` | 236 | Stage implementations for the egress pipeline. |
 | `core.enclave.gateway` | 521 | Gateway: the ingress point of an enclave instance. |
 | `core.enclave.gateway_server` | 219 | Lifecycle and Unix-socket wiring for the enclave gateway. |
-| `core.enclave.guards` | 273 | Startup guards for enclave mode. |
+| `core.enclave.guards` | 274 | Startup guards for enclave mode. |
 | `core.enclave.jobs` | 254 | Persistent query jobs for the enclave gateway. |
 | `core.enclave.laravel_crypt` | 115 | Helpers for decrypting Laravel ``Crypt::encryptString`` payloads. |
 | `core.enclave.ops` | 78 | Operational helpers for enclave health checks and audit summaries. |
 | `core.enclave.raw_store` | 150 | Private storage for unmodified results read by enclave tools. |
 | `core.enclave.secrets` | 150 | Read secrets from the enclave credentials store. |
-| `core.enclave.ssm_tunnel` | 371 | SSM Session Manager port-forward tunnels for enclave SQL sources. |
+| `core.enclave.ssm_tunnel` | 615 | SSM Session Manager port-forward tunnels for enclave SQL sources. |
 
 ## `core.enclave.egress`
 
@@ -266,9 +266,9 @@ Configuration models and startup security guards for isolated enclave mode.
 
 ## `core.execution`
 
-Tool execution, command execution, safety control.
+Tool execution, command execution, and safety controls.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.execution` | 60 | — |
 | `core.execution._shortterm_handoff（非公開）` | 145 | — |
@@ -279,7 +279,7 @@ Tool execution, command execution, safety control.
 | `core.execution.cli_stream` | 328 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
-| `core.execution.engines.claude._sdk_hooks（非公開）` | 654 | — |
+| `core.execution.engines.claude._sdk_hooks（非公開）` | 662 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
 | `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
@@ -388,9 +388,9 @@ Tool execution, command execution, safety control.
 
 ## `core.hub`
 
-Company timeline storage and read position.
+Company timeline storage and read positions.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.hub` | 41 | — |
 | `core.hub.avatar` | 167 | — |
@@ -408,16 +408,16 @@ Company timeline storage and read position.
 
 Translation catalog and language selection.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.i18n` | 135 | Lightweight i18n support for runtime strings. |
 | `core.i18n.strings.communication` | 46 | Domain-specific i18n strings. |
 | `core.i18n.strings.company` | 18 | Localized strings for company management. |
 | `core.i18n.strings.config` | 840 | Domain-specific i18n strings. |
 | `core.i18n.strings.discord` | 28 | — |
-| `core.i18n.strings.execution` | 221 | Domain-specific i18n strings. |
+| `core.i18n.strings.execution` | 219 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
-| `core.i18n.strings.handler_ext` | 393 | Domain-specific i18n strings (handler part 2). |
+| `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
 | `core.i18n.strings.lifecycle` | 104 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 452 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
@@ -551,7 +551,7 @@ Common functionality for LLM error classification, rate control, and retry.
 | `core.llm.guard.error_classifier` | 805 | Centralized LLM API error classification for coordinated recovery. |
 | `core.llm.guard.rate_guard` | 341 | Cross-process LLM rate guard (fleet-wide circuit breaker). |
 | `core.llm.helper_completion` | 145 | — |
-| `core.llm.oneshot` | 947 | Shared LLM helper utilities for memory-management modules. |
+| `core.llm.oneshot` | 990 | Shared LLM helper utilities for memory-management modules. |
 
 ## `core.llm.guard`
 
@@ -572,14 +572,14 @@ Model Context Protocol servers and clients.
 
 ## `core.memory`
 
-Storage, search, and organization of conversation and episodic memory.
+Storage, search, and organization of conversation and episode memory.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.memory` | 20 | — |
 | `core.memory._llm_parse（非公開）` | 185 | Shared LLM-output parsing helpers for the memory pipeline. |
 | `core.memory.config_reader` | 31 | — |
-| `core.memory.conversation.compression` | 322 | Compression logic for conversation memory. |
+| `core.memory.conversation.compression` | 324 | Compression logic for conversation memory. |
 | `core.memory.conversation.finalize` | 493 | Session finalization for conversation memory. |
 | `core.memory.conversation.memory` | 349 | Conversation memory (会話記憶 / working memory) management. |
 | `core.memory.conversation.models` | 149 | Data classes and constants for conversation memory. |
@@ -736,9 +736,9 @@ Storage, search, and organization of conversation and episodic memory.
 
 ## `core.messaging`
 
-Message delivery between animas and to external parties.
+Message delivery between animas and with the outside world.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.messaging` | 6 | — |
 | `core.messaging.board` | 502 | — |
@@ -774,7 +774,7 @@ Gradual migration of runtime data formats.
 
 Notification generation and delivery.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.notification` | 40 | — |
 | `core.notification.channels.chatwork` | 79 | — |
@@ -785,7 +785,7 @@ Notification generation and delivery.
 | `core.notification.channels.telegram` | 91 | — |
 | `core.notification.channels.web` | 65 | — |
 | `core.notification.interactive` | 630 | — |
-| `core.notification.notifier` | 318 | — |
+| `core.notification.notifier` | 385 | — |
 | `core.notification.reply_routing` | 584 | — |
 | `core.notification.slack_names` | 67 | — |
 
@@ -1029,8 +1029,8 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.handler_create_anima` | 101 | — |
 | `core.tooling.handler_delegation` | 310 | — |
 | `core.tooling.handler_exec` | 374 | — |
-| `core.tooling.handler_files` | 899 | — |
-| `core.tooling.handler_memory` | 1514 | — |
+| `core.tooling.handler_files` | 906 | — |
+| `core.tooling.handler_memory` | 1572 | — |
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
@@ -1048,7 +1048,7 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.policy.schemas.chat_files` | 42 | — |
 | `core.tooling.policy.schemas.converters` | 27 | — |
 | `core.tooling.policy.schemas.loader` | 101 | — |
-| `core.tooling.policy.schemas.memory` | 228 | — |
+| `core.tooling.policy.schemas.memory` | 239 | — |
 | `core.tooling.policy.schemas.notification` | 71 | — |
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
@@ -1062,6 +1062,7 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.skill_promotion_tool` | 176 | — |
 | `core.tooling.standalone` | 320 | — |
 | `core.tooling.tool_context` | 17 | Shared runtime state passed to ToolHandler mixin delegates. |
+| `core.tooling.truncation_markers` | 71 | — |
 
 ## `core.tooling.policy`
 
@@ -1155,7 +1156,7 @@ Voice input/output and voice dialogue.
 
 —
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | First line of docstring |
 |---|---:|---|
 | `server.routes` | 67 | — |
 | `server.routes.animas` | 1299 | — |

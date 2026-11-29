@@ -6,19 +6,28 @@ from typing import Any
 
 
 def _extract_json_candidate(raw_text: str) -> str | None:
+    """Return the JSON text only when the whole reply is one JSON object.
+
+    Accepted shapes: the stripped reply is ``{...}``, or the stripped reply is a
+    single fenced block whose body is ``{...}``.  Prose around the JSON, or more
+    than one fenced block, means the reply is meant for a human as written.
+    """
     text = (raw_text or "").strip()
     if not text:
         return None
     if text.startswith("```") and text.endswith("```"):
         lines = text.splitlines()
-        if len(lines) >= 3:
-            return "\n".join(lines[1:-1]).strip()
+        if len(lines) < 3 or lines[-1].strip() != "```":
+            return None
+        body_lines = lines[1:-1]
+        if any(line.lstrip().startswith("```") for line in body_lines):
+            return None
+        body = "\n".join(body_lines).strip()
+        if body.startswith("{") and body.endswith("}"):
+            return body
+        return None
     if text.startswith("{") and text.endswith("}"):
         return text
-    start = text.find("{")
-    end = text.rfind("}")
-    if start >= 0 and end > start:
-        return text[start : end + 1].strip()
     return None
 
 
