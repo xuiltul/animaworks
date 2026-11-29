@@ -1,17 +1,17 @@
-Heartbeat. Why you woke: {wake_reason}
+This is a heartbeat. Reason for waking: {wake_reason}
 
-## Changes since the last heartbeat ({since})
+## Changes since last time ({since})
 {digest}
 
-## Objectives (HEARTBEAT.md)
+## Goals (HEARTBEAT.md)
 {objectives}
 
-## Initiatives (top 5 open)
+## Spontaneous items (top 5 open)
 {initiatives}
 
 ## Remaining
-Messages you may start to people today (call_human): {human_quota}
+Today, messages to send to people on your own initiative (call_human): {human_quota}
 
 {steps}
 
-Keep a wait as pending and write in `waiting_for` what must be true for it to move (a task, a time, a reply, or a condition you can check on GitHub). Task and time waits resume automatically; check reply and GitHub conditions in the heartbeat. Close a task when it reaches a conclusion (done) or when the work is no longer needed (cancelled).
+Keep waiting items as pending, and write in `waiting_for` what needs to be in place for them to proceed (task, time, reply, conditions verifiable on GitHub). task and time resume automatically, while reply and GitHub conditions are checked by heartbeat. Close them when a conclusion is reached (done) and when the work is no longer needed (cancelled).
