@@ -6,7 +6,10 @@
 from __future__ import annotations
 
 import logging
+import re
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from apscheduler.triggers.cron import CronTrigger
@@ -600,8 +603,20 @@ class TestBlankTemplateFormat:
         assert tasks[0].schedule == "0 9 * * *"
         assert tasks[0].type == "llm"
         assert tasks[1].name == "週次振り返り"
-        assert tasks[1].schedule == "0 17 * * 4"
+        assert tasks[1].schedule == "0 17 * * 5"
         assert tasks[1].type == "llm"
+
+    def test_blank_weekly_review_runs_on_friday(self):
+        """The blank template's weekly review uses POSIX 5 = Friday."""
+        content = (Path(__file__).resolve().parents[3] / "templates/ja/anima_templates/_blank/cron.md").read_text()
+        tasks = parse_cron_md(content.replace("{name}", "test"))
+        trigger = parse_schedule(tasks[1].schedule)
+        assert trigger is not None
+        sunday_noon = datetime(2026, 11, 29, 12, 0, tzinfo=ZoneInfo("Asia/Tokyo"))
+        fire = trigger.get_next_fire_time(None, sunday_noon)
+        assert fire is not None
+        # The trigger fires in its own timezone; the weekday and time are read there.
+        assert fire.strftime("%A %H:%M") == "Friday 17:00"
 
     def test_blank_template_schedules_are_valid(self):
         """All schedules in the blank template are valid cron expressions."""
@@ -890,3 +905,61 @@ Do something.
         tasks = parse_cron_md(content)
         assert len(tasks) == 1
         assert tasks[0].schedule == "0 9 * * *"
+
+
+# ── Template cron examples (4 locales) ───────────────────
+
+_TEMPLATES_ROOT = Path(__file__).resolve().parents[3] / "templates"
+_LOCALES = ("ja", "en", "ko", "zh")
+_SCHEDULE_LINE_RE = re.compile(r"^\s*(?:✅\s*)?schedule:\s*(?P<expr>.+?)\s*$")
+_FENCE_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
+
+
+def _schedule_exprs(lines: list[str]) -> list[str]:
+    """Return cron expressions from ``schedule:`` lines, without trailing notes.
+
+    Format-description lines such as ``schedule: 分 時 日 月 曜日`` and lines
+    marked as wrong examples (``❌``) are left out.
+    """
+    exprs: list[str] = []
+    for line in lines:
+        match = _SCHEDULE_LINE_RE.match(line)
+        if not match:
+            continue
+        expr = re.split(r"\s+(?:←|#)", match.group("expr"), maxsplit=1)[0].strip().strip('"')
+        if expr[:1] and (expr[0].isdigit() or expr[0] == "*"):
+            exprs.append(expr)
+    return exprs
+
+
+class TestTemplateCronExamples:
+    """Every cron example shipped in the templates is a valid POSIX expression."""
+
+    @pytest.mark.parametrize("locale", _LOCALES)
+    def test_blank_cron_schedule_lines_parse(self, locale: str):
+        path = _TEMPLATES_ROOT / locale / "anima_templates/_blank/cron.md"
+        exprs = _schedule_exprs(path.read_text(encoding="utf-8").splitlines())
+        assert len(exprs) == 4  # 2 active tasks + 2 commented-out examples
+        for expr in exprs:
+            assert parse_schedule(expr, warn=False) is not None, f"{locale}: {expr!r}"
+        assert "0 17 * * 5" in exprs
+        assert "0 9 * * 1-5" in exprs
+
+    @pytest.mark.parametrize("locale", _LOCALES)
+    def test_cron_skill_fenced_schedule_lines_parse(self, locale: str):
+        path = _TEMPLATES_ROOT / locale / "common_skills/cron-management/SKILL.md"
+        blocks = _FENCE_RE.findall(path.read_text(encoding="utf-8"))
+        exprs = _schedule_exprs([line for block in blocks for line in block.splitlines()])
+        assert len(exprs) >= 10
+        for expr in exprs:
+            assert parse_schedule(expr, warn=False) is not None, f"{locale}: {expr!r}"
+
+    def test_templates_use_posix_weekday_numbers(self):
+        wrong = ("0=月", "0=Mon", "0=월", "0=周一")
+        hits = [
+            f"{path.relative_to(_TEMPLATES_ROOT)}: {marker}"
+            for path in sorted(_TEMPLATES_ROOT.rglob("*.md"))
+            for marker in wrong
+            if marker in path.read_text(encoding="utf-8")
+        ]
+        assert hits == []
