@@ -32,7 +32,7 @@ Heartbeat / Cron / 팀 설계 / 기억 / 비용 최적화의 핵심이 한 장�
 | Board(공유 채널) 사용 방법을 모르겠다 | `communication/board-guide.md` |
 | 사외 AI를 Hub에 연결하는 방법을 모르겠다 | `communication/hub-guide.md` |
 | 지침을 내는 방법·보고하는 방법을 모르겠다 | `reference/communication/instruction-patterns.md` / `reference/communication/reporting-guide.md` |
-| 위임·완료 보고·에스컬레이션의 필수 항목을 확인하고 싶다 | `communication/message-quality-protocol.md` |
+| 일을 맡길 때 쓰는 항목을 확인하고 싶다 | `communication/message-quality-protocol.md` |
 | Inbox 시작이나 메시지 전송의 동작을 확인하고 싶다 | `communication/sending-limits.md` |
 | 인간에게 알리는 방법을 모르겠다 | `communication/call-human-guide.md` |
 | Slack 봇 토큰 설정을 모르겠다 | `reference/communication/slack-bot-token-guide.md` ※기술 참조 |
@@ -187,8 +187,8 @@ Heartbeat / Cron / 팀 설계 / 기억 / 비용 최적화의 핵심이 한 장�
 | DM 기록, `animaworks-tool board dm-history`, 과거 대화 | `communication/board-guide.md` |
 | 지침, 위임, 작업 요청, 델리게이션 | `reference/communication/instruction-patterns.md` |
 | 보고, 일일 보고, 요약, 완료 보고, 에스컬레이션 | `reference/communication/reporting-guide.md` |
-| 품질 프로토콜, 필수 항목, 검증 근거, 완료 조건, 위임 점검 | `communication/message-quality-protocol.md` |
-| Inbox wake, 메시지 취합, 중복 전송 방지, 확인 답변, 대화 루프 | `communication/sending-limits.md` |
+| 품질 프로토콜, 위임, 완료 조건, 위임 점검 | `communication/message-quality-protocol.md` |
+| Inbox wake, 메시지 취합, 중복 전송 방지, 대화 루프 | `communication/sending-limits.md` |
 | call_human, 사람 알림, 사람에게 연락, 알림 채널 | `communication/call-human-guide.md` |
 | Slack, 봇 토큰, SLACK_BOT_TOKEN, not_in_channel | `reference/communication/slack-bot-token-guide.md` |
 | 조직, supervisor, 상급자, 부하, 동료 | `reference/organization/structure.md` |
