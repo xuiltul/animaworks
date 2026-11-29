@@ -802,7 +802,7 @@ class HeartbeatMixin:
                     async for chunk in stream:
                         # ── Timeout checks (Mode A: reminder_queue injection) ──
                         _elapsed = time.monotonic() - _start
-                        if not _soft_warned and _elapsed > _soft_timeout:
+                        if _soft_timeout and not _soft_warned and _elapsed > _soft_timeout:
                             _soft_warned = True
                             agent._executor.reminder_queue.push_sync(t("reminder.hb_time_limit"))
                             logger.info(

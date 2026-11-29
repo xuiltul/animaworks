@@ -344,7 +344,7 @@ def _build_pre_tool_hook(
         if session_stats is not None and session_stats.get("trigger") == "heartbeat":
             elapsed = time.monotonic() - session_stats["start_time"]
             soft_timeout = session_stats.get("hb_soft_timeout", 300)
-            if elapsed > soft_timeout and not session_stats.get("hb_soft_warned"):
+            if soft_timeout and elapsed > soft_timeout and not session_stats.get("hb_soft_warned"):
                 session_stats["hb_soft_warned"] = True
                 from core.i18n import t as _t
 
