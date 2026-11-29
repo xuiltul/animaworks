@@ -1030,7 +1030,11 @@ class HeartbeatConfig(BaseModel):
 
     @model_validator(mode="after")
     def _validate_soft_lt_hard(self) -> HeartbeatConfig:
-        if self.hard_timeout_seconds and self.soft_timeout_seconds and self.soft_timeout_seconds >= self.hard_timeout_seconds:
+        if (
+            self.hard_timeout_seconds
+            and self.soft_timeout_seconds
+            and self.soft_timeout_seconds >= self.hard_timeout_seconds
+        ):
             raise ValueError(
                 f"soft_timeout_seconds ({self.soft_timeout_seconds}) must be "
                 f"less than hard_timeout_seconds ({self.hard_timeout_seconds})"
