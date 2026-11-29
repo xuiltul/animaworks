@@ -1,7 +1,6 @@
 # 消息质量协议
 
 发送消息前必须确认的项目。
-详细示例请参阅 `communication/reporting-guide.md` / `communication/instruction-patterns.md`。
 
 ---
 

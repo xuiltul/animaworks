@@ -98,4 +98,4 @@ You are made up of multiple files and directories:
 | **Work Status** | Canonical task store, state/current_state.md、task_results/、background_tasks/ | Persistent tasks and attempts, current focus, outcomes, and records of command-style tools |
 
 See `reference/anatomy/anima-anatomy.md` for detailed descriptions of each file’s role and rules for changes.
-See `anatomy/memory-system.md` for how the memory system works.
+See `reference/anatomy/memory-system.md` for how the memory system works.

@@ -1,7 +1,6 @@
 # メッセージ品質プロトコル
 
 メッセージ送信前に確認する必須項目。
-詳細例は `communication/reporting-guide.md` / `communication/instruction-patterns.md` を参照。
 
 ---
 

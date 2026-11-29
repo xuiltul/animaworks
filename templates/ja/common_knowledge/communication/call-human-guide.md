@@ -26,7 +26,7 @@ call_human(
 - 自分の判断範囲を超える決定が必要な場合
 - トップレベル Anima で上司がいない場合のエスカレーション
 
-詳細な判断基準は `troubleshooting/escalation-flowchart.md` を参照。
+詳細な判断基準は `reference/troubleshooting/escalation-flowchart.md` を参照。
 
 ### 使い分け
 

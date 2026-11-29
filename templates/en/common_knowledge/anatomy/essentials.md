@@ -51,7 +51,7 @@ Both are mechanisms that “operate without human instructions,” but their pur
 
 **If you’re unsure**: “Just check and decide” → Add it to the Heartbeat checklist. “Do something at a set time” → Define it as a Cron task.
 
-→ Details: `operations/heartbeat-cron-guide.md`
+→ Details: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -114,7 +114,7 @@ skip_pattern: ^OK$
 command: /usr/local/bin/health-check.sh
 ```
 
-→ Details: `operations/heartbeat-cron-guide.md`
+→ Details: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -139,7 +139,7 @@ There are two ways to put tasks into execution.
   → 部下がいない → submit_tasks
 ```
 
-→ Details: `operations/task-management.md`, `anatomy/task-architecture.md`
+→ Details: `reference/operations/task-management.md`, `anatomy/task-architecture.md`
 
 ---
 
@@ -185,7 +185,7 @@ There are two ways to put tasks into execution.
 
 **Consolidation** only episodicizes new activity chunks and does not generate them for re-executions with no changes. Automatic knowledge changes, weekly/monthly organization, and automatic skill learning are disabled by default. Memory storage and on-demand search remain.
 
-→ Details: `anatomy/memory-system.md`
+→ Details: `reference/anatomy/memory-system.md`
 
 ---
 
@@ -215,7 +215,7 @@ The overall activity frequency can be adjusted from 10% to 400%. It directly aff
 
 **Activity Schedule** also allows automatic switching by time period (e.g., 100% from 9:00-22:00, 30% from 22:00-6:00).
 
-→ Details: `reference/operations/model-guide.md`, `operations/heartbeat-cron-guide.md`
+→ Details: `reference/operations/model-guide.md`, `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -231,7 +231,7 @@ Anima's hierarchy is determined by the `supervisor` field in `status.json`.
 | **Other department** | None of the above | Via your supervisor (direct contact is generally prohibited) |
 | **Human** | When `supervisor: null` (top level) | Notify via `call_human` |
 
-→ Details: `organization/hierarchy-rules.md`, `organization/roles.md`
+→ Details: `organization/hierarchy-rules.md`, `reference/organization/roles.md`
 
 ---
 
@@ -240,8 +240,8 @@ Anima's hierarchy is determined by the `supervisor` field in `status.json`.
 | Situation | What to do |
 |------|---------|
 | Don't know how to operate | `search_memory(query="キーワード", scope="common_knowledge")` |
-| Task is blocked | Refer to `troubleshooting/escalation-flowchart.md` |
-| Tool is not working | Refer to `troubleshooting/common-issues.md` |
+| Task is blocked | Refer to `reference/troubleshooting/escalation-flowchart.md` |
+| Tool is not working | Refer to `reference/troubleshooting/common-issues.md` |
 | Don't know what to do | Check current_state.md and `list_tasks`. If needed, refer to the configured Heartbeat checklist |
 | Unsure how to decide | Consult your supervisor via `send_message(intent="question")` |
 

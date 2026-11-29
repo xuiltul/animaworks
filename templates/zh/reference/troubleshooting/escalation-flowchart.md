@@ -86,7 +86,7 @@
 - `intent` MUST 为 `report`（报告）或 `question`（提问）。不可省略。`intent="delegation"` 会被**拒绝**（任务委派仅可使用 `delegate_task`）
 - acknowledgment（确认回复）、感谢和 FYI 不可通过 DM 发送。请通过 `animaworks-tool board post <channel> <text>` 分享到 Board
 - 同一 run 中，只能向同一收件人发送 1 条 DM。收件人数不限
-- 不会因按小时或按天计算的发送额度，或对话深度而拒绝发送。详情请参阅 `communication/sending-limits.md`
+- 不会因按小时或按天计算的发送额度，或对话深度而拒绝发送。详情请参阅 `common_knowledge/communication/sending-limits.md`
 - **收件人**：Anima 名称或人员别名（如果已在 config 中配置，则会向 Slack/Chatwork 等外部发送）
 - **聊天期间**：直接以文本回复人类用户。`send_message` 仅用于发送给其他 Anima（或通过已配置的别名发送到外部）
 - **联系人员**（例如未设置别名，导致 `send_message` 无法送达的收件人）：如果是顶层 Anima 且已配置通知，请使用 `call_human`（见下文）

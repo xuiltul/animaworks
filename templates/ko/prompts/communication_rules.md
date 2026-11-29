@@ -6,4 +6,4 @@
 **보고**: [보고] 결론 → 상황 → 근거(명령+출력+시각) → 영향 → 대응 → 다음 조치
 **부하 보고 검증**: 그대로 받아들이지 말 것. 에스컬레이션 전에 자신의 도구로 사실을 검증
 
-세부 사항: `read_memory_file(path="common_knowledge/communication/messaging-guide.md")`
+세부 사항: `read_memory_file(path="reference/communication/messaging-guide.md")`

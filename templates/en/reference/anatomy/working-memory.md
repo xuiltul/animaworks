@@ -97,7 +97,7 @@ The host saves the original instructions and tasks in bulk, retrieves executable
 
 Accepted result summaries are stored in `state/task_results/{task_id}/{attempt_token}.md` (up to 2000 characters). For subsequent steps, the host passes the accepted result it has selected. Do not judge completion based solely on the existence of old files. Save the original records, write the results, and do not pretend an attempt succeeded.
 
-Long-running command tools are also registered in TaskStore as `task_type="command"`. PendingTaskExecutor retrieves attempts, and BackgroundTaskManager executes them. Attempts are recorded in TaskStore, and for compatibility, `state/background_tasks/{task_id}.json` and completion notifications are also maintained. For details, see `operations/background-tasks.md` and `operations/task-management.md`.
+Long-running command tools are also registered in TaskStore as `task_type="command"`. PendingTaskExecutor retrieves attempts, and BackgroundTaskManager executes them. Attempts are recorded in TaskStore, and for compatibility, `state/background_tasks/{task_id}.json` and completion notifications are also maintained. For details, see `common_knowledge/operations/background-tasks.md` and `operations/task-management.md`.
 
 ## read_subordinate_state
 
