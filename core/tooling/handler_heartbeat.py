@@ -41,12 +41,12 @@ class HeartbeatToolsMixin:
 
     def _handle_heartbeat_done(self: Any, args: dict[str, Any]) -> str:
         """Record the heartbeat outcome, the initiative step and the requested next wake."""
-        from core.anima.initiatives import InitiativeError, InitiativeLedger
-        from core.runtime.heartbeat_pacing import (
+        from core.anima.heartbeat_pacing import (
             HEARTBEAT_DONE_FILE,
             clamp_next_wake_minutes,
             current_effective_interval,
         )
+        from core.anima.initiatives import InitiativeError, InitiativeLedger
 
         if not self._in_heartbeat_session():
             return _error_result("NotAvailable", t("handler.heartbeat_done_only_heartbeat"))
