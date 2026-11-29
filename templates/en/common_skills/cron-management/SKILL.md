@@ -97,9 +97,9 @@ schedule: 分 時 日 月 曜日
 | Hour | 2 | 0-23 | At what hour to execute (24-hour format) |
 | Day | 3 | 1-31 | On what day to execute |
 | Month | 4 | 1-12 | In what month to execute |
-| Weekday | 5 | 0-6 | On what weekday to execute (0=Mon, 6=Sun) |
+| Weekday | 5 | 0-7 | On what weekday to execute (0=Sun, 1=Mon … 6=Sat; 7 is also Sun) |
 
-**Note**: Weekday is **0=Monday, 6=Sunday** (APScheduler specification. This differs from the common cron convention where 0=Sunday)
+Weekdays follow standard cron: **0=Sunday, 1=Monday … 6=Saturday** (7 is also Sunday). Monday–Friday is `1-5`.
 
 ### Special characters
 
@@ -141,12 +141,12 @@ schedule: 分 時 日 月 曜日
 
 | What you want to do | cron expression | Explanation |
 |-------------|--------|------|
-| Every weekday morning at 9:00 | `0 9 * * 0-4` | weekday=0-4 (Mon-Fri) |
-| Every Monday at 9:00 | `0 9 * * 0` | weekday=0 (Mon) |
-| Every Friday at 17:00 | `0 17 * * 4` | weekday=4 (Fri) |
-| Every Friday at 18:00 | `0 18 * * 4` | weekday=4 (Fri) |
-| Every 30 minutes during business hours on weekdays | `*/30 9-17 * * 0-4` | weekdays 9:00-17:30 |
-| Every weekend morning at 10:00 | `0 10 * * 5,6` | weekday=5,6 (Sat, Sun) |
+| Every weekday morning at 9:00 | `0 9 * * 1-5` | weekday=1-5 (Mon-Fri) |
+| Every Monday at 9:00 | `0 9 * * 1` | weekday=1 (Mon) |
+| Every Friday at 17:00 | `0 17 * * 5` | weekday=5 (Fri) |
+| Every Friday at 18:00 | `0 18 * * 5` | weekday=5 (Fri) |
+| Every 30 minutes during business hours on weekdays | `*/30 9-17 * * 1-5` | weekdays 9:00-17:30 |
+| Every weekend morning at 10:00 | `0 10 * * 0,6` | weekday=0,6 (Sun, Sat) |
 
 #### Monthly
 
@@ -200,7 +200,7 @@ command: /usr/local/bin/backup.sh
 
 ```markdown
 ## Slack朝の通知
-schedule: 0 9 * * 0-4
+schedule: 0 9 * * 1-5
 type: command
 tool: slack_channel_post
 args:
@@ -348,7 +348,7 @@ Before updating cron.md, **always** verify the following:
 - [ ] Each task starts with `## タスク名` (not `###` or `#`)
 - [ ] A `schedule:` line exists (not a `###` heading or natural language)
 - [ ] The schedule is a 5-field cron expression (`分 時 日 月 曜日`)
-- [ ] Each field's value is within the valid range (minute: 0-59, hour: 0-23, day: 1-31, month: 1-12, weekday: 0-6)
+- [ ] Each field's value is within the valid range (minute: 0-59, hour: 0-23, day: 1-31, month: 1-12, weekday: 0-7)
 - [ ] A `type:` line exists (`llm` or `command`)
 - [ ] For command type, `command:` or `tool:` exists
 - [ ] For tool type, the indentation of `args:` is correct (2 spaces)
@@ -393,14 +393,14 @@ type: llm
 結果は state/current_state.md に書き出す。
 
 ## Chatwork未返信チェック
-schedule: */5 9-18 * * 0-4
+schedule: */5 9-18 * * 1-5
 type: command
 command: chatwork-cli unreplied --json > $ANIMAWORKS_ANIMA_DIR/state/chatwork_unreplied.json
 skip_pattern: "^\[\]$"
 trigger_heartbeat: false
 
 ## Slack朝の挨拶
-schedule: 0 9 * * 0-4
+schedule: 0 9 * * 1-5
 type: command
 tool: slack_channel_post
 args:
@@ -408,7 +408,7 @@ args:
   text: "おはようございます！今日もよろしくお願いします。"
 
 ## 週次振り返り
-schedule: 0 17 * * 4
+schedule: 0 17 * * 5
 type: llm
 今週のepisodes/を読み返し、パターンを抽出してknowledge/に統合する。
 改善点があれば procedures/ に手順を追記する。
@@ -428,11 +428,10 @@ type: llm
 |--------|------------|------|
 | `### */5 * * * *` | `schedule: */5 * * * *` | H3 headings cannot be used as task separators |
 | `### 09:00` | `schedule: 0 9 * * *` | Natural language times cannot be parsed |
-| `### 毎週金曜 17:00` | `schedule: 0 17 * * 4` | Japanese notation cannot be parsed |
+| `### 毎週金曜 17:00` | `schedule: 0 17 * * 5` | Japanese notation cannot be parsed |
 | `schedule: 9:00` | `schedule: 0 9 * * *` | HH:MM format is not a 5-field cron expression |
 | `schedule: every 5 minutes` | `schedule: */5 * * * *` | English notation cannot be parsed |
-| `schedule: 0 9 * * 7` | `schedule: 0 9 * * 6` | Weekday 7 is out of range (0-6) |
-| `schedule: 0 9 * * SUN` | `schedule: 0 9 * * 6` | Weekday names cannot be used (numbers only) |
+| `schedule: 0 9 * * SUN` | `schedule: 0 9 * * 0` | Weekday names cannot be used (numbers only) |
 | `schedule: 0 25 * * *` | `schedule: 0 23 * * *` | Hour must be in the range 0-23 |
 | `schedule: 60 * * * *` | `schedule: 0 * * * *` | Minute must be in the range 0-59 |
 | `skip_pattern: ^\[\]$` (without quotes) | `skip_pattern: "^\[\]$"` | `[]` is interpreted as an empty list in YAML. Wrap it in quotes |

@@ -126,7 +126,7 @@ Chat（人間との対話）と TaskExec（実作業）はメインモデルを�
 - **クラッシュ復旧**: 前回ハートビートが失敗した場合、`state/recovery_note.md` にエラー情報が保存される。次回起動時にプロンプトに注入され、復旧後にファイルは削除される。
 - **前回からの変化**: activity_log・cron のログ・タスクの状態から、送り手ごとのメッセージ、cron の起動・スキップ・失敗、タスクの状態の変化、解けた待ち、人の返事、fallback をまとめてプロンプトに入れる（大きさに上限あり）。
 - **自発案件**: `heartbeat_done` で登録・記録した自発案件は `state/initiatives.jsonl` に残る（open は10件まで）。週1回の評価（上司の `review_initiative`、GitHub の状態、7日間の無反応）で accepted／ignored／rejected が付き、受け入れの割合が次のハートビートに出る。
-- **セッション時間制限**（`config.json` の `heartbeat`）: `soft_timeout_seconds`（デフォルト300秒）経過でラップアップ用のリマインダを注入、`hard_timeout_seconds`（デフォルト600秒）でセッションを強制終了する。
+- **セッション時間制限**（`config.json` の `heartbeat`）: `soft_timeout_seconds`（デフォルト300秒）経過でラップアップ用のリマインダを注入、`hard_timeout_seconds` を設定するとその秒数でセッションを強制終了する（デフォルト0＝無効）。
 - **アイドル時の自動コンパクト**: `heartbeat.idle_compaction_minutes`（デフォルト10分）— ストリーム終了からこの時間経過後にアイドル自動コンパクションが走る（実行エンジン側の設定）。
 
 ### 定期ハートビートのスケジュール方式
