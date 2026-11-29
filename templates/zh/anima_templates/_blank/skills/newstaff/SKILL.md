@@ -55,7 +55,7 @@ description: >-
 1. `{data_dir}/prompts/face_types.md`
 2. `{data_dir}/prompts/character_design_guide.md`
 
-不要从角色联想到酷美人。爱好不要作为工作的延伸。确认是否与现有成员的头发颜色・脸型・口吻重复。
+外貌和爱好与角色分开挑选。头发颜色・脸型・口吻选择与现有成员不同的。
 
 ### 3. 创建角色表，并通过CLI一次性创建
 
@@ -158,7 +158,7 @@ Bash: curl -s -X POST "${ANIMAWORKS_SERVER_URL:-http://localhost:18500}"/api/sys
 
 - 到任后立即着手第一个小工作，结果由你汇总传达
 
-⚠️ 不报告头像图片的生成（由新Anima自身在bootstrap中生成）
+只报告以上各项。头像图片由新Anima自身在bootstrap中生成。
 
 ### 之后由新Anima自身自主执行:
 - IDENTITY.md / SOUL.md / AGENTS.md 的充实化

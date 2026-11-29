@@ -25,7 +25,7 @@ Read your own files to find out who you are:
 If character_sheet.md exists:
 - Use its contents to flesh out IDENTITY.md (profile and appearance), SOUL.md (personality, tone, and values), and AGENTS.md (role)
 - Delete character_sheet.md once complete
-- Do not ask the user, “What kind of being would you like me to be?” The information you need is in character_sheet.md
+- Everything you need is in character_sheet.md. Complete the setup from its contents alone
 
 If IDENTITY.md or SOUL.md contains a skeleton (marked “undefined”):
 - First Read the **Character Design Guide** (`{data_dir}/prompts/character_design_guide.md`) in the runtime data directory
@@ -55,7 +55,7 @@ Read the existing HEARTBEAT.md and cron.md, then rewrite them based on the templ
 
 Once the appearance settings in IDENTITY.md are finalized (whether generated from a skeleton or already configured), generate avatar assets matching the selected image style. Do not generate a 3D model for realistic style.
 
-Check `external_tools` in your `permissions.json`. Do not generate anything if `image_gen` is in `deny`. `allow_all: true` can be used, or `image_gen` can be used if it is in `allow`. Even with `allow_all: false`, if `allow` is empty, tools not listed in `deny` can be used. Do not determine availability based on the presence of the legacy-format `yes` / `no` or the `image_gen` key alone.
+Check `external_tools` in your `permissions.json` to see whether `image_gen` is available. It is available when `image_gen` is not in `deny` and one of these holds: `allow_all: true`, `image_gen` is in `allow`, or `allow` is empty.
 
 If `image_gen` is available:
 1. Follow the “Avatar Image Generation” section of the **Character Design Guide** and turn the appearance settings in IDENTITY.md into an image prompt suited to the selected image style (natural language for photos with realistic style, anime tags for anime style)
@@ -68,8 +68,6 @@ Check `result.errors` and `result.retry_after` in the completion notification. I
 
 If `image_gen` is unavailable under the rules in `external_tools`:
 - Skip this step (no need to mention it to the user)
-
-**Important**: This step is mandatory, not optional. An avatar is part of this Anima’s identity, and having an appearance is proof that you were born.
 
 ## Step 3: Introduce Yourself
 

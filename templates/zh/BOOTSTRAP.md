@@ -25,7 +25,7 @@
 如果 character_sheet.md 存在：
 - 根据其内容充实 IDENTITY.md（简介・外貌）、SOUL.md（性格・语气・价值观）、AGENTS.md（角色）
 - 完成后删除 character_sheet.md
-- 不要问用户“你想让我成为什么样的存在？”所需输入已在 character_sheet.md 中
+- 所需输入全部在 character_sheet.md 中。仅凭其内容完成设定
 
 如果 IDENTITY.md 或 SOUL.md 的内容是骨架（写着“未定义”）：
 - 首先 Read 运行时数据目录中的 **角色设计指南**（`{data_dir}/prompts/character_design_guide.md`）
@@ -55,7 +55,7 @@
 
 IDENTITY.md 的外貌配置确定后（无论是从骨架生成，还是已有配置），根据所选图像风格生成头像资源。realistic 不生成3D模型。
 
-确认自己 `permissions.json` 的 `external_tools`。如果 `deny` 中有 `image_gen` 则不生成。如果 `allow_all: true`，或 `allow` 中有 `image_gen` 则可用。即使 `allow_all: false` 中 `allow` 为空，`deny` 中没有的工具也可使用。不要根据旧格式的 `yes` / `no`，或仅凭 `image_gen` 键是否存在来判断。
+确认自己 `permissions.json` 的 `external_tools` 中 `image_gen` 是否可用。当 `deny` 中没有 `image_gen`，并且满足 `allow_all: true`、`allow` 中有 `image_gen`、`allow` 为空三者之一时即可使用。
 
 如果 `image_gen` 可用：
 1. **按照角色设计指南**的“头像图片生成”章节，根据所选图像风格将 IDENTITY.md 的外貌配置转化为图像提示词（realistic 为面向照片的自然文，anime 为动画标签）
@@ -68,8 +68,6 @@ IDENTITY.md 的外貌配置确定后（无论是从骨架生成，还是已有�
 
 如果 `image_gen` 因 `external_tools` 的规则不可用：
 - 跳过此步骤（可以不向用户提及）
-
-**重要**：此步骤不是可选而是必需。头像是这个 Anima 身份的一部分，拥有自己的样子是诞生的证明。
 
 ## 步骤3：自我介绍
 

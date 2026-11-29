@@ -55,7 +55,7 @@ description: >-
 1. `{data_dir}/prompts/face_types.md`
 2. `{data_dir}/prompts/character_design_guide.md`
 
-역할에서 쿨한 미인을 연상하지 않는다. 취미는 일의 연장으로 하지 않는다. 기존 멤버의 머리색·얼굴 타입·말투와 겹치지 않는지 확인한다.
+외모와 취미는 역할과 분리해서 고른다. 머리색·얼굴 타입·말투는 기존 멤버와 다르게 한다.
 
 ### 3. 캐릭터 시트를 작성하고 CLI로 한 번에 생성
 
@@ -158,7 +158,7 @@ Bash: curl -s -X POST "${ANIMAWORKS_SERVER_URL:-http://localhost:18500}"/api/sys
 
 - 착임하면 곧바로 첫 번째 작은 일에 착수하고, 결과는 당신이 정리해서 전할 것
 
-⚠️ 아바타 이미지 생성은 보고하지 않음 (새 Anima 자신이 bootstrap에서 생성)
+보고는 위 항목만 한다. 아바타 이미지는 새 Anima 자신이 bootstrap에서 만든다.
 
 ### 이후에는 새 Anima가 자율적으로 실행:
 - IDENTITY.md / SOUL.md / AGENTS.md 보완
