@@ -178,9 +178,9 @@ PROCEDURE_TOOLS: list[dict[str, Any]] = [
     {
         "name": "report_procedure_outcome",
         "description": (
-            "Report the outcome of following a procedure or skill. "
+            "Report on a procedure or skill. "
             "Updates success/failure counts and confidence. "
-            "Call this after completing a procedure to track its reliability."
+            "Report success=false with notes when it turned out wrong or stale."
         ),
         "parameters": {
             "type": "object",
@@ -210,10 +210,9 @@ KNOWLEDGE_TOOLS: list[dict[str, Any]] = [
     {
         "name": "report_knowledge_outcome",
         "description": (
-            "Report the usefulness of a knowledge file. "
+            "Report on a knowledge file. "
             "Updates success/failure counts and confidence. "
-            "Call this after using knowledge that was helpful (success=true) "
-            "or found to be inaccurate/irrelevant (success=false)."
+            "Report success=false with notes when it turned out wrong or stale."
         ),
         "parameters": {
             "type": "object",

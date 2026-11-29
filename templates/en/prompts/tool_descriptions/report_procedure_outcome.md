@@ -1,4 +1,3 @@
-Report outcome of following a procedure or skill. Updates success/failure counts and confidence.
-Always call this after completing work per procedures/ or skills/.
-Use success=true on success; success=false and notes for failures.
-Low-confidence procedures are auto-flagged for improvement.
+Report on the procedure document/skill. The success/failure counts and confidence are updated.
+When the procedure document (procedures/） or the skill (skills/） was wrong or outdated, report with success=false and notes (what was different).
+When you want to record that you proceeded according to the procedure and succeeded, report with success=true.

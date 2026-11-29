@@ -280,9 +280,13 @@ class FactEdgeTypeConfig(BaseModel):
 
 
 class MemoryConfig(BaseModel):
-    """Configuration for fact extraction."""
+    """Configuration for fact extraction and action-rule lookup."""
 
     fact_edge_types: list[FactEdgeTypeConfig] = Field(default_factory=list)
+    action_rules_enabled: bool = Field(
+        default=False,
+        description="Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results.",
+    )
 
 
 class PromptConfig(BaseModel):
@@ -341,9 +345,7 @@ class ConsolidationConfig(BaseModel):
     """Configuration for memory consolidation processes."""
 
     daily_enabled: bool = True
-    weekly_distillation_enabled: bool = True
     synaptic_downscaling_enabled: bool = True
-    skill_autolearn_enabled: bool = True
     curator_auto_apply_enabled: bool = False
     daily_time: str = "02:00"  # Format: HH:MM
     min_episodes_threshold: int = 1
@@ -387,9 +389,6 @@ class ConsolidationConfig(BaseModel):
     weekly_time: str = "sun:03:00"  # Format: day:HH:MM
     indexing_enabled: bool = True  # Daily RAG indexing toggle
     indexing_time: str = "04:00"  # Format: HH:MM
-    knowledge_self_correction_enabled: bool = True
-    knowledge_self_correction_max_reconsolidation_files: int = Field(default=5, ge=0)
-    knowledge_self_correction_timeout_seconds: int = Field(default=300, ge=1)
     fact_extraction_chunk_chars: int = Field(
         default=12000,
         ge=0,
@@ -428,8 +427,8 @@ class HelperModelRole(BaseModel):
     model: str | None = Field(
         default=None,
         description=(
-            "Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, "
-            "reconsolidation, distillation) use the Anima's own model unless this is set on the role."
+            "Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) "
+            "use the Anima's own model unless this is set on the role."
         ),
     )
     credential: str | None = Field(default=None, description="Credential name for the primary model.")
@@ -457,8 +456,6 @@ class HelperModelsConfig(BaseModel):
     weekly_consolidation: HelperModelRole | None = None
     project_consolidation: HelperModelRole | None = None
     conversation_compression: HelperModelRole | None = None
-    distillation: HelperModelRole | None = None
-    reconsolidation: HelperModelRole | None = None
     asset_reconcile: HelperModelRole | None = None
     default: HelperModelRole = Field(default_factory=HelperModelRole)
 
