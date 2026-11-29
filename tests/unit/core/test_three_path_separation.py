@@ -116,8 +116,8 @@ class TestPromptTemplates:
         result = load_prompt("inbox_message", messages="test msg")
         assert "test msg" in result
         assert "delegate_task" in result
-        # Inbox runs do not have submit_tasks, so the prompt names only tools they have.
-        assert "submit_tasks" not in result
+        # Inbox runs can file open work with submit_tasks.
+        assert "submit_tasks" in result
 
     def test_task_exec_template_loads(self):
         from core.paths import load_prompt
