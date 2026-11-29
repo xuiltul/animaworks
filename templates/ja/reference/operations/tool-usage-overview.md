@@ -130,11 +130,6 @@ Mode A のスキーマでは **PascalCase 名**です。`ToolHandler` 内部で�
 スキル本文・手続きの全文は **`read_memory_file`** で相対パスを指定して読み込む（システムプロンプトのスキルカタログに `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` 等のパスが示される）。
 新規スキルを作る前に **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`** を読み、`write_memory_file` で `skills/foo.md` だけを作らず `create_skill` を使う。
 
-### アクションルール
-
-送信・投稿・通知・記憶書き込みの前に必ず確認したい手順がある場合は、`knowledge/action-rule-*.md` に `[ACTION-RULE]` と `trigger_tools:` を書く。詳細は **`read_memory_file(path="common_knowledge/operations/action-rules-guide.md")`**。
-Board 投稿の CLI もアクションルールの対象です。`animaworks-tool board post` を実行すると投稿用ルールが検索されます。
-
 ### 手順・知識のフィードバック
 
 | ツール | 説明 |

@@ -47,17 +47,16 @@ Heartbeat / Cron / 팀 설계 / 기억 / 비용 최적화의 핵심이 한 장�
 
 ### 작업·운영
 
-| 문제 | 참조 |
+| 문제 | 참조 위치 |
 |---------|--------|
-| 작업 관리 방법을 모르겠음 | `reference/operations/task-management.md` |
-| 작업 보드(사람용 대시보드)를 사용하고 싶음 | `operations/task-board-guide.md` |
-| 하트비트나 cron 설정 방법을 모르겠음 | `reference/operations/heartbeat-cron-guide.md` |
-| 전송·게시·기억 쓰기 전에 확인 규칙을 추가하고 싶음 | `operations/action-rules-guide.md` |
-| 장시간 도구 실행 방법을 모르겠음 | `operations/background-tasks.md` |
-| 작업 공간 등록·사용 방법을 모르겠음 | `operations/workspace-guide.md` |
+| 작업 관리 방법을 모르겠다 | `reference/operations/task-management.md` |
+| 작업 보드(인간용 대시보드)를 사용하고 싶다 | `operations/task-board-guide.md` |
+| 하트비트나 cron 설정을 모르겠다 | `reference/operations/heartbeat-cron-guide.md` |
+| 장시간 도구 실행 방법을 모르겠다 | `operations/background-tasks.md` |
+| 작업 공간의 등록·사용 방법을 모르겠다 | `operations/workspace-guide.md` |
 | worktree·임시 파일·캐시를 어디에 둘지 | `operations/scratch-and-worktrees.md` |
-| 새 스킬을 만드는 방법·메타데이터를 확인하고 싶음 | `common_skills/skill-creator/SKILL.md` |
-| 프로젝트 설정을 변경하고 싶음 | `reference/operations/project-setup.md` ※기술 참조 |
+| 새로운 스킬 만드는 방법·메타데이터를 확인하고 싶다 | `common_skills/skill-creator/SKILL.md` |
+| 프로젝트 설정을 변경하고 싶다 | `reference/operations/project-setup.md` ※기술 참조 |
 
 ### 도구・모델・기술
 
@@ -138,14 +137,13 @@ Heartbeat / Cron / 팀 설계 / 기억 / 비용 최적화의 핵심이 한 장�
 | 파일 | 개요 |
 |---------|------|
 | `project-setup.md` | → `reference/operations/project-setup.md` 로 이동. 프로젝트 설정 방법 |
-| `task-management.md` | 작업 관리(current_state.md 사용법과 작업 대기열, 상태 전환, 우선순위) |
-| `task-board-guide.md` | 작업 보드(사람용 대시보드)의 구조와 운영 방법 |
-| `heartbeat-cron-guide.md` | 정기 실행 설정 및 운영(하트비트 구조, cron 작업 정의, 자체 업데이트) |
-| `action-rules-guide.md` | 작업 규칙(`[ACTION-RULE]`, `trigger_tools`, 전송 전 확인, 필수 `read_memory_file`) |
+| `task-management.md` | 작업 관리(current_state.md 사용법과 작업 큐, 상태 전이, 우선순위) |
+| `task-board-guide.md` | 작업 보드(인간용 대시보드)의 구조와 운영 방법 |
+| `heartbeat-cron-guide.md` | 정기 실행 설정과 운영(하트비트 구조, cron 작업 정의, 자기 업데이트) |
 | `tool-usage-overview.md` | 도구 사용 개요(S/C/D/G/A/B 모드별 도구 체계, 내부/외부 도구, 호출 방법) |
-| `background-tasks.md` | 백그라운드 작업 실행 가이드(submit 사용법, 판단 기준, 결과 수신 방법) |
-| `workspace-guide.md` | 작업 공간 가이드(개념·등록·도구 사용·문제 해결) |
-| `scratch-and-worktrees.md` | 작업 산출물 저장 위치(scratch·공유 worktree·캐시·자동 삭제) |
+| `background-tasks.md` | 백그라운드 작업 실행 가이드(submit 사용법, 판단 기준, 결과 받는 방법) |
+| `workspace-guide.md` | 작업 공간 가이드(개념·등록·도구에서의 사용·트러블슈팅) |
+| `scratch-and-worktrees.md` | 작업물의 보관 위치(scratch·공유 worktree·캐시·자동 삭제) |
 | `model-guide.md` | → `reference/operations/model-guide.md` 로 이동. 모델 선택·설정 가이드 |
 | `mode-s-auth-guide.md` | → `reference/operations/mode-s-auth-guide.md` 로 이동. Mode S 인증 모드 설정 가이드 |
 | `voice-chat-guide.md` | → `reference/operations/voice-chat-guide.md` 로 이동. 음성 채팅 가이드 |

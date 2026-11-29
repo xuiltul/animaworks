@@ -102,7 +102,7 @@ def test_legacy_config_precedes_helper_default() -> None:
         }
     )
 
-    resolved = resolve_helper_model("distillation", config=config)
+    resolved = resolve_helper_model("conversation_compression", config=config)
 
     assert resolved.model == "codex/legacy"
     assert resolved.credential == "openai"
@@ -147,8 +147,6 @@ def test_old_production_config_resolves_existing_helper_roles() -> None:
         "weekly_consolidation",
         "project_consolidation",
         "conversation_compression",
-        "distillation",
-        "reconsolidation",
         "asset_reconcile",
     ):
         resolved = resolve_helper_model(role, config=config)
@@ -263,7 +261,7 @@ def test_legacy_llm_fallback_maps_only_to_compatible_helper_roles() -> None:
         }
     )
 
-    for role in ("episode_summary", "distillation", "reconsolidation", "conversation_compression", "asset_reconcile"):
+    for role in ("episode_summary", "conversation_compression", "asset_reconcile"):
         resolved = resolve_helper_model(role, config=config)
         assert [(item.model, item.credential) for item in resolved.fallbacks] == [("ollama/fallback", "local")]
 

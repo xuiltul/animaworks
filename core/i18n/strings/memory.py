@@ -210,14 +210,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "⚠️ 未処理メッセージ {count}件（state/overflow_inbox/、read_memory_file で確認・処理後 archive_memory_file）",
         "en": "⚠️ {count} unprocessed messages (state/overflow_inbox/; review with read_memory_file and archive after processing)",
     },
-    "distillation.none": {
-        "ja": "(なし)",
-        "en": "(none)",
-    },
-    "distillation.pattern_n_repeat": {
-        "ja": "### パターン {i} ({count}回繰り返し)",
-        "en": "### Pattern {i} (repeated {count} times)",
-    },
     "manager.action_log_header": {
         "ja": ("# {date} 行動ログ\n\n"),
         "en": ("# {date} Action log\n\n"),

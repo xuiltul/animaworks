@@ -81,15 +81,22 @@ class TestBuildPostToolHook:
 
 
 class TestMcpRuleAttachment:
-    """PostToolUse must attach ACTION-RULE bodies exactly once per tool result.
+    """PostToolUse leaves ACTION-RULE attachment to the ToolHandler.
 
     MCP aw tools (``mcp__aw__*``) get rules attached by the handler
-    (``core.tooling.handler``), so PostToolUse must NOT attach them again
-    for those tools — otherwise the rule body would appear twice.
+    (``core.tooling.handler``), and native SDK tools never map to an action
+    tool, so PostToolUse attaches nothing for either.
     """
 
     @pytest.mark.asyncio
-    async def test_mcp_tool_does_not_attach_action_rules(self, tmp_path, monkeypatch):
+    @pytest.mark.parametrize(
+        ("tool_name", "tool_input"),
+        [
+            ("mcp__aw__send_message", {"to": "u", "text": "hi"}),
+            ("Bash", {"command": "animaworks-tool gmail send --to a@example.com"}),
+        ],
+    )
+    async def test_post_tool_hook_does_not_attach_action_rules(self, tmp_path, monkeypatch, tool_name, tool_input):
         from core.execution.engines.claude._sdk_hooks import _build_post_tool_hook
         from core.tooling.policy import action_gate
         from core.tooling.policy.action_gate import ActionRule
@@ -106,11 +113,10 @@ class TestMcpRuleAttachment:
 
         hook = _build_post_tool_hook(tmp_path)
         result = await hook(
-            {"tool_name": "mcp__aw__send_message", "tool_input": {"to": "u", "text": "hi"}},
+            {"tool_name": tool_name, "tool_input": tool_input},
             None,
             None,
         )
-        # MCP rules are attached handler-side; PostToolUse must not add them.
         assert result == {}
         assert calls == []
 

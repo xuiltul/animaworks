@@ -33,6 +33,8 @@ STALE_RUNTIME_FILES: tuple[str, ...] = (
     "common_knowledge/operations/machine-workflow-pdm.md",
     "common_knowledge/operations/machine-workflow-reviewer.md",
     "common_knowledge/operations/machine-workflow-tester.md",
+    "common_knowledge/operations/action-rules-guide.md",
+    "common_knowledge/operations/action-rule-memory-write-destination.md",
 )
 
 

@@ -11,7 +11,7 @@ Priming は compact の単一路線で動作する。送信者・タスク・常
 | A: sender_profile | `shared/users/{sender}/index.md` | medium |
 | B: recent_activity | `activity_log/` + shared channels | trusted |
 | C: related_knowledge | RAG ベクトル検索（knowledge + common_knowledge） | medium / untrusted |
-| C0: important_knowledge | `[IMPORTANT]` タグ付きチャンク | medium |
+| C0: important_knowledge | frontmatter に `always_prime: true` を持つチャンク | medium |
 | E: pending_tasks | TaskStore + task results | trusted |
 | F: episodes | RAG ベクトル検索（episodes/） | medium |
 
@@ -74,9 +74,9 @@ RAG ベクトル検索で関連知識を注入する。
 
 ## Channel C0: important_knowledge
 
-`[IMPORTANT]` タグ付きチャンクの概要ポインタを注入する。
+frontmatter に `always_prime: true` を持つチャンクの概要ポインタを注入する。
 
-- **対象**: `knowledge/` 内の `[IMPORTANT]` タグ付きチャンク
+- **対象**: `knowledge/` と common_knowledge のうち、frontmatter に `always_prime: true` を持つチャンク
 - **注入形式**: 概要ポインタ。詳細は `read_memory_file` で取得
 - **用途**: 重要な業務ルール・判断基準の想起
 

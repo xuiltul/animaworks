@@ -1156,13 +1156,10 @@ class LifecycleMixin:
                 )
                 raise
 
-        autolearn = self._run_autonomous_skill_learning()
         summary = result.summary or ""
         truncated = _project_consolidation_was_interrupted(result)
         if truncated:
             summary += "\n\n[TRUNCATED] Project consolidation was interrupted; partial outputs were kept."
-        if autolearn is not None and autolearn.report_lines:
-            summary = (summary + "\n\n" if summary else "") + "\n".join(autolearn.report_lines)
 
         elapsed_ms = int((_time.monotonic() - start_mono) * 1000)
         return CycleResult(
@@ -1263,10 +1260,7 @@ class LifecycleMixin:
                 message_intent="request",
             )
 
-        autolearn = self._run_autonomous_skill_learning()
         summary = result.summary or ""
-        if autolearn is not None and autolearn.report_lines:
-            summary = (summary + "\n\n" if summary else "") + "\n".join(autolearn.report_lines)
 
         elapsed_ms = int((_time.monotonic() - start_mono) * 1000)
         return CycleResult(
@@ -1275,16 +1269,6 @@ class LifecycleMixin:
             summary=summary,
             duration_ms=elapsed_ms,
         )
-
-    def _run_autonomous_skill_learning(self: _LifecycleHost):
-        """Run deterministic skill auto-learning after successful consolidation."""
-        from core.config import load_config
-
-        if not load_config().consolidation.skill_autolearn_enabled:
-            return None
-        from core.skills.autolearn_lifecycle import run_autonomous_skill_learning_for
-
-        return run_autonomous_skill_learning_for(self)
 
     async def run_cron_task(
         self: _LifecycleHost,

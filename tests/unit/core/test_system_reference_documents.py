@@ -915,8 +915,6 @@ _EXPECTED_FILES = [
     "communication/call-human-guide.md",
     "communication/message-quality-protocol.md",
     "communication/sending-limits.md",
-    "operations/action-rule-memory-write-destination.md",
-    "operations/action-rules-guide.md",
     "operations/background-tasks.md",
     "operations/report-formats.md",
     "operations/scratch-and-worktrees.md",

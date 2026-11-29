@@ -36,7 +36,7 @@ def test_template_sync_migration_updates_shared_files_and_direct_read_prompts(
         template_root / "prompts" / "face_types.md"
     ).read_text(encoding="utf-8")
     assert (prompts_dir / "behavior_rules.md").read_text(encoding="utf-8") == "leave unrelated runtime prompt"
-    assert "gmail_draft" in action_guide.read_text(encoding="utf-8")
+    assert not action_guide.exists()
     assert "trust_level" in (data_dir / "common_skills" / "skill-creator" / "SKILL.md").read_text(encoding="utf-8")
 
 

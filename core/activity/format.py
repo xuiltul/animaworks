@@ -10,8 +10,8 @@ from __future__ import annotations
 """Shared interpretation helpers for activity-log entries.
 
 Centralises the *parsing* of activity entries so callers (priming,
-conversation view, timeline, compaction, audit, search, health,
-distillation) need not re-implement it: reading (:func:`iter_entries`),
+conversation view, timeline, compaction, audit, search, health)
+need not re-implement it: reading (:func:`iter_entries`),
 display text (:func:`entry_text`), conversation role
 (:func:`entry_role`), ``tool_use``⇄``tool_result`` pairing
 (:func:`pair_tool_events`), truncation (:func:`clip`) and the canonical
