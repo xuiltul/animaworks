@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: d622e3c9deba09c368fd17c9903eff2af5789da1022de62d183596598a06643a -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: b6e77faba1de644f9d3dccafa86bdb57e08435b8c3762b27f05f230c600958de -->
 
 # モジュール一覧
 
@@ -164,7 +164,7 @@ Digital Anima のライフサイクルと実行時オブジェクト。
 | `core.anima.inbox_overflow` | 100 | — |
 | `core.anima.lifecycle` | 1706 | — |
 | `core.anima.messaging` | 1332 | — |
-| `core.anima.response_normalize` | 141 | — |
+| `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
 | `core.anima.settings_store` | 111 | — |
 | `core.anima.skills_check` | 15 | — |
@@ -279,7 +279,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.cli_stream` | 328 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
-| `core.execution.engines.claude._sdk_hooks（非公開）` | 654 | — |
+| `core.execution.engines.claude._sdk_hooks（非公開）` | 662 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
 | `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
@@ -415,9 +415,9 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.company` | 18 | Localized strings for company management. |
 | `core.i18n.strings.config` | 840 | Domain-specific i18n strings. |
 | `core.i18n.strings.discord` | 28 | — |
-| `core.i18n.strings.execution` | 221 | Domain-specific i18n strings. |
+| `core.i18n.strings.execution` | 219 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
-| `core.i18n.strings.handler_ext` | 393 | Domain-specific i18n strings (handler part 2). |
+| `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
 | `core.i18n.strings.lifecycle` | 104 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 452 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
@@ -1029,8 +1029,8 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.handler_create_anima` | 101 | — |
 | `core.tooling.handler_delegation` | 310 | — |
 | `core.tooling.handler_exec` | 374 | — |
-| `core.tooling.handler_files` | 899 | — |
-| `core.tooling.handler_memory` | 1514 | — |
+| `core.tooling.handler_files` | 906 | — |
+| `core.tooling.handler_memory` | 1572 | — |
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
@@ -1048,7 +1048,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.policy.schemas.chat_files` | 42 | — |
 | `core.tooling.policy.schemas.converters` | 27 | — |
 | `core.tooling.policy.schemas.loader` | 101 | — |
-| `core.tooling.policy.schemas.memory` | 228 | — |
+| `core.tooling.policy.schemas.memory` | 239 | — |
 | `core.tooling.policy.schemas.notification` | 71 | — |
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
@@ -1062,6 +1062,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.skill_promotion_tool` | 176 | — |
 | `core.tooling.standalone` | 320 | — |
 | `core.tooling.tool_context` | 17 | Shared runtime state passed to ToolHandler mixin delegates. |
+| `core.tooling.truncation_markers` | 71 | — |
 
 ## `core.tooling.policy`
 

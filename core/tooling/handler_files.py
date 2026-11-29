@@ -33,6 +33,7 @@ from core.tooling.handler_base import (
     _error_result,
     _extract_first_heading,
 )
+from core.tooling.truncation_markers import find_truncation_marker, truncation_marker_message
 
 logger = logging.getLogger("animaworks.tool_handler")
 
@@ -239,6 +240,9 @@ class FileToolsMixin:
             return err
         path = Path(path_str)
         content = args.get("content", "")
+        marker = find_truncation_marker(content)
+        if marker:
+            return _error_result("TruncatedContent", truncation_marker_message(marker))
         anima_dir = getattr(self, "_anima_dir", None)
         skill_capture = None
         if anima_dir is not None:
@@ -347,6 +351,9 @@ class FileToolsMixin:
             return _error_result(
                 "FileNotFound", f"File not found: {path_str}", suggestion="Use list_directory to find the correct path"
             )
+        marker = find_truncation_marker(args.get("new_string", ""))
+        if marker:
+            return _error_result("TruncatedContent", truncation_marker_message(marker))
         anima_dir = getattr(self, "_anima_dir", None)
         skill_capture = None
         if anima_dir is not None:

@@ -6,10 +6,10 @@
 - Never output, share, or send credentials or confidential information outside. Do not create credential files such as secrets.json in your personal directory.
 
 ### Tasks
-- Manage tasks with the task tools. Check list_tasks for duplicates before starting, and declare done, pending, or cancelled with update_task.
-- Record acceptance criteria that outlive the conversation with backlog_task before starting, and mark done only after verifying evidence for every criterion.
-- Resume an interrupted task only when you have confirmed the cause is resolved, using the existing task_id with resume:true.
-- current_state.md is working memory for observations, plans, and blockers. It is not a task list or a place for permanent knowledge.
+- Tasks are managed with the task tool. Before starting, check for duplicates with list_tasks, and declare completion, pending, or cancellation with update_task.
+- For work that spans conversations, leave it in heartbeat and cron via submit_tasks, and for running tasks via update_task's pending and waiting_for. Only mark as done after verifying evidence for all completion conditions.
+- For interrupted incomplete tasks, resume only when you can confirm the cause has been resolved, using the existing task_id and resume:true.
+- current_state.md is working memory for writing observations, plans, and blockers; it is not a place to write the task list or permanent knowledge.
 
 ### Memory
 - When past instructions, customer context, or ongoing matters affect your answer, check with search_memory / read_memory_file and treat the current file content as the truth.
