@@ -24,6 +24,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from core.anima.heartbeat_inputs import parse_digest_command
+from core.anima.heartbeat_pacing import read_base_interval, self_scheduled_due
 from core.anima.workspace_files import HEARTBEAT_FILE
 from core.config.models import load_config
 from core.i18n import t
@@ -31,7 +32,6 @@ from core.platform.atomic_io import atomic_write_json, atomic_write_text
 from core.platform.tasks import spawn
 from core.runtime.cron_diagnostics import cron_diagnostics_digest, diagnose_cron_task
 from core.runtime.cron_followup import command_followup_output, should_suppress_cron_followup
-from core.runtime.heartbeat_pacing import self_scheduled_due
 from core.runtime.memory_service import MemoryService
 from core.runtime.schedule_parser import parse_cron_md, parse_heartbeat_config, parse_schedule
 from core.runtime.task_runner_supervisor import TaskRunnerSupervisor
@@ -79,16 +79,7 @@ def read_per_anima_heartbeat_interval(anima_dir: Path, app_config: Any) -> int:
     Only int/float values in [1, 1440] are accepted; anything else (missing,
     malformed, or out of range) falls back to ``app_config.heartbeat.interval_minutes``.
     """
-    try:
-        status_path = anima_dir / "status.json"
-        if status_path.is_file():
-            data = json.loads(status_path.read_text(encoding="utf-8"))
-            val = data.get("heartbeat_interval_minutes")
-            if isinstance(val, (int, float)) and 1 <= val <= 1440:
-                return int(val)
-    except (json.JSONDecodeError, OSError, ValueError):
-        logger.debug("Failed to read heartbeat_interval_minutes from %s", anima_dir)
-    return app_config.heartbeat.interval_minutes
+    return read_base_interval(anima_dir, app_config)
 
 
 class SchedulerManager:

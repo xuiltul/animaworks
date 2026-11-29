@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from core.anima.heartbeat_pacing import HEARTBEAT_DONE_FILE
 from core.anima.initiatives import InitiativeLedger
-from core.runtime.heartbeat_pacing import HEARTBEAT_DONE_FILE
 
 
 def _handler(tmp_path: Path, name: str = "worker"):
@@ -40,7 +40,7 @@ def test_heartbeat_done_is_heartbeat_only(tmp_path: Path) -> None:
 
 def test_heartbeat_done_opens_initiative_and_records_report(tmp_path: Path, heartbeat_session) -> None:
     handler = _handler(tmp_path)
-    with patch("core.runtime.heartbeat_pacing.current_effective_interval", return_value=43):
+    with patch("core.anima.heartbeat_pacing.current_effective_interval", return_value=43):
         result = json.loads(
             handler.handle(
                 "heartbeat_done",

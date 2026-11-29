@@ -876,8 +876,8 @@ class HeartbeatMixin:
         lean; a full-profile cycle keeps the regular interval. Never raises.
         """
         try:
+            from core.anima.heartbeat_pacing import build_next_wake, current_effective_interval, read_heartbeat_done
             from core.config.model_mode import resolve_harness_profile
-            from core.runtime.heartbeat_pacing import build_next_wake, current_effective_interval, read_heartbeat_done
 
             done = read_heartbeat_done(self.anima_dir, since=cycle_started_at)
             if done is None:
