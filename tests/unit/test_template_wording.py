@@ -65,7 +65,10 @@ class TestOrgContext:
 class TestInboxMessage:
     def test_ja_returns_results_and_keeps_open_work_as_tasks(self) -> None:
         text = _prompt("ja", "inbox_message.md")
-        assert "その回で終わるものは結果を返し、終わらないものはタスクに残して結果が出たときに1通返す" in text
+        assert (
+            "その回で終わるものは結果を返し、終わらないものは submit_tasks でタスクに残して結果が出たときに1通返す"
+            in text
+        )
         assert "current_state" not in text
 
     @pytest.mark.parametrize("locale", _LOCALES)
