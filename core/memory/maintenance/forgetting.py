@@ -212,7 +212,7 @@ class ForgettingEngine:
         - ``importance == "important"`` ([IMPORTANT] tag), unless the
           top-level important safety net has expired
         - ``protected is True`` (manual protection flag)
-        - ``version >= 3`` (mature procedure that survived reconsolidation)
+        - ``version >= 3`` (mature procedure revised several times)
         """
         if metadata.get("importance") == "important" and not important_expired:
             return True

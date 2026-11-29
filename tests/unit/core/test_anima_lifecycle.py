@@ -29,7 +29,6 @@ async def test_project_daily_consolidation_skips_phase_a_and_scopes_prompt() -> 
         name="librarian",
         memory=MagicMock(),
         _agent_session_lock=asyncio.Lock(),
-        _run_autonomous_skill_learning=lambda: None,
     )
     owner.memory.read_model_config.return_value = ModelConfig(model="test-model")
     agent = MagicMock()

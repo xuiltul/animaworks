@@ -81,7 +81,7 @@ def test_legacy_keys_and_helper_default_become_fallbacks_for_self_roles(anima_di
         helper_models={"default": {"model": "openai/default", "credential": "openai"}},
     )
 
-    for role in ("episode_summary", "distillation", "reconsolidation"):
+    for role in ("episode_summary",):
         resolved = resolve_helper_model(role, anima_dir, config=config)
         assert (resolved.model, resolved.source) == ("claude-opus-5-5", SELF_SOURCE)
         assert _pairs(resolved.fallbacks) == [("codex/gpt-6-luna", "openai"), ("ollama/fallback", "local")]
@@ -111,22 +111,22 @@ def test_explicit_role_model_opts_a_self_role_out(anima_dir: Path) -> None:
             "helper_models": {"episode_summary": {"model": "openai/status-summary", "credential": "openai"}},
         },
     )
-    config = _config(helper_models={"distillation": {"model": "codex/config-distill", "credential": "openai"}})
+    config = _config(helper_models={"project_consolidation": {"model": "codex/config-project", "credential": "openai"}})
 
     summary = resolve_helper_model("episode_summary", anima_dir, config=config)
-    distill = resolve_helper_model("distillation", anima_dir, config=config)
+    project = resolve_helper_model("project_consolidation", anima_dir, config=config)
 
     assert (summary.model, summary.source) == ("openai/status-summary", "status.helper_models.episode_summary")
-    assert (distill.model, distill.source) == ("codex/config-distill", "config.helper_models.distillation")
-    assert not summary.is_self and not distill.is_self
+    assert (project.model, project.source) == ("codex/config-project", "config.helper_models.project_consolidation")
+    assert not summary.is_self and not project.is_self
     assert summary.allow_agent_sdk_fallback is False
-    assert distill.allow_agent_sdk_fallback is False
+    assert project.allow_agent_sdk_fallback is False
 
 
 def test_role_policy_without_a_model_applies_to_the_self_resolution(anima_dir: Path) -> None:
     config = _config(
         helper_models={
-            "reconsolidation": {
+            "episode_summary": {
                 "fallbacks": [{"model": "openai/role-fallback", "credential": "openai"}],
                 "allow_agent_sdk_fallback": False,
                 "max_output_tokens": 999,
@@ -134,7 +134,7 @@ def test_role_policy_without_a_model_applies_to_the_self_resolution(anima_dir: P
         }
     )
 
-    resolved = resolve_helper_model("reconsolidation", anima_dir, config=config)
+    resolved = resolve_helper_model("episode_summary", anima_dir, config=config)
 
     assert (resolved.model, resolved.source) == ("claude-opus-5-5", SELF_SOURCE)
     assert _pairs(resolved.fallbacks) == [("openai/role-fallback", "openai")]
@@ -376,7 +376,6 @@ async def test_weekly_consolidation_self_turn_uses_the_anima_model_config(anima_
         anima_dir=anima_dir,
         memory=MagicMock(),
         _agent_session_lock=asyncio.Lock(),
-        _run_autonomous_skill_learning=lambda: None,
     )
     owner.memory.read_model_config.return_value = base
     agent = MagicMock()
@@ -428,10 +427,10 @@ async def test_helper_one_shot_tries_own_model_then_configured_helper(anima_dir:
     from core.llm.helper_completion import one_shot_helper_completion
 
     config = _config(consolidation={"llm_model": "codex/gpt-6-luna", "llm_credential": "openai"})
-    resolved = resolve_helper_model("distillation", anima_dir, config=config)
+    resolved = resolve_helper_model("episode_summary", anima_dir, config=config)
     completion = AsyncMock(side_effect=[None, "helper response"])
     with patch("core.llm.oneshot.one_shot_completion", completion):
-        result = await one_shot_helper_completion("prompt", role="distillation", resolved=resolved)
+        result = await one_shot_helper_completion("prompt", role="episode_summary", resolved=resolved)
 
     assert result == "helper response"
     assert [(call.kwargs["model"], call.kwargs["credential"]) for call in completion.await_args_list] == [
