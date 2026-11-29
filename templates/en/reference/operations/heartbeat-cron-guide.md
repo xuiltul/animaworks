@@ -8,13 +8,17 @@ Refer to this when you want to change scheduled-run behavior or add a new schedu
 Heartbeat is a mechanism that automatically starts Digital Anima at regular intervals to check the situation and make plans.
 It automates the same behavior as a person periodically checking their inbox and reviewing work in progress.
 
-### Important: Heartbeat Is for “Checking and Planning” Only
+### The Heartbeat's Role: Respond to Changes and Take One Step Toward an Objective
 
-Heartbeat checks for meaningful changes and determines what follow-up is needed. No ritualistic retrospective report is required.
+The heartbeat receives inputs the harness collects (why it woke, changes since the last heartbeat, objectives, initiatives, and how many messages to people remain today) and works in this order:
 
-- MUST: Keep Heartbeat focused on checking the situation and making decisions.
-- MUST NOT: Perform long-running tasks (such as coding or making a large number of tool calls) during Heartbeat.
-- MUST: When you discover a task that needs to be performed, delegate it via `delegate_task` if you have subordinates, or submit it as a task via `submit_tasks`.
+1. Handle the changes that the inbox, cron, and automatic wait resumption do not pick up.
+2. Advance one initiative whose trigger is met and leave an artifact.
+3. If there is none, take one step, within what you may do, on the objective with the largest gap, and register it as an initiative.
+4. Prepare for what is coming soon.
+5. Finally call `heartbeat_done` to record the outcome, the output kind, and when you want to wake next.
+
+Hand long work (coding, many tool calls) to your own TaskExec with `submit_tasks`, or to a subordinate with `delegate_task`.
 
 Submitted tasks are executed by the **TaskExec path**, independently of periodic Heartbeat.
 TaskExec retrieves executable persistent tasks from the canonical TaskStore. The host manages wake-up notifications and recovery; legacy LLM JSON files are not monitored.
@@ -74,65 +78,40 @@ When a supervisor edits a subordinate Anima’s `HEARTBEAT.md`, use `read_memory
 # Heartbeat: {name}
 
 ## 活動時間
-24時間（サーバー設定タイムゾーン）
+9:00 - 22:00
 
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーが発生していないか
-- 自分の作業領域に新しいファイルが置かれていないか
-- 何もなければ何もしない（HEARTBEAT_OK）
+## 目標
+1. Link open customer issues to Issues
+   - Purpose: every promise-ledger row is linked to an Issue
+   - Measure: rows without an Issue
+   - Data: the promise ledger
+   - Allowed: filing Issues and assigning owners
+   - Output: draft (default) / silent / notify / ask
 
-## 通知ルール
-- 緊急と判断した場合のみ関係者に通知
-- 同じ内容の通知は24時間以内に繰り返さない
+## 変化の材料
+digest_command: scripts/open-promises.sh
 ```
 
 ### Configuration Fields
 
 **Run interval**:
-- Configure using `heartbeat.interval_minutes` in `config.json` (1–1440 minutes; default 30). Changes via `HEARTBEAT.md` are not allowed.
+- Set with `heartbeat.interval_minutes` in `config.json` (1–1440 minutes; default 30) or `heartbeat_interval_minutes` in `status.json`.
+- `next_wake_minutes` in `heartbeat_done` can bring the next wake forward to as soon as 20 minutes (`heartbeat.min_next_wake_minutes`). It can be pushed back only up to the current interval; without the call, the current interval applies.
 
-**Activity hours** (SHOULD):
+**Activity hours**:
 - Specify in `HH:MM - HH:MM` format (e.g., `9:00 - 22:00`).
 - Heartbeat does not start outside these hours.
 - Default when unset: 24 hours (all hours).
 - The time zone can be configured using `system.timezone` in `config.json`. If unset, the system time zone is detected automatically.
 
-**Checklist** (MUST):
-- Items for the agent to check when Heartbeat starts.
-- Write as a bullet list (each item beginning with `- `).
-- The checklist content is passed directly into the agent’s prompt.
-- Customizable: Add or change items to suit Anima’s role.
+**Objectives**:
+- One to three. For each, write the purpose, the measure, where the data is, what you may do, and the output kind.
+- Everything in HEARTBEAT.md except the activity hours and change sources goes into the prompt as the objectives.
+- Reading the inbox, clock-time work, and checking crons belong to their own paths (inbox, cron, time-wait tasks).
 
-### Checklist Customization Examples
-
-Default (common to all Anima):
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
-
-Example for a development role:
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーが発生していないか
-- 監視対象のGitHubリポジトリに新しいIssueやPRがないか
-- CI/CDの失敗アラートがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
-
-Example for a communications role:
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- Slackの未読メンションがないか
-- 返信待ちのメールがないか
-- 進行中タスクにブロッカーがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
+**Change sources** (optional):
+- One line `digest_command: <shell command>`. It runs just before the heartbeat through the same runner as command crons, and its output is added to "changes since the last heartbeat".
+- When the output is the same as last time, it becomes one line: "Unchanged: … (checked T)".
 
 ### Execution Model (Cost Optimization)
 
@@ -145,16 +124,16 @@ For details, see the “Background Model” section of `reference/operations/mod
 ### Heartbeat Internals
 
 - **Crash recovery**: If the previous Heartbeat failed, error information is saved in `state/recovery_note.md`. It is injected into the prompt at the next startup, and the file is deleted after recovery.
-- **Retrospective log**: If Heartbeat output contains a `[REFLECTION]...[/REFLECTION]` block, it is recorded in activity_log as `heartbeat_reflection` and included in the context of subsequent Heartbeats.
-- **Subordinate checks**: For Anima with subordinates, instructions to check their status are automatically injected into Heartbeat and Cron prompts.
+- **Changes since the last heartbeat**: From activity_log, cron logs, and task states, the prompt gets messages per sender, cron fires/skips/failures, task state changes, resolved waits, replies from people, and fallbacks (size-capped).
+- **Initiatives**: Initiatives registered and recorded with `heartbeat_done` live in `state/initiatives.jsonl` (at most 10 open). A weekly evaluation (a supervisor's `review_initiative`, GitHub states, 7 days without a signal) marks them accepted/ignored/rejected, and the acceptance rate appears in the next heartbeat.
 - **Session time limits** (`heartbeat` in `config.json`): After `soft_timeout_seconds` (default 300 seconds), a wrap-up reminder is injected; after `hard_timeout_seconds` (default 600 seconds), the session is forcibly ended.
 - **Automatic compaction when idle**: `heartbeat.idle_compaction_minutes` (default 10 minutes) — idle auto-compaction runs once this much time has passed since the stream ended (an execution-engine setting).
 
 ### Periodic Heartbeat Scheduling Method
 
-When the effective interval (after applying Activity Level and rounding down to a minimum of 5 minutes) is **60 minutes or less and divides evenly into 60**, it is distributed across minute slots using APScheduler’s `CronTrigger` (combined with a name-based offset of 0–9 minutes).
+The heartbeat fires by **polling every minute** (`_heartbeat_check`). It starts when the effective interval (after Activity Level, a 5-minute floor, and a name-based 0–9 minute offset) has passed since the last `heartbeat_start`, or when the time the last `heartbeat_done` asked for (`state/heartbeat_next.json`) has come. The request survives restarts; when the file is missing or broken, the interval applies.
 
-Otherwise (for example, an effective interval of 61 minutes, or an interval such as 43 minutes that does not divide evenly into 60), it uses **polling every minute** (`_heartbeat_check`), firing based on “time elapsed since the previous run.” This implementation avoids issues caused by the legacy `IntervalTrigger`.
+Full-profile models (no `harness_profile` in models.json, or `full`), and runs that fell back to a full-profile model, ignore the request, wake on the interval, and are stopped by `heartbeat.full_profile_hard_timeout_seconds` (default 900 seconds).
 
 ### Background Tools (core/tasks/background.py）
 

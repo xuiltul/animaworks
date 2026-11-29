@@ -1,1 +1,1 @@
-태스크 결과를 선언합니다. 검증 후 status='done', 대기 사유가 있으면 'pending', 중지 시 'cancelled'를 사용하세요. in_progress는 호스트가 관리하므로 설정하지 마세요. 중단된 미종료 태스크를 의도적으로 재개하려면 submit_tasks에 기존 task_id와 resume=true를 전달하세요. 저장된 입력과 이력을 보존합니다.
+태스크 결과를 선언합니다. 검증 후 status='done', 기다릴 때는 'pending'으로 두고 waiting_for에 무엇이 갖춰지면 진행되는지 적으며, 중지 시 'cancelled'를 사용하세요. in_progress는 호스트가 관리하므로 설정하지 마세요. 중단된 미종료 태스크를 의도적으로 재개하려면 submit_tasks에 기존 task_id와 resume=true를 전달하세요. 저장된 입력과 이력을 보존합니다.
