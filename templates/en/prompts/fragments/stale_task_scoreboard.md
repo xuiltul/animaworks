@@ -1,5 +1,5 @@
-## Open tasks (oldest first)
+## In-progress tasks (oldest first)
 
 {tasks}{overflow}
 
-⚠️ marks tasks that have not moved for more than 24 hours.
+⚠️ indicates items that have not moved for 24 hours or more.

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=9570ff5c5b3a864651290a58dd41f89402a563322ca2420cff2b74d98392b75a generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=59a8048ec8270455f5777733af31f84fef1d6d564c90376b55e119c525175f8d generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 설정 참조
 
@@ -623,18 +623,24 @@
 |---|---|---|---|
 | `heartbeat` | `HeartbeatConfig` | `{HeartbeatConfig}` | 정기적인 heartbeat 실행 설정. |
 | `heartbeat.interval_minutes` | `int` | `30` | — |
-| `heartbeat.current_state_max_chars` | `int` | `8000` | Max chars for current_state.md before trim; 0 = disabled |
-| `heartbeat.current_state_cleanup_chars` | `int` | `2000` | Soft cleanup threshold for current_state.md; 0 = 80% of current_state_max_chars |
-| `heartbeat.heartbeat_md_max_bytes` | `int` | `8000` | Max bytes of HEARTBEAT.md before a compaction instruction is injected into the heartbeat prompt; 0 = disabled |
-| `heartbeat.recent_dialogue_max_age_hours` | `int` | `6` | Include recent chat dialogue in heartbeat context only when the last turn is younger than this many hours; 0 = always include |
-| `heartbeat.soft_timeout_seconds` | `int` | `300` | Seconds before injecting a wrap-up system-reminder into the HB session |
-| `heartbeat.hard_timeout_seconds` | `int` | `0` | Seconds before forcefully terminating the HB session; 0 = disabled |
-| `heartbeat.cron_followup_repeat_suppress_hours` | `float` | `6.0` | Suppress a command cron's LLM follow-up when its output is identical to the previous follow-up for this many hours; 0 disables suppression |
-| `heartbeat.default_model` | `str \| None` | `null` | global background model for heartbeat/cron (None = use main model) |
+| `heartbeat.current_state_max_chars` | `int` | `8000` | 트림 전 current_state.md의 최대 문자 수; 0 = 비활성화 |
+| `heartbeat.current_state_cleanup_chars` | `int` | `2000` | current_state.md의 소프트 정리 임계값; 0 = current_state_max_chars의 80% |
+| `heartbeat.heartbeat_md_max_bytes` | `int` | `8000` | heartbeat 프롬프트에 압축 지시가 주입되기 전 HEARTBEAT.md의 최대 바이트 수; 0 = 비활성화 |
+| `heartbeat.recent_dialogue_max_age_hours` | `int` | `6` | 마지막 턴이 이 시간(시간 단위)보다 최근일 때만 heartbeat 컨텍스트에 최근 채팅 대화를 포함; 0 = 항상 포함 |
+| `heartbeat.soft_timeout_seconds` | `int` | `300` | HB 세션에 마무리 시스템 리마인더를 주입하기 전까지의 초; 0 = 비활성화 |
+| `heartbeat.hard_timeout_seconds` | `int` | `0` | HB 세션을 강제 종료하기 전까지의 초; 0 = 비활성화 |
+| `heartbeat.cron_followup_repeat_suppress_hours` | `float` | `6.0` | 명령 cron의 출력이 이전 후속 처리와 동일할 경우 이 시간(시간 단위) 동안 LLM 후속 처리를 억제; 0은 억제 비활성화 |
+| `heartbeat.min_next_wake_minutes` | `int` | `20` | heartbeat_done이 요청할 수 있는 가장 이른 다음 heartbeat; 최신은 현재 유효 간격이므로 heartbeat는 더 빨리만 올 수 있음 |
+| `heartbeat.full_profile_hard_timeout_seconds` | `int` | `900` | 유효 모델의 harness_profile=full인 heartbeat 사이클(예: 폴백 사이클)의 하드 타임아웃; 0 = hard_timeout_seconds 사용 |
+| `heartbeat.human_messages_per_day` | `int` | `2` | anima당 하루에 인간에게 자발적으로 보내는 메시지(call_human) 수, 남은 수로 표시 |
+| `heartbeat.digest_max_chars` | `int` | `3000` | heartbeat 프롬프트에서 마지막 heartbeat 이후 다이제스트의 크기 상한 |
+| `heartbeat.initiative_evaluation_enabled` | `bool` | `true` | 주간 이니셔티브 평가기 실행 (GitHub 신호, 신호 없음 -> 무시) |
+| `heartbeat.initiative_evaluation_time` | `str` | `"thu:06:00"` | 주간 이니셔티브 평가 시간 (dow:HH:MM 형식) |
+| `heartbeat.default_model` | `str \| None` | `null` | heartbeat/cron의 전역 백그라운드 모델 (None = 메인 모델 사용) |
 | `heartbeat.enable_read_ack` | `bool` | `false` | — |
-| `heartbeat.delegation_dm_enabled` | `bool` | `true` | delegate_task already writes the pending descriptor for the target; the DM only wakes an extra inbox run. Set false to skip it. |
-| `heartbeat.idle_compaction_minutes` | `float` | `10.0` | Minutes after last stream end to trigger idle auto-compaction |
-| `heartbeat.resolved_interaction_reminder_hours` | `int` | `48` | Hours to inject resolved-approval reminders into the system prompt; 0 disables the reminder section |
+| `heartbeat.delegation_dm_enabled` | `bool` | `true` | delegate_task는 이미 대상에 대한 대기 설명자를 작성함; DM은 추가 inbox 실행만 깨움. false로 설정하면 건너뜀. |
+| `heartbeat.idle_compaction_minutes` | `float` | `10.0` | 마지막 스트림 종료 후 유휴 자동 압축을 트리거하기까지의 분 |
+| `heartbeat.resolved_interaction_reminder_hours` | `int` | `48` | 해결된 승인 리마인더를 시스템 프롬프트에 주입하는 시간(시간 단위); 0은 리마인더 섹션 비활성화 |
 
 ### `voice`
 
@@ -910,9 +916,9 @@
 
 ## `models.json`
 
-모델명 패턴별 실행 모드와 컨텍스트 윈도우입니다.
+모델 이름 패턴별 실행 모드와 컨텍스트 윈도우입니다.
 
-| 모델명 패턴 | 모드 | 컨텍스트 윈도우 |
+| 모델 이름 패턴 | 모드 | 컨텍스트 윈도우 |
 |---|---|---:|
 | `agy/*` | `Y` | 1000000 |
 | `anthropic/claude-*` | `A` | 200000 |
@@ -929,6 +935,7 @@
 | `codex/*` | `C` | 128000 |
 | `codex/gpt-4.1` | `C` | 1000000 |
 | `codex/gpt-5.4` | `C` | 272000 |
+| `codex/gpt-6*` | `C` | 272000 |
 | `codex/o3` | `C` | 200000 |
 | `codex/o4-mini` | `C` | 200000 |
 | `cursor/*` | `D` | 1000000 |

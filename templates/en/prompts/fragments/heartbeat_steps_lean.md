@@ -1,14 +1,14 @@
-## Order for this run
-1. Handle the changes that no other path (inbox, cron, automatic wait resumption) picks up.
-2. Advance one initiative whose trigger is met and leave an artifact. Close it when it is finished; when it continues, set its next trigger.
-3. If there is none, take one step, within what you may do, on the objective with the largest gap, and register it as an initiative.
-4. Prepare for what is coming soon (drafts, reading ahead).
-5. Finally call `heartbeat_done`. Put the steps that were empty in `empty_steps` and the output kind in `output_kind`. To wake sooner, give `next_wake_minutes` and `wake_reason`.
+## Order of this round
+1. Handle changes that other routes (inbox, cron, waiting automatic resumption) do not pick up.
+2. Advance one spontaneous case whose triggers are all present, and leave a deliverable. If done, close it; if it continues, attach the next trigger again.
+3. If there is none, take just one step, within the allowed scope, on the one with the largest goal gap, and register it as a spontaneous case.
+4. Prepare for near-term plans (drafts, pre-reading).
+5. Finally, call `heartbeat_done`. Write empty stages in `empty_steps`, and the output method in `output_kind`. If you want to wake up early, write `next_wake_minutes` and `wake_reason`.
 
-Output kinds (default: draft):
-- silent: do it quietly (within your own area, and reversible)
-- draft: a draft (for the daily report or digest)
-- notify: let people know
+The output method is one of the following. The default is draft.
+- silent: do it quietly (in your own area, something reversible)
+- draft: draft (to daily or digest)
+- notify: notify
 - ask: ask
 
-Hand long work to `submit_tasks`.
+Pass long tasks to `submit_tasks`.

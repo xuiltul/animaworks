@@ -1,12 +1,12 @@
 # Heartbeat: {name}
 
-## Active Hours
-24 hours (server-configured time zone)
+## Operating hours
+24 hours (server configuration timezone)
 
-## Objectives
+## Goals
 1. (short name)
-   - Purpose: (what should be true)
-   - Measure: (the number or fact that shows the gap)
-   - Data: (where to read it)
-   - Allowed: (what you may do on your own)
-   - Output: draft (default) / silent / notify / ask
+   - Purpose: (what should be in what state)
+   - Metric: (number or fact that measures the difference)
+   - Data location: (where to read)
+   - Allowed scope: (what you may proceed with on your own)
+   - Output method: draft (default) / act silently / notify / ask

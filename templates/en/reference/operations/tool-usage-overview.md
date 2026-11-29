@@ -114,11 +114,13 @@ Below is a summary of tools that `ToolHandler` handles directly (some are condit
 
 | Tool | Description |
 |--------|------|
-| **update_task** | Updates status |
-| **list_tasks** | Lists the queue |
-| **submit_tasks** | Submits a DAG batch (parallel / dependencies) |
-| **delegate_task** | Delegates to direct subordinates (when supervisor) |
-| **task_tracker** | Tracks delegated tasks |
+| **update_task** | Status update |
+| **list_tasks** | Queue list |
+| **heartbeat_done** | At the end of the heartbeat, record results, a step on self-initiated projects, and the next wake-up (heartbeat only) |
+| **review_initiative** | Evaluate a subordinate's self-initiated project (accepted / ignored / rejected, supervisor only) |
+| **submit_tasks** | Submit a DAG batch (parallel/dependencies) |
+| **delegate_task** | Delegate to a direct subordinate (when acting as supervisor) |
+| **task_tracker** | Track delegated tasks |
 
 ### Session assistance / Skills
 
