@@ -341,6 +341,34 @@ def _match_models_json(model_name: str) -> dict | None:
     return None
 
 
+HARNESS_PROFILES: tuple[str, ...] = ("lean", "full")
+DEFAULT_HARNESS_PROFILE = "full"
+
+
+def resolve_harness_profile(model_name: str | None) -> str:
+    """Return the harness profile (``lean`` or ``full``) for *model_name*.
+
+    The value comes from the matching models.json entry's ``harness_profile``.
+    A missing entry, a missing field, or an unknown value means ``full``,
+    which keeps today's scaffolding. A fallback-entry prefix such as
+    ``c:codex/gpt-6.1-sol`` is accepted.
+    """
+    if not isinstance(model_name, str):
+        return DEFAULT_HARNESS_PROFILE
+    name = model_name.strip()
+    if len(name) >= 2 and name[1] == ":":
+        name = name[2:].strip()
+    if not name:
+        return DEFAULT_HARNESS_PROFILE
+    try:
+        entry = _match_models_json(name)
+    except Exception:
+        logger.debug("Failed to resolve harness_profile for %s", name, exc_info=True)
+        return DEFAULT_HARNESS_PROFILE
+    value = str((entry or {}).get("harness_profile") or "").strip().lower()
+    return value if value in HARNESS_PROFILES else DEFAULT_HARNESS_PROFILE
+
+
 def resolve_execution_mode(
     config: AnimaWorksConfig,
     model_name: str,
@@ -444,13 +472,16 @@ def parse_fallback_entry(
 
 __all__ = [
     "CANONICAL_MODES",
+    "DEFAULT_HARNESS_PROFILE",
     "DEFAULT_MODEL_MODE_PATTERNS",
+    "HARNESS_PROFILES",
     "KNOWN_MODELS",
     "_LEGACY_MODE_MAP",
     "_pattern_specificity",
     "_match_pattern_table",
     "_normalise_mode",
     "resolve_execution_mode",
+    "resolve_harness_profile",
     "parse_fallback_entry",
     "_load_models_json",
     "invalidate_models_json_cache",

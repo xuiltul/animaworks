@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: 4a190809d519a7a0ae612d343794905e79c17fa97cb6d976d18e73e51c5208cc -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: 9a7dee1388c0012baa8c71f1e01c27a11c841cd4989c21185a38ff8e219a1fc8 -->
 
 # 設定リファレンス
 
@@ -627,9 +627,15 @@
 | `heartbeat.current_state_cleanup_chars` | `int` | `2000` | Soft cleanup threshold for current_state.md; 0 = 80% of current_state_max_chars |
 | `heartbeat.heartbeat_md_max_bytes` | `int` | `8000` | Max bytes of HEARTBEAT.md before a compaction instruction is injected into the heartbeat prompt; 0 = disabled |
 | `heartbeat.recent_dialogue_max_age_hours` | `int` | `6` | Include recent chat dialogue in heartbeat context only when the last turn is younger than this many hours; 0 = always include |
-| `heartbeat.soft_timeout_seconds` | `int` | `300` | Seconds before injecting a wrap-up system-reminder into the HB session |
+| `heartbeat.soft_timeout_seconds` | `int` | `300` | Seconds before injecting a wrap-up system-reminder into the HB session; 0 = disabled |
 | `heartbeat.hard_timeout_seconds` | `int` | `0` | Seconds before forcefully terminating the HB session; 0 = disabled |
 | `heartbeat.cron_followup_repeat_suppress_hours` | `float` | `6.0` | Suppress a command cron's LLM follow-up when its output is identical to the previous follow-up for this many hours; 0 disables suppression |
+| `heartbeat.min_next_wake_minutes` | `int` | `20` | Earliest next heartbeat that heartbeat_done may request; the latest is the current effective interval, so a heartbeat can only come sooner |
+| `heartbeat.full_profile_hard_timeout_seconds` | `int` | `900` | Hard timeout for heartbeat cycles whose effective model has harness_profile=full (e.g. a fallback cycle); 0 = use hard_timeout_seconds |
+| `heartbeat.human_messages_per_day` | `int` | `2` | Self-initiated messages to humans (call_human) per anima per day, shown as remaining |
+| `heartbeat.digest_max_chars` | `int` | `3000` | Size cap of the since-last-heartbeat digest in the heartbeat prompt |
+| `heartbeat.initiative_evaluation_enabled` | `bool` | `true` | Run the weekly initiative evaluator (GitHub signals, no-signal -> ignored) |
+| `heartbeat.initiative_evaluation_time` | `str` | `"thu:06:00"` | Weekly initiative evaluation time as dow:HH:MM |
 | `heartbeat.default_model` | `str \| None` | `null` | global background model for heartbeat/cron (None = use main model) |
 | `heartbeat.enable_read_ack` | `bool` | `false` | — |
 | `heartbeat.delegation_dm_enabled` | `bool` | `true` | delegate_task already writes the pending descriptor for the target; the DM only wakes an extra inbox run. Set false to skip it. |
@@ -929,6 +935,7 @@
 | `codex/*` | `C` | 128000 |
 | `codex/gpt-4.1` | `C` | 1000000 |
 | `codex/gpt-5.4` | `C` | 272000 |
+| `codex/gpt-6*` | `C` | 272000 |
 | `codex/o3` | `C` | 200000 |
 | `codex/o4-mini` | `C` | 200000 |
 | `cursor/*` | `D` | 1000000 |

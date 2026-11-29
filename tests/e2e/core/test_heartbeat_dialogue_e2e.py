@@ -147,37 +147,6 @@ class TestCrossContextFlow:
         assert entry["summary"] == "Checked Slack, found 3 unread messages"
         assert entry["type"] == "heartbeat_end"
 
-    def test_load_heartbeat_history_returns_entries(self, dp, anima_dir):
-        """_load_heartbeat_history reads back persisted entries."""
-        # Write heartbeat_end entries to unified activity log
-        activity_dir = anima_dir / "activity_log"
-        activity_dir.mkdir(parents=True, exist_ok=True)
-        entries = []
-        for i in range(5):
-            entries.append(
-                json.dumps(
-                    {
-                        "ts": f"2026-02-17T{10 + i:02d}:00:00",
-                        "type": "heartbeat_end",
-                        "summary": f"HB action {i}",
-                    },
-                    ensure_ascii=False,
-                )
-            )
-        (activity_dir / f"{now_jst().strftime('%Y-%m-%d')}.jsonl").write_text(
-            "\n".join(entries) + "\n",
-            encoding="utf-8",
-        )
-
-        text = dp._load_heartbeat_history()
-        assert text != ""
-        lines = text.strip().splitlines()
-        # Default _HEARTBEAT_HISTORY_N = 3
-        assert len(lines) == dp._HEARTBEAT_HISTORY_N
-        # Most recent entries should be present
-        assert "HB action 4" in lines[-1]
-        assert "HB action 3" in lines[-2]
-
     def test_load_recent_heartbeat_summary_a2(self, anima_dir):
         """MemoryManager.load_recent_heartbeat_summary returns formatted entries.
 

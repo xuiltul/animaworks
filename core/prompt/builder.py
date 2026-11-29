@@ -113,6 +113,7 @@ class BuildResult:
     """Result of system prompt building."""
 
     system_prompt: str
+    harness_profile: str = "full"
 
     def __str__(self) -> str:
         return self.system_prompt
@@ -1056,10 +1057,13 @@ def build_system_prompt(
     pending_human_notifications: str = "",
     thread_id: str = "default",
     shortterm_text: str = "",
+    harness_profile: str = "full",
 ) -> BuildResult:
     """Construct the full system prompt from Markdown files.
 
-    Sections are organised into 6 hierarchical groups.
+    Sections are organised into 6 hierarchical groups. ``harness_profile``
+    (``lean`` or ``full``, see ``resolve_harness_profile``) is carried on the
+    result so callers and sections can gate scaffolding per model.
     """
     pd = memory.anima_dir
     data_dir = get_data_dir()
@@ -1182,7 +1186,7 @@ def build_system_prompt(
         tier,
         context_window,
     )
-    return BuildResult(system_prompt=prompt)
+    return BuildResult(system_prompt=prompt, harness_profile="lean" if harness_profile == "lean" else "full")
 
 
 _VOICE_FRONT_EMOTION_NAMES = "neutral/smile/laugh/troubled/surprised/thinking/embarrassed"
