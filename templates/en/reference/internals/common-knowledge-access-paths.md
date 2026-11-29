@@ -27,19 +27,19 @@ When `builder.py` builds the system prompt, if a file exists at `~/.animaworks/c
 
 ## Path 2: Priming Channel C / C0 — RAG vector search
 
-`PrimingEngine` automatically performs a vector search based on message keywords, merges personal knowledge and shared common_knowledge, and injects the results into the system prompt.
+`PrimingEngine` automatically performs vector search from the keywords in the message, integrates personal knowledge and shared common_knowledge, and injects them into the system prompt.
 
 - **Channel C budget**: 1200 tokens
-- **Channel C0 budget**: 300 tokens (exclusively for overview pointers of chunks whose frontmatter has `always_prime: true`)
+- **Channel C0 budget**: 300 tokens (dedicated to summary pointers for chunks that have `always_prime: true` in their frontmatter)
 - **Search target**: `shared_common_knowledge` collection (ChromaDB)
-- **Merge method**: Merges and sorts with personal knowledge search results by score
+- **Merge method**: merge and sort with personal knowledge search results and scores
 - **Trust separation**: Channel C results are separated by trust level (medium / untrusted). Chunks originating from external platforms are treated as untrusted
-- **Anima's behavior**: Relevant fragments of common_knowledge are automatically displayed in the Priming section
+- **Anima's behavior**: Relevant common_knowledge fragments are automatically displayed in the Priming section
 
 ### Notes
-- Due to the 1200-token constraint, only relevant fragments are shown, not the full text
-- As the number of documents in common_knowledge grows, there is a risk that personal knowledge chunks get pushed out
-- Chunks whose frontmatter has `always_prime: true` are always injected via Channel C0, making them effective for reliably recalling important business rules
+- Because of the 1200-token constraint, only relevant fragments are used, not full text
+- As the number of common_knowledge documentation items increases, there is a risk that personal knowledge chunks get pushed out
+- Chunks that have `always_prime: true` in their frontmatter are always injected in Channel C0, which is effective for reliably recalling important business rules
 
 ## Path 3: `search_memory` tool
 

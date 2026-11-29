@@ -1,3 +1,3 @@
 报告知识文件的情况。
-使用的知识文件有误或已过时时，用 success=false 并在 notes 中写明哪里不对来报告。
-想记录它准确且有帮助时，用 success=true 报告。
+当使用的知识文件有误或过旧时，用 success=false 和 notes（哪里不对）来报告。
+想记录确实起了作用的情况时，用 success=true 来报告。

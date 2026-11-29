@@ -45,13 +45,13 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 | 想确认角色和责任范围 | `reference/organization/roles.md` |
 | 不知道层级间的通信规则 | `organization/hierarchy-rules.md` |
 
-### 任务・运用
+### 任务・运维
 
 | 困扰 | 参考位置 |
 |---------|--------|
 | 不知道任务管理的方法 | `reference/operations/task-management.md` |
 | 想使用任务板（面向人类的仪表盘） | `operations/task-board-guide.md` |
-| 不知道心跳或 cron 的配置 | `reference/operations/heartbeat-cron-guide.md` |
+| 不知道心跳或cron的配置方法 | `reference/operations/heartbeat-cron-guide.md` |
 | 不知道如何执行长时间工具 | `operations/background-tasks.md` |
 | 不知道工作区的注册・使用方法 | `operations/workspace-guide.md` |
 | worktree・临时文件・缓存应该放在哪里 | `operations/scratch-and-worktrees.md` |
@@ -132,21 +132,21 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 | `call-human-guide.md` | 通知人类指南（call_human 的用法、接收回复、通知频道配置） |
 | `slack-bot-token-guide.md` | → 已移至 `reference/communication/slack-bot-token-guide.md`。Slack 机器人令牌配置指南 |
 
-### operations/ — 运用・任务管理
+### operations/ — 运维・任务管理
 
 | 文件 | 概要 |
 |---------|------|
-| `project-setup.md` | → 已移至 `reference/operations/project-setup.md`。项目配置方法 |
+| `project-setup.md` | → 移至 `reference/operations/project-setup.md`。项目配置方法 |
 | `task-management.md` | 任务管理（current_state.md 的使用方法与任务队列、状态迁移、优先级） |
-| `task-board-guide.md` | 任务板（面向人类的仪表盘）的机制与运用方法 |
-| `heartbeat-cron-guide.md` | 定期执行的配置与运用（心跳的机制、cron 任务定义、自我更新） |
-| `tool-usage-overview.md` | 工具使用概要（S/C/D/G/A/B 模式别工具体系、内部/外部工具、调用方法） |
+| `task-board-guide.md` | 任务板（面向人类的仪表盘）的机制与运维方法 |
+| `heartbeat-cron-guide.md` | 定期执行的配置与运维（心跳的机制、cron 任务定义、自我更新） |
+| `tool-usage-overview.md` | 工具使用概要（S/C/D/G/A/B 按模式划分的工具体系、内部/外部工具、调用方法） |
 | `background-tasks.md` | 后台任务执行指南（submit 的使用方法、判断标准、结果的接收方式） |
 | `workspace-guide.md` | 工作区指南（概念・注册・在工具中的使用・故障排查） |
-| `scratch-and-worktrees.md` | 工作物的放置位置（scratch・共享 worktree・缓存・自动删除） |
-| `model-guide.md` | → 已移至 `reference/operations/model-guide.md`。模型选择・配置指南 |
-| `mode-s-auth-guide.md` | → 已移至 `reference/operations/mode-s-auth-guide.md`。Mode S 认证模式配置指南 |
-| `voice-chat-guide.md` | → 已移至 `reference/operations/voice-chat-guide.md`。语音聊天指南 |
+| `scratch-and-worktrees.md` | 作业物的放置位置（scratch・共享 worktree・缓存・自动删除） |
+| `model-guide.md` | → 移至 `reference/operations/model-guide.md`。模型选择・配置指南 |
+| `mode-s-auth-guide.md` | → 移至 `reference/operations/mode-s-auth-guide.md`。Mode S 认证模式配置指南 |
+| `voice-chat-guide.md` | → 移至 `reference/operations/voice-chat-guide.md`。语音聊天指南 |
 
 ### security/ — 安全
 
