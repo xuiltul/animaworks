@@ -27,11 +27,15 @@ if TYPE_CHECKING:
 
 @pytest.mark.unit
 class TestPraiseLoopPrevention:
-    def test_inbox_prompt_says_not_to_reply_to_acknowledgements(self) -> None:
-        prompt = (Path(__file__).resolve().parents[2] / "templates/ja/prompts/inbox_message.md").read_text(
-            encoding="utf-8"
-        )
-        assert "単なる了解・感謝・称賛には返信せず" in prompt
+    def test_reply_rule_lives_once_in_behavior_rules(self) -> None:
+        """The always-injected behavior rules carry the one reply rule, in positive form."""
+        prompts = Path(__file__).resolve().parents[2] / "templates/ja/prompts"
+        rule = "返信は新しい情報か依頼があるときに送る。"
+        assert rule in (prompts / "behavior_rules.md").read_text(encoding="utf-8")
+        for name in ("inbox_message.md", "communication_rules.md"):
+            text = (prompts / name).read_text(encoding="utf-8")
+            assert rule not in text
+            assert "感謝" not in text
 
     def test_depth_observation_never_discards_a_message(self, tmp_path: Path, caplog) -> None:
         from core.activity.logger import ActivityLogger
