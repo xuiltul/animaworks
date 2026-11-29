@@ -42,7 +42,6 @@ class TestBehaviorRulesTemplate:
 
     def test_artifact_selection_rules_all_locales(self):
         required = [
-            "[ACTION-RULE]",
             "knowledge/",
             "procedures/",
             "skills/{name}/SKILL.md",
@@ -57,9 +56,6 @@ class TestBehaviorRulesTemplate:
                 (
                     (locale_root / "prompts" / "behavior_rules.md").read_text(encoding="utf-8"),
                     (locale_root / "reference" / "operations" / "memory-writing-guide.md").read_text(encoding="utf-8"),
-                    (
-                        locale_root / "common_knowledge" / "operations" / "action-rule-memory-write-destination.md"
-                    ).read_text(encoding="utf-8"),
                 )
             )
             for token in required:
@@ -75,48 +71,40 @@ class TestBehaviorRulesTemplate:
 
 
 class TestActionRulesGuideTemplate:
-    def test_action_rule_guides_current_across_locales(self):
-        required_tools = {
-            "call_human",
-            "send_message",
-            "write_memory_file",
-            "gmail_draft",
-            "gmail_send",
-            "chatwork_send",
-            "slack_send",
-            "discord_send",
+    def test_retired_action_rule_guides_are_gone_and_unreferenced(self):
+        retired = ("action-rules-guide.md", "action-rule-memory-write-destination.md")
+        for locale in (*LOCALES, "zh"):
+            locale_root = TEMPLATES_ROOT / locale
+            for name in retired:
+                assert not (locale_root / "common_knowledge" / "operations" / name).exists()
+            for path in locale_root.rglob("*.md"):
+                text = path.read_text(encoding="utf-8")
+                for name in retired:
+                    assert name not in text, f"{path} still points at {name}"
+
+    def test_standing_instructions_go_to_canonical_owner(self):
+        expected = {
+            "ja": "継続的な業務指示は、その決まりの正本（組織設計書・リポジトリ）の持ち主に渡す",
+            "en": "Hand standing work instructions to the owner of that rule's canonical source",
+            "ko": "지속적인 업무 지시는 그 규칙의 정본(조직 설계서·리포지토리) 소유자에게 넘긴다",
+            "zh": "持续性的业务指令，交给该规则正本（组织设计书・代码仓库）的负责人",
         }
-        cli_mappings = [
-            "animaworks-tool gmail draft",
-            "animaworks-tool gmail send",
-            "animaworks-tool chatwork send",
-            "animaworks-tool slack send",
-            "animaworks-tool discord send",
-            "animaworks-tool call_human",
-        ]
-        for locale in LOCALES:
-            content = (TEMPLATES_ROOT / locale / "common_knowledge" / "operations" / "action-rules-guide.md").read_text(
+        for locale, line in expected.items():
+            behavior = (TEMPLATES_ROOT / locale / "prompts" / "behavior_rules.md").read_text(encoding="utf-8")
+            assert line in behavior
+            assert "[IMPORTANT]" not in behavior
+            assert "HEARTBEAT.md" not in behavior
+            summary = (TEMPLATES_ROOT / locale / "prompts" / "memory" / "session_summary.md").read_text(
                 encoding="utf-8"
             )
-            assert "[ACTION-RULE]" in content
-            assert "trigger_tools" in content
-            assert "read_memory_file(path=" in content
-            assert "0.80" in content
-            assert "fail-open" in content or "fail open" in content
-            assert "slack_post" not in content
-            for tool in required_tools:
-                assert f"`{tool}`" in content, f"{locale} action-rules-guide missing {tool}"
-            assert "`animaworks-tool board post`" in content, f"{locale} action-rules-guide missing Board CLI"
-            for cli in cli_mappings:
-                assert cli in content, f"{locale} action-rules-guide missing {cli}"
-
-    def test_indexes_and_hints_point_to_action_rules_without_skill_creator_duplication(self):
-        for locale in LOCALES:
-            index = (TEMPLATES_ROOT / locale / "common_knowledge" / "00_index.md").read_text(encoding="utf-8")
-            hint = (TEMPLATES_ROOT / locale / "prompts" / "memory_guide.md").read_text(encoding="utf-8")
-            assert "operations/action-rules-guide.md" in index
-            assert "operations/action-rules-guide.md" in hint
-            assert "common_skills/skill-creator/SKILL.md" not in hint
+            assert "[IMPORTANT]" not in summary
+            for name in ("write_memory_file", "report_knowledge_outcome", "report_procedure_outcome"):
+                desc = (TEMPLATES_ROOT / locale / "prompts" / "tool_descriptions" / f"{name}.md").read_text(
+                    encoding="utf-8"
+                )
+                assert "ACTION-RULE" not in desc
+                for word in ("必ず", "Always", "반드시", "务必"):
+                    assert word not in desc, f"{locale} {name} still says {word}"
 
     def test_current_priming_docs_have_no_obsolete_channel_or_skill_tool_references(self):
         paths = list(Path(".").glob("README*.md"))

@@ -52,7 +52,6 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 | タスク管理の方法がわからない | `reference/operations/task-management.md` |
 | タスクボード（人間向けダッシュボード）を使いたい | `operations/task-board-guide.md` |
 | ハートビートやcronの設定がわからない | `reference/operations/heartbeat-cron-guide.md` |
-| 送信・投稿・記憶書き込み前に確認ルールを入れたい | `operations/action-rules-guide.md` |
 | 長時間ツールの実行方法がわからない | `operations/background-tasks.md` |
 | ワークスペースの登録・使い方がわからない | `operations/workspace-guide.md` |
 | worktree・一時ファイル・キャッシュをどこに置くか | `operations/scratch-and-worktrees.md` |
@@ -141,7 +140,6 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 | `task-management.md` | タスク管理（current_state.md の使い方とタスクキュー、状態遷移、優先順位） |
 | `task-board-guide.md` | タスクボード（人間向けダッシュボード）の仕組みと運用方法 |
 | `heartbeat-cron-guide.md` | 定期実行の設定と運用（ハートビートの仕組み、cron タスク定義、自己更新） |
-| `action-rules-guide.md` | アクションルール（`[ACTION-RULE]`、`trigger_tools`、送信前確認、必須 `read_memory_file`） |
 | `tool-usage-overview.md` | ツール使用の概要（S/C/D/G/A/B モード別のツール体系、内部/外部ツール、呼び出し方法） |
 | `background-tasks.md` | バックグラウンドタスク実行ガイド（submit の使い方、判断基準、結果の受け取り方） |
 | `workspace-guide.md` | ワークスペースガイド（概念・登録・ツールでの使用・トラブルシューティング） |

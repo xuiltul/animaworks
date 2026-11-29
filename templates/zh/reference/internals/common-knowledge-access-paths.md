@@ -30,7 +30,7 @@ Anima 访问 common_knowledge 的 5 条路径，以及后台 RAG 索引构建的
 `PrimingEngine` 根据消息中的关键词自动进行向量搜索，将个人 knowledge 与共享 common_knowledge 整合后注入系统提示词。
 
 - **Channel C 预算**: 1200 token
-- **Channel C0 预算**: 300 token（专用于带 `[IMPORTANT]` 标签的块概要指针）
+- **Channel C0 预算**: 300 token（专用于 frontmatter 中带 `always_prime: true` 的块概要指针）
 - **搜索对象**: `shared_common_knowledge` 集合（ChromaDB）
 - **合并方法**: 与个人 knowledge 的搜索结果按分数合并并排序
 - **信任度分离**: Channel C 的结果按 trust 级别分离（medium / untrusted）。来自外部平台的块被视为 untrusted
@@ -39,7 +39,7 @@ Anima 访问 common_knowledge 的 5 条路径，以及后台 RAG 索引构建的
 ### 注意事项
 - 由于有 1200 token 的限制，因此不是全文，而是仅包含相关片段
 - 当 common_knowledge 的文档数量增加时，存在个人 knowledge 的块被挤出的风险
-- `[IMPORTANT]` 块会通过 Channel C0 始终注入，因此对于可靠地回忆起重要业务规则是有效的
+- frontmatter 中带 `always_prime: true` 的块会通过 Channel C0 始终注入，因此对于可靠地回忆起重要业务规则是有效的
 
 ## 路径3: `search_memory` 工具
 

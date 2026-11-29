@@ -11,7 +11,7 @@ Priming은 compact 단일 경로로 작동한다. 발신자·작업·상주 지�
 | A: sender_profile | `shared/users/{sender}/index.md` | medium |
 | B: recent_activity | `activity_log/` + 공유 채널 | trusted |
 | C: related_knowledge | RAG 벡터 검색(knowledge + common_knowledge) | medium / untrusted |
-| C0: important_knowledge | `[IMPORTANT]` 태그가 붙은 청크 | medium |
+| C0: important_knowledge | frontmatter에 `always_prime: true`가 있는 청크 | medium |
 | E: pending_tasks | TaskStore + task results | trusted |
 | F: episodes | RAG 벡터 검색(episodes/） | medium |
 
@@ -74,9 +74,9 @@ RAG 벡터 검색으로 관련 지식을 주입한다.
 
 ## Channel C0: important_knowledge
 
-`[IMPORTANT]` 태그가 붙은 청크의 개요 포인터를 주입한다.
+frontmatter에 `always_prime: true`가 있는 청크의 개요 포인터를 주입한다.
 
-- **대상**: `knowledge/` 내의 `[IMPORTANT]` 태그가 붙은 청크
+- **대상**: `knowledge/`와 common_knowledge 중 frontmatter에 `always_prime: true`가 있는 청크
 - **주입 형식**: 개요 포인터. 상세는 `read_memory_file`로 획득
 - **용도**: 중요한 업무 규칙·판단 기준의 회상
 

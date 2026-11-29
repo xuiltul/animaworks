@@ -51,7 +51,6 @@ After reading, follow the table of contents below for details on each topic.
 | I don't know how to manage tasks | `reference/operations/task-management.md` |
 | I want to use the task board (human-facing dashboard) | `operations/task-board-guide.md` |
 | I don't know how to configure heartbeats or cron | `reference/operations/heartbeat-cron-guide.md` |
-| I want to add confirmation rules before sending, posting, or writing to memory | `operations/action-rules-guide.md` |
 | I don't know how to run long-running tools | `operations/background-tasks.md` |
 | I don't know how to register or use workspaces | `operations/workspace-guide.md` |
 | Where to put worktrees, temporary files, and caches | `operations/scratch-and-worktrees.md` |
@@ -140,7 +139,6 @@ After reading, follow the table of contents below for details on each topic.
 | `task-management.md` | Task management (how to use current_state.md, task queues, status transitions, and priorities) |
 | `task-board-guide.md` | How the task board (human-facing dashboard) works and how to operate it |
 | `heartbeat-cron-guide.md` | Configuring and operating scheduled execution (how heartbeats work, defining cron tasks, self-updates) |
-| `action-rules-guide.md` | Action rules (`[ACTION-RULE]`, `trigger_tools`, pre-send confirmation, required `read_memory_file`) |
 | `tool-usage-overview.md` | Overview of tool usage (tool systems by S/C/D/G/A/B mode, internal/external tools, how to invoke them) |
 | `background-tasks.md` | Background task execution guide (how to use submit, decision criteria, how to receive results) |
 | `workspace-guide.md` | Workspace guide (concepts, registration, using workspaces with tools, troubleshooting) |

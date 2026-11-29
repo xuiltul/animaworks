@@ -52,7 +52,6 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 | 不知道任务管理的方法 | `reference/operations/task-management.md` |
 | 想使用任务板（面向人类的仪表盘） | `operations/task-board-guide.md` |
 | 不知道心跳或 cron 的配置 | `reference/operations/heartbeat-cron-guide.md` |
-| 想在发送・投稿・写入记忆前加入确认规则 | `operations/action-rules-guide.md` |
 | 不知道如何执行长时间工具 | `operations/background-tasks.md` |
 | 不知道工作区的注册・使用方法 | `operations/workspace-guide.md` |
 | worktree・临时文件・缓存应该放在哪里 | `operations/scratch-and-worktrees.md` |
@@ -141,7 +140,6 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 | `task-management.md` | 任务管理（current_state.md 的使用方法与任务队列、状态迁移、优先级） |
 | `task-board-guide.md` | 任务板（面向人类的仪表盘）的机制与运用方法 |
 | `heartbeat-cron-guide.md` | 定期执行的配置与运用（心跳的机制、cron 任务定义、自我更新） |
-| `action-rules-guide.md` | 动作规则（`[ACTION-RULE]`、`trigger_tools`、发送前确认、必填 `read_memory_file`） |
 | `tool-usage-overview.md` | 工具使用概要（S/C/D/G/A/B 模式别工具体系、内部/外部工具、调用方法） |
 | `background-tasks.md` | 后台任务执行指南（submit 的使用方法、判断标准、结果的接收方式） |
 | `workspace-guide.md` | 工作区指南（概念・注册・在工具中的使用・故障排查） |
