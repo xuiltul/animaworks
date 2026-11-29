@@ -353,7 +353,9 @@ def resolve_harness_profile(model_name: str | None) -> str:
     which keeps today's scaffolding. A fallback-entry prefix such as
     ``c:codex/gpt-6.1-sol`` is accepted.
     """
-    name = (model_name or "").strip()
+    if not isinstance(model_name, str):
+        return DEFAULT_HARNESS_PROFILE
+    name = model_name.strip()
     if len(name) >= 2 and name[1] == ":":
         name = name[2:].strip()
     if not name:

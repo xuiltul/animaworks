@@ -115,6 +115,8 @@ Mode A のスキーマでは **PascalCase 名**です。`ToolHandler` 内部で�
 |--------|------|
 | **update_task** | ステータス更新 |
 | **list_tasks** | キュー一覧 |
+| **heartbeat_done** | ハートビートの最後に成果・自発案件の一歩・次の起床を記録（ハートビートのみ） |
+| **review_initiative** | 部下の自発案件を評価（accepted / ignored / rejected、上司のみ） |
 | **submit_tasks** | DAG バッチ投入（並列・依存） |
 | **delegate_task** | 直属部下への委譲（スーパーバイザー時） |
 | **task_tracker** | 委譲タスクの追跡 |

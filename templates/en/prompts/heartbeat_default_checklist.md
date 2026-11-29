@@ -1,5 +1,5 @@
-- Check the active tasks in current_state.md and any tasks listed by list_tasks that are STALE or have been waiting for more than 24 hours, and provide evidence
-- Check `animaworks-tool board read` for channels in the prompt’s channel list that you can read, and state whether there are any mentions directed at you. Do not post praise or approval alone
+- Check the active tasks in current_state.md and any tasks listed by list_tasks that are STALE or have been waiting for more than 24 hours
+- Check `animaworks-tool board read` for channels in the prompt’s channel list that you can read. Post when you have new information or a request
 - Check whether you can access the required external tools and whether any active tasks are blocked
 - Report blockers such as missing files, insufficient permission, unmet prerequisites, or unclear instructions to the requester immediately. Also send call_human for any critical blocker that persists for more than 30 minutes
 - Include HEARTBEAT_OK only in a response where you have confirmed that all of the above are resolved

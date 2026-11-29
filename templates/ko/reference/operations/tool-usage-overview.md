@@ -116,6 +116,8 @@ Mode A의 스키마에서는 **PascalCase 이름**입니다. `ToolHandler` 내�
 |--------|------|
 | **update_task** | 상태 업데이트 |
 | **list_tasks** | 큐 목록 |
+| **heartbeat_done** | 하트비트 마지막에 성과·자발 안건의 한 걸음·다음 기상을 기록(하트비트 전용) |
+| **review_initiative** | 부하의 자발 안건을 평가(accepted / ignored / rejected, 상사 전용) |
 | **submit_tasks** | DAG 배치 투입(병렬·의존) |
 | **delegate_task** | 직속 부하로의 위임(슈퍼바이저 시) |
 | **task_tracker** | 위임 작업의 추적 |

@@ -238,23 +238,24 @@ def test_activity_logger_consolidation_contract_is_explicit() -> None:
             )
             parent = parents.get(parent)
 
-    heartbeat_path = ROOT / "core/anima/heartbeat.py"
-    heartbeat_tree = ast.parse(heartbeat_path.read_text(encoding="utf-8"), filename=str(heartbeat_path))
-    for method_name in ("_load_heartbeat_history", "_load_recent_reflections"):
-        method = _class_method(heartbeat_tree, "HeartbeatMixin", method_name)
+    inputs_path = ROOT / "core/anima/heartbeat_inputs.py"
+    inputs_tree = ast.parse(inputs_path.read_text(encoding="utf-8"), filename=str(inputs_path))
+    for function_name in ("build_digest", "render_initiatives"):
+        function = next(
+            node
+            for node in inputs_tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name
+        )
         fallbacks = [
             handler
-            for try_node in ast.walk(method)
+            for try_node in ast.walk(function)
             if isinstance(try_node, ast.Try)
             for handler in try_node.handlers
             if isinstance(handler.type, ast.Name)
             and handler.type.id == "Exception"
-            and any(
-                isinstance(node, ast.Return) and isinstance(node.value, ast.Constant) and node.value.value == ""
-                for node in ast.walk(handler)
-            )
+            and any(isinstance(node, ast.Return) for node in ast.walk(handler))
         ]
-        assert fallbacks, f"{method_name} must retain an empty-string recovery fallback"
+        assert fallbacks, f"{function_name} must retain a recovery fallback for unreadable activity"
 
 
 def test_activity_logger_live_tool_policy_is_structural() -> None:

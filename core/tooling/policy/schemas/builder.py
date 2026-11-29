@@ -19,7 +19,7 @@ from core.tooling.policy.schemas.notification import _notification_tools
 from core.tooling.policy.schemas.session_todo import _session_todo_tools
 from core.tooling.policy.schemas.skill import _create_skill_schemas, _curator_skill_schemas
 from core.tooling.policy.schemas.supervisor import _supervisor_tools
-from core.tooling.policy.schemas.task import _submit_tasks_tools, _task_tools
+from core.tooling.policy.schemas.task import _heartbeat_tools, _submit_tasks_tools, _task_tools
 from core.tooling.policy.schemas.workspace import WORKSPACE_TOOLS
 from core.tooling.policy.surface import ToolSurfaceContext, resolve_tool_surface
 from core.tooling.policy.tool_content import apply_prompt_descriptions
@@ -70,6 +70,7 @@ def build_unified_tool_list(
         *_supervisor_tools(),
         *_submit_tasks_tools(),
         *_task_tools(),
+        *_heartbeat_tools(),
         *_session_todo_tools(),
     ]
     tools = apply_prompt_descriptions([tool for tool in candidate_tools if tool["name"] in visible_names])
