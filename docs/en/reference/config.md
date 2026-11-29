@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=9570ff5c5b3a864651290a58dd41f89402a563322ca2420cff2b74d98392b75a generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=59a8048ec8270455f5777733af31f84fef1d6d564c90376b55e119c525175f8d generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Configuration Reference
 
@@ -627,9 +627,15 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `heartbeat.current_state_cleanup_chars` | `int` | `2000` | Soft cleanup threshold for current_state.md; 0 = 80% of current_state_max_chars |
 | `heartbeat.heartbeat_md_max_bytes` | `int` | `8000` | Max bytes of HEARTBEAT.md before a compaction instruction is injected into the heartbeat prompt; 0 = disabled |
 | `heartbeat.recent_dialogue_max_age_hours` | `int` | `6` | Include recent chat dialogue in heartbeat context only when the last turn is younger than this many hours; 0 = always include |
-| `heartbeat.soft_timeout_seconds` | `int` | `300` | Seconds before injecting a wrap-up system-reminder into the HB session |
+| `heartbeat.soft_timeout_seconds` | `int` | `300` | Seconds before injecting a wrap-up system-reminder into the HB session; 0 = disabled |
 | `heartbeat.hard_timeout_seconds` | `int` | `0` | Seconds before forcefully terminating the HB session; 0 = disabled |
 | `heartbeat.cron_followup_repeat_suppress_hours` | `float` | `6.0` | Suppress a command cron's LLM follow-up when its output is identical to the previous follow-up for this many hours; 0 disables suppression |
+| `heartbeat.min_next_wake_minutes` | `int` | `20` | Earliest next heartbeat that heartbeat_done may request; the latest is the current effective interval, so a heartbeat can only come sooner |
+| `heartbeat.full_profile_hard_timeout_seconds` | `int` | `900` | Hard timeout for heartbeat cycles whose effective model has harness_profile=full (e.g. a fallback cycle); 0 = use hard_timeout_seconds |
+| `heartbeat.human_messages_per_day` | `int` | `2` | Self-initiated messages to humans (call_human) per anima per day, shown as remaining |
+| `heartbeat.digest_max_chars` | `int` | `3000` | Size cap of the since-last-heartbeat digest in the heartbeat prompt |
+| `heartbeat.initiative_evaluation_enabled` | `bool` | `true` | Run the weekly initiative evaluator (GitHub signals, no-signal -> ignored) |
+| `heartbeat.initiative_evaluation_time` | `str` | `"thu:06:00"` | Weekly initiative evaluation time as dow:HH:MM |
 | `heartbeat.default_model` | `str \| None` | `null` | global background model for heartbeat/cron (None = use main model) |
 | `heartbeat.enable_read_ack` | `bool` | `false` | — |
 | `heartbeat.delegation_dm_enabled` | `bool` | `true` | delegate_task already writes the pending descriptor for the target; the DM only wakes an extra inbox run. Set false to skip it. |
@@ -910,7 +916,7 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 
 ## `models.json`
 
-Execution modes and context windows by model name pattern.
+Execution mode and context window for each model name pattern.
 
 | Model name pattern | Mode | Context window |
 |---|---|---:|
@@ -929,6 +935,7 @@ Execution modes and context windows by model name pattern.
 | `codex/*` | `C` | 128000 |
 | `codex/gpt-4.1` | `C` | 1000000 |
 | `codex/gpt-5.4` | `C` | 272000 |
+| `codex/gpt-6*` | `C` | 272000 |
 | `codex/o3` | `C` | 200000 |
 | `codex/o4-mini` | `C` | 200000 |
 | `cursor/*` | `D` | 1000000 |
