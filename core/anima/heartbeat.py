@@ -13,11 +13,11 @@ references are resolved at runtime via MRO when mixed into ``DigitalAnima``.
 """
 
 import asyncio
+import contextlib
 import hashlib
 import inspect
 import json
 import logging
-import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -37,25 +37,6 @@ from core.time_utils import ensure_aware, now_iso, now_local
 logger = logging.getLogger("animaworks.anima")
 
 
-# ── Reflection extraction ─────────────────────────────────────
-
-_RE_REFLECTION = re.compile(
-    r"\[REFLECTION\]\s*\n?(.*?)\n?\s*\[/REFLECTION\]",
-    re.DOTALL,
-)
-
-_MIN_REFLECTION_LENGTH = 50
-
-# ── Plan extraction ───────────────────────────────────────────
-
-_RE_PLAN = re.compile(
-    r"##\s*Plan[^\n]*\n(.*?)(?=\n##\s|\Z)",
-    re.DOTALL,
-)
-
-_MAX_PLAN_SUMMARY_CHARS = 500
-
-
 def _cleanup_orphaned_heartbeat_journal(anima_dir: Path) -> bool:
     """Remove a stale heartbeat journal and report whether one was found."""
     if not StreamingJournal.has_orphan(anima_dir, session_type="heartbeat"):
@@ -64,56 +45,17 @@ def _cleanup_orphaned_heartbeat_journal(anima_dir: Path) -> bool:
     return True
 
 
-def _extract_plan_summary(text: str) -> str:
-    """Extract ## Plan section from heartbeat output.
-
-    Returns empty string if not found.
-    """
-    if not text:
-        return ""
-    m = _RE_PLAN.search(text)
-    if m:
-        return m.group(1).strip()[:_MAX_PLAN_SUMMARY_CHARS]
-    return ""
-
-
-def _extract_reflection(text: str) -> str:
-    """Extract [REFLECTION]...[/REFLECTION] block from heartbeat output.
-
-    Returns empty string if not found or content is trivial.
-    """
-    if not text:
-        return ""
-    m = _RE_REFLECTION.search(text)
-    if m:
-        return m.group(1).strip()
-    return ""
-
-
-def _build_curator_review_part(anima_dir: Path, name: str) -> str | None:
-    """Build the conditional Curator-proposal review fragment for heartbeat.
-
-    Injected only when an unreviewed report with at least one proposal exists.
-    Any failure is swallowed so heartbeat construction never blocks. Kept as a
-    module-level function (not a mixin method) so it reads real state instead of
-    being intercepted by ``MagicMock(spec=...)`` in heartbeat prompt tests.
-    """
+def _heartbeat_config_int(name: str, default: int) -> int:
+    """Read an int heartbeat setting, falling back to *default* on any doubt."""
     try:
-        from core.skills.curator import latest_unreviewed_report, summarize_curator_report
+        from core.config.models import load_config
 
-        report = latest_unreviewed_report(anima_dir)
-        if report is None:
-            return None
-        count, breakdown, top_items = summarize_curator_report(report)
-        return load_prompt(
-            "fragments/curator_report_review",
-            count=count,
-            breakdown=breakdown,
-            top_items=top_items,
-        )
+        value = getattr(load_config().heartbeat, name, default)
     except Exception:
-        logger.debug("[%s] Failed to build curator review part", name, exc_info=True)
-        return None
+        return default
+    if isinstance(value, bool) or not isinstance(value, int):
+        return default
+    return value
 
 
 def _build_stale_task_scoreboard(anima_dir: Path, name: str) -> str | None:
@@ -222,54 +164,97 @@ class HeartbeatMixin:
             )
         return None if selection.effective is main_config else selection.effective
 
-    # ── Heartbeat history ────────────────────────────────────
+    # ── Heartbeat inputs ─────────────────────────────────────
 
-    _HEARTBEAT_HISTORY_N = 3
-
-    _PLAN_OUTCOME_MAX_CHARS = 120
-
-    def _load_heartbeat_history(self: _HeartbeatHost) -> str:
-        """Load last N heartbeat history entries with plan-outcome tracking.
-
-        When ``meta.plan_summary`` is available, the entry is rendered as
-        a plan item so the next heartbeat can verify execution status.
-        Falls back to legacy ``shortterm/heartbeat_history/``.
-        """
+    def _configured_heartbeat_model(self: _HeartbeatHost) -> str:
+        """Return the model the heartbeat lane is configured to use (before fallback)."""
+        agent = getattr(self, "agent", None)
+        main_config = getattr(agent, "model_config", None)
         try:
-            entries = self._activity.recent(
-                days=2,
-                types=["heartbeat_end"],
-                limit=self._HEARTBEAT_HISTORY_N,
-            )
-            if entries:
-                lines: list[str] = []
-                limit = self._PLAN_OUTCOME_MAX_CHARS
-                for e in entries:
-                    ts_short = e.ts[11:19] if len(e.ts) >= 19 else e.ts
-                    plan = (e.meta or {}).get("plan_summary", "")
-                    if plan:
-                        lines.append(
-                            t("heartbeat.history_plan_entry", ts=ts_short, plan=plan[:limit].replace("\n", " "))
-                        )
-                    else:
-                        summary = (e.summary or e.content)[:limit].replace("\n", " ")
-                        lines.append(f"- {ts_short}: {summary}")
-                return "\n".join(lines)
+            from core.config.model_config import resolve_model_selection
+            from core.config.models import load_config
+            from core.schemas import ModelConfig
 
-            # Legacy fallback: read from shortterm/heartbeat_history/
-            legacy = self.memory.load_recent_heartbeat_summary(
-                limit=self._HEARTBEAT_HISTORY_N,
-            )
-            if legacy:
-                return legacy
-            return ""
+            if isinstance(main_config, ModelConfig):
+                selection = resolve_model_selection(
+                    main_config,
+                    lane="background",
+                    config=load_config(),
+                    apply_fallback=False,
+                )
+                return selection.primary.model
         except Exception:
-            logger.exception("[%s] Failed to load heartbeat history", self.name)
-            return ""
+            logger.debug("[%s] Failed to resolve the heartbeat model", getattr(self, "name", "?"), exc_info=True)
+        model = getattr(main_config, "model", "")
+        return model if isinstance(model, str) else ""
 
-    # ── Heartbeat reflections ─────────────────────────────────
+    async def _build_heartbeat_main_part(
+        self: _HeartbeatHost,
+        hb_config: str,
+        heartbeat_context: dict[str, Any],
+    ) -> str:
+        """Render heartbeat.md from the inputs the harness computes."""
+        from core.anima.heartbeat_inputs import (
+            build_digest,
+            extract_objectives,
+            human_quota,
+            previous_heartbeat_start,
+            read_digest_state,
+            render_digest_command,
+            render_initiatives,
+            render_wake_reason,
+            task_snapshot,
+        )
+        from core.config.model_mode import resolve_harness_profile
 
-    _RECENT_REFLECTIONS_N = 3
+        activity = getattr(self, "_activity", None)
+        since = previous_heartbeat_start(activity) if activity is not None else None
+        previous_tasks = read_digest_state(self.anima_dir).get("tasks")
+        if not isinstance(previous_tasks, dict):
+            previous_tasks = None
+        try:
+            current_tasks = task_snapshot(self.anima_dir)
+        except Exception:
+            logger.debug("[%s] Failed to snapshot tasks for the digest", self.name, exc_info=True)
+            current_tasks = None
+        digest = build_digest(
+            self.anima_dir,
+            activity,
+            since=since,
+            previous_tasks=previous_tasks,
+            current_tasks=current_tasks,
+            max_chars=_heartbeat_config_int("digest_max_chars", 3000),
+        )
+        if current_tasks is not None:
+            try:
+                await get_state_writer(self.anima_dir).save_heartbeat_digest_state(
+                    {"ts": now_iso(), "tasks": current_tasks}
+                )
+            except Exception:
+                logger.debug("[%s] Failed to save the digest task snapshot", self.name, exc_info=True)
+        command_part = render_digest_command(heartbeat_context.get("digest_command"))
+        if command_part:
+            digest = f"{digest}\n{command_part}"
+
+        objectives = extract_objectives(hb_config) if hb_config else load_prompt("heartbeat_default_checklist")
+        initiatives, top_initiative = render_initiatives(self.anima_dir)
+        per_day = _heartbeat_config_int("human_messages_per_day", 2)
+        used, remaining = human_quota(activity, per_day) if activity is not None else (0, per_day)
+        profile = resolve_harness_profile(self._configured_heartbeat_model())
+        steps = load_prompt(
+            "fragments/heartbeat_steps_lean" if profile == "lean" else "fragments/heartbeat_steps_full",
+            top_initiative=top_initiative or "-",
+        ).strip()
+        return load_prompt(
+            "heartbeat",
+            wake_reason=render_wake_reason(heartbeat_context.get("wake")),
+            since=t("heartbeat.since_label", ts=since.strftime("%m/%d %H:%M")) if since else t("heartbeat.no_previous"),
+            digest=digest,
+            objectives=objectives or t("heartbeat.objectives_missing"),
+            initiatives=initiatives,
+            human_quota=t("heartbeat.human_quota", remaining=remaining, limit=per_day, used=used),
+            steps=steps,
+        )
 
     def _get_recent_dialogue_max_age_hours(self: _HeartbeatHost) -> int:
         """Read the heartbeat recent-dialogue freshness window from config."""
@@ -303,30 +288,6 @@ class HeartbeatMixin:
         except (TypeError, ValueError):
             return True
         return (now_local() - last_at).total_seconds() <= max_age_hours * 3600
-
-    def _load_recent_reflections(self: _HeartbeatHost) -> str:
-        """Load recent heartbeat reflections from unified activity log."""
-        try:
-            entries = self._activity.recent(
-                days=3,
-                types=["heartbeat_reflection"],
-                limit=self._RECENT_REFLECTIONS_N,
-            )
-            if not entries:
-                return ""
-            lines: list[str] = []
-            for e in entries:
-                ts_short = e.ts[11:19] if len(e.ts) >= 19 else e.ts
-                content = e.content or e.summary
-                lines.append(f"- {ts_short}: {content[:300]}")
-            return "\n".join(lines)
-        except Exception:
-            logger.debug(
-                "[%s] Failed to load recent reflections",
-                self.name,
-                exc_info=True,
-            )
-            return ""
 
     # ── Heartbeat private methods ──────────────────────────
 
@@ -374,21 +335,6 @@ class HeartbeatMixin:
             notif_text = "\n\n".join(bg_notifications)
             parts.append(load_prompt("fragments/bg_task_notification") + "\n\n" + notif_text)
 
-        # Inject recent heartbeat history for continuity
-        history_text = self._load_heartbeat_history()
-        if history_text:
-            parts.append(
-                load_prompt(
-                    "heartbeat_history",
-                    history=history_text,
-                )
-            )
-
-        # Inject recent reflections for cognitive continuity
-        reflection_text = self._load_recent_reflections()
-        if reflection_text:
-            parts.append(load_prompt("fragments/recent_reflections") + "\n\n" + reflection_text)
-
         # Inject recent dialogue context for cross-session continuity
         # Skipped for cron tasks to prevent chat context leaking into scheduled execution
         if include_dialogue:
@@ -413,28 +359,6 @@ class HeartbeatMixin:
                     )
             except Exception:
                 logger.debug("[%s] Failed to load dialogue context", self.name, exc_info=True)
-
-        # ── Subordinate management check for animas with subordinates ──
-        try:
-            from core.config.models import load_config
-            from core.paths import get_animas_dir
-
-            _cfg = load_config()
-            _subordinates = [_name for _name, _pcfg in _cfg.animas.items() if _pcfg.supervisor == self.name]
-            if _subordinates:
-                parts.append(
-                    load_prompt(
-                        "heartbeat_subordinate_check",
-                        subordinates=", ".join(_subordinates),
-                        animas_dir=str(get_animas_dir()),
-                    )
-                )
-        except Exception:
-            logger.debug(
-                "[%s] Failed to inject delegation check",
-                self.name,
-                exc_info=True,
-            )
 
         return parts
 
@@ -482,40 +406,6 @@ class HeartbeatMixin:
             self.name,
             len(state),
             len(trimmed),
-        )
-
-    def _get_current_state_cleanup_chars(self: _HeartbeatHost) -> int:
-        try:
-            from core.config.models import load_config
-
-            return load_config().heartbeat.current_state_cleanup_chars
-        except Exception:
-            return 0
-
-    def _build_state_cleanup_instruction(self: _HeartbeatHost) -> str | None:
-        """Return a self-cleanup instruction when current_state.md nears the limit."""
-        max_chars = self._get_current_state_max_chars()
-        if max_chars <= 0:
-            return None
-        state = self.memory.read_current_state()
-        state_len = len(state)
-        cleanup_chars = self._get_current_state_cleanup_chars()
-        soft_threshold = cleanup_chars if cleanup_chars > 0 else int(max_chars * 0.8)
-        if state_len <= soft_threshold:
-            return None
-        logger.info(
-            "[%s] current_state.md nears limit (%d > %d of max %d), injecting cleanup instruction",
-            self.name,
-            state_len,
-            soft_threshold,
-            max_chars,
-        )
-        return t(
-            "heartbeat.current_state_cleanup_required",
-            current_chars=state_len,
-            cleanup_chars=soft_threshold,
-            max_chars=max_chars,
-            target_chars=(cleanup_chars // 2) if cleanup_chars > 0 else (max_chars // 2),
         )
 
     def _get_heartbeat_md_max_bytes(self: _HeartbeatHost) -> int:
@@ -583,26 +473,24 @@ class HeartbeatMixin:
             archive_notice=archive_notice,
         )
 
-    async def _build_heartbeat_prompt(self: _HeartbeatHost) -> list[str]:
+    async def _build_heartbeat_prompt(
+        self: _HeartbeatHost,
+        heartbeat_context: dict[str, Any] | None = None,
+    ) -> list[str]:
         """Build heartbeat prompt parts.
 
-        Heartbeat-specific header + shared background context.
-        When current_state.md nears the cleanup threshold, a compression
-        instruction is prepended so the anima trims it first.
+        The main part (heartbeat.md) carries the harness-computed inputs: wake
+        reason, the digest of changes, objectives, initiatives and the human
+        quota. Shared background context and the task scoreboard follow.
         """
         hb_config = self.memory.read_heartbeat_config()
-        checklist = hb_config or load_prompt("heartbeat_default_checklist")
-        parts = [load_prompt("heartbeat", checklist=checklist)]
+        parts = [await self._build_heartbeat_main_part(hb_config, heartbeat_context or {})]
 
         hb_cleanup = self._build_heartbeat_md_cleanup_instruction(hb_config)
         if inspect.isawaitable(hb_cleanup):
             hb_cleanup = await hb_cleanup
         if hb_cleanup:
             parts.append(hb_cleanup)
-
-        cleanup = self._build_state_cleanup_instruction()
-        if cleanup:
-            parts.append(cleanup)
 
         cron_notice = _build_cron_rejected_notice(self.anima_dir, self.name)
         if inspect.isawaitable(cron_notice):
@@ -618,10 +506,6 @@ class HeartbeatMixin:
         scoreboard = _build_stale_task_scoreboard(self.anima_dir, self.name)
         if scoreboard:
             parts.append(scoreboard)
-
-        curator_part = _build_curator_review_part(self.anima_dir, self.name)
-        if curator_part:
-            parts.append(curator_part)
 
         return parts
 
@@ -702,12 +586,6 @@ class HeartbeatMixin:
         if cron_prompt:
             parts.append(cron_prompt)
 
-        # Cron sessions append to current_state.md far more often than
-        # heartbeats do, so they need the cleanup nudge as well.
-        cleanup = self._build_state_cleanup_instruction()
-        if cleanup:
-            parts.append(cleanup)
-
         # Inject command output if this is a follow-up to a command cron
         if command_output:
             parts.append(load_prompt("fragments/command_output", output=command_output))
@@ -765,6 +643,7 @@ class HeartbeatMixin:
 
         accumulated_text = ""
         result: CycleResult | None = None
+        cycle_started_at = now_local()
 
         # Streaming journal for heartbeat crash recovery
         journal = StreamingJournal(self.anima_dir, session_type="heartbeat")
@@ -783,14 +662,33 @@ class HeartbeatMixin:
             _hb_cfg = _cfg.heartbeat
             _soft_timeout = _hb_cfg.soft_timeout_seconds
             _hard_timeout = _hb_cfg.hard_timeout_seconds
+            _full_hard_timeout = getattr(_hb_cfg, "full_profile_hard_timeout_seconds", 900)
+            if isinstance(_full_hard_timeout, bool) or not isinstance(_full_hard_timeout, int):
+                _full_hard_timeout = 900
             _start = time.monotonic()
             _soft_warned = False
             _hard_exceeded = False
+            _hard_used = _hard_timeout
+            _last_config = active_config
 
             async def _run(config):  # noqa: ANN001
-                nonlocal accumulated_text, _hard_exceeded, _soft_warned
+                nonlocal accumulated_text, _hard_exceeded, _soft_warned, _hard_used, _last_config
+                from core.config.model_mode import resolve_harness_profile
+
+                _last_config = config
                 if config is not agent.model_config:
                     agent.update_model_config(config)
+                # Full-profile models (a fallback cycle, or nagi) get a real hard
+                # timeout even when the global one is off.
+                attempt_hard = _hard_timeout
+                if resolve_harness_profile(getattr(config, "model", None)) == "full" and _full_hard_timeout:
+                    attempt_hard = min(_hard_timeout, _full_hard_timeout) if _hard_timeout else _full_hard_timeout
+                _hard_used = attempt_hard
+                deadline: asyncio.Timeout | None = (
+                    asyncio.timeout(max(1.0, attempt_hard - (time.monotonic() - _start)))
+                    if attempt_hard and attempt_hard != _hard_timeout
+                    else None
+                )
                 attempt_text = ""
                 attempt_result: CycleResult | None = None
                 stream = agent.run_cycle_streaming(
@@ -799,40 +697,50 @@ class HeartbeatMixin:
                     prior_messages=prior_messages,
                 )
                 try:
-                    async for chunk in stream:
-                        # ── Timeout checks (Mode A: reminder_queue injection) ──
-                        _elapsed = time.monotonic() - _start
-                        if _soft_timeout and not _soft_warned and _elapsed > _soft_timeout:
-                            _soft_warned = True
-                            agent._executor.reminder_queue.push_sync(t("reminder.hb_time_limit"))
-                            logger.info(
-                                "[%s] Heartbeat soft timeout reached (%.0fs > %ds)",
-                                self.name,
-                                _elapsed,
-                                _soft_timeout,
-                            )
-                        if _hard_timeout and _elapsed > _hard_timeout:
-                            _hard_exceeded = True
-                            logger.warning(
-                                "[%s] Heartbeat hard timeout reached (%.0fs > %ds) — breaking",
-                                self.name,
-                                _elapsed,
-                                _hard_timeout,
-                            )
-                            break
+                    async with deadline or contextlib.nullcontext():
+                        async for chunk in stream:
+                            # ── Timeout checks (Mode A: reminder_queue injection) ──
+                            _elapsed = time.monotonic() - _start
+                            if _soft_timeout and not _soft_warned and _elapsed > _soft_timeout:
+                                _soft_warned = True
+                                agent._executor.reminder_queue.push_sync(t("reminder.hb_time_limit"))
+                                logger.info(
+                                    "[%s] Heartbeat soft timeout reached (%.0fs > %ds)",
+                                    self.name,
+                                    _elapsed,
+                                    _soft_timeout,
+                                )
+                            if attempt_hard and _elapsed > attempt_hard:
+                                _hard_exceeded = True
+                                logger.warning(
+                                    "[%s] Heartbeat hard timeout reached (%.0fs > %ds) — breaking",
+                                    self.name,
+                                    _elapsed,
+                                    attempt_hard,
+                                )
+                                break
 
-                        if chunk.get("type") == "text_delta":
-                            text = chunk.get("text", "")
-                            attempt_text += text
-                            await asyncio.to_thread(journal.write_text, text)
-                        if chunk.get("type") == "cycle_done":
-                            attempt_result = CycleResult.model_validate(
-                                {
-                                    "trigger": "heartbeat",
-                                    "action": "responded",
-                                    **chunk.get("cycle_result", {}),
-                                }
-                            )
+                            if chunk.get("type") == "text_delta":
+                                text = chunk.get("text", "")
+                                attempt_text += text
+                                await asyncio.to_thread(journal.write_text, text)
+                            if chunk.get("type") == "cycle_done":
+                                attempt_result = CycleResult.model_validate(
+                                    {
+                                        "trigger": "heartbeat",
+                                        "action": "responded",
+                                        **chunk.get("cycle_result", {}),
+                                    }
+                                )
+                except TimeoutError:
+                    if deadline is None or not deadline.expired():
+                        raise
+                    _hard_exceeded = True
+                    logger.warning(
+                        "[%s] Heartbeat hard timeout reached (%ds, idle stream) — stopping",
+                        self.name,
+                        attempt_hard,
+                    )
                 finally:
                     try:
                         await asyncio.wait_for(stream.aclose(), timeout=10)
@@ -867,7 +775,7 @@ class HeartbeatMixin:
             if _hard_exceeded:
                 try:
                     await get_state_writer(self.anima_dir).write_recovery_note(
-                        t("reminder.hb_hard_timeout_recovery", timeout=_hard_timeout)
+                        t("reminder.hb_hard_timeout_recovery", timeout=_hard_used)
                     )
                     logger.info("[%s] Hard timeout recovery note saved", self.name)
                 except Exception:
@@ -879,22 +787,18 @@ class HeartbeatMixin:
 
             self._last_activity = now_local()
 
-            # Activity log: heartbeat end (with plan summary for plan-outcome tracking)
-            _plan_summary = _extract_plan_summary(accumulated_text)
-            _hb_meta: dict[str, Any] = {"plan_summary": _plan_summary} if _plan_summary else {}
+            # Activity log: heartbeat end, with the heartbeat_done outcome
+            _outcome = await self._finish_heartbeat_outcome(cycle_started_at, _last_config)
+            _hb_meta: dict[str, Any] = {"outcome": _outcome} if _outcome else {}
             if result.action == "error":
                 _hb_meta.update({"status": "failed", "reason": result.reason})
             await self._activity.alog("heartbeat_end", summary=result.summary, meta=_hb_meta)
+            _idle = "HEARTBEAT_OK" in (result.summary or "") or (_outcome or {}).get("outcome") == "none"
 
             # Company timeline: record only runs that actually did something.
             # Same condition as the episode below, plus skip budget-skipped
             # runs where the LLM never started.
-            if (
-                result.action != "error"
-                and result.summary
-                and "HEARTBEAT_OK" not in result.summary
-                and result.stop_kind != "budget_skipped"
-            ):
+            if result.action != "error" and result.summary and not _idle and result.stop_kind != "budget_skipped":
                 from core.hub.timeline_activity import record_activity
 
                 record_activity(self.name, via="heartbeat", text=result.summary)
@@ -903,7 +807,7 @@ class HeartbeatMixin:
             # so a hard timeout / cancellation cannot skip it.
 
             # A-3: Record important heartbeat actions to episodes
-            if result.action != "error" and result.summary and "HEARTBEAT_OK" not in result.summary:
+            if result.action != "error" and result.summary and not _idle:
                 ts = now_local().strftime("%H:%M")
                 episode_entry = t(
                     "anima.heartbeat_episode",
@@ -912,16 +816,6 @@ class HeartbeatMixin:
                 )
                 if unread_count > 0:
                     episode_entry += t("anima.heartbeat_msgs_processed", count=unread_count)
-
-                # A-3b: Extract and record reflection from accumulated text
-                reflection_text = _extract_reflection(accumulated_text)
-                if reflection_text and len(reflection_text) >= _MIN_REFLECTION_LENGTH:
-                    episode_entry += f"\n\n[REFLECTION]\n{reflection_text}\n[/REFLECTION]"
-                    await self._activity.alog(
-                        "heartbeat_reflection",
-                        content=reflection_text,
-                        summary=reflection_text[:200],
-                    )
 
                 try:
                     await asyncio.to_thread(self.memory.append_episode, episode_entry)
@@ -970,6 +864,47 @@ class HeartbeatMixin:
             if agent.model_config is not original_config:
                 agent.update_model_config(original_config)
             await asyncio.to_thread(journal.close)
+
+    async def _finish_heartbeat_outcome(
+        self: _HeartbeatHost,
+        cycle_started_at: datetime,
+        effective_config: Any,
+    ) -> dict[str, Any] | None:
+        """Read this cycle's heartbeat_done report and schedule the next wake.
+
+        The requested next wake is honoured only when the effective model is
+        lean; a full-profile cycle keeps the regular interval. Never raises.
+        """
+        try:
+            from core.config.model_mode import resolve_harness_profile
+            from core.runtime.heartbeat_pacing import build_next_wake, current_effective_interval, read_heartbeat_done
+
+            done = read_heartbeat_done(self.anima_dir, since=cycle_started_at)
+            if done is None:
+                return None
+            profile = resolve_harness_profile(getattr(effective_config, "model", None))
+            outcome: dict[str, Any] = {
+                "outcome": done.get("outcome"),
+                "initiative_id": done.get("initiative_id") or "",
+                "output_kind": done.get("output_kind") or "draft",
+                "empty_steps": done.get("empty_steps") or [],
+                "profile": profile,
+                "next_wake_minutes": None,
+            }
+            if profile == "lean":
+                record = build_next_wake(
+                    done,
+                    cycle_started_at=cycle_started_at,
+                    interval=current_effective_interval(self.anima_dir),
+                    min_minutes=_heartbeat_config_int("min_next_wake_minutes", 20),
+                )
+                if record is not None:
+                    await get_state_writer(self.anima_dir).write_heartbeat_next(record)
+                    outcome["next_wake_minutes"] = record["minutes"]
+            return outcome
+        except Exception:
+            logger.warning("[%s] Failed to apply the heartbeat_done report", self.name, exc_info=True)
+            return None
 
     async def _handle_heartbeat_failure(
         self: _HeartbeatHost,
