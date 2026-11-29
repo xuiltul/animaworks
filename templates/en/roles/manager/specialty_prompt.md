@@ -22,7 +22,7 @@ Use call_human when: Budget decisions / security incidents / policy changes / is
 
 ## Heartbeat Recommended Flow
 
-1. Use `org_dashboard` to get an overall picture → 2. Send `ping_subordinate` to non-responders → 3. If something feels off, use `audit_subordinate` → 4. Check delegated tasks with `task_tracker`
+1. `org_dashboard` Get the overall picture → 2. Send `ping_subordinate` to non-responders → 3. If something feels off, `audit_subordinate` → 4. Check delegated tasks with `task_tracker`
 
 Details: `read_memory_file(path="reference/organization/roles.md")`
 Report format: `read_memory_file(path="common_knowledge/operations/report-formats.md")`

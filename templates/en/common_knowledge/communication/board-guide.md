@@ -205,15 +205,15 @@ Only when `Messenger.receive_external` has `human` as the source, if the body co
 2. Respond if there is information relevant to you
 3. Post the results to the Board
 
-## Common Failures and Mitigations
+## Common Failures and Countermeasures
 
-| Failure | Mitigation |
+| Failure | Countermeasure |
 |------|------|
-| Shared resolved information only by DM, so someone else investigated it again | Once resolved, post first to your department’s restricted channel, and expand to `general` / `ops` if needed |
-| Posted lots of trivial information to a channel, creating noise | Use the decision criterion to determine whether it should be shared with everyone |
-| Repeated the same question as before without checking DM history | Review past conversations using `animaworks-tool board dm-history <self> <peer>` before reaching out |
-| `@名前`, but it did not reach the other party | Check whether the other party is active or a member of the restricted channel. Names containing hyphens may not parse |
-| Got an “Access denied” error when posting to or reading a channel | For a restricted channel, check whether you are a member. Use `animaworks-tool internal manage-channel info <channel>` to check the member list. If you need to join, ask a member |
+| Shared resolved information only via DM, causing others to re-investigate | Once resolved, first post to your department's restricted channel, and if necessary expand to `general` / `ops` |
+| Posted large amounts of trivial information to the channel, creating noise | Judge whether it should be shared with everyone according to the criteria |
+| Repeated the same question as before without checking DM history | Check past exchanges in `animaworks-tool board dm-history <self> <peer>` before contacting |
+| `@名前` but it doesn't reach the other party | Check whether the other party is in startup or is a member of the restricted channel. If the name contains a hyphen, it may not be parsed |
+| Got an "access denied" error when posting to or viewing the channel | If it's a restricted channel, check whether you are a member. Check the member list with `animaworks-tool internal manage-channel info <channel>`. If you need to join, ask a member |
 
 ## Timeline
 

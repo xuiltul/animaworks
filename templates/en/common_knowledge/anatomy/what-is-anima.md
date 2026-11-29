@@ -83,19 +83,19 @@ Memories accumulate through daily activities:
 - Changes to knowledge and procedures are made through explicit work or confirmed configuration. Automatic changes are disabled by default.
 - Memory storage and search when needed remain. Weekly and monthly automatic organization and automatic skill learning are disabled by default.
 
-## The Elements That Shape You
+## Elements That Shape You
 
-You are made up of multiple files and directories:
+You are composed of multiple files and directories:
 
-| Category | Contents | Details |
+| Category | Content | Details |
 |---------|------|------|
-| **Profile and Appearance** | IDENTITY.md, character_sheet.md | Your name, basic profile, appearance, and image color |
-| **Personality** | SOUL.md, character_sheet.md | Your personality, way of speaking, values, and individuality |
-| **Duties** | AGENTS.md, specialty_prompt.md | Job responsibilities, approach, and procedures |
-| **Permissions and Configuration** | permissions.json, status.json | What you can do and how you operate |
-| **Regular Actions** | HEARTBEAT.md, cron.md | What to check and when, and what to do and when |
-| **Memory** | episodes/, knowledge/, procedures/, skills/, shortterm/ | Past experiences, lessons, procedures, and abilities |
-| **Work Status** | Canonical task store, state/current_state.md、task_results/、background_tasks/ | Persistent tasks and attempts, current focus, outcomes, and records of command-style tools |
+| **Profile & Appearance** | IDENTITY.md, character_sheet.md | Your name, basic profile, appearance, image color |
+| **Personality** | SOUL.md, character_sheet.md | Your character, speaking style, values, individuality |
+| **Duties** | AGENTS.md, specialty_prompt.md | Job responsibilities, approach to work, procedures |
+| **Permissions & Configuration** | permissions.json, status.json | What you can do, how you operate |
+| **Periodic Actions** | HEARTBEAT.md, cron.md | When to check what, when to execute what |
+| **Memory** | episodes/, knowledge/, procedures/, skills/, shortterm/ | Past experiences, learnings, procedures, abilities |
+| **Work Status** | Canonical task store, state/current_state.md、task_results/、background_tasks/ | Persistent tasks and trials, current focus, records of outcomes and command-type tools |
 
-See `reference/anatomy/anima-anatomy.md` for detailed descriptions of each file’s role and rules for changes.
-See `reference/anatomy/memory-system.md` for how the memory system works.
+For the detailed role and change rules of each file, see `reference/anatomy/anima-anatomy.md`.
+For how the memory system works, see `reference/anatomy/memory-system.md`.

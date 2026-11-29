@@ -8,10 +8,10 @@ description: >-
 
 # AnimaWorks CLI Complete Reference
 
-All AnimaWorks operations are performed using the `animaworks` command.
-This skill is a reference summarizing the formats, arguments, and concrete examples of all subcommands.
+All AnimaWorks operations are performed with the `animaworks` command.
+This skill is a reference that compiles the formats, arguments, and concrete examples of all subcommands.
 
-For operational principles and rules, refer to `common_knowledge/` and `reference/`:
+For operational concepts and rules, refer to `common_knowledge/` and `reference/`:
 - Messaging rules → `reference/communication/messaging-guide.md`
 - Task management → `reference/operations/task-management.md`
 - Tool system → `reference/operations/tool-usage-overview.md`

@@ -197,8 +197,8 @@ Received messages contain the following information:
 
 ### Reply Policy
 
-- MUST: Respond to unread messages that contain questions, requests, or require action
-- SHOULD: If an acknowledgment is needed, include not just "Understood" but also the next action
+- MUST: Respond to unread messages that require a question, request, or action
+- SHOULD: If an acknowledgment is needed, convey not only "Understood" but also the next action
 
 ## Receiving Messages from External Platforms
 
@@ -224,19 +224,19 @@ Messages arriving from external platforms differ from normal Anima-to-Anima mess
 
 ### Cases Where External Messages Arrive
 
-1. **DM from a human**: When a human sends a message to Anima via Slack/Chatwork
-2. **Reply to call_human**: When a human replies in the Slack thread of the notification sent via `call_human` (details: `common_knowledge/communication/call-human-guide.md`)
+1. **DM from a human**: When a human sends a message to Anima in Slack/Chatwork
+2. **Reply to call_human**: When a human replies in the Slack thread of a notification sent in `call_human` (details: `common_knowledge/communication/call-human-guide.md`)
 3. **Mention via channel**: When a message addressed to Anima is posted in a Slack channel
 
-### Inbox Processing for Slack Messages
+### Inbox Processing of Slack Messages
 
-When a Slack message is written to the Inbox, a file change notification triggers Inbox processing. There is no intent filter at startup, and processing is not delayed based on whether a mention is present. If a file notification is missed, a re-check every 45 seconds compensates.
+When a Slack message is written to the Inbox, Inbox processing is triggered by the file change notification. There is no intent filter at startup, and processing start is not delayed based on the presence of a mention. If a file notification is missed, the recheck every 45 seconds compensates.
 
 | Condition | Inbox Processing | Response Policy |
 |------|------------|----------|
-| **With @mention** (Bot is mentioned) | Triggered by file notification | `intent="question"` is automatically assigned. Respond according to the content |
-| **DM** (Direct message to the Bot) | Triggered by file notification | `intent="question"` is automatically assigned. Respond according to the content |
-| **Channel message without mention** | Triggered by file notification | For messages not addressed to you, just stay informed; replies or actions may not be necessary |
+| **With @mention** (Bot was mentioned) | Triggered by file notification | `intent="question"` is automatically attached. Respond according to the content |
+| **DM** (direct message to the Bot) | Triggered by file notification | `intent="question"` is automatically attached. Respond according to the content |
+| **Channel message without mention** | Triggered by file notification | For messages not addressed to you, just grasp the situation; replies or actions may not be necessary |
 
 ### Responding to External Messages
 
@@ -339,9 +339,9 @@ When you receive an external message:
 
 ### Forgetting to Reply
 
-**Symptom**: The other party cannot track the status and sends a follow-up inquiry
+**Symptom**: The other party cannot grasp the status of handling, and inquiries come again
 
-**Countermeasure**: Reply to messages that require a response. If you cannot respond immediately, communicate the outlook, e.g., "Confirmed. I will respond by XX o'clock."
+**Countermeasure**: Reply to messages that require action. If you cannot respond immediately, convey an outlook such as "I have confirmed it. I will handle it by XX:XX."
 
 ## Sending Rules
 
@@ -352,7 +352,7 @@ When you receive an external message:
 
 ## Reply Policy
 
-Reply to messages that require a response, and if an acknowledgment is needed, communicate it once with the next action or outlook.
+Reply to messages that require action, and if an acknowledgment is needed, convey the next action or outlook once, together with it.
 
 ## Recommendations for Keeping Conversations Concise
 

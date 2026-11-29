@@ -28,9 +28,9 @@ TaskExec obtains executable persistent tasks from the authoritative TaskStore. W
 Because the heartbeat and conversation with humans are managed with **separate locks**, they can operate simultaneously.
 Even during heartbeat execution, messages from humans can be responded to immediately.
 
-### Submitting Tasks via submit_tasks
+### Submitting tasks with submit_tasks
 
-When you discover a task that should be executed in the heartbeat, submit it with the `submit_tasks` tool:
+When a task to be executed is discovered during a heartbeat, submit the task with the `submit_tasks` tool:
 
 ```
 submit_tasks(batch_id="hb-20260301-api-test", tasks=[
@@ -42,26 +42,26 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 After validation, `submit_tasks` saves the task and the complete execution input together in a single authoritative TaskStore.
 Acquisition of execution rights and attempt history are managed by the host. `in_progress` is for viewing, and the agent declares `done` / `pending` / `cancelled` via `update_task`. An interrupted pending task is explicitly resumed by specifying `resume: true` for the same ID, and is not replaced by a separate task.
 
-**Long-running CLI tools** (`animaworks-tool submit …`) are registered in the TaskStore as `task_type="command"`, and PendingTaskExecutor acquires an attempt and runs it in the background. Check completion results via `state/background_tasks/{task_id}.json` and notifications. See `operations/background-tasks.md` for details.
+**Long-running CLI tools** (`animaworks-tool submit …`) are registered in the TaskStore as `task_type="command"`, and the PendingTaskExecutor acquires an attempt and runs it in the background. Check the completion result via `state/background_tasks/{task_id}.json` and the notification. For details, see `common_knowledge/operations/background-tasks.md`.
 
-**Note**: Do not directly edit the storage location. The old `state/task_queue.jsonl` and `state/pending/` are kept as evidence for migration and export, and are not used as the active submission destination.
+**Note**: Do not edit the storage destination directly. The old `state/task_queue.jsonl` and `state/pending/` are kept as evidence for migration/export and are not used as the active submission destination.
 
-Even for a single task, use `submit_tasks` (a tasks array with one entry).
-Multiple independent tasks are executed in parallel with `parallel: true`, and when there are dependencies, specify `depends_on`.
-See task-management for details.
+Even for a single task, use `submit_tasks` (one entry in the tasks array).
+Run multiple independent tasks in parallel with `parallel: true`, and specify `depends_on` when there are dependencies.
+For details, see task-management.
 
-### Heartbeat Trigger Types
+### Heartbeat trigger types
 
 There are two types of heartbeat triggers:
 
 | Trigger | Description |
 |---------|------|
-| Periodic heartbeat | Started periodically by APScheduler according to `heartbeat.interval_minutes` in `config.json` |
+| Periodic heartbeat | Started periodically by APScheduler according to `config.json`'s `heartbeat.interval_minutes` |
 | Message trigger | Started immediately when an unread message arrives in the Inbox (processed as an Inbox path) |
 
-The message trigger starts on Inbox JSON file change notifications. In case a notification is missed, unread messages are rechecked every 45 seconds.
-Only one Inbox process runs at a time, and messages that arrive during execution are processed together in the next round. On Provider error, wait for the recovery time in `rate_guard` and leave the unread messages.
-There is no startup filter based on received intent, and no message-originated cooldown / cascade suppression. The behavioral rule of not replying to messages that are only acknowledgment or thanks is instructed in the Inbox prompt.
+The message trigger is started by a JSON file change notification in the Inbox. In case a notification is missed, unread messages are rechecked every 45 seconds.
+Only one Inbox process runs at a time, and messages that arrive during execution are processed together in the next round. On a Provider error, wait for the recovery time in `rate_guard` and leave the unread messages.
+There is no startup filter by received intent, and no message-originated cooldown / cascade suppression. The reply policy is in the system prompt's behavior rules.
 
 ## HEARTBEAT.md Configuration
 
@@ -121,13 +121,13 @@ Chat (dialogue with humans) and TaskExec (actual work) maintain the main model.
 Configuration method: `animaworks anima set-background-model {名前} claude-sonnet-5-5`
 See the "Background Model" section in `reference/operations/model-guide.md` for details.
 
-### Heartbeat Internal Behavior
+### Heartbeat internal behavior
 
 - **Crash recovery**: If the previous heartbeat failed, error information is saved in `state/recovery_note.md`. It is injected into the prompt on the next startup, and the file is deleted after recovery.
-- **Changes since last time**: From activity_log, cron logs, and task status, messages per sender, cron starts/skips/failures, task status changes, resolved waits, human replies, and fallbacks are compiled into the prompt (with a size limit).
-- **Spontaneous cases**: Spontaneous cases registered and recorded via `heartbeat_done` remain in `state/initiatives.jsonl` (up to 10 open). A weekly evaluation (supervisor's `review_initiative`, GitHub status, 7 days of no response) assigns accepted／ignored／rejected, and the acceptance rate appears in the next heartbeat.
-- **Session time limit** (`heartbeat` in `config.json`): After `soft_timeout_seconds` (default 300 seconds) elapses, a wrap-up reminder is injected, and at `hard_timeout_seconds` (default 600 seconds) the session is forcibly terminated.
-- **Idle auto-compaction**: `heartbeat.idle_compaction_minutes` (default 10 minutes) — idle auto-compaction runs after this time has elapsed since the stream ended (an execution engine-side setting).
+- **Changes since last time**: From the activity_log, cron logs, and task status, messages per sender, cron starts/skips/failures, task status changes, resolved waits, human replies, and fallbacks are gathered into the prompt (with an upper size limit).
+- **Self-initiated items**: Self-initiated items registered/recorded in `heartbeat_done` remain in `state/initiatives.jsonl` (up to 10 open). A weekly evaluation (supervisor's `review_initiative`, GitHub status, 7 days of no response) assigns accepted/ignored/rejected, and the acceptance rate appears in the next heartbeat.
+- **Session time limit** (`config.json`'s `heartbeat`): After `soft_timeout_seconds` (default 300 seconds) elapses, a wrap-up reminder is injected; if `hard_timeout_seconds` is set, the session is forcibly terminated at that number of seconds (default 0 = disabled).
+- **Automatic compaction when idle**: `heartbeat.idle_compaction_minutes` (default 10 minutes) — idle automatic compaction runs after this time has elapsed since the stream ended (a setting on the execution engine side).
 
 ### Scheduling Method for Periodic Heartbeats
 
@@ -135,9 +135,9 @@ The heartbeat fires via **polling every minute** (`_heartbeat_check`). It starts
 
 For full-profile models (when `harness_profile` in models.json is absent or `full`) and for rounds where fallback switched to a full model, it wakes according to the interval without using reservations, and is cut off at `heartbeat.full_profile_hard_timeout_seconds` (default 900 seconds).
 
-### Background Tools (core/tasks/background.py）
+### Background tools (core/tasks/background.py）
 
-`core/tasks/background.py` is not the heartbeat/Cron schedule itself but is responsible for **background execution of long-running tool calls** (including JSON persistence of status). See also `operations/background-tasks.md` for operational details and CLI paths.
+`core/tasks/background.py` is not the heartbeat/Cron schedule itself, but handles **background execution of long-running tool calls** (including JSON persistence of status). For operational details and CLI paths, see `common_knowledge/operations/background-tasks.md` as well.
 
 #### BackgroundTaskManager
 

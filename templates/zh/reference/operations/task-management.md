@@ -64,6 +64,6 @@ task_tracker()
 
 TaskExec 的结果摘要保存在 `state/task_results/{task_id}/{attempt_token}.md` 中。将主机已受理的尝试结果传给后续，不要随意采用旧文件。禁止伪造结果文件，或仅凭存在就判定完成。活动日志、情节作为证据保留，无需手动双重记录每次状态迁移。
 
-## 长时间命令工具走另一条路径
+## 长时间命令工具走单独路径
 
-对于图像生成或 run_command 等对应的长时间外部工具，使用 `animaworks-tool submit TOOL ...`。与 `submit_tasks` 的 LLM 任务登记在同一个 TaskStore 中，作为 `task_type="command"`，由 BackgroundTaskManager 执行。执行尝试记录到 TaskStore，为兼容性保留 `state/background_tasks/{task_id}.json` 和完成通知。用 `list_background_tasks` / `check_background_task` 确认结果。详情见 `common_knowledge/operations/background-tasks.md`。
+图像生成、run_command 等对应的长时间外部工具使用 `animaworks-tool submit TOOL ...`。它们与 `submit_tasks` 的 LLM 任务注册在同一个 TaskStore 中，作为 `task_type="command"` 注册，并由 BackgroundTaskManager 执行。执行尝试记录到 TaskStore，同时为兼容性保留 `state/background_tasks/{task_id}.json` 和完成通知。通过 `list_background_tasks` / `check_background_task` 确认结果。详情见 `common_knowledge/operations/background-tasks.md`。
