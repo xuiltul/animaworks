@@ -626,8 +626,11 @@ class TestTriggerScopedTools:
         result_names = {t.name for t in result}
         assert not result_names & self.SKILL_MANAGEMENT
 
-    def test_inbox_tool_json_total_under_12000(self) -> None:
-        """Inbox-trigger aw MCP tool definitions stay under 12,000 chars.
+    def test_inbox_tool_json_total_under_12500(self) -> None:
+        """Inbox-trigger aw MCP tool definitions stay under 12,500 chars.
+
+        The budget grew from 12,000 when inbox runs gained submit_tasks, so an
+        inbox message that asks for multi-step work can be filed as a task.
 
         Simulates the published set for a normal (non-supervisor, non-newstaff)
         Anima in an inbox run: trigger scoping + supervisor + newstaff gates
@@ -649,7 +652,7 @@ class TestTriggerScopedTools:
             )
             for n in names
         )
-        assert total <= 12000, f"inbox MCP tool JSON total {total} > 12000"
+        assert total <= 12500, f"inbox MCP tool JSON total {total} > 12500"
 
     def test_create_anima_not_advertised_without_newstaff(self) -> None:
         """create_anima is not sent to an Anima without the newstaff skill."""
