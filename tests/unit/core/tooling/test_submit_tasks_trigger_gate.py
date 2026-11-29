@@ -3,8 +3,8 @@
 Heartbeat must expose submit_tasks: the harness never re-executes a ledger
 ``pending`` task by itself, so the anima re-submits its own pending work
 during heartbeat (2026-09-03). Cron runs may also submit, so a scheduled
-intake can file one task per new item (2026-11-29). TaskExec / chat / inbox
-stay closed.
+intake can file one task per new item, and an inbox run can file the work a
+message asks for. TaskExec / chat stay closed.
 """
 
 from core.tooling.policy.schemas.builder import build_unified_tool_list
@@ -22,13 +22,20 @@ def test_heartbeat_enables_submit_tasks() -> None:
 
 
 def test_non_authoring_triggers_stay_closed() -> None:
-    for trig in ("", "chat", "inbox:rin", "task:abc", "consolidation:daily"):
+    for trig in ("", "chat", "task:abc", "consolidation:daily"):
         assert not submit_tasks_enabled_for_trigger(trig), trig
 
 
 def test_cron_enables_submit_tasks() -> None:
     assert submit_tasks_enabled_for_trigger("cron")
     assert submit_tasks_enabled_for_trigger("cron:daily")
+
+
+def test_inbox_enables_submit_tasks() -> None:
+    assert submit_tasks_enabled_for_trigger("inbox")
+    assert submit_tasks_enabled_for_trigger("inbox:rin")
+    for mode in ("S", "C", "A"):
+        assert "submit_tasks" in resolve_tool_surface(ToolSurfaceContext(), "inbox:rin", mode), mode
 
 
 def test_cron_tool_surface_contains_submit_tasks() -> None:

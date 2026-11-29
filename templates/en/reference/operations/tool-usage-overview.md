@@ -18,7 +18,7 @@ The tools are structured in three layers:
 | Category | Tool list assembly |
 |------|----------------------|
 | **MCP mode (S / C / D / G / X)** | In addition to engine built-in tools, AnimaWorks tools are used via MCP. The permission list in `MCP_TOOL_NAMES` and the trigger/role determination via `resolve_tool_surface` are consolidated in `core/tooling/surface.py`. |
-| **Mode A (LiteLLM. Old B has the same surface)** | `build_unified_tool_list` (`core/tooling/schemas/builder.py`) assembles the schema selected by `resolve_tool_surface`. `call_human` is included when notifications are configured, `delegate_task` / `ping_subordinate` are included when subordinates exist, and `submit_tasks` can be used with `background` / `submit_tasks` / `heartbeat` / `cron` triggers. Skill management tools are limited to heartbeat / consolidation. In `consolidation:*`, communication, delegation, task submission, and workspace permission tools are hidden. |
+| **Mode A (LiteLLM. Old B has the same surface)** | `build_unified_tool_list` (`core/tooling/schemas/builder.py`) assembles the schema selected by `resolve_tool_surface`. `call_human` is included when notifications are configured, `delegate_task` / `ping_subordinate` are included when subordinates exist, and `submit_tasks` can be used with `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` triggers. Skill management tools are limited to heartbeat / consolidation. In `consolidation:*`, communication, delegation, task submission, and workspace permission tools are hidden. |
 
 ### AnimaWorks Tools Exposed via MCP (Mode S / C / D / G / X)
 

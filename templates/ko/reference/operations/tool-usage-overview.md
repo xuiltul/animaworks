@@ -18,7 +18,7 @@ description: "도구 체계의 전체 모습과 사용 가이드"
 | 구분 | 도구 목록의 구성 |
 |------|----------------------|
 | **MCP 이용 모드 (S / C / D / G / X)** | 엔진 내장 도구에 더해, MCP를 통해 AnimaWorks 도구를 이용합니다. `MCP_TOOL_NAMES`의 허가 목록과 `resolve_tool_surface`에 의한 트리거·역할 판정은 `core/tooling/surface.py`에 집약되어 있습니다. |
-| **Mode A (LiteLLM. 구 B도 동일한 surface)** | `build_unified_tool_list`(`core/tooling/schemas/builder.py`)은 `resolve_tool_surface`가 선택한 스키마를 구성합니다. `call_human`은 알림 설정 시, `delegate_task` / `ping_subordinate`은 부하가 있는 경우에 포함되며, `submit_tasks`는 `background` / `submit_tasks` / `heartbeat` / `cron` 트리거로 이용할 수 있습니다. 스킬 관리 도구는 heartbeat / consolidation으로 한정됩니다. `consolidation:*`에서는 통신·위임·작업 투입·작업 공간 권한 부여 도구가 숨겨집니다. |
+| **Mode A (LiteLLM. 구 B도 동일한 surface)** | `build_unified_tool_list`(`core/tooling/schemas/builder.py`)은 `resolve_tool_surface`가 선택한 스키마를 구성합니다. `call_human`은 알림 설정 시, `delegate_task` / `ping_subordinate`은 부하가 있는 경우에 포함되며, `submit_tasks`는 `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` 트리거로 이용할 수 있습니다. 스킬 관리 도구는 heartbeat / consolidation으로 한정됩니다. `consolidation:*`에서는 통신·위임·작업 투입·작업 공간 권한 부여 도구가 숨겨집니다. |
 
 ### MCP（Mode S / C / D / G / X）를 통해 공개되는 AnimaWorks 도구
 

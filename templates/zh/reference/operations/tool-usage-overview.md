@@ -18,7 +18,7 @@ description: "工具体系全貌与使用指南"
 | 区分 | 工具列表的组装方式 |
 |------|----------------------|
 | **MCP 使用模式（S / C / D / G / X）** | 除引擎内置工具外，还通过 MCP 使用 AnimaWorks 工具。`MCP_TOOL_NAMES` 的允许列表与 `resolve_tool_surface` 的触发器・角色判定集中在 `core/tooling/surface.py` 中。 |
-| **Mode A（LiteLLM。旧 B 也使用相同 surface）** | `build_unified_tool_list`（`core/tooling/schemas/builder.py`）会组装 `resolve_tool_surface` 选择的 schema。`call_human` 在配置通知时包含，`delegate_task` / `ping_subordinate` 在有部下时包含，`submit_tasks` 可通过 `background` / `submit_tasks` / `heartbeat` / `cron` 触发器使用。技能管理工具仅限于 heartbeat / consolidation。在 `consolidation:*` 中，通信・委派・任务投入・工作区权限授予的工具会被隐藏。 |
+| **Mode A（LiteLLM。旧 B 也使用相同 surface）** | `build_unified_tool_list`（`core/tooling/schemas/builder.py`）会组装 `resolve_tool_surface` 选择的 schema。`call_human` 在配置通知时包含，`delegate_task` / `ping_subordinate` 在有部下时包含，`submit_tasks` 可通过 `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` 触发器使用。技能管理工具仅限于 heartbeat / consolidation。在 `consolidation:*` 中，通信・委派・任务投入・工作区权限授予的工具会被隐藏。 |
 
 ### MCP（Mode S / C / D / G / X）公开的 AnimaWorks 工具
 
