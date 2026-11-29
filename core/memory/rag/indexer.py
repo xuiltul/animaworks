@@ -24,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import ClassVar, Literal
 
+from core.memory.importance import is_important_chunk
 from core.memory.rag import indexer_delete
 from core.memory.rag.contextual_header import apply_contextual_header
 from core.memory.rag.episode_time import apply_episode_heading_event_time
@@ -1442,11 +1443,8 @@ class MemoryIndexer:
         metadata["created_at"] = ensure_aware(datetime.fromtimestamp(stat.st_ctime)).isoformat()
         metadata["updated_at"] = ensure_aware(datetime.fromtimestamp(stat.st_mtime)).isoformat()
 
-        # Importance detection
-        if "[IMPORTANT]" in content or "[重要]" in content:
-            metadata["importance"] = "important"
-        else:
-            metadata["importance"] = "normal"
+        # Importance detection: knowledge/procedures only, line-start tag or frontmatter.
+        metadata["importance"] = "important" if is_important_chunk(content, frontmatter, memory_type) else "normal"
         metadata["always_prime"] = (frontmatter or {}).get("always_prime") is True
 
         # ── ActionRule ──────────
