@@ -44,6 +44,11 @@ class TestHeartbeatConfigValidation:
         with pytest.raises(ValidationError):
             HeartbeatConfig(soft_timeout_seconds=10)
 
+    def test_soft_timeout_zero_disables_wrap_up(self):
+        cfg = HeartbeatConfig(soft_timeout_seconds=0, hard_timeout_seconds=900)
+        assert cfg.soft_timeout_seconds == 0
+        assert cfg.hard_timeout_seconds == 900
+
     def test_hard_timeout_min(self):
         with pytest.raises(ValidationError):
             HeartbeatConfig(hard_timeout_seconds=-1)
@@ -216,6 +221,22 @@ class TestPreToolHookSoftTimeout:
             {},
         )
         assert session_stats_not_expired["hb_soft_warned"] is False
+
+    @pytest.mark.asyncio
+    async def test_hook_no_warning_when_soft_timeout_disabled(self, tmp_path, session_stats_expired):
+        from core.execution.engines.claude._sdk_hooks import _build_pre_tool_hook
+
+        session_stats_expired["hb_soft_timeout"] = 0
+        hook = _build_pre_tool_hook(
+            tmp_path,
+            session_stats=session_stats_expired,
+        )
+        await hook(
+            {"tool_name": "Read", "tool_input": {"file_path": str(tmp_path / "test.txt")}},
+            "test-id",
+            {},
+        )
+        assert session_stats_expired["hb_soft_warned"] is False
 
     @pytest.mark.asyncio
     async def test_hook_no_warning_for_chat_trigger(self, tmp_path, session_stats_chat_trigger):
