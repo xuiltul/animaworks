@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from core.anima.response_normalize import normalize_user_facing_response_text
 
 
@@ -13,9 +15,27 @@ def test_extracts_nested_function_text() -> None:
     assert normalize_user_facing_response_text(raw) == "了解しました。"
 
 
-def test_extracts_prefixed_tool_call_text() -> None:
+def test_prefixed_tool_call_text_passes_through() -> None:
     raw = '了解しました。以下の方法で回答します。\n\n{"name":"send_message","arguments":{"to":"cmnt","content":"本文です。"}}'
+    assert normalize_user_facing_response_text(raw) == raw
+
+
+def test_extracts_single_fenced_tool_call_text() -> None:
+    raw = '```json\n{"name":"send_message","arguments":{"to":"cmnt","content":"本文です。"}}\n```'
     assert normalize_user_facing_response_text(raw) == "本文です。"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '失敗時は {"status":"error","message":"timeout"} が返ります。リトライしてください。',
+        '設定例: {"note":"x"} です',
+        '結果は次のとおりです。\n\n```json\n{"status":"ok"}\n```\n\n問題ありません。',
+        '```json\n{"status":"ok"}\n```\n\n```json\n{"status":"error","message":"x"}\n```',
+    ],
+)
+def test_prose_containing_json_passes_through(raw: str) -> None:
+    assert normalize_user_facing_response_text(raw) == raw
 
 
 def test_summarizes_status_payload_in_japanese() -> None:
