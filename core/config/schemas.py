@@ -280,9 +280,13 @@ class FactEdgeTypeConfig(BaseModel):
 
 
 class MemoryConfig(BaseModel):
-    """Configuration for fact extraction."""
+    """Configuration for fact extraction and action-rule lookup."""
 
     fact_edge_types: list[FactEdgeTypeConfig] = Field(default_factory=list)
+    action_rules_enabled: bool = Field(
+        default=False,
+        description="Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results.",
+    )
 
 
 class PromptConfig(BaseModel):

@@ -12,6 +12,7 @@ from core.config.schemas import AnimaWorksConfig, MemoryConfig
 def test_memory_config_default() -> None:
     cfg = MemoryConfig()
     assert cfg.fact_edge_types == []
+    assert cfg.action_rules_enabled is False
 
 
 def test_memory_config_fact_edge_types() -> None:
@@ -31,7 +32,7 @@ def test_memory_config_ignores_retired_backend_options() -> None:
         }
     )
     assert cfg.memory.fact_edge_types == []
-    assert cfg.memory.model_dump() == {"fact_edge_types": []}
+    assert cfg.memory.model_dump() == {"fact_edge_types": [], "action_rules_enabled": False}
 
 
 def test_animaworks_config_has_memory() -> None:
