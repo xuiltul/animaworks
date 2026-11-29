@@ -539,9 +539,11 @@ class CycleMixin:
         save_prompt_log_after_preflight: bool,
     ) -> _PreparedCyclePrompt:
         """Resolve, build, fit, and log the prompt shared by both cycle paths."""
+        from core.config.model_mode import resolve_harness_profile
         from core.prompt.builder import resolve_prompt_tier
         from core.prompt.context import resolve_context_window
 
+        harness_profile = resolve_harness_profile(active_model_config.model)
         context_window = resolve_context_window(
             active_model_config.model,
             overrides=self._load_context_window_overrides(),
@@ -599,6 +601,7 @@ class CycleMixin:
             pending_human_notifications=pending_human_notifications,
             thread_id=thread_id,
             shortterm_text=shortterm_text,
+            harness_profile=harness_profile,
         )
         system_prompt = self._compose_system_prompt(prompt_context).system_prompt
         if not save_prompt_log_after_preflight:
@@ -614,6 +617,7 @@ class CycleMixin:
             pending_human_notifications=pending_human_notifications,
             thread_id=thread_id,
             shortterm_text=shortterm_text,
+            harness_profile=harness_profile,
         )
 
         async def _save_cycle_prompt_log() -> None:
@@ -660,6 +664,7 @@ class CycleMixin:
             pending_human_notifications=pending_human_notifications,
             thread_id=thread_id,
             shortterm_text=shortterm_text,
+            harness_profile=harness_profile,
         )
         prompt_context = replace(prompt_context, message=prompt)
         active_executor.prepare_tracker(tracker, system_prompt, prompt)
@@ -1407,10 +1412,14 @@ class CycleMixin:
                     terminal_error_chunk = None
                     current_prompt = prompt
                     tracker.reset()
-                    current_system_prompt = self._compose_system_prompt(
+                    from core.config.model_mode import resolve_harness_profile
+
+                    prompt_context = replace(
                         prompt_context,
                         execution_mode=mode,
-                    ).system_prompt
+                        harness_profile=resolve_harness_profile(swap_config.model),
+                    )
+                    current_system_prompt = self._compose_system_prompt(prompt_context).system_prompt
                     yield {
                         "type": "retry_start",
                         "retry": retry_count,

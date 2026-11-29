@@ -113,7 +113,6 @@ _HEADING_EXEMPT = {
     "prompts/fragments/bg_task_notification.md",
     "prompts/fragments/command_output.md",
     "prompts/fragments/cron_rejected_notice.md",
-    "prompts/fragments/recent_reflections.md",
     "prompts/fragments/recovery_note_header.md",
     "prompts/fragments/stale_task_scoreboard.md",
     "prompts/memory/conversation_compression.md",

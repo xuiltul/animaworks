@@ -38,7 +38,7 @@ from core.tooling.policy.schemas.supervisor import (
     _supervisor_tools,
     _vault_tools,
 )
-from core.tooling.policy.schemas.task import SUBMIT_TASKS_TOOLS, _submit_tasks_tools, _task_tools
+from core.tooling.policy.schemas.task import SUBMIT_TASKS_TOOLS, _heartbeat_tools, _submit_tasks_tools, _task_tools
 from core.tooling.policy.schemas.workspace import WORKSPACE_TOOLS
 from core.tooling.policy.tool_content import apply_prompt_descriptions
 
@@ -51,6 +51,7 @@ __all__ = [
     "PROCEDURE_TOOLS",
     "SUBMIT_TASKS_TOOLS",
     "_submit_tasks_tools",
+    "_heartbeat_tools",
     "WORKSPACE_TOOLS",
     "_background_task_tools",
     "_channel_tools",

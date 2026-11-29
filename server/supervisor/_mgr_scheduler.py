@@ -300,6 +300,27 @@ class SchedulerMixin:
         except Exception:
             logger.debug("Housekeeping schedule setup failed", exc_info=True)
 
+        # Weekly initiative evaluation (signals from outside the anima)
+        try:
+            from core.config import load_config as _load_eval_cfg
+
+            hb_cfg = _load_eval_cfg().heartbeat
+            if hb_cfg.initiative_evaluation_enabled:
+                parts = hb_cfg.initiative_evaluation_time.split(":")
+                eval_dow = parts[0] if len(parts) == 3 else "thu"
+                eval_hour, eval_minute = int(parts[-2]), int(parts[-1])
+                self.scheduler.add_job(
+                    self._run_initiative_evaluation,
+                    CronTrigger(day_of_week=eval_dow, hour=eval_hour, minute=eval_minute),
+                    id="system_initiative_evaluation",
+                    name="System: Initiative Evaluation",
+                    replace_existing=True,
+                    misfire_grace_time=3600,
+                )
+                logger.info("System cron: Initiative evaluation on %s at %02d:%02d", eval_dow, eval_hour, eval_minute)
+        except Exception:
+            logger.debug("Initiative evaluation schedule setup failed", exc_info=True)
+
         self.scheduler.add_job(
             self._apply_activity_schedule_tick,
             CronTrigger(minute="*"),
@@ -310,6 +331,18 @@ class SchedulerMixin:
             max_instances=1,
         )
         logger.info("System cron: Activity schedule every minute")
+
+    async def _run_initiative_evaluation(self: _SchedulerMixinHost) -> None:
+        """Set initiative evaluations from GitHub and silence; never from the anima itself."""
+        from core.anima.initiatives import evaluate_initiatives
+
+        for anima_name, anima_dir in self._iter_consolidation_targets():
+            try:
+                counts = await asyncio.to_thread(evaluate_initiatives, anima_dir)
+            except Exception:
+                logger.exception("Initiative evaluation failed for anima=%s", anima_name)
+                continue
+            logger.info("Initiative evaluation for %s: %s", anima_name, counts)
 
     async def _apply_activity_schedule_tick(self: _SchedulerMixinHost) -> None:
         """Apply the active activity-schedule slot once from the root process."""

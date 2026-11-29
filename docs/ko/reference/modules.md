@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=447fc3e488f40ada7a5795018e23eeb5617292b70532eee04457118405a17bff generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=900e72f0a8205d6fb0e3f9ba24d2e76a34093741494a055235f942116d38d75c generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 모듈 목록
 
@@ -97,17 +97,17 @@
 
 —
 
-| 모듈 | 줄 수 | docstring 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core` | 7 | — |
 | `core.credentials` | 276 | — |
 | `core.exceptions` | 157 | — |
 | `core.host_api` | 88 | — |
 | `core.internal_api` | 51 | — |
-| `core.paths` | 235 | AnimaWorks의 경로 확인을 중앙화합니다. |
+| `core.paths` | 235 | Centralized path resolution for AnimaWorks. |
 | `core.schemas` | 241 | — |
 | `core.time_utils` | 103 | — |
-| `core.trust` | 444 | — |
+| `core.trust` | 446 | — |
 
 ## `core.activity`
 
@@ -130,26 +130,26 @@
 
 ## `core.agent`
 
-LLM 에이전트 실행, 대화 제어, 엔진 연동.
+LLM 에이전트의 실행, 대화 제어, 엔진 연동.
 
-| 모듈 | 행 수 | 독스트링 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.agent` | 23 | — |
 | `core.agent.agent_core` | 325 | — |
-| `core.agent.cycle` | 1524 | — |
+| `core.agent.cycle` | 1533 | — |
 | `core.agent.executor_factory` | 180 | — |
-| `core.agent.priming` | 504 | — |
+| `core.agent.priming` | 510 | — |
 | `core.agent.prompt_log` | 151 | — |
-| `core.agent.session_compactor` | 566 | 애니마별 × thread_id별 유휴 압축 타이머 관리. |
+| `core.agent.session_compactor` | 566 | Per-Anima × per-thread_id idle compaction timer management. |
 
 ## `core.anima`
 
 Digital Anima의 라이프사이클과 런타임 객체.
 
-| 모듈 | 줄 수 | docstring 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.anima` | 23 | — |
-| `core.anima._mixin_protocols（非公開）` | 130 | Structural host protocols for the compositional mixins. |
+| `core.anima._mixin_protocols（非公開）` | 124 | Structural host protocols for the compositional mixins. |
 | `core.anima.admin` | 144 | — |
 | `core.anima.asset_reconciler` | 787 | — |
 | `core.anima.bootstrap_state` | 592 | — |
@@ -158,11 +158,14 @@ Digital Anima의 라이프사이클과 런타임 객체.
 | `core.anima.emotion_tag` | 84 | Shared emotion-tag extraction for LLM responses. |
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
-| `core.anima.heartbeat` | 1035 | — |
+| `core.anima.heartbeat` | 970 | — |
+| `core.anima.heartbeat_inputs` | 522 | — |
+| `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
 | `core.anima.inbox` | 1130 | — |
 | `core.anima.inbox_overflow` | 100 | — |
-| `core.anima.lifecycle` | 1690 | — |
+| `core.anima.initiatives` | 476 | — |
+| `core.anima.lifecycle` | 1693 | — |
 | `core.anima.messaging` | 1332 | — |
 | `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
@@ -196,7 +199,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 애플리케이션 설정의 스키마, 로드, 검증, 마이그레이션.
 
-| 모듈 | 줄 수 | docstring 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.config` | 42 | — |
 | `core.config.anima_registry` | 314 | Anima registration in config.json: register, unregister, rename. |
@@ -210,12 +213,12 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.config.model_catalog` | 197 | Static model catalog and per-request model override validation. |
 | `core.config.model_config` | 885 | Model configuration resolution: load_model_config, penalties, max_tokens. |
 | `core.config.model_discovery` | 581 | Dynamic discovery of the "mode + model" catalog from the installed CLIs. |
-| `core.config.model_mode` | 458 | Model execution mode resolution for canonical S/C/D/G/X/Y/A modes. |
+| `core.config.model_mode` | 489 | Model execution mode resolution for canonical S/C/D/G/X/Y/A modes. |
 | `core.config.models` | 101 | Central configuration module — facade re-exporting split modules. |
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
 | `core.config.resolver` | 160 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1594 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.schemas` | 1643 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -408,7 +411,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 번역 카탈로그와 언어 선택.
 
-| 모듈 | 줄 수 | docstring 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.i18n` | 135 | Lightweight i18n support for runtime strings. |
 | `core.i18n.strings.communication` | 46 | Domain-specific i18n strings. |
@@ -418,7 +421,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.i18n.strings.execution` | 219 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
 | `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
-| `core.i18n.strings.lifecycle` | 104 | Domain-specific i18n strings. |
+| `core.i18n.strings.lifecycle` | 214 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 444 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
 | `core.i18n.strings.misc` | 538 | Domain-specific i18n strings. |
@@ -430,7 +433,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.i18n.strings.tmp` | 74 | — |
 | `core.i18n.strings.tooling` | 175 | Domain-specific i18n strings (tool prompts and tooling). |
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
-| `core.i18n.strings.tooling_schema_ext` | 167 | Domain-specific i18n strings (schema.* part 2). |
+| `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
 | `core.i18n.strings.zoom` | 26 | — |
 
@@ -562,12 +565,12 @@ LLM 오류 분류, 레이트 제어, 리트라이의 공통 기능.
 
 ## `core.mcp`
 
-Model Context Protocol 서버 및 클라이언트.
+Model Context Protocol 서버와 클라이언트.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.mcp` | 0 | — |
-| `core.mcp.server` | 736 | — |
+| `core.mcp.server` | 738 | — |
 
 ## `core.memory`
 
@@ -828,7 +831,7 @@ Twilio 전화 채널의 음성 합성, 통화 상태, Webhook 관리.
 
 실행 엔진이나 OS별 차이를 흡수하는 연동 계층.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.platform` | 4 | — |
 | `core.platform.agy` | 32 | — |
@@ -846,20 +849,20 @@ Twilio 전화 채널의 음성 합성, 통화 상태, Webhook 관리.
 | `core.platform.process_role` | 68 | Low-level environment access for process-role metadata. |
 | `core.platform.processing_lease` | 344 | — |
 | `core.platform.scratch` | 99 | — |
-| `core.platform.state_writer` | 1020 | — |
+| `core.platform.state_writer` | 1038 | — |
 | `core.platform.status_store` | 60 | — |
 | `core.platform.subprocess_entries` | 23 | — |
 | `core.platform.tasks` | 35 | — |
 
 ## `core.prompt`
 
-시스템 프롬프트 및 컨텍스트 구성.
+시스템 프롬프트와 컨텍스트 구축.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 1297 | — |
+| `core.prompt.builder` | 1301 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 379 | — |
@@ -867,27 +870,27 @@ Twilio 전화 채널의 음성 합성, 통화 상태, Webhook 관리.
 
 ## `core.runtime`
 
-Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
+anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 
 | 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
-| `core.runtime` | 1 | 개별 Anima 프로세스가 소유하는 런타임 컴포넌트. |
-| `core.runtime.cron_diagnostics` | 85 | LLM 실행을 낭비하는 cron 스케줄에 대한 등록 시점 진단. |
-| `core.runtime.cron_followup` | 169 | 레거시 및 격리 러너를 위한 공유 명령-cron 후속 정책. |
-| `core.runtime.event_bus` | 88 | Anima 메인 러너가 발생시키는 이벤트를 위한 인프로세스 이벤트 버퍼. |
-| `core.runtime.inbox_rate_limiter` | 371 | 이벤트 기반 인박스 웨이크업 및 지연 트리거 관리. |
-| `core.runtime.ipc` | 508 | 플랫폼별 전송을 통한 JSON Lines 기반 IPC 통신 계층. |
-| `core.runtime.ipc_v2` | 414 | Anima 메인과 작업 러너 간에 사용되는 영속 양방향 IPC v2. |
-| `core.runtime.memory_service` | 774 | Anima 메인이 소유하는 벡터 메모리 서비스. |
-| `core.runtime.process_role` | 25 | AnimaWorks 프로세스 진입점이 공유하는 프로세스 역할 메타데이터. |
-| `core.runtime.runner` | 1409 | Anima 서브프로세스의 자식 프로세스 진입점. |
+| `core.runtime` | 1 | Runtime components owned by an individual Anima process. |
+| `core.runtime.cron_diagnostics` | 85 | Registration-time diagnostics for cron schedules that waste LLM runs. |
+| `core.runtime.cron_followup` | 169 | Shared command-cron follow-up policy for legacy and isolated runners. |
+| `core.runtime.event_bus` | 88 | In-process event buffer for events emitted by an Anima main runner. |
+| `core.runtime.inbox_rate_limiter` | 371 | Event-driven inbox wakeups and deferred trigger management. |
+| `core.runtime.ipc` | 508 | IPC communication layer using JSON Lines over a platform-specific transport. |
+| `core.runtime.ipc_v2` | 414 | Persistent duplex IPC v2 used between an Anima main and task runners. |
+| `core.runtime.memory_service` | 774 | Anima-main-owned vector memory service. |
+| `core.runtime.process_role` | 25 | Process role metadata shared by AnimaWorks process entry points. |
+| `core.runtime.runner` | 1409 | Child process entry point for Anima subprocess. |
 | `core.runtime.schedule_parser` | 484 | — |
-| `core.runtime.scheduler_manager` | 1059 | 하트비트 및 cron 작업을 위한 APScheduler 관리. |
+| `core.runtime.scheduler_manager` | 1107 | APScheduler management for heartbeat and cron tasks. |
 | `core.runtime.state_writer` | 27 | — |
-| `core.runtime.streaming_handler` | 445 | 스트리밍 IPC 메시지 핸들러. |
-| `core.runtime.task_runner` | 1112 | 일회성 작업 러너 진입점. |
-| `core.runtime.task_runner_supervisor` | 1513 | 일회성 작업 러너 프로세스를 위한 Anima 메인 측 수명 주기 관리자. |
-| `core.runtime.transport` | 240 | IPC server/client 통신을 위한 전송 헬퍼. |
+| `core.runtime.streaming_handler` | 445 | Streaming IPC message handler. |
+| `core.runtime.task_runner` | 1121 | Disposable task runner entry point. |
+| `core.runtime.task_runner_supervisor` | 1524 | Anima-main-side lifecycle manager for disposable task runner processes. |
+| `core.runtime.transport` | 240 | Transport helpers for IPC server/client communication. |
 
 ## `core.skills`
 
@@ -1011,13 +1014,13 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 
 도구의 스키마, 권한, 실행 기반.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.tooling` | 1 | Tooling package; import specific modules to avoid eager handler loading. |
 | `core.tooling._handler_protocols（非公開）` | 230 | Structural host protocols for the compositional mixins. |
 | `core.tooling.codex_command_hook` | 31 | Core command-policy decision for Codex's PreToolUse hook. |
 | `core.tooling.dispatch` | 256 | — |
-| `core.tooling.handler` | 891 | — |
+| `core.tooling.handler` | 895 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
 | `core.tooling.handler_comms` | 1046 | — |
@@ -1025,6 +1028,7 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.handler_delegation` | 310 | — |
 | `core.tooling.handler_exec` | 374 | — |
 | `core.tooling.handler_files` | 906 | — |
+| `core.tooling.handler_heartbeat` | 197 | — |
 | `core.tooling.handler_memory` | 1572 | — |
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
@@ -1038,7 +1042,7 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.policy.command_policy` | 496 | — |
 | `core.tooling.policy.registry` | 65 | — |
 | `core.tooling.policy.schemas.admin` | 221 | — |
-| `core.tooling.policy.schemas.builder` | 79 | — |
+| `core.tooling.policy.schemas.builder` | 80 | — |
 | `core.tooling.policy.schemas.channel` | 122 | — |
 | `core.tooling.policy.schemas.chat_files` | 42 | — |
 | `core.tooling.policy.schemas.converters` | 27 | — |
@@ -1048,10 +1052,10 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 204 | — |
+| `core.tooling.policy.schemas.task` | 275 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 91 | — |
-| `core.tooling.policy.surface` | 255 | — |
+| `core.tooling.policy.surface` | 271 | — |
 | `core.tooling.policy.tool_content` | 42 | — |
 | `core.tooling.skill_creator` | 120 | — |
 | `core.tooling.skill_promotion_tool` | 176 | — |
@@ -1071,9 +1075,9 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 
 —
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
-| `core.tooling.policy.schemas` | 73 | Canonical tool schema definitions and format converters. |
+| `core.tooling.policy.schemas` | 74 | Canonical tool schema definitions and format converters. |
 
 ## `core.usage`
 
@@ -1205,16 +1209,16 @@ LLM 사용량 및 비용 기록·집계.
 
 —
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
-| `server.supervisor` | 23 | Anima 프로세스 관리를 위한 서버 수준 감독 API. |
-| `server.supervisor._manager_protocols（非公開）` | 85 | 구성 믹스인을 위한 구조적 호스트 프로토콜. |
-| `server.supervisor._mgr_health（非公開）` | 470 | ProcessSupervisor용 헬스 체크 믹스인. |
-| `server.supervisor._mgr_rag_repair（非公開）` | 278 | ProcessSupervisor용 감독형 RAG 복구 믹스인. |
-| `server.supervisor._mgr_reconcile（非公開）` | 335 | ProcessSupervisor용 조정 믹스인. |
-| `server.supervisor._mgr_scheduler（非公開）` | 1277 | ProcessSupervisor용 시스템 스케줄러 믹스인. |
+| `server.supervisor` | 23 | Server-level supervision APIs for managing Anima processes. |
+| `server.supervisor._manager_protocols（非公開）` | 85 | Structural host protocols for the compositional mixins. |
+| `server.supervisor._mgr_health（非公開）` | 470 | Health check mixin for ProcessSupervisor. |
+| `server.supervisor._mgr_rag_repair（非公開）` | 278 | Supervised RAG repair mixin for ProcessSupervisor. |
+| `server.supervisor._mgr_reconcile（非公開）` | 335 | Reconciliation mixin for ProcessSupervisor. |
+| `server.supervisor._mgr_scheduler（非公開）` | 1310 | System scheduler mixin for ProcessSupervisor. |
 | `server.supervisor.activity_schedule` | 100 | — |
 | `server.supervisor.auto_updater` | 198 | — |
-| `server.supervisor.manager` | 1308 | 프로세스 슈퍼바이저 - Anima 자식 프로세스의 수명 주기를 관리합니다. |
-| `server.supervisor.process_handle` | 772 | 자식 Anima 프로세스 관리를 위한 프로세스 핸들. |
-| `server.supervisor.restart_state` | 169 | ProcessSupervisor용 통합 재시작 상태 머신. |
+| `server.supervisor.manager` | 1308 | Process Supervisor - Manages lifecycle of Anima child processes. |
+| `server.supervisor.process_handle` | 772 | Process handle for managing child Anima processes. |
+| `server.supervisor.restart_state` | 169 | Unified restart state machine for ProcessSupervisor. |

@@ -60,6 +60,7 @@ from core.tooling.handler_chat_files import ChatFilesToolsMixin
 from core.tooling.handler_comms import CommsToolsMixin
 from core.tooling.handler_exec import ExecutionToolsMixin
 from core.tooling.handler_files import FileToolsMixin
+from core.tooling.handler_heartbeat import HeartbeatToolsMixin
 from core.tooling.handler_memory import MemoryToolsMixin
 from core.tooling.handler_org import OrgToolsMixin
 from core.tooling.handler_perms import PermissionsMixin
@@ -87,6 +88,7 @@ class ToolHandler(
     ChatFilesToolsMixin,
     ExecutionToolsMixin,
     PermissionsMixin,
+    HeartbeatToolsMixin,
 ):
     """Dispatches tool calls to the appropriate handler.
 
@@ -263,6 +265,8 @@ class ToolHandler(
             "backlog_task": self._handle_backlog_task,
             "update_task": self._handle_update_task,
             "list_tasks": self._handle_list_tasks,
+            "heartbeat_done": self._handle_heartbeat_done,
+            "review_initiative": self._handle_review_initiative,
             "submit_tasks": self._handle_submit_tasks,
             "todo_write": self._handle_todo_write,
             "use_tool": self._handle_use_tool,

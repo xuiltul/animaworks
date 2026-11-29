@@ -36,6 +36,7 @@ class SystemPromptContext:
     pending_human_notifications: str = ""
     thread_id: str = "default"
     shortterm_text: str = ""
+    harness_profile: str = "full"
 
 
 class PrimingMixin:
@@ -55,6 +56,7 @@ class PrimingMixin:
             "pending_human_notifications": context.pending_human_notifications,
             "thread_id": context.thread_id,
             "shortterm_text": context.shortterm_text,
+            "harness_profile": context.harness_profile,
         }
         kwargs.update(overrides)
         return build_system_prompt(self.memory, **kwargs)
@@ -337,6 +339,7 @@ class PrimingMixin:
         pending_human_notifications: str = "",
         thread_id: str = "default",
         shortterm_text: str = "",
+        harness_profile: str = "full",
     ) -> str:
         """Ensure system prompt fits context window, shrinking budget if needed.
 
@@ -382,6 +385,7 @@ class PrimingMixin:
                     pending_human_notifications=pending_human_notifications,
                     thread_id=thread_id,
                     shortterm_text=shortterm_text,
+                    harness_profile=harness_profile,
                 ),
                 system_budget=reduced_budget,
             )
@@ -431,6 +435,7 @@ class PrimingMixin:
         pending_human_notifications: str = "",
         thread_id: str = "default",
         shortterm_text: str = "",
+        harness_profile: str = "full",
     ) -> tuple[str, str]:
         """Check combined prompt size and shrink if necessary.
 
@@ -478,6 +483,7 @@ class PrimingMixin:
                         pending_human_notifications=pending_human_notifications,
                         thread_id=thread_id,
                         shortterm_text=shortterm_text,
+                        harness_profile=harness_profile,
                     )
                 ).system_prompt
             except Exception:

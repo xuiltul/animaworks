@@ -151,18 +151,29 @@ class TestPromptTemplates:
         assert "t1" in result
         assert "Done" in result
 
-    def test_heartbeat_template_keeps_execution_handoff_and_explicit_resume(self):
+    def test_heartbeat_template_renders_harness_inputs_and_steps(self):
         from core.paths import load_prompt
 
+        lean = load_prompt("fragments/heartbeat_steps_lean", top_initiative="ini-1")
+        full = load_prompt("fragments/heartbeat_steps_full", top_initiative="ini-1")
         result = load_prompt(
             "heartbeat",
-            checklist="- check item",
+            wake_reason="WAKE",
+            since="SINCE",
+            digest="- DIGEST",
+            objectives="- OBJECTIVE",
+            initiatives="- INITIATIVE",
+            human_quota="QUOTA",
+            steps=lean,
         )
-        assert "- check item" in result
-        assert "submit_tasks" in result
-        assert "delegate_task" in result
-        assert '"resume":true' in result
-        assert "HEARTBEAT_OK" in result
+        for token in ("WAKE", "SINCE", "- DIGEST", "- OBJECTIVE", "- INITIATIVE", "QUOTA", "heartbeat_done"):
+            assert token in result
+        assert "waiting_for" in result
+        assert "next_wake_minutes" in lean
+        assert "submit_tasks" in lean
+        assert "ini-1" in full
+        assert "HEARTBEAT_OK" in full
+        assert "next_wake_minutes" not in full
         assert "Observe → Plan → Reflect" not in result
 
     def test_heartbeat_checklist_no_inbox_check(self):

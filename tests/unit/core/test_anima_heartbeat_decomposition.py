@@ -180,7 +180,6 @@ class TestBuildHeartbeatPrompt:
         anima_dir = make_anima("alice")
         dp, mocks = _create_anima(anima_dir, data_dir / "shared")
         try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
             with (
                 patch("core.anima.heartbeat._build_cron_rejected_notice", return_value="NOTICE"),
@@ -202,7 +201,6 @@ class TestBuildHeartbeatPrompt:
         dp, mocks = _create_anima(anima_dir, shared_dir)
         try:
             # Stub methods that _build_heartbeat_prompt calls
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             with (
@@ -230,7 +228,6 @@ class TestBuildHeartbeatPrompt:
             recovery_path = anima_dir / "state" / "recovery_note.md"
             recovery_path.write_text("Previous crash info", encoding="utf-8")
 
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             with (
@@ -261,7 +258,6 @@ class TestBuildHeartbeatPrompt:
             if recovery_path.exists():
                 recovery_path.unlink()
 
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             with (
@@ -284,7 +280,6 @@ class TestBuildHeartbeatPrompt:
         shared_dir = data_dir / "shared"
         dp, mocks = _create_anima(anima_dir, shared_dir)
         try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=["Task A done", "Task B done"])
 
             with (
@@ -309,7 +304,6 @@ class TestBuildHeartbeatPrompt:
         shared_dir = data_dir / "shared"
         dp, mocks = _create_anima(anima_dir, shared_dir)
         try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             with (
@@ -326,60 +320,12 @@ class TestBuildHeartbeatPrompt:
         finally:
             _stop_patches(mocks)
 
-    async def test_heartbeat_history_present(self, data_dir, make_anima):
-        """Heartbeat history text triggers a heartbeat_history prompt."""
-        anima_dir = make_anima("alice")
-        shared_dir = data_dir / "shared"
-        dp, mocks = _create_anima(anima_dir, shared_dir)
-        try:
-            dp._load_heartbeat_history = MagicMock(return_value="- 10:00: checked email")
-            dp.drain_background_notifications = MagicMock(return_value=[])
-
-            with (
-                patch("core.anima.heartbeat.ConversationMemory") as MockConv,
-                patch("core.config.models.load_config") as MockCfg,
-            ):
-                MockConv.return_value.load.return_value = MagicMock(turns=[])
-                MockCfg.return_value.animas = {}
-
-                parts = await dp._build_heartbeat_prompt()
-
-            # load_prompt("heartbeat_history", ...) is called; our stub returns "<heartbeat_history>"
-            history_parts = [p for p in parts if "heartbeat_history" in p]
-            assert len(history_parts) == 1
-        finally:
-            _stop_patches(mocks)
-
-    async def test_heartbeat_history_absent(self, data_dir, make_anima):
-        """Empty history string -- no heartbeat_history section."""
-        anima_dir = make_anima("alice")
-        shared_dir = data_dir / "shared"
-        dp, mocks = _create_anima(anima_dir, shared_dir)
-        try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
-            dp.drain_background_notifications = MagicMock(return_value=[])
-
-            with (
-                patch("core.anima.heartbeat.ConversationMemory") as MockConv,
-                patch("core.config.models.load_config") as MockCfg,
-            ):
-                MockConv.return_value.load.return_value = MagicMock(turns=[])
-                MockCfg.return_value.animas = {}
-
-                parts = await dp._build_heartbeat_prompt()
-
-            history_parts = [p for p in parts if "heartbeat_history" in p]
-            assert len(history_parts) == 0
-        finally:
-            _stop_patches(mocks)
-
     async def test_dialogue_context_with_turns(self, data_dir, make_anima):
         """Recent conversation turns are injected as dialogue context."""
         anima_dir = make_anima("alice")
         shared_dir = data_dir / "shared"
         dp, mocks = _create_anima(anima_dir, shared_dir)
         try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             mock_turn = MagicMock()
@@ -406,7 +352,6 @@ class TestBuildHeartbeatPrompt:
         shared_dir = data_dir / "shared"
         dp, mocks = _create_anima(anima_dir, shared_dir)
         try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             with (
@@ -429,7 +374,6 @@ class TestBuildHeartbeatPrompt:
         shared_dir = data_dir / "shared"
         dp, mocks = _create_anima(anima_dir, shared_dir)
         try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             with (
@@ -446,78 +390,6 @@ class TestBuildHeartbeatPrompt:
         finally:
             _stop_patches(mocks)
 
-    async def test_delegation_check_with_subordinates(self, data_dir, make_anima):
-        """Delegation check injected when alice has subordinates."""
-        anima_dir = make_anima("alice")
-        shared_dir = data_dir / "shared"
-        dp, mocks = _create_anima(anima_dir, shared_dir)
-        try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
-            dp.drain_background_notifications = MagicMock(return_value=[])
-
-            sub_config = MagicMock()
-            sub_config.supervisor = "alice"
-
-            with (
-                patch("core.anima.heartbeat.ConversationMemory") as MockConv,
-                patch("core.config.models.load_config") as MockCfg,
-            ):
-                MockConv.return_value.load.return_value = MagicMock(turns=[])
-                MockCfg.return_value.animas = {"bob": sub_config, "charlie": sub_config}
-
-                parts = await dp._build_heartbeat_prompt()
-
-            delegation_parts = [p for p in parts if "heartbeat_subordinate_check" in p]
-            assert len(delegation_parts) == 1
-        finally:
-            _stop_patches(mocks)
-
-    async def test_delegation_check_without_subordinates(self, data_dir, make_anima):
-        """No delegation check when there are no subordinates."""
-        anima_dir = make_anima("alice")
-        shared_dir = data_dir / "shared"
-        dp, mocks = _create_anima(anima_dir, shared_dir)
-        try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
-            dp.drain_background_notifications = MagicMock(return_value=[])
-
-            with (
-                patch("core.anima.heartbeat.ConversationMemory") as MockConv,
-                patch("core.config.models.load_config") as MockCfg,
-            ):
-                MockConv.return_value.load.return_value = MagicMock(turns=[])
-                MockCfg.return_value.animas = {}
-
-                parts = await dp._build_heartbeat_prompt()
-
-            delegation_parts = [p for p in parts if "heartbeat_subordinate_check" in p]
-            assert len(delegation_parts) == 0
-        finally:
-            _stop_patches(mocks)
-
-    async def test_delegation_check_exception_handled(self, data_dir, make_anima):
-        """load_config failure in delegation check is caught silently."""
-        anima_dir = make_anima("alice")
-        shared_dir = data_dir / "shared"
-        dp, mocks = _create_anima(anima_dir, shared_dir)
-        try:
-            dp._load_heartbeat_history = MagicMock(return_value="")
-            dp.drain_background_notifications = MagicMock(return_value=[])
-
-            with (
-                patch("core.anima.heartbeat.ConversationMemory") as MockConv,
-                patch("core.config.models.load_config", side_effect=RuntimeError("config error")),
-            ):
-                MockConv.return_value.load.return_value = MagicMock(turns=[])
-
-                # Should not raise
-                parts = await dp._build_heartbeat_prompt()
-
-            delegation_parts = [p for p in parts if "heartbeat_subordinate_check" in p]
-            assert len(delegation_parts) == 0
-        finally:
-            _stop_patches(mocks)
-
     async def test_heartbeat_config_fallback_to_default(self, data_dir, make_anima):
         """When memory.read_heartbeat_config() returns empty, fallback to default prompt."""
         anima_dir = make_anima("alice")
@@ -525,7 +397,6 @@ class TestBuildHeartbeatPrompt:
         dp, mocks = _create_anima(anima_dir, shared_dir)
         try:
             dp.memory.read_heartbeat_config.return_value = ""
-            dp._load_heartbeat_history = MagicMock(return_value="")
             dp.drain_background_notifications = MagicMock(return_value=[])
 
             with (

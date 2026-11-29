@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 
-from core.paths import _prompt_cache, load_prompt
 from core.tasks.queue import TaskQueueManager
 from core.time_utils import now_jst
 
@@ -116,91 +115,7 @@ class TestFullTaskLifecycleWithStaleness:
             if "Fresh task" in line:
                 assert "STALE" not in line, "Fresh task should not be marked as STALE"
 
-    # ── Test 4: Heartbeat delegation prompt injection ────────────
-
-    def test_elapsed_time_displayed(
-        self,
-        task_queue: TaskQueueManager,
-        anima_dir: Path,
-    ):
-        """Priming output includes elapsed time indicator."""
-        updated = (now_jst() - timedelta(minutes=15)).isoformat()
-        _seed_canonical_task_entry(
-            task_queue.queue_path,
-            task_id="elapsed_task",
-            source="anima",
-            summary="Task with elapsed time",
-            assignee="test-anima",
-            updated_at=updated,
-        )
-
-        output = task_queue.format_for_priming()
-        # Should contain elapsed time marker
-        assert "15分経過" in output or "14分経過" in output or "16分経過" in output
-
-
-class TestHeartbeatDelegationInjection:
-    """Verify load_prompt('heartbeat_subordinate_check', ...) works correctly."""
-
-    @pytest.fixture(autouse=True)
-    def _clear_prompt_cache(self):
-        """Clear the prompt template cache before and after each test."""
-        _prompt_cache.clear()
-        yield
-        _prompt_cache.clear()
-
-    def test_load_prompt_renders_subordinates(self):
-        """load_prompt substitutes {subordinates} into the template."""
-        subordinates = "rin, sakura, owner"
-        result = load_prompt(
-            "heartbeat_subordinate_check",
-            subordinates=subordinates,
-            animas_dir="/home/test/.animaworks/animas",
-        )
-
-        assert "rin, sakura, owner" in result
-        assert "STALE" in result
-        assert "OVERDUE" not in result
-        assert "委任" in result
-        assert "部下の稼働報告" in result
-        assert "activity_log" in result
-
-    def test_template_contains_delegation_checklist(self):
-        """The delegation template includes key decision criteria."""
-        result = load_prompt(
-            "heartbeat_subordinate_check",
-            subordinates="alice, bob",
-            animas_dir="/home/test/.animaworks/animas",
-        )
-
-        # Verify the template contains the expected decision sections
-        assert "判断・承認系" in result
-        assert "実行・調査系" in result
-        assert "deadline" not in result
-        assert "部下" in result
-
-    def test_template_mentions_idle_check(self):
-        """The delegation template instructs checking subordinate availability."""
-        result = load_prompt(
-            "heartbeat_subordinate_check",
-            subordinates="rin",
-            animas_dir="/home/test/.animaworks/animas",
-        )
-
-        assert "idle" in result or "稼働" in result
-
-    def test_load_prompt_with_single_subordinate(self):
-        """Template works with a single subordinate name."""
-        result = load_prompt(
-            "heartbeat_subordinate_check",
-            subordinates="rin",
-            animas_dir="/home/test/.animaworks/animas",
-        )
-        assert "rin" in result
-        assert "部下" in result
-
-
-# ── Test 6: Integration — priming output structure ───────────
+    # ── Test 6: Integration — priming output structure ───────────
 
 
 class TestPrimingOutputStructure:

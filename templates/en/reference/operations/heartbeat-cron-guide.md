@@ -1,32 +1,36 @@
-# Configuring and Operating Scheduled Runs
+# Scheduled Execution Configuration and Operations
 
-A guide to configuring and operating Heartbeat (periodic checks) and Cron (scheduled tasks).
-Refer to this when you want to change scheduled-run behavior or add a new scheduled task.
+Configuration and operations guide for Heartbeat (periodic patrol) and Cron (scheduled tasks).
+Refer to this when you want to change the behavior of scheduled execution or add a new scheduled task.
 
-## What Is Heartbeat?
+## What Is a Heartbeat
 
-Heartbeat is a mechanism that automatically starts Digital Anima at regular intervals to check the situation and make plans.
-It automates the same behavior as a person periodically checking their inbox and reviewing work in progress.
+A heartbeat is a mechanism in which a Digital Anima automatically starts periodically, checks the situation, and plans.
+It automates the same behavior as a human periodically checking their inbox and reviewing work in progress.
 
-### Important: Heartbeat Is for “Checking and Planning” Only
+### The Role of the Heartbeat: Responding to Change and Taking a Step Toward Goals
 
-Heartbeat checks for meaningful changes and determines what follow-up is needed. No ritualistic retrospective report is required.
+The heartbeat receives the input gathered by the harness (the reason it woke up, changes since last time, goals, spontaneous cases, and the remaining number of contacts to people) and proceeds in the following order.
 
-- MUST: Keep Heartbeat focused on checking the situation and making decisions.
-- MUST NOT: Perform long-running tasks (such as coding or making a large number of tool calls) during Heartbeat.
-- MUST: When you discover a task that needs to be performed, delegate it via `delegate_task` if you have subordinates, or submit it as a task via `submit_tasks`.
+1. Among changes, handle those that the inbox, cron, and automatic resumption of waits do not pick up.
+2. Advance one spontaneous case whose triggers are all present, and leave a deliverable.
+3. If there is none, take just one step, within the permitted scope, on the goal with the largest gap, and register it as a spontaneous case.
+4. Prepare for upcoming scheduled events.
+5. Finally, call `heartbeat_done` and record the outcome, how it was presented, and the time you want to wake next.
 
-Submitted tasks are executed by the **TaskExec path**, independently of periodic Heartbeat.
-TaskExec retrieves executable persistent tasks from the canonical TaskStore. The host manages wake-up notifications and recovery; legacy LLM JSON files are not monitored.
+Long work (coding, large numbers of tool calls) is handed to your own TaskExec via `submit_tasks`, or delegated via `delegate_task` if you have subordinates.
 
-### Parallel Operation of Heartbeat and Conversations
+Submitted tasks are executed by the **TaskExec path**, independently of the periodic Heartbeat.
+TaskExec obtains executable persistent tasks from the authoritative TaskStore. Wake notifications and recovery are managed by the host, and the old LLM JSON files are not monitored.
 
-Heartbeat and conversations with people are managed using **separate locks**, so they can run at the same time.
-Messages from people can be answered immediately, even while Heartbeat is running.
+### Parallel Operation of Heartbeat and Conversation
 
-### Submitting Tasks with submit_tasks
+Because the heartbeat and conversation with humans are managed with **separate locks**, they can operate simultaneously.
+Even during heartbeat execution, messages from humans can be responded to immediately.
 
-If you discover a task that should be performed during Heartbeat, submit it using the `submit_tasks` tool:
+### Submitting Tasks via submit_tasks
+
+When you discover a task that should be executed in the heartbeat, submit it with the `submit_tasks` tool:
 
 ```
 submit_tasks(batch_id="hb-20260301-api-test", tasks=[
@@ -35,38 +39,38 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 ])
 ```
 
-After validation, `submit_tasks` saves the task and its complete execution input together in a single canonical TaskStore.
-The host manages execution-right acquisition and attempt history. `in_progress` is for viewing; agents declare `done` / `pending` / `cancelled` using `update_task`. To explicitly resume an interrupted pending task, specify `resume: true` with the same ID; do not replace it with another task.
+After validation, `submit_tasks` saves the task and the complete execution input together in a single authoritative TaskStore.
+Acquisition of execution rights and attempt history are managed by the host. `in_progress` is for viewing, and the agent declares `done` / `pending` / `cancelled` via `update_task`. An interrupted pending task is explicitly resumed by specifying `resume: true` for the same ID, and is not replaced by a separate task.
 
-**Long-running CLI tools** (`animaworks-tool submit …`) are registered in TaskStore as `task_type="command"`, and PendingTaskExecutor claims and runs their attempts in the background. Check completion results via `state/background_tasks/{task_id}.json` and notifications. See `operations/background-tasks.md` for details.
+**Long-running CLI tools** (`animaworks-tool submit …`) are registered in the TaskStore as `task_type="command"`, and PendingTaskExecutor acquires an attempt and runs it in the background. Check completion results via `state/background_tasks/{task_id}.json` and notifications. See `operations/background-tasks.md` for details.
 
-**Note**: Do not edit the storage location directly. Keep legacy `state/task_queue.jsonl` and `state/pending/` as migration/export artifacts; do not use them as active submission targets.
+**Note**: Do not directly edit the storage location. The old `state/task_queue.jsonl` and `state/pending/` are kept as evidence for migration and export, and are not used as the active submission destination.
 
-Even for a single task, use `submit_tasks` (with one item in the tasks array).
-Run multiple independent tasks in parallel with `parallel: true`; if there are dependencies, specify `depends_on`.
+Even for a single task, use `submit_tasks` (a tasks array with one entry).
+Multiple independent tasks are executed in parallel with `parallel: true`, and when there are dependencies, specify `depends_on`.
 See task-management for details.
 
 ### Heartbeat Trigger Types
 
-Heartbeat has two types of triggers:
+There are two types of heartbeat triggers:
 
 | Trigger | Description |
 |---------|------|
-| Periodic Heartbeat | Starts periodically via APScheduler, according to `config.json`’s `heartbeat.interval_minutes` |
-| Message trigger | Starts immediately when an unread message arrives in the Inbox (processed as an Inbox path) |
+| Periodic heartbeat | Started periodically by APScheduler according to `heartbeat.interval_minutes` in `config.json` |
+| Message trigger | Started immediately when an unread message arrives in the Inbox (processed as an Inbox path) |
 
-The message trigger starts when a change notification is issued for an Inbox JSON file. To handle missed notifications, unread messages are checked again every 45 seconds.
-Only one Inbox process runs at a time; messages received while it is running are processed together in the next run. On a Provider error, it waits for the recovery interval in `rate_guard` and leaves unread messages in place.
-There is no startup filter based on receive intent, nor any message-triggered cooldown or cascade suppression. The Inbox prompt instructs the agent not to reply to messages that only say “understood” or “thanks.”
+The message trigger starts on Inbox JSON file change notifications. In case a notification is missed, unread messages are rechecked every 45 seconds.
+Only one Inbox process runs at a time, and messages that arrive during execution are processed together in the next round. On Provider error, wait for the recovery time in `rate_guard` and leave the unread messages.
+There is no startup filter based on received intent, and no message-originated cooldown / cascade suppression. The behavioral rule of not replying to messages that are only acknowledgment or thanks is instructed in the Inbox prompt.
 
-## Configuring HEARTBEAT.md
+## HEARTBEAT.md Configuration
 
-`HEARTBEAT.md` is each Anima’s configuration file, defining activity hours and checklist items.
-The Heartbeat interval can be configured using `heartbeat.interval_minutes` in `config.json` (1–1440 minutes; default 30). It cannot be changed in `HEARTBEAT.md`.
-Each Anima is assigned a name-based offset of 0–9 minutes to spread out simultaneous startups.
+`HEARTBEAT.md` is the configuration file for each Anima, defining active hours and check items.
+The heartbeat execution interval can be set via `heartbeat.interval_minutes` in `config.json` (1–1440 minutes, default 30). It cannot be changed in `HEARTBEAT.md`.
+Each Anima is assigned a name-based offset of 0–9 minutes to distribute simultaneous startups.
 File path: `~/.animaworks/animas/{name}/HEARTBEAT.md`
 
-When a supervisor edits a subordinate Anima’s `HEARTBEAT.md`, use `read_memory_file` / `write_memory_file` rather than directly manipulating files, and specify a relative path such as `../{anima_name}/HEARTBEAT.md`.
+When a supervisor edits the `HEARTBEAT.md` of a subordinate Anima, use `read_memory_file` / `write_memory_file` rather than direct file operations, and specify with a relative path such as `../{anima_name}/HEARTBEAT.md`.
 
 ### Format
 
@@ -74,116 +78,91 @@ When a supervisor edits a subordinate Anima’s `HEARTBEAT.md`, use `read_memory
 # Heartbeat: {name}
 
 ## 活動時間
-24時間（サーバー設定タイムゾーン）
+9:00 - 22:00
 
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーが発生していないか
-- 自分の作業領域に新しいファイルが置かれていないか
-- 何もなければ何もしない（HEARTBEAT_OK）
+## 目標
+1. 顧客の未解決を Issue につなぐ
+   - 目的: 約束台帳の全件が Issue につながっている
+   - 測る物: Issue の無い件数
+   - データの場所: 約束台帳
+   - してよい範囲: Issue の起票と担当の割り当て
+   - 出し方: 下書き（既定）／黙ってやる／知らせる／聞く
 
-## 通知ルール
-- 緊急と判断した場合のみ関係者に通知
-- 同じ内容の通知は24時間以内に繰り返さない
+## 変化の材料
+digest_command: scripts/open-promises.sh
 ```
 
 ### Configuration Fields
 
-**Run interval**:
-- Configure using `heartbeat.interval_minutes` in `config.json` (1–1440 minutes; default 30). Changes via `HEARTBEAT.md` are not allowed.
+**Execution interval**:
+- Set via `heartbeat.interval_minutes` in `config.json` (1–1440 minutes, default 30), or via `heartbeat_interval_minutes` in `status.json`
+- With `next_wake_minutes` in `heartbeat_done`, the next wake can be brought forward to a minimum of 20 minutes (`heartbeat.min_next_wake_minutes`). It can be delayed only up to the current interval, and if not called, the current interval remains
 
-**Activity hours** (SHOULD):
-- Specify in `HH:MM - HH:MM` format (e.g., `9:00 - 22:00`).
-- Heartbeat does not start outside these hours.
-- Default when unset: 24 hours (all hours).
-- The time zone can be configured using `system.timezone` in `config.json`. If unset, the system time zone is detected automatically.
+**Active hours**:
+- Written in `HH:MM - HH:MM` format (e.g., `9:00 - 22:00`)
+- Outside these hours, the heartbeat does not start
+- Default when unset: 24 hours (all time slots)
+- The timezone can be set via `system.timezone` in `config.json`. When unset, the system timezone is automatically detected
 
-**Checklist** (MUST):
-- Items for the agent to check when Heartbeat starts.
-- Write as a bullet list (each item beginning with `- `).
-- The checklist content is passed directly into the agent’s prompt.
-- Customizable: Add or change items to suit Anima’s role.
+**Goals**:
+- 1–3 entries. For each entry, write the purpose, what to measure, where the data is, the permitted scope, and how to present it
+- The contents of HEARTBEAT.md excluding active hours and change materials enter the prompt directly as "goals"
+- Reading the inbox, time-driven work, and cron inspection are handled by their respective paths (inbox, cron, time-waiting tasks)
 
-### Checklist Customization Examples
-
-Default (common to all Anima):
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
-
-Example for a development role:
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーが発生していないか
-- 監視対象のGitHubリポジトリに新しいIssueやPRがないか
-- CI/CDの失敗アラートがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
-
-Example for a communications role:
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- Slackの未読メンションがないか
-- 返信待ちのメールがないか
-- 進行中タスクにブロッカーがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
+**Change materials** (optional):
+- One line in `digest_command: <シェルコマンド>`. Executed immediately before the heartbeat using the same mechanism as cron commands, and the output is appended to "changes since last time"
+- If the output is the same as last time, it becomes a single line: "Unchanged: … (checked at time T)"
 
 ### Execution Model (Cost Optimization)
 
-When `background_model` is configured, Heartbeat / Inbox / Cron run using that model instead of the main model.
-Chat (conversations with people) and TaskExec (actual work) continue to use the main model.
+When `background_model` is configured, Heartbeat / Inbox / Cron are executed with that model instead of the main model.
+Chat (dialogue with humans) and TaskExec (actual work) maintain the main model.
 
-Configuration: `animaworks anima set-background-model {名前} claude-sonnet-5-5`
-For details, see the “Background Model” section of `reference/operations/model-guide.md`.
+Configuration method: `animaworks anima set-background-model {名前} claude-sonnet-5-5`
+See the "Background Model" section in `reference/operations/model-guide.md` for details.
 
-### Heartbeat Internals
+### Heartbeat Internal Behavior
 
-- **Crash recovery**: If the previous Heartbeat failed, error information is saved in `state/recovery_note.md`. It is injected into the prompt at the next startup, and the file is deleted after recovery.
-- **Retrospective log**: If Heartbeat output contains a `[REFLECTION]...[/REFLECTION]` block, it is recorded in activity_log as `heartbeat_reflection` and included in the context of subsequent Heartbeats.
-- **Subordinate checks**: For Anima with subordinates, instructions to check their status are automatically injected into Heartbeat and Cron prompts.
-- **Session time limits** (`heartbeat` in `config.json`): After `soft_timeout_seconds` (default 300 seconds), a wrap-up reminder is injected; after `hard_timeout_seconds` (default 600 seconds), the session is forcibly ended.
-- **Automatic compaction when idle**: `heartbeat.idle_compaction_minutes` (default 10 minutes) — idle auto-compaction runs once this much time has passed since the stream ended (an execution-engine setting).
+- **Crash recovery**: If the previous heartbeat failed, error information is saved in `state/recovery_note.md`. It is injected into the prompt on the next startup, and the file is deleted after recovery.
+- **Changes since last time**: From activity_log, cron logs, and task status, messages per sender, cron starts/skips/failures, task status changes, resolved waits, human replies, and fallbacks are compiled into the prompt (with a size limit).
+- **Spontaneous cases**: Spontaneous cases registered and recorded via `heartbeat_done` remain in `state/initiatives.jsonl` (up to 10 open). A weekly evaluation (supervisor's `review_initiative`, GitHub status, 7 days of no response) assigns accepted／ignored／rejected, and the acceptance rate appears in the next heartbeat.
+- **Session time limit** (`heartbeat` in `config.json`): After `soft_timeout_seconds` (default 300 seconds) elapses, a wrap-up reminder is injected, and at `hard_timeout_seconds` (default 600 seconds) the session is forcibly terminated.
+- **Idle auto-compaction**: `heartbeat.idle_compaction_minutes` (default 10 minutes) — idle auto-compaction runs after this time has elapsed since the stream ended (an execution engine-side setting).
 
-### Periodic Heartbeat Scheduling Method
+### Scheduling Method for Periodic Heartbeats
 
-When the effective interval (after applying Activity Level and rounding down to a minimum of 5 minutes) is **60 minutes or less and divides evenly into 60**, it is distributed across minute slots using APScheduler’s `CronTrigger` (combined with a name-based offset of 0–9 minutes).
+The heartbeat fires via **polling every minute** (`_heartbeat_check`). It starts when the effective interval (after Activity Level application, minimum 5-minute rounding, name-based 0–9 minute offset) has passed since the previous `heartbeat_start`, or when the time reserved by the previous `heartbeat_done` (`state/heartbeat_next.json`) arrives. Reservations persist across restarts, and when the file is missing or corrupted, it runs according to the interval.
 
-Otherwise (for example, an effective interval of 61 minutes, or an interval such as 43 minutes that does not divide evenly into 60), it uses **polling every minute** (`_heartbeat_check`), firing based on “time elapsed since the previous run.” This implementation avoids issues caused by the legacy `IntervalTrigger`.
+For full-profile models (when `harness_profile` in models.json is absent or `full`) and for rounds where fallback switched to a full model, it wakes according to the interval without using reservations, and is cut off at `heartbeat.full_profile_hard_timeout_seconds` (default 900 seconds).
 
 ### Background Tools (core/tasks/background.py）
 
-`core/tasks/background.py` is responsible not for scheduling Heartbeat/Cron itself, but for **background execution of long-running tool calls** (including JSON persistence of status). See also `operations/background-tasks.md` for operational details and the CLI path.
+`core/tasks/background.py` is not the heartbeat/Cron schedule itself but is responsible for **background execution of long-running tool calls** (including JSON persistence of status). See also `operations/background-tasks.md` for operational details and CLI paths.
 
 #### BackgroundTaskManager
 
-- **Storage location**: `state/background_tasks/{task_id}.json`. `task_id` is the first 12 characters of a UUID (hexadecimal). Each file records `task_id`, `anima_name`, `tool_name`, `tool_args`, `status`, `created_at`, `completed_at`, `result`, `error`.
-- **Status (`TaskStatus`)**: `pending` / `running` / `completed` / `failed`. For `submit` / `submit_async`, JSON is written as `running` immediately after submission, then updated to `completed` / `failed` on completion or exception.
-- **Execution API**: `submit(tool_name, tool_args, execute_fn)` runs a synchronous callable in a thread pool using `run_in_executor` from `asyncio`. `submit_async` directly awaits an asynchronous callable. It provides `get_task` (memory first, disk if unavailable), `list_tasks` (also merges JSON on disk, newest creation time first), and `active_count` (the number of `running` in memory).
-- **Completion callback**: An asynchronous function passed to `on_complete` is called after the task is saved. If an exception occurs inside the callback, the task result is retained and only the exception is logged (typically combined with writing to `state/background_notifications/`, which is read and deleted on the **next Heartbeat** and incorporated into the conversation context).
-- **Candidate check `is_eligible(tool_name)`**: If a key exists in the map, it is a background candidate. Both of the following key types are accepted: (1) **Schema name** (e.g., `generate_3d_model`) — such as external-tool dispatch in Mode A. (2) **`ツール名:サブコマンド`** (e.g., `image_gen:pipeline`) — an entry from `background_eligible: true` in each tool module’s `EXECUTION_PROFILE` is registered in this form via `get_eligible_tools_from_profiles()` (such as the `submit` path in Mode S).
-- **Building the candidate tool map `from_profiles()`**: Merge the following three layers using dict’s `update`, with **later entries overriding earlier ones**: (1) `_DEFAULT_ELIGIBLE_TOOLS` (code defaults); (2) argument `profiles` (aggregate of `EXECUTION_PROFILE`); (3) argument `config_eligible` (usually `名前 → 秒` expanded from `threshold_s` in `background_task.eligible_tools` of `config.json`). Values are expected seconds (integers) used for profile integration.
-- **Code defaults `_DEFAULT_ELIGIBLE_TOOLS` (seconds)**: `generate_character_assets` 30; `generate_fullbody` / `generate_bustup` / `generate_icon` / `generate_chibi` 30 each; `generate_3d_model` / `generate_rigged_model` / `generate_animations` 30 each; `local_llm` 60; `run_command` 60.
-- **Cleanup `cleanup_old_tasks(max_age_hours=24)`**: `status` deletes JSON files where `completed_at` is **older than the time specified by the argument (default 24 hours)**, using `completed` / `failed`. In addition, files still in `running` for **more than 48 hours** from `created_at` are deleted as crash orphans. Returns the number of deleted files.
-- **Retention period**: The completed-task retention period for `cleanup_old_tasks` is specified by argument `max_age_hours` (default 24 hours). There is no corresponding `config.json` configuration key.
+- **Storage location**: `state/background_tasks/{task_id}.json`. `task_id` is the first 12 characters of the UUID (hex). Each file records `task_id`, `anima_name`, `tool_name`, `tool_args`, `status`, `created_at`, `completed_at`, `result`, `error`.
+- **Status (`TaskStatus`)**: `pending` / `running` / `completed` / `failed`. In `submit` / `submit_async`, JSON is written with `running` immediately after submission, and updated to `completed` / `failed` on completion or exception.
+- **Execution API**: `submit(tool_name, tool_args, execute_fn)` executes a synchronous callable in a thread pool via `run_in_executor` in `asyncio`. `submit_async` awaits an asynchronous callable as-is. It provides `get_task` (memory first, disk if absent), `list_tasks` (also merges JSON on disk, newest creation time first), and `active_count` (the number of `running` in memory).
+- **Completion callback**: The async function passed to `on_complete` is called after the task is saved. Even if an exception occurs in the callback, the task result is retained and only logged (typically combined with writing to `state/background_notifications/`, a path where it is read and deleted at the **next heartbeat** and incorporated into the conversation context).
+- **Candidate determination `is_eligible(tool_name)`**: If a key exists in the map, it is a background target. Keys accept both of the following: (1) **schema name** (e.g., `generate_3d_model`) — such as Mode A external tool dispatch. (2) **`ツール名:サブコマンド`** (e.g., `image_gen:pipeline`) — entries in `background_eligible: true` in each tool module's `EXECUTION_PROFILE` are registered in this format by `get_eligible_tools_from_profiles()` (such as the Mode S `submit` path).
+- **Building the candidate tool map `from_profiles()`**: The following three layers are merged with dict `update`, with **later entries winning** and overriding. (1) `_DEFAULT_ELIGIBLE_TOOLS` (code default) (2) argument `profiles` (`EXECUTION_PROFILE` aggregation) (3) argument `config_eligible` (usually `名前 → 秒` expanded from `threshold_s` in `background_task.eligible_tools` of `config.json`). Values are expected seconds (integers) for profile integration.
+- **Code defaults `_DEFAULT_ELIGIBLE_TOOLS` (seconds)**: `generate_character_assets` 30, `generate_fullbody` / `generate_bustup` / `generate_icon` / `generate_chibi` 30 each, `generate_3d_model` / `generate_rigged_model` / `generate_animations` 30 each, `local_llm` 60, `run_command` 60.
+- **Cleanup `cleanup_old_tasks(max_age_hours=24)`**: `status` deletes JSON where `completed_at` in `completed` / `failed` is **older than the time specified by the argument (default 24 hours)**. In addition, files that remain in `running` and have passed **more than 48 hours** since `created_at` are deleted as crash orphans. The return value is the number deleted.
+- **Retention time**: The completed task retention time for `cleanup_old_tasks` is specified by the argument `max_age_hours` (default 24 hours). There is no corresponding `config.json` configuration key.
 
-- **Other scheduled server jobs**: Separate from Anima-level `cron.md`, the lifecycle registers system Cron jobs for memory maintenance, RAG, and similar tasks (e.g., daily consolidation at 02:00 and daily indexing at 04:00). Times are based on the configured time zone.
+- **Other server scheduled jobs**: Separately from the per-Anima `cron.md`, the lifecycle registers system Crons such as memory maintenance and RAG (e.g., daily consolidation at 02:00, daily indexing at 04:00). Times are based on the configured timezone.
 
-### Hot Reloading Heartbeat Configuration
+### Hot Reload of Heartbeat Configuration
 
-When HEARTBEAT.md is updated on the filesystem, `_check_schedule_freshness()` detects the change during the next Heartbeat run, and SchedulerManager automatically reloads the schedule.
-A server restart is not required (MAY skip restart). APScheduler jobs are re-registered.
+When HEARTBEAT.md is updated on the filesystem, `_check_schedule_freshness()` detects the change at the next heartbeat execution, and SchedulerManager automatically reloads the schedule.
+No server restart is required (MAY skip restart). APScheduler jobs are re-registered.
 
 ## Per-anima Heartbeat Interval Configuration
 
 ### Configuration in status.json
 
-The root administrator can configure an individual Anima’s `heartbeat_interval_minutes` in the root CLI/API. The value is stored in the root-owned `status.json` and is not edited by the Anima process.
+The root administrator can configure Anima-specific `heartbeat_interval_minutes` in root CLI/API. Values are stored in a root-owned `status.json` and are not edited by the Anima process.
 
 ```json
 {
@@ -191,9 +170,9 @@ The root administrator can configure an individual Anima’s `heartbeat_interval
 }
 ```
 
-- Configurable range: 1–1440 minutes (one day).
-- If unset: Falls back to `heartbeat.interval_minutes` in `config.json` (default 30 minutes).
-- `status.json` is root-owned. Administrators can configure individual overrides in `animaworks config set animas.<name>.heartbeat_interval_minutes <minutes>` while the server is stopped. While the server is running, the CLI applies them via the root API. The Anima process does not edit this file.
+- Configurable range: 1–1440 minutes (1 day)
+- If unset: falls back to `heartbeat.interval_minutes` of `config.json` (default 30 minutes)
+- `status.json` is root-owned. The administrator can set individual overrides in `animaworks config set animas.<name>.heartbeat_interval_minutes <minutes>` while the server is stopped. While the server is running, the CLI applies them via the root API. The Anima process does not edit this file.
 
 ### Recommended Guidelines
 
@@ -201,34 +180,34 @@ The root administrator can configure an individual Anima’s `heartbeat_interval
 |------|----------|------|
 | During an active development project | 15–30 minutes | Frequent status checks are needed |
 | Normal operations | 30–60 minutes | Default. A balanced frequency |
-| Low activity or waiting | 60–120 minutes | Save costs. Use longer intervals when there are no tasks |
-| Long-term dormant or inactive | 120–1440 minutes | Check status with minimal polling |
+| Low load / standby state | 60–120 minutes | Cost saving. Longer when there are no tasks |
+| Long-term dormancy / inactive | 120–1440 minutes | Minimal polling to check status |
 
-### Relationship to Activity Level
+### Relationship with Activity Level
 
-When a global Activity Level (10%–400%) is configured, the effective interval is calculated using the following formula:
+When a global Activity Level (10%–400%) is configured, the effective interval is calculated with the following formula:
 
 ```
 実効間隔 = ベース間隔 / (Activity Level / 100)
 ```
 
-Example: Base interval 30 minutes, Activity Level 50% → effective interval 60 minutes
-Example: Base interval 30 minutes, Activity Level 200% → effective interval 15 minutes
+Example: base 30 minutes, Activity Level 50% → effective 60 minutes
+Example: base 30 minutes, Activity Level 200% → effective 15 minutes
 
-- The minimum effective interval is 5 minutes (no amount of boosting can reduce it below 5 minutes)
+- The lower bound of the effective interval is 5 minutes (no matter how much it is boosted, it never goes below 5 minutes)
 
-### Activity Schedule (Automatic Time-Based Switching / Night Mode)
+### Activity Schedule (automatic switching by time slot / night mode)
 
-A mechanism for automatically switching Activity Level based on the time of day.
-Use it to reduce costs at night or on holidays, or to keep activity high only during business hours.
+A mechanism that automatically switches the Activity Level according to time slots.
+Use it when you want to reduce costs at night or on holidays, or when you want it to be active only during business hours.
 
-#### How It Works
+#### Mechanism
 
-- Set time-period entries in `config.json`’s `activity_schedule`
-- The current time is checked every minute, and Activity Level is automatically changed to the level for the matching time period
-- When Activity Level changes, the heartbeats of all Anima are rescheduled immediately
+- Set time-slot entries in `activity_schedule` of `config.json`
+- Check the current time every minute and automatically change the Activity Level to the level of the matching time slot
+- When the Activity Level changes, the heartbeats of all Anima are immediately rescheduled
 
-#### Configuration Format
+#### Configuration format
 
 Each entry has three fields: `start` (start time), `end` (end time), and `level` (Activity Level %):
 
@@ -241,43 +220,43 @@ Each entry has three fields: `start` (start time), `end` (end time), and `level`
 }
 ```
 
-- Times use the `HH:MM` format (24-hour clock)
-- **Supports crossing midnight**: start > end is allowed, such as `"22:00"` to `"06:00"` (to cover late-night hours)
-- `level` must be in the range 10–400
-- Up to 24 entries are allowed
+- Times are in `HH:MM` format (24-hour notation)
+- **Cross-day support**: start > end can be specified, such as `"22:00"` to `"06:00"` (covers late-night hours)
+- `level` is in the range 10–400
+- Up to 24 entries
 - An empty array `[]` disables schedule mode (returns to a fixed Activity Level)
 
-#### Configuration Methods
+#### Configuration method
 
-- **Settings UI**: Night Mode checkbox and time-period/level settings
-- **API**: Send the JSON above to `PUT /api/settings/activity-schedule`
-- **Root configuration API**: Use the Settings UI or send the JSON above to `PUT /api/settings/activity-schedule`. Do not edit `config.json` directly from an Anima process
+- **Settings UI**: Night mode checkbox + time slot and level settings
+- **API**: Send the above JSON to `PUT /api/settings/activity-schedule`
+- **root configuration API**: Use the Settings UI, or send the above JSON to `PUT /api/settings/activity-schedule`. Do not edit `config.json` directly from the Anima process
 
 #### Notes
 
-- Manually changing Activity Level also updates the schedule entry for the current time period
-- The schedule is applied immediately when the server starts (the level for the time at startup is set)
-- If no time period matches, the last configured Activity Level is retained
+- When the Activity Level is changed manually, the schedule entry matching the current time slot is also updated accordingly
+- The schedule is also applied immediately at server startup (set to the matching level based on the time at startup)
+- If no time slot matches, the last configured Activity Level is maintained
 
-## What Are Cron Tasks?
+## What is a Cron task
 
-Cron tasks are tasks that “run automatically at a set time.” While a heartbeat is a “regular check-in,” Cron is “scheduled work.”
+Cron is "a task that runs automatically at a fixed time." Whereas heartbeat is "periodic polling," Cron is "scheduled work."
 
 Examples:
-- Make a work plan every morning at 9:00
-- Conduct a weekly review every Friday at 17:00
+- Create a work plan every morning at 9:00
+- Do a weekly review every Friday at 17:00
 - Run a backup script every day at 2:00
 
-## Configuring cron.md
+## Configuration of cron.md
 
-Cron tasks are defined in `cron.md` using Markdown + YAML format.
+Cron tasks are defined in `cron.md` in Markdown + YAML format.
 File path: `~/.animaworks/animas/{name}/cron.md`
 
-When a supervisor edits a subordinate Anima’s `cron.md`, use `read_memory_file` / `write_memory_file` rather than direct file operations, and specify a relative path such as `../{anima_name}/cron.md`.
+When a supervisor edits the `cron.md` of a subordinate Anima, use `read_memory_file` / `write_memory_file` rather than direct file operations, and specify it with a relative path such as `../{anima_name}/cron.md`.
 
-### Basic Format
+### Basic format
 
-Each task starts with a `## タスク名` heading, and a standard five-field cron expression is specified at the start of the body using the `schedule:` directive.
+Each task begins with a `## タスク名` heading, and a standard 5-field cron expression is written at the beginning of the body with a `schedule:` directive.
 
 ```markdown
 # Cron: {name}
@@ -295,16 +274,16 @@ type: llm
 今週のepisodes/を読み返し、パターンを抽出してknowledge/に統合する。
 ```
 
-The old format (with the schedule written in parentheses, such as `## タスク名（毎日 9:00 JST）`) is automatically converted to the new format when the server starts or at `animaworks migrate`.
+The old format (a format that writes the schedule inside parentheses, such as `## タスク名（毎日 9:00 JST）`) is automatically converted to the new format at server startup or with `animaworks migrate`.
 
-### CronTask Schema
+### CronTask schema
 
 Each task is internally parsed into the following `CronTask` model:
 
 | Field | Type | Default | Description |
 |-----------|------|-----------|------|
 | `name` | str | (required) | Task name. Extracted from the `##` heading |
-| `schedule` | str | (required) | Standard five-field cron expression. Extracted from the `schedule:` directive |
+| `schedule` | str | (required) | Standard 5-field cron expression. Extracted from the `schedule:` directive |
 | `type` | str | `"llm"` | Task type: `"llm"` or `"command"` |
 | `description` | str | `""` | LLM-type instruction text (used with type: llm) |
 | `command` | str \| None | `None` | Command-type bash command |
@@ -313,18 +292,18 @@ Each task is internally parsed into the following `CronTask` model:
 | `skip_pattern` | str \| None | `None` | Command type: skip the follow-up LLM if stdout matches this regular expression |
 | `trigger_heartbeat` | bool | `True` | Command type: if `False`, skip the follow-up cron LLM after command output |
 
-## LLM-Type Cron Tasks
+## LLM-type Cron task
 
-`type: llm` are tasks performed by an agent (LLM) involving judgment and reasoning.
-The instructions written in the description are passed to the agent as a prompt.
+`type: llm` is a task executed by an agent (LLM) with judgment and thinking.
+The instruction written in description is passed to the agent as a prompt.
 
-### Features
+### Characteristics
 
-- The agent uses tools, searches memory, and makes decisions
-- Results are variable (output differs for each task)
-- Execution requires a model API call (incurs cost)
+- The agent uses tools, searches memory, and makes judgments
+- Results are non-deterministic (output differs per task)
+- Execution requires model API calls (costs are incurred)
 
-### Example
+### Description example
 
 ```markdown
 ## 毎朝の業務計画
@@ -336,17 +315,17 @@ type: llm
 正本タスク一覧（`list_tasks`） の未着手タスクも確認し、必要なら優先度を見直す。
 ```
 
-The description (the body following the `type:` line) SHOULD include:
-- What to check (inputs)
-- How to assess it (criteria)
-- What to output (deliverables)
+description (the body after the `type:` line) SHOULD include the following:
+- What to check (input)
+- How to judge (criteria)
+- What to output (deliverable)
 
-## Command-Type Cron Tasks
+## Command-type Cron task
 
-`type: command` are tasks that run a fixed command or tool without requiring the agent’s judgment.
-They are suited to deterministic operations (backups, sending notifications, etc.).
+`type: command` is a task that executes a fixed command or tool without going through the agent's judgment.
+It is suitable for deterministic processing (backup, notification sending, etc.).
 
-### Bash Command Type
+### bash command type
 
 ```markdown
 ## バックアップ実行
@@ -355,10 +334,10 @@ type: command
 command: /usr/local/bin/backup.sh
 ```
 
-Write a one-line bash command in `command:`.
-The command is executed through a shell.
+Write the bash command on a single line in `command:`.
+The command is executed via the shell.
 
-### Internal Tool Type
+### Internal tool type
 
 ```markdown
 ## Slack朝の挨拶
@@ -370,12 +349,12 @@ args:
   message: "おはようございます！本日もよろしくお願いします。"
 ```
 
-Specify the internal tool name in `tool:` and its arguments in YAML format in `args:`.
-args is parsed as a YAML indented block (2-space indentation).
+Write the internal tool name in `tool:` and the arguments in YAML format in `args:`.
+args is parsed as a YAML indented block (2-space indent).
 
-### Follow-Up Control for Command-Type Tasks
+### Command-type follow-up control
 
-For Command-type tasks, if the command completes successfully and produces stdout, that output is passed to an LLM for follow-up analysis (run in a heartbeat-equivalent context).
+For a Command-type task, if the command exits normally and there is stdout, its output is passed to the LLM for follow-up analysis (executed in a context equivalent to heartbeat).
 
 - **`trigger_heartbeat: false`** — Skip the follow-up LLM (when analysis of the output is unnecessary)
 - **`skip_pattern: <正規表現>`** — Skip the follow-up if stdout matches this regular expression
@@ -394,45 +373,45 @@ skip_pattern: ^OK$
 command: /usr/local/bin/health-check.sh
 ```
 
-### Choosing Between LLM and Command Types
+### Choosing between LLM type and Command type
 
 | Aspect | LLM type | Command type |
 |------|--------|-----------|
-| Requires judgment | Yes | No |
+| Is judgment needed? | Yes | No |
 | API cost | Yes | No |
-| Output predictability | Variable | Deterministic |
-| Suitable tasks | Planning, reviews, writing | Backups, sending notifications, retrieving data |
-| Handling errors | Agent handles autonomously | Recorded in log only |
+| Output predictability | Non-deterministic | Deterministic |
+| Suitable tasks | Planning, review, writing | Backup, notification sending, data retrieval |
+| Handling on error | Agent handles autonomously | Only recorded in the log |
 
 Guidelines when unsure:
-- “Just do the same thing every time” → Command type (SHOULD)
-- “The decision changes depending on the situation” → LLM type (SHOULD)
-- “Run a command + interpret the result” → LLM type, with the description instructing it to run the command
+- "Just doing the same thing every time" → Command type (SHOULD)
+- "Judgment changes depending on the situation" → LLM type (SHOULD)
+- "Command execution + interpretation of results" → LLM type, with command execution instructed in description
 
-## Schedule Syntax
+## Schedule notation
 
-The `schedule:` directive in cron.md must contain a **standard five-field cron expression**.
+Write a **standard 5-field cron expression** in the `schedule:` directive of cron.md.
 
-### Standard Cron Expression (Required)
+### Standard cron expression (required)
 
 ```
 分 時 日 月 曜日
 ```
 
 Examples:
-- `0 9 * * *` — Every day at 9:00
-- `0 9 * * 1-5` — Weekdays at 9:00
-- `*/30 9-17 * * *` — Every 30 minutes from 9:00 to 17:00
-- `0 2 1 * *` — At 2:00 on the first day of every month
-- `0 17 * * 5` — Every Friday at 17:00
+- `0 9 * * *` — every day at 9:00
+- `0 9 * * 1-5` — weekdays at 9:00
+- `*/30 9-17 * * *` — every 30 minutes from 9:00 to 17:00
+- `0 2 1 * *` — the 1st of every month at 2:00
+- `0 17 * * 5` — every Friday at 17:00
 
-The time zone can be configured with `system.timezone` in `config.json`. If unset, the system time zone is detected automatically.
+The time zone can be configured in `system.timezone` of `config.json`. If unset, the system time zone is automatically detected.
 
-### Migrating from Japanese Schedules
+### Migration from Japanese schedules
 
-cron.md written in the old format (`## タスク名（毎日 9:00 JST）`) are automatically converted to standard cron expressions when the server starts or at `animaworks migrate`. Conversion reference:
+cron.md written in the old format (`## タスク名（毎日 9:00 JST）`) is automatically converted to standard cron expressions at server startup or with `animaworks migrate`. Conversion mapping table:
 
-| Japanese notation | Example cron expression |
+| Japanese notation | cron expression example |
 |-----------|----------|
 | `毎日 HH:MM` | `0 9 * * *` |
 | `平日 HH:MM` | `0 9 * * 1-5` |
@@ -443,26 +422,26 @@ cron.md written in the old format (`## タスク名（毎日 9:00 JST）`) are a
 
 `隔週`, `毎月最終日`, and `第N曜日` cannot be automatically converted. Write the cron expression manually.
 
-## How to Check cron_logs
+## How to check cron_logs
 
-Cron task results are recorded in the server log.
-They are also broadcast via WebSocket as `anima.cron` events.
+Cron task execution results are recorded in the server log.
+They are also broadcast as `anima.cron` events via WebSocket.
 
-How to check logs:
+How to check the logs:
 - Server log: INFO level of the `animaworks.lifecycle` logger
 - Web UI: Displayed in the dashboard activity feed
-- episodes/: For LLM-type tasks, the agent SHOULD write logs to episodes/
+- episodes/: For LLM-type tasks, the agent itself writes logs to episodes/ (SHOULD)
 
-Results of LLM-type tasks are recorded as `CycleResult` and include the following information:
+The results of LLM-type tasks are recorded as `CycleResult` and include the following information:
 - `trigger`: `"cron"`
-- `action`: Summary of agent actions
-- `summary`: Summary of results
+- `action`: Summary of the agent's actions
+- `summary`: Summary text of the result
 - `duration_ms`: Execution time (milliseconds)
-- `context_usage_ratio`: Context usage
+- `context_usage_ratio`: Context usage rate
 
-## Common Cron Configuration Examples
+## Common Cron configuration examples
 
-### Basic Set (Recommended for All Anima)
+### Basic set (recommended for all Anima)
 
 ```markdown
 # Cron: {name}
@@ -481,7 +460,7 @@ type: llm
 繰り返し行った作業があれば procedures/ に手順化を検討する。
 ```
 
-### External Integration Tasks
+### External integration tasks
 
 ```markdown
 ## Slack日報送信
@@ -499,7 +478,7 @@ type: llm
 重要なものがあれば supervisor に報告する。
 ```
 
-### Memory Maintenance
+### Memory maintenance
 
 ```markdown
 ## 知識の棚卸し
@@ -515,7 +494,7 @@ procedures/ の手順書を確認し、実際の運用と乖離がないか見�
 変更があれば手順書を更新する。
 ```
 
-### Commenting Out
+### Commenting out
 
 Wrap tasks you do not want to run in HTML comments:
 
@@ -530,18 +509,18 @@ type: llm
 
 `## ` headings inside comments are ignored by the parser.
 
-## Hot Reloading Cron Configuration
+## Hot reload of Cron configuration
 
-Updating cron.md automatically reloads the schedule, just as with HEARTBEAT.md.
-Changes are applied immediately even when Anima itself modifies cron.md (self-modify pattern).
-A supervisor can edit a subordinate’s `cron.md` / `HEARTBEAT.md` using the write memory tool. Requests from an authorized supervisor to change `AGENTS.md` are also forwarded to root for authorization. Use the corresponding supervisor-facing tool or root CLI/API to change `status.json`. Do not write directly to root-owned files using Read / Write / Edit / apply_patch / `Path.write_text` / shell redirection, etc.
+When cron.md is updated, the schedule is automatically reloaded just like HEARTBEAT.md.
+If an Anima itself rewrites cron.md, it is also reflected immediately (self-modify pattern).
+A supervisor can edit a subordinate's `cron.md` / `HEARTBEAT.md` with the write memory tool. `AGENTS.md` change requests from authorized supervisors are also forwarded to root and authorized. To change `status.json`, use the corresponding supervisor-facing tool or root CLI/API. Do not write directly to root-owned files via Read / Write / Edit / apply_patch / `Path.write_text` / shell redirection, etc.
 
-What happens on reload:
-1. Delete all existing cron jobs for the relevant Anima
+Behavior on reload:
+1. Delete all existing cron jobs of the relevant Anima
 2. Parse the updated cron.md and register new jobs
 3. `Schedule reloaded for '{name}'` is output to the log
 
-Notes when updating your own cron.md:
+Notes when updating cron.md yourself:
 - Place the `schedule:` directive immediately after the heading (`## タスク名`) (MUST)
-- Specify the schedule using a standard five-field cron expression (MUST)
-- Place the type line immediately after the schedule (SHOULD)
+- Write the schedule as a standard 5-field cron expression (MUST)
+- Place the type line immediately after schedule (SHOULD)

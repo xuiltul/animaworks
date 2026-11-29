@@ -31,6 +31,8 @@ MCP_TOOL_NAMES: tuple[str, ...] = (
     "submit_tasks",
     "update_task",
     "list_tasks",
+    "heartbeat_done",
+    "review_initiative",
     "grant_workspace_access",
     "create_skill",
     "promote_procedure_to_skill",
@@ -67,6 +69,7 @@ CONSOLIDATION_BLOCKED_TOOL_NAMES: frozenset[str] = frozenset(
         "submit_tasks",
         "send_message",
         "grant_workspace_access",
+        "review_initiative",
     }
 )
 
@@ -111,6 +114,8 @@ _BUILDER_TOOL_NAMES: tuple[str, ...] = (
     "submit_tasks",
     "update_task",
     "list_tasks",
+    "heartbeat_done",
+    "review_initiative",
     "todo_write",
     "create_skill",
     "trust_skill",
@@ -182,6 +187,12 @@ def submit_tasks_enabled_for_trigger(trigger: str | None) -> bool:
     return normalized in _SUBMIT_TASKS_ALLOWED_TRIGGERS or normalized.startswith(_SUBMIT_TASKS_ALLOWED_PREFIXES)
 
 
+def heartbeat_done_enabled_for_trigger(trigger: str | None) -> bool:
+    """Return whether the run is a heartbeat (the only session with heartbeat_done)."""
+    normalized = (trigger or "").strip()
+    return normalized == "heartbeat" or normalized.startswith("heartbeat:")
+
+
 def chat_attachments_enabled_for_trigger(trigger: str | None) -> bool:
     """Return whether the run is a reply to a human in a web chat."""
     return (trigger or "").strip().startswith("message:")
@@ -203,7 +214,9 @@ def resolve_tool_surface(ctx: ToolSurfaceContext, trigger: str, mode: str) -> li
         if not ctx.include_notification_tools:
             names.discard("call_human")
         if not ctx.has_subordinates:
-            names.discard("delegate_task")
+            names.difference_update({"delegate_task", "review_initiative"})
+        if not heartbeat_done_enabled_for_trigger(normalized_trigger):
+            names.discard("heartbeat_done")
         if not ctx.has_newstaff_skill:
             names.discard("create_anima")
         if ctx.trigger_scoped_tools and not is_full_tool_trigger(normalized_trigger):
@@ -221,7 +234,9 @@ def resolve_tool_surface(ctx: ToolSurfaceContext, trigger: str, mode: str) -> li
         if not ctx.include_notification_tools:
             names.discard("call_human")
         if not ctx.has_subordinates:
-            names.difference_update({"delegate_task", "ping_subordinate"})
+            names.difference_update({"delegate_task", "ping_subordinate", "review_initiative"})
+        if not heartbeat_done_enabled_for_trigger(normalized_trigger):
+            names.discard("heartbeat_done")
         if not ctx.include_create_skill:
             names.difference_update(_BUILDER_SKILL_TOOL_NAMES)
         elif not trust_skill_enabled_for_trigger(normalized_trigger):
@@ -248,6 +263,7 @@ __all__ = [
     "SKILL_MANAGEMENT_TOOL_NAMES",
     "ToolSurfaceContext",
     "chat_attachments_enabled_for_trigger",
+    "heartbeat_done_enabled_for_trigger",
     "is_consolidation_trigger",
     "is_full_tool_trigger",
     "resolve_tool_surface",

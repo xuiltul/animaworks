@@ -10,6 +10,7 @@ of heartbeat and cron schedules for a single Anima process.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -22,6 +23,8 @@ from typing import TYPE_CHECKING, Any
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from core.anima.heartbeat_inputs import parse_digest_command
+from core.anima.heartbeat_pacing import read_base_interval, self_scheduled_due
 from core.anima.workspace_files import HEARTBEAT_FILE
 from core.config.models import load_config
 from core.i18n import t
@@ -36,6 +39,8 @@ from core.schemas import CronTask
 from core.time_utils import ensure_aware, get_app_timezone, now_local
 
 _INDENTED_SCHEDULE_RE = re.compile(r"^\s+schedule:", re.MULTILINE)
+_DIGEST_COMMAND_TASK_NAME = "heartbeat_digest_command"
+_DIGEST_COMMAND_TIMEOUT_SECONDS = 120.0
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _FENCED_CODE_BLOCK_RE = re.compile(r"```.*?```", re.DOTALL)
 
@@ -74,16 +79,7 @@ def read_per_anima_heartbeat_interval(anima_dir: Path, app_config: Any) -> int:
     Only int/float values in [1, 1440] are accepted; anything else (missing,
     malformed, or out of range) falls back to ``app_config.heartbeat.interval_minutes``.
     """
-    try:
-        status_path = anima_dir / "status.json"
-        if status_path.is_file():
-            data = json.loads(status_path.read_text(encoding="utf-8"))
-            val = data.get("heartbeat_interval_minutes")
-            if isinstance(val, (int, float)) and 1 <= val <= 1440:
-                return int(val)
-    except (json.JSONDecodeError, OSError, ValueError):
-        logger.debug("Failed to read heartbeat_interval_minutes from %s", anima_dir)
-    return app_config.heartbeat.interval_minutes
+    return read_base_interval(anima_dir, app_config)
 
 
 class SchedulerManager:
@@ -216,65 +212,31 @@ class SchedulerManager:
             log_active = "24h"
         hour_spec = _active_hour_spec(active_start, active_end)
 
-        # CronTrigger minute-slot approach only works when interval divides
-        # evenly into 60; otherwise cross-hour gaps become shorter than the
-        # intended interval (e.g. interval=43 → slots "9,52" → 43min then
-        # 17min gap).  Fall through to polling for non-divisor intervals.
-        if interval <= 60 and 60 % interval == 0:
-            slots = []
-            m = offset
-            while m < 60:
-                slots.append(str(m))
-                m += interval
-            minute_spec = ",".join(slots)
+        # Always poll every minute: a heartbeat may ask (heartbeat_done) to wake
+        # sooner than the interval, and the poll honours that persisted due time.
+        self._hb_effective_interval = interval
+        self._hb_active_start = active_start
+        self._hb_active_end = active_end
+        self._hb_first_check_offset = offset
+        self._hb_first_check_done = False
 
-            self.scheduler.add_job(
-                self.heartbeat_tick,
-                CronTrigger(
-                    minute=minute_spec,
-                    hour=hour_spec,
-                ),
-                id=f"{self._anima_name}_heartbeat",
-                name=f"{self._anima_name} heartbeat",
-                replace_existing=True,
-                misfire_grace_time=300,
-                max_instances=1,
-            )
-            logger.info(
-                "Heartbeat registered: %s minute=%s (offset=%d, interval=%dmin, activity=%d%%), %s",
-                self._anima_name,
-                minute_spec,
-                offset,
-                interval,
-                activity_pct,
-                log_active,
-            )
-        else:
-            # Polling: check every minute, fire when interval elapsed.
-            # Replaces the old IntervalTrigger path which had end_date bugs.
-            self._hb_effective_interval = interval
-            self._hb_active_start = active_start
-            self._hb_active_end = active_end
-            self._hb_first_check_offset = offset
-            self._hb_first_check_done = False
-
-            self.scheduler.add_job(
-                self._heartbeat_check,
-                CronTrigger(minute="*", hour=hour_spec),
-                id=f"{self._anima_name}_heartbeat",
-                name=f"{self._anima_name} heartbeat",
-                replace_existing=True,
-                misfire_grace_time=120,
-                max_instances=1,
-            )
-            logger.info(
-                "Heartbeat registered (polling): %s every %dmin (offset=%d, activity=%d%%), %s",
-                self._anima_name,
-                interval,
-                offset,
-                activity_pct,
-                log_active,
-            )
+        self.scheduler.add_job(
+            self._heartbeat_check,
+            CronTrigger(minute="*", hour=hour_spec),
+            id=f"{self._anima_name}_heartbeat",
+            name=f"{self._anima_name} heartbeat",
+            replace_existing=True,
+            misfire_grace_time=120,
+            max_instances=1,
+        )
+        logger.info(
+            "Heartbeat registered (polling): %s every %dmin (offset=%d, activity=%d%%), %s",
+            self._anima_name,
+            interval,
+            offset,
+            activity_pct,
+            log_active,
+        )
 
     def reschedule_heartbeat(self) -> None:
         """Reschedule heartbeat job with current root-owned config."""
@@ -726,12 +688,26 @@ class SchedulerManager:
         except (ValueError, TypeError):
             return None
 
-    async def _heartbeat_check(self) -> None:
-        """Polling-based heartbeat trigger for intervals > 60 minutes.
+    def _self_scheduled_due(self, last_hb: datetime) -> tuple[datetime, str] | None:
+        """Return the due time the last heartbeat asked for, if sooner than the interval."""
+        try:
+            min_minutes = load_config().heartbeat.min_next_wake_minutes
+        except Exception:
+            min_minutes = 20
+        return self_scheduled_due(
+            self._anima_dir,
+            last_heartbeat_start=last_hb,
+            interval=self._hb_effective_interval,
+            min_minutes=min_minutes,
+        )
 
-        Registered as a CronTrigger(minute="*") job.  Each minute it checks
-        whether enough time has elapsed since the last heartbeat (read from
-        the activity_log) and whether the current time is within active hours.
+    async def _heartbeat_check(self) -> None:
+        """Polling heartbeat trigger, registered as a CronTrigger(minute="*") job.
+
+        Each minute it checks whether the current time is within active hours
+        and either the due time the last heartbeat asked for has come
+        (``state/heartbeat_next.json``) or the interval has elapsed since the
+        last ``heartbeat_start`` in the activity_log.
         """
         if not self._anima:
             return
@@ -741,6 +717,7 @@ class SchedulerManager:
         if not self._in_active_hours(now):
             return
 
+        wake: dict[str, Any] = {"kind": "interval", "minutes": self._hb_effective_interval}
         last_hb = self._get_last_heartbeat_ts()
         if last_hb is not None:
             if last_hb.tzinfo is None:
@@ -749,9 +726,13 @@ class SchedulerManager:
             required = self._hb_effective_interval
             if not self._hb_first_check_done:
                 required += self._hb_first_check_offset
-            if elapsed_min < required:
+            self_due = self._self_scheduled_due(last_hb)
+            if self_due is not None and now >= self_due[0]:
+                wake = {"kind": "self", "reason": self_due[1], "due_at": self_due[0].isoformat()}
+            elif elapsed_min < required:
                 return
         else:
+            wake = {"kind": "first"}
             # No heartbeat_start in activity_log (fresh install).
             # Apply offset delay before first heartbeat to spread across Animas.
             if not self._hb_first_check_done and self._hb_first_check_offset > 0:
@@ -762,7 +743,7 @@ class SchedulerManager:
                 pass
 
         self._hb_first_check_done = True
-        await self.heartbeat_tick()
+        await self.heartbeat_tick(wake)
 
     # ── Tick Handlers ────────────────────────────────────────────
 
@@ -772,8 +753,8 @@ class SchedulerManager:
 
         return bool(get_bootstrap_status(self._anima_dir).get("needs_bootstrap"))
 
-    async def heartbeat_tick(self) -> None:
-        """Execute a scheduled heartbeat."""
+    async def heartbeat_tick(self, wake: dict[str, Any] | None = None) -> None:
+        """Execute a scheduled heartbeat; *wake* says why (``None`` = manual trigger)."""
         if not self._anima or not self._accepting_work:
             return
         # A job already dispatched by APScheduler can outlive a disable/reload.
@@ -791,7 +772,8 @@ class SchedulerManager:
         self._heartbeat_running = True
         try:
             logger.info("Scheduled heartbeat: %s", self._anima_name)
-            isolated = await self._task_runner_supervisor.run_heartbeat()
+            context = await self._build_heartbeat_context(wake or {"kind": "manual"})
+            isolated = await self._task_runner_supervisor.run_heartbeat(context)
             result = isolated.get("result")
             if not isinstance(result, dict):
                 raise ValueError("isolated heartbeat result must be an object")
@@ -811,6 +793,72 @@ class SchedulerManager:
             logger.exception("Scheduled heartbeat failed: %s", self._anima_name)
         finally:
             self._heartbeat_running = False
+
+    async def _build_heartbeat_context(self, wake: dict[str, Any]) -> dict[str, Any]:
+        """Collect harness-side heartbeat inputs that run in the Anima main (never raises)."""
+        context: dict[str, Any] = {"wake": wake}
+        try:
+            digest = await self._run_digest_command()
+        except Exception:
+            logger.warning("Heartbeat digest_command failed for %s", self._anima_name, exc_info=True)
+            digest = None
+        if digest is not None:
+            context["digest_command"] = digest
+        return context
+
+    async def _run_digest_command(self) -> dict[str, Any] | None:
+        """Run HEARTBEAT.md's ``digest_command:`` through the command-cron runner.
+
+        The output is compared with the previous run's (``state/heartbeat_digest_command.json``)
+        so the prompt can say that nothing changed and when it was checked.
+        """
+        if not self._anima:
+            return None
+        command = parse_digest_command(self._anima.memory.read_heartbeat_config() or "")
+        if not command:
+            return None
+        try:
+            result = await asyncio.wait_for(
+                self._anima.run_cron_command(
+                    _DIGEST_COMMAND_TASK_NAME,
+                    command=command,
+                    env=self._task_runner_supervisor.build_cron_command_environment(),
+                    serialize=False,
+                ),
+                timeout=_DIGEST_COMMAND_TIMEOUT_SECONDS,
+            )
+        except TimeoutError:
+            result = {"exit_code": 124, "stdout": "", "stderr": f"timed out after {_DIGEST_COMMAND_TIMEOUT_SECONDS:g}s"}
+        exit_code = int(result.get("exit_code", 1) or 0)
+        output = str(result.get("stdout") or "").strip()
+        checked_at = now_local().isoformat()
+        digest = hashlib.sha256(f"{exit_code}\n{output}".encode()).hexdigest()
+        state_path = self._anima_dir / "state" / "heartbeat_digest_command.json"
+        previous: dict[str, Any] = {}
+        try:
+            loaded = json.loads(state_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                previous = loaded
+        except (OSError, json.JSONDecodeError):
+            previous = {}
+        changed = previous.get("sha256") != digest or previous.get("command") != command
+        since = checked_at if changed else str(previous.get("since") or checked_at)
+        try:
+            atomic_write_json(
+                state_path,
+                {"command": command, "sha256": digest, "checked_at": checked_at, "since": since},
+            )
+        except OSError:
+            logger.debug("Failed to persist digest_command state for %s", self._anima_name, exc_info=True)
+        return {
+            "command": command,
+            "exit_code": exit_code,
+            "output": output,
+            "stderr": str(result.get("stderr") or "").strip()[:300],
+            "changed": changed,
+            "checked_at": checked_at,
+            "unchanged_since": since,
+        }
 
     async def cron_tick(self, task: CronTask) -> None:
         """Execute a scheduled cron task."""

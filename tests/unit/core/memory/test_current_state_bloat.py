@@ -6,7 +6,7 @@ from __future__ import annotations
 
 """Tests for current_state.md bloat controls."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -49,7 +49,7 @@ class TestHeartbeatPromptCleanup:
         mixin.anima_dir = anima_dir
         memory_mock = MagicMock()
         mixin.memory = memory_mock
-        mixin._build_state_cleanup_instruction = lambda: HeartbeatMixin._build_state_cleanup_instruction(mixin)
+        mixin._build_heartbeat_main_part = AsyncMock(return_value="heartbeat prompt")
         mixin._build_heartbeat_md_cleanup_instruction = MagicMock(return_value=None)
 
         return mixin

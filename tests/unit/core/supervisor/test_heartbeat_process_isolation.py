@@ -52,7 +52,7 @@ async def test_flag_true_uses_child_result_without_root_llm(tmp_path: Path) -> N
     await manager.heartbeat_tick()
 
     anima.run_heartbeat.assert_not_awaited()
-    manager._task_runner_supervisor.run_heartbeat.assert_awaited_once_with()
+    manager._task_runner_supervisor.run_heartbeat.assert_awaited_once_with({"wake": {"kind": "manual"}})
     manager._emit_event.assert_called_once()
     assert manager._emit_event.call_args[0][0] == "anima.heartbeat"
     assert manager._emit_event.call_args[0][1]["result"]["summary"] == "child result"
@@ -66,7 +66,7 @@ async def test_heartbeat_skips_while_already_running_serializes_same_anima(tmp_p
     started = asyncio.Event()
     release = asyncio.Event()
 
-    async def _slow_heartbeat() -> dict:
+    async def _slow_heartbeat(*_args: object) -> dict:
         started.set()
         await release.wait()
         return {

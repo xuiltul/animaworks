@@ -148,7 +148,9 @@ class TestListToolsHandler:
 
         result_names = {t.name for t in result}
         assert "submit_tasks" not in result_names
-        assert result_names == {t.name for t in MCP_TOOLS if t.name not in {"submit_tasks", "attach_file"}}
+        assert result_names == {
+            t.name for t in MCP_TOOLS if t.name not in {"submit_tasks", "attach_file", "heartbeat_done"}
+        }
 
     async def test_background_session_can_list_submit_tasks(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """submit_tasks is listed only for explicit background task-authoring sessions.
@@ -204,7 +206,10 @@ class TestListToolsHandler:
         result_names = {t.name for t in result}
         assert "delegate_task" not in result_names
         assert result_names == {
-            t.name for t in MCP_TOOLS if t.name not in {"delegate_task", "submit_tasks", "call_human", "attach_file"}
+            t.name
+            for t in MCP_TOOLS
+            if t.name
+            not in {"delegate_task", "submit_tasks", "call_human", "attach_file", "heartbeat_done", "review_initiative"}
         }
 
     async def test_includes_create_anima_when_newstaff_skill(self) -> None:
@@ -562,7 +567,23 @@ class TestTriggerScopedTools:
         from core.tooling.policy.surface import MCP_TOOL_NAMES, ToolSurfaceContext, resolve_tool_surface
 
         context = ToolSurfaceContext(has_subordinates=True, has_newstaff_skill=True, include_notification_tools=True)
-        assert set(resolve_tool_surface(context, "", "S")) == set(MCP_TOOL_NAMES) - {"submit_tasks", "attach_file"}
+        assert set(resolve_tool_surface(context, "", "S")) == set(MCP_TOOL_NAMES) - {
+            "submit_tasks",
+            "attach_file",
+            "heartbeat_done",
+        }
+
+    def test_heartbeat_done_only_in_heartbeat_and_review_only_for_supervisors(self) -> None:
+        from core.tooling.policy.surface import ToolSurfaceContext, resolve_tool_surface
+
+        supervisor = ToolSurfaceContext(has_subordinates=True)
+        worker = ToolSurfaceContext(has_subordinates=False)
+        for mode in ("S", "C", "A"):
+            assert "heartbeat_done" in resolve_tool_surface(supervisor, "heartbeat", mode)
+            assert "heartbeat_done" not in resolve_tool_surface(supervisor, "cron:daily", mode)
+            assert "heartbeat_done" not in resolve_tool_surface(supervisor, "message:taka", mode)
+            assert "review_initiative" in resolve_tool_surface(supervisor, "cron:retro", mode)
+            assert "review_initiative" not in resolve_tool_surface(worker, "heartbeat", mode)
 
     def test_mcp_tools_env_for_trigger_scoped(self) -> None:
         """A scoped trigger pins an explicit reduced ANIMAWORKS_MCP_TOOLS value."""

@@ -1002,9 +1002,9 @@ class HeartbeatConfig(BaseModel):
     )
     soft_timeout_seconds: int = Field(
         default=300,
-        ge=30,
+        ge=0,
         le=3600,
-        description="Seconds before injecting a wrap-up system-reminder into the HB session",
+        description="Seconds before injecting a wrap-up system-reminder into the HB session; 0 = disabled",
     )
     hard_timeout_seconds: int = Field(
         default=0,
@@ -1020,10 +1020,59 @@ class HeartbeatConfig(BaseModel):
             "previous follow-up for this many hours; 0 disables suppression"
         ),
     )
+    min_next_wake_minutes: int = Field(
+        default=20,
+        ge=1,
+        le=1440,
+        description=(
+            "Earliest next heartbeat that heartbeat_done may request; the latest is the "
+            "current effective interval, so a heartbeat can only come sooner"
+        ),
+    )
+    full_profile_hard_timeout_seconds: int = Field(
+        default=900,
+        ge=0,
+        le=7200,
+        description=(
+            "Hard timeout for heartbeat cycles whose effective model has harness_profile=full "
+            "(e.g. a fallback cycle); 0 = use hard_timeout_seconds"
+        ),
+    )
+    human_messages_per_day: int = Field(
+        default=2,
+        ge=0,
+        le=100,
+        description="Self-initiated messages to humans (call_human) per anima per day, shown as remaining",
+    )
+    digest_max_chars: int = Field(
+        default=3000,
+        ge=500,
+        le=20000,
+        description="Size cap of the since-last-heartbeat digest in the heartbeat prompt",
+    )
+    initiative_evaluation_enabled: bool = Field(
+        default=True,
+        description="Run the weekly initiative evaluator (GitHub signals, no-signal -> ignored)",
+    )
+    initiative_evaluation_time: str = Field(
+        default="thu:06:00",
+        description="Weekly initiative evaluation time as dow:HH:MM",
+    )
+
+    @field_validator("soft_timeout_seconds")
+    @classmethod
+    def _validate_soft_timeout_floor(cls, value: int) -> int:
+        if 0 < value < 30:
+            raise ValueError("soft_timeout_seconds must be 0 (disabled) or at least 30")
+        return value
 
     @model_validator(mode="after")
     def _validate_soft_lt_hard(self) -> HeartbeatConfig:
-        if self.hard_timeout_seconds and self.soft_timeout_seconds >= self.hard_timeout_seconds:
+        if (
+            self.hard_timeout_seconds
+            and self.soft_timeout_seconds
+            and self.soft_timeout_seconds >= self.hard_timeout_seconds
+        ):
             raise ValueError(
                 f"soft_timeout_seconds ({self.soft_timeout_seconds}) must be "
                 f"less than hard_timeout_seconds ({self.hard_timeout_seconds})"
