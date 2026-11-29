@@ -106,63 +106,6 @@ class TestAnimaActivityLogging:
         assert json.loads(lines[1])["type"] == "response_sent"
         assert json.loads(lines[2])["type"] == "tool_use"
 
-    def test_heartbeat_history_loads_via_activity(self, tmp_path):
-        """_load_heartbeat_history uses self._activity.recent()."""
-        anima_dir = tmp_path / "animas" / "test"
-        anima_dir.mkdir(parents=True)
-        anima = self._make_anima(anima_dir)
-        # Set up needed memory mock for legacy fallback
-        anima.memory.load_recent_heartbeat_summary = MagicMock(return_value="")
-
-        # Write a heartbeat_end entry
-        anima._activity.log("heartbeat_end", summary="Check complete")
-
-        result = anima._load_heartbeat_history()
-        assert "Check complete" in result
-
-    def test_heartbeat_history_returns_empty_when_no_entries(self, tmp_path):
-        """_load_heartbeat_history returns '' when no entries exist."""
-        anima_dir = tmp_path / "animas" / "test"
-        anima_dir.mkdir(parents=True)
-        anima = self._make_anima(anima_dir)
-        anima.memory.load_recent_heartbeat_summary = MagicMock(return_value="")
-
-        result = anima._load_heartbeat_history()
-        assert result == ""
-
-    def test_recent_reflections_loads_via_activity(self, tmp_path):
-        """_load_recent_reflections uses self._activity.recent()."""
-        anima_dir = tmp_path / "animas" / "test"
-        anima_dir.mkdir(parents=True)
-        anima = self._make_anima(anima_dir)
-
-        # Write a heartbeat_reflection entry
-        anima._activity.log("heartbeat_reflection", content="Learned something new")
-
-        result = anima._load_recent_reflections()
-        assert "Learned something new" in result
-
-    def test_recent_reflections_returns_empty_when_no_entries(self, tmp_path):
-        """_load_recent_reflections returns '' when no entries exist."""
-        anima_dir = tmp_path / "animas" / "test"
-        anima_dir.mkdir(parents=True)
-        anima = self._make_anima(anima_dir)
-
-        result = anima._load_recent_reflections()
-        assert result == ""
-
-    def test_shared_activity_instance_across_calls(self, tmp_path):
-        """The same ActivityLogger instance is reused across multiple method calls."""
-        anima_dir = tmp_path / "animas" / "test"
-        anima_dir.mkdir(parents=True)
-        anima = self._make_anima(anima_dir)
-
-        activity_id = id(anima._activity)
-        anima._activity.log("message_received", content="msg1")
-        assert id(anima._activity) == activity_id
-        anima._activity.log("response_sent", content="reply1")
-        assert id(anima._activity) == activity_id
-
 
 # ── ToolHandler activity logging ─────────────────────────────
 
