@@ -1,3 +1,3 @@
-Report on a knowledge file.
-When a knowledge file you used turned out wrong or stale, report success=false with notes on what was wrong.
-To record that it was correct and helpful, report success=true.
+Report on the knowledge file.
+When the knowledge file used was wrong or outdated, report with success=false and notes (what was different).
+When you want to record that it was correctly useful, report with success=true.

@@ -1,3 +1,3 @@
-Report on a procedure or skill. Updates success/failure counts and confidence.
-When a procedure (procedures/) or skill (skills/) turned out wrong or stale, report success=false with notes on what was wrong.
-To record that following it worked, report success=true.
+Report on the procedure document/skill. The success/failure counts and confidence are updated.
+When the procedure document (procedures/） or the skill (skills/） was wrong or outdated, report with success=false and notes (what was different).
+When you want to record that you proceeded according to the procedure and succeeded, report with success=true.
