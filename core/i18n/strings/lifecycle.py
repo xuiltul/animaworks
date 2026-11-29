@@ -10,48 +10,10 @@
 from __future__ import annotations
 
 STRINGS: dict[str, dict[str, str]] = {
-    "heartbeat.history_plan_entry": {
-        "ja": "- {ts}: [計画] {plan}",
-        "en": "- {ts}: [Plan] {plan}",
-    },
     "memory.company_vision_summary_reference": {
         "ja": "（全文: {path}）",
         "en": "(Full vision: {path})",
         "ko": "(전체 비전: {path})",
-    },
-    "heartbeat.current_state_cleanup_required": {
-        "ja": (
-            "【要整理】current_state.md が {current_chars} 文字あり、整理目安 {cleanup_chars} 文字を超えています（機械トリム上限: {max_chars} 文字）。"
-            "本題に入る前に current_state.md を自分で整理してください: "
-            "(1) 完了・解決済み・期限切れの項目は削除する（経緯はepisodesに自動記録済みなので消してよい）、"
-            "(2) 継続中の案件は1件1行まで圧縮する（見出し＋要点数行ではなく1行にする）、"
-            "(3) cronの実行記録・同期カーソル・定期チェックの「差分なし」報告は current_state.md ではなく "
-            "state/ 配下の専用ファイル（例: state/<タスク名>-cursor.md）に移す。"
-            "整理後は {target_chars} 文字以内を目安とする。"
-            "放置すると上限超過時にシステムが古い方から機械的に切り捨てるため、重要な項目が失われる恐れがあります。"
-        ),
-        "en": (
-            "[Cleanup required] Your current_state.md is {current_chars} chars, above the {cleanup_chars}-char cleanup threshold "
-            "(hard-trim limit: {max_chars} chars). "
-            "Before the main task, reorganize current_state.md yourself: "
-            "(1) delete completed, resolved, or expired items (their history is already auto-recorded in episodes), "
-            "(2) compress each ongoing item to one line, not a heading plus several key lines, "
-            "(3) move cron run records, sync cursors, and no-diff check reports out of current_state.md "
-            "into dedicated files under state/ (e.g. state/<task>-cursor.md). "
-            "Aim for {target_chars} chars or less after cleanup. "
-            "If left as is, the system will mechanically drop the oldest content once the limit is exceeded, "
-            "and important items may be lost."
-        ),
-        "ko": (
-            "[정리 필요] current_state.md가 {current_chars}자이며 정리 기준 {cleanup_chars}자를 초과했습니다 "
-            "(기계적 정리 상한: {max_chars}자). "
-            "주 작업 전에 current_state.md를 직접 정리하세요: "
-            "(1) 완료·해결·만료된 항목은 삭제하세요(이력은 episodes에 자동 기록되어 있습니다). "
-            "(2) 진행 중인 각 건은 제목과 여러 핵심 줄이 아니라 한 건당 한 줄로 압축하세요. "
-            "(3) cron 실행 기록, 동기화 커서, 변경 없음 보고는 current_state.md가 아닌 state/ 아래 전용 파일 "
-            "(예: state/<task>-cursor.md)로 옮기세요. 정리 후 {target_chars}자 이내를 목표로 하세요. "
-            "방치하면 상한 초과 시 시스템이 오래된 내용부터 기계적으로 잘라 중요한 항목이 사라질 수 있습니다."
-        ),
     },
     "heartbeat.heartbeat_md_cleanup_required": {
         "ja": (
@@ -96,6 +58,154 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "書き換え前の版は {path} に退避済みです。",
         "en": "The pre-edit version has been archived at {path}.",
         "ko": "수정 전 버전은 {path}에 보관했습니다.",
+    },
+    "handler.heartbeat_done_only_heartbeat": {
+        "ja": "heartbeat_done はハートビートの中で使う。",
+        "en": "heartbeat_done is for heartbeat sessions.",
+    },
+    "handler.heartbeat_done_needs_initiative": {
+        "ja": "outcome=initiative には initiative_id（既存の案件）か objective（新しい案件）を書く。",
+        "en": "outcome=initiative needs initiative_id (existing) or objective (new).",
+    },
+    "handler.review_initiative_self": {
+        "ja": "自発案件の評価は上司か週次の評価が行う。自分の案件は heartbeat_done で状態を更新する。",
+        "en": "Initiatives are evaluated by a supervisor or the weekly evaluator; update your own with heartbeat_done.",
+    },
+    "handler.review_initiative_not_subordinate": {
+        "ja": "{anima} は自分の配下にいない。配下の自発案件を評価できる。",
+        "en": "{anima} is not under you. You can evaluate initiatives of animas under you.",
+    },
+    "heartbeat.wake.interval": {
+        "ja": "定時（{minutes}分ごと）",
+        "en": "scheduled (every {minutes} min)",
+    },
+    "heartbeat.wake.self": {
+        "ja": "前回の自分の予約（{reason}）",
+        "en": "your own request last time ({reason})",
+    },
+    "heartbeat.wake.first": {
+        "ja": "初回",
+        "en": "first run",
+    },
+    "heartbeat.wake.manual": {
+        "ja": "手動の起動",
+        "en": "manual trigger",
+    },
+    "heartbeat.digest.none": {
+        "ja": "（目立つ変化なし）",
+        "en": "(no notable changes)",
+    },
+    "heartbeat.digest.unavailable": {
+        "ja": "（変化を集められなかった）",
+        "en": "(changes could not be collected)",
+    },
+    "heartbeat.digest.more": {
+        "ja": "ほか{count}件",
+        "en": "{count} more",
+    },
+    "heartbeat.digest.messages": {
+        "ja": "- メッセージ（受信箱で処理済み）: {items}",
+        "en": "- Messages (handled by the inbox): {items}",
+    },
+    "heartbeat.digest.message_item": {
+        "ja": "{sender} {count}通（最後 {ts}「{preview}」）",
+        "en": '{sender} {count} (last {ts} "{preview}")',
+    },
+    "heartbeat.digest.humans": {
+        "ja": "- 人から: {items}",
+        "en": "- From people: {items}",
+    },
+    "heartbeat.digest.human_item": {
+        "ja": "{sender} {ts}「{preview}」",
+        "en": '{sender} {ts} "{preview}"',
+    },
+    "heartbeat.digest.cron": {
+        "ja": "- cron: 起動{fired}回（{tasks}本）・LLM {llm}回・失敗{failed}・スキップ{skipped}",
+        "en": "- cron: {fired} fires ({tasks} jobs), {llm} LLM runs, {failed} failures, {skipped} skips",
+    },
+    "heartbeat.digest.cron_failed": {
+        "ja": "  - 失敗: {items}",
+        "en": "  - failed: {items}",
+    },
+    "heartbeat.digest.cron_skipped": {
+        "ja": "  - スキップ: {items}",
+        "en": "  - skipped: {items}",
+    },
+    "heartbeat.digest.tasks": {
+        "ja": "- タスク: {items}",
+        "en": "- Tasks: {items}",
+    },
+    "heartbeat.digest.task_new": {
+        "ja": "新規 {id}「{summary}」({status})",
+        "en": 'new {id} "{summary}" ({status})',
+    },
+    "heartbeat.digest.task_changed": {
+        "ja": "{id} {old}→{new}「{summary}」",
+        "en": '{id} {old}→{new} "{summary}"',
+    },
+    "heartbeat.digest.waits": {
+        "ja": "- 待ちが解けた: {items}",
+        "en": "- Waits resolved: {items}",
+    },
+    "heartbeat.digest.wait_item": {
+        "ja": "{id}「{summary}」（待ち: {wait}）",
+        "en": '{id} "{summary}" (was waiting: {wait})',
+    },
+    "heartbeat.digest.fallbacks": {
+        "ja": "- fallback: {items}",
+        "en": "- Fallback: {items}",
+    },
+    "heartbeat.digest.fallback_item": {
+        "ja": "{route} ×{count}（{channels}）",
+        "en": "{route} ×{count} ({channels})",
+    },
+    "heartbeat.digest_command.changed": {
+        "ja": "- digest_command の出力（確かめた時刻 {checked}）:",
+        "en": "- digest_command output (checked {checked}):",
+    },
+    "heartbeat.digest_command.unchanged": {
+        "ja": "- 変わっていない: {head}（確かめた時刻 {checked}）",
+        "en": "- Unchanged: {head} (checked {checked})",
+    },
+    "heartbeat.digest_command.failed": {
+        "ja": "- digest_command が失敗した（exit {code}・確かめた時刻 {checked}）: {stderr}",
+        "en": "- digest_command failed (exit {code}, checked {checked}): {stderr}",
+    },
+    "heartbeat.initiatives.acceptance": {
+        "ja": "受け入れ: {accepted}/{evaluated}（直近30日の評価）",
+        "en": "Accepted: {accepted}/{evaluated} (evaluations in the last 30 days)",
+    },
+    "heartbeat.initiatives.no_evaluation": {
+        "ja": "受け入れ: まだ評価が無い",
+        "en": "Accepted: no evaluations yet",
+    },
+    "heartbeat.initiatives.none": {
+        "ja": "（open の自発案件は無い）",
+        "en": "(no open initiatives)",
+    },
+    "heartbeat.initiatives.unevaluated": {
+        "ja": "未評価",
+        "en": "not evaluated",
+    },
+    "heartbeat.initiatives.detail": {
+        "ja": "根拠: {evidence} / きっかけ: {trigger} / 前の一歩: {last} / 次の一歩: {next} / 評価: {verdict}",
+        "en": "evidence: {evidence} / trigger: {trigger} / last step: {last} / next step: {next} / evaluation: {verdict}",
+    },
+    "heartbeat.human_quota": {
+        "ja": "あと{remaining}通（1日{limit}通のうち{used}通を使った）",
+        "en": "{remaining} left ({used} of {limit} used today)",
+    },
+    "heartbeat.since_label": {
+        "ja": "{ts} 以降",
+        "en": "since {ts}",
+    },
+    "heartbeat.no_previous": {
+        "ja": "直近24時間",
+        "en": "the last 24 hours",
+    },
+    "heartbeat.objectives_missing": {
+        "ja": "（HEARTBEAT.md に目標が無い）",
+        "en": "(HEARTBEAT.md has no objectives)",
     },
     "scheduler.cron_fallback_description": {
         "ja": "cron.mdの「{task_name}」の指示に従って処理してください。",

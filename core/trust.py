@@ -167,6 +167,8 @@ TOOL_TRUST_LEVELS: dict[str, str] = {
     "backlog_task": "trusted",
     "update_task": "trusted",
     "list_tasks": "trusted",
+    "heartbeat_done": "trusted",
+    "review_initiative": "trusted",
     "post_channel": "trusted",
     "send_message": "trusted",
     "attach_file": "trusted",

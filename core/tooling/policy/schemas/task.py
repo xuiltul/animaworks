@@ -202,3 +202,74 @@ def _task_tools() -> list[dict[str, Any]]:
             },
         },
     ]
+
+
+def _heartbeat_tools() -> list[dict[str, Any]]:
+    """Return heartbeat_done (heartbeat sessions) and review_initiative (supervisors)."""
+    return [
+        {
+            "name": "heartbeat_done",
+            "description": _t("schema.heartbeat_done.desc"),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "outcome": {
+                        "type": "string",
+                        "enum": ["initiative", "followup", "prep", "none"],
+                        "description": _t("schema.heartbeat_done.outcome"),
+                    },
+                    "step": {"type": "string", "description": _t("schema.heartbeat_done.step")},
+                    "artifacts": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": _t("schema.heartbeat_done.artifacts"),
+                    },
+                    "output_kind": {
+                        "type": "string",
+                        "enum": ["silent", "draft", "notify", "ask"],
+                        "default": "draft",
+                        "description": _t("schema.heartbeat_done.output_kind"),
+                    },
+                    "empty_steps": {
+                        "type": "array",
+                        "items": {"type": "integer", "minimum": 1, "maximum": 5},
+                        "description": _t("schema.heartbeat_done.empty_steps"),
+                    },
+                    "initiative_id": {"type": "string", "description": _t("schema.heartbeat_done.initiative_id")},
+                    "objective": {"type": "string", "description": _t("schema.heartbeat_done.objective")},
+                    "evidence": {"type": "string", "description": _t("schema.heartbeat_done.evidence")},
+                    "trigger": {"type": "string", "description": _t("schema.heartbeat_done.trigger")},
+                    "next_step": {"type": "string", "description": _t("schema.heartbeat_done.next_step")},
+                    "initiative_state": {
+                        "type": "string",
+                        "enum": ["open", "waiting", "done", "dropped"],
+                        "description": _t("schema.heartbeat_done.initiative_state"),
+                    },
+                    "next_wake_minutes": {
+                        "type": "integer",
+                        "description": _t("schema.heartbeat_done.next_wake_minutes"),
+                    },
+                    "wake_reason": {"type": "string", "description": _t("schema.heartbeat_done.wake_reason")},
+                },
+                "required": ["outcome"],
+            },
+        },
+        {
+            "name": "review_initiative",
+            "description": _t("schema.review_initiative.desc"),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "anima": {"type": "string", "description": _t("schema.review_initiative.anima")},
+                    "initiative_id": {"type": "string", "description": _t("schema.review_initiative.initiative_id")},
+                    "verdict": {
+                        "type": "string",
+                        "enum": ["accepted", "ignored", "rejected"],
+                        "description": _t("schema.review_initiative.verdict"),
+                    },
+                    "note": {"type": "string", "description": _t("schema.review_initiative.note")},
+                },
+                "required": ["anima", "initiative_id", "verdict"],
+            },
+        },
+    ]

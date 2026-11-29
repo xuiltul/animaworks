@@ -116,6 +116,8 @@ description: "工具体系全貌与使用指南"
 |--------|------|
 | **update_task** | 更新状态 |
 | **list_tasks** | 队列列表 |
+| **heartbeat_done** | 在心跳结束时记录成果、自发事项的一步和下次醒来时间（仅心跳） |
+| **review_initiative** | 评估下属的自发事项（accepted / ignored / rejected，仅上级） |
 | **submit_tasks** | DAG 批量投入（并行・依赖） |
 | **delegate_task** | 向直属部下委派（作为主管时） |
 | **task_tracker** | 跟踪委派任务 |

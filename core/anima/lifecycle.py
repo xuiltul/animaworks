@@ -510,7 +510,7 @@ class LifecycleMixin:
         except asyncio.CancelledError:
             pass
 
-    async def run_heartbeat(self: _LifecycleHost) -> CycleResult:
+    async def run_heartbeat(self: _LifecycleHost, heartbeat_context: dict[str, Any] | None = None) -> CycleResult:
         self._get_interrupt_event("_background").clear()
         # START is logged only after the background lock is held: "START" must mean
         # "running", not "queued behind another background lane".
@@ -525,7 +525,10 @@ class LifecycleMixin:
                 await self._activity.alog("heartbeat_start", summary=t("anima.heartbeat_start"))
 
                 try:
-                    parts = await self._build_heartbeat_prompt()
+                    if heartbeat_context:
+                        parts = await self._build_heartbeat_prompt(heartbeat_context=heartbeat_context)
+                    else:
+                        parts = await self._build_heartbeat_prompt()
                     if self.messenger.has_unread():
                         logger.warning(
                             "[%s] Unread messages found during heartbeat — "

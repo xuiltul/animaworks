@@ -349,12 +349,23 @@ class TaskRunnerSupervisor:
             log_context=f"task={task.name} follow-up",
         )
 
-    async def run_heartbeat(self) -> dict[str, Any]:
-        """Spawn one heartbeat task runner and return its terminal result."""
+    async def run_heartbeat(self, context: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Spawn one heartbeat task runner and return its terminal result.
+
+        *context* carries harness-side inputs computed in the Anima main (wake
+        reason, digest_command output) into the runner's prompt build.
+        """
+
+        def _params(url_env: dict[str, str]) -> dict[str, Any]:
+            params: dict[str, Any] = {"environment": {"urls": url_env}}
+            if context:
+                params["heartbeat_context"] = context
+            return params
+
         return await self._run_isolated_job(
             lane="heartbeat",
             job_prefix="heartbeat",
-            params_builder=lambda url_env: {"environment": {"urls": url_env}},
+            params_builder=_params,
             log_context="heartbeat",
         )
 
