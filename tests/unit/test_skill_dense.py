@@ -6,6 +6,7 @@ from __future__ import annotations
 
 """Unit tests for core.skills.dense (embedding similarity for the skill router)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -57,7 +58,9 @@ def test_scores_below_min_sim_are_zeroed(monkeypatch) -> None:
     monkeypatch.setattr(
         skill_dense,
         "generate_embeddings",
-        lambda texts, purpose="document", priority="interactive": [[1.0, 0.0, 0.0]] * len(texts) if purpose == "document" else [[0.3, 0.95, 0.0]],
+        lambda texts, purpose="document", priority="interactive": (
+            [[1.0, 0.0, 0.0]] * len(texts) if purpose == "document" else [[0.3, 0.95, 0.0]]
+        ),
     )
     scores = skill_dense.skill_dense_scores("anything", [skill])
     assert "/skills/foo/SKILL.md" not in scores
@@ -133,3 +136,75 @@ def test_rank_based_bonus_top_k(monkeypatch) -> None:
     assert scores["/skills/s0/SKILL.md"] == pytest.approx(1.0)
     assert scores["/skills/s4/SKILL.md"] == pytest.approx(0.2)
     assert "/skills/s7/SKILL.md" not in scores
+
+
+def _count_cache_io(monkeypatch) -> dict[str, int]:
+    counts = {"load": 0, "write": 0}
+    real_load = skill_dense._load_disk_cache
+    real_write = skill_dense.atomic_write_json
+
+    def _load(*args, **kwargs):
+        counts["load"] += 1
+        return real_load(*args, **kwargs)
+
+    def _write(*args, **kwargs):
+        counts["write"] += 1
+        return real_write(*args, **kwargs)
+
+    monkeypatch.setattr(skill_dense, "_load_disk_cache", _load)
+    monkeypatch.setattr(skill_dense, "atomic_write_json", _write)
+    return counts
+
+
+def test_unchanged_cache_is_read_once_and_never_rewritten(monkeypatch, data_dir: Path) -> None:
+    monkeypatch.setattr(skill_dense, "generate_embeddings", _fake_embed)
+    counts = _count_cache_io(monkeypatch)
+    pdf = _skill("md-to-pdf", "PDF変換する", path=Path("/skills/md-to-pdf/SKILL.md"))
+
+    skill_dense.skill_dense_scores("PDFを作って", [pdf])
+    assert counts == {"load": 2, "write": 1}  # initial read + merge read before the one write
+
+    skill_dense.skill_dense_scores("別のPDFの質問", [pdf])
+    skill_dense.skill_dense_scores("PDFを作って", [pdf])
+    assert counts == {"load": 2, "write": 1}
+
+
+def test_existing_disk_cache_is_loaded_once_without_reembedding(monkeypatch, data_dir: Path) -> None:
+    monkeypatch.setattr(skill_dense, "generate_embeddings", _fake_embed)
+    pdf = _skill("md-to-pdf", "PDF変換する", path=Path("/skills/md-to-pdf/SKILL.md"))
+    skill_dense.skill_dense_scores("PDFを作って", [pdf])
+    skill_dense._reset_caches()  # a fresh process
+
+    documents: list[str] = []
+
+    def _embed(texts, *, purpose="document", priority="interactive"):
+        if purpose == "document":
+            documents.extend(texts)
+        return _fake_embed(texts, purpose=purpose)
+
+    monkeypatch.setattr(skill_dense, "generate_embeddings", _embed)
+    counts = _count_cache_io(monkeypatch)
+    for query in ("PDFを作って", "PDFにして", "PDF出力"):
+        assert skill_dense.skill_dense_scores(query, [pdf]) == {"/skills/md-to-pdf/SKILL.md": pytest.approx(1.0)}
+    assert documents == []
+    assert counts == {"load": 1, "write": 0}
+
+
+def test_new_skill_rewrites_cache_and_keeps_other_process_entries(monkeypatch, data_dir: Path) -> None:
+    monkeypatch.setattr(skill_dense, "generate_embeddings", _fake_embed)
+    pdf = _skill("md-to-pdf", "PDF変換する", path=Path("/skills/md-to-pdf/SKILL.md"))
+    skill_dense.skill_dense_scores("PDFを作って", [pdf])
+
+    cache_path = get_shared_dir() / skill_dense._CACHE_FILENAME
+    raw = json.loads(cache_path.read_text(encoding="utf-8"))
+    raw["entries"]["written-by-another-process"] = [0.0, 0.0, 1.0]
+    cache_path.write_text(json.dumps(raw), encoding="utf-8")
+
+    counts = _count_cache_io(monkeypatch)
+    note = _skill("note-tool", "メモを書く", path=Path("/skills/note-tool/SKILL.md"))
+    skill_dense.skill_dense_scores("PDFを作って", [pdf, note])
+
+    assert counts["write"] == 1
+    entries = json.loads(cache_path.read_text(encoding="utf-8"))["entries"]
+    assert "written-by-another-process" in entries
+    assert len(entries) == 3
