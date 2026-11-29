@@ -165,6 +165,28 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "[出力が50KBを超えたためトランケーションしました。元のサイズ: {size}]",
         "en": "[Output truncated because it exceeded 50KB. Original size: {size}]",
     },
+    "handler.memory_read_page": {
+        "ja": "[ページ表示: {start}〜{end}行目 / 全{total}行。続きは offset={next_offset}]",
+        "en": "[Page: lines {start}–{end} of {total}. Next: offset={next_offset}]",
+    },
+    "handler.memory_read_page_end": {
+        "ja": "[ページ表示: {start}〜{end}行目 / 全{total}行。ここで終わり]",
+        "en": "[Page: lines {start}–{end} of {total}. End of file]",
+    },
+    "handler.truncation_marker_rejected": {
+        "ja": (
+            "書き込みを止めました。本文に切り詰めの印「{marker}」が入っています。"
+            "この印は読み取り結果が途中で切れた所に付くので、この本文はファイルの一部です。"
+            "offset で残りを読み、印を除いた完全な本文で書き直してください。"
+            "印そのものを文書に書くときは、先頭の「[」を外して書いてください。"
+        ),
+        "en": (
+            'Write refused: the content contains the truncation marker "{marker}". '
+            "That marker is added where a read result was cut off, so this content is only part of the file. "
+            "Read the rest with offset, then write the complete content without the marker. "
+            'To mention the marker in a document, write it without the leading "[".'
+        ),
+    },
     "handler.peer_activity": {
         "ja": "同僚のactivity_log（読み取り専用）",
         "en": "Peer activity_log (read-only)",

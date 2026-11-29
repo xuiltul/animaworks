@@ -71,13 +71,24 @@ MEMORY_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "read_memory_file",
-        "description": "Read a file from the anima's memory directory by relative path.",
+        "description": (
+            "Read a file from the anima's memory directory by relative path. "
+            "Large files come back in line-based pages of about 45KB; the footer names the next offset."
+        ),
         "parameters": {
             "type": "object",
             "properties": {
                 "path": {
                     "type": "string",
                     "description": "Relative path within anima dir",
+                },
+                "offset": {
+                    "type": "integer",
+                    "description": "Starting line number (1-based). Use the offset from the page footer to continue.",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of lines to return",
                 },
             },
             "required": ["path"],
