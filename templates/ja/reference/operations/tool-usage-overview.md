@@ -17,7 +17,7 @@ description: "ツール体系の全体像と使い方ガイド"
 | 区分 | ツール一覧の組み立て |
 |------|----------------------|
 | **MCP 利用モード（S / C / D / G / X）** | エンジン組み込みツールに加え、MCP 経由で AnimaWorks ツールを利用する。`MCP_TOOL_NAMES` の許可リストと `resolve_tool_surface` によるトリガー・役割判定は `core/tooling/surface.py` に集約されている。 |
-| **Mode A（LiteLLM。旧 B も同じ surface）** | `build_unified_tool_list`（`core/tooling/schemas/builder.py`）は `resolve_tool_surface` が選んだスキーマを組み立てる。`call_human` は通知設定時、`delegate_task` / `ping_subordinate` は部下がいる場合に含まれ、`submit_tasks` は `background` / `submit_tasks` / `heartbeat` / `cron` トリガーで利用できる。スキル管理ツールは heartbeat / consolidation に限定される。`consolidation:*` では通信・委譲・タスク投入・ワークスペース権限付与のツールが隠される。 |
+| **Mode A（LiteLLM。旧 B も同じ surface）** | `build_unified_tool_list`（`core/tooling/schemas/builder.py`）は `resolve_tool_surface` が選んだスキーマを組み立てる。`call_human` は通知設定時、`delegate_task` / `ping_subordinate` は部下がいる場合に含まれ、`submit_tasks` は `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` トリガーで利用できる。スキル管理ツールは heartbeat / consolidation に限定される。`consolidation:*` では通信・委譲・タスク投入・ワークスペース権限付与のツールが隠される。 |
 
 ### MCP（Mode S / C / D / G / X）で公開される AnimaWorks ツール
 

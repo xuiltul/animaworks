@@ -9,7 +9,7 @@ import pytest
 TRIGGER_CASES = (
     ("chat", "scoped", "interactive"),
     ("message:user", "message", "interactive"),
-    ("inbox:alice", "scoped", "normal"),
+    ("inbox:alice", "inbox", "inbox"),  # inbox may file the work a message asks for
     ("heartbeat", "heartbeat", "heartbeat"),
     ("cron:daily", "cron", "cron"),  # cron may file tasks (submit_tasks)
     ("task:task-42", "scoped", "normal"),
@@ -125,7 +125,7 @@ def _expected_mcp(
         names = set(MCP_SCOPED)
         if kind == "message":
             names.add("attach_file")
-        if kind in ("background", "cron"):
+        if kind in ("background", "cron", "inbox"):
             names.add("submit_tasks")
     if has_subordinates and kind != "consolidation":
         names.add("delegate_task")
@@ -154,7 +154,7 @@ def _expected_builder(
             names.add("trust_skill")
         if trigger.strip().startswith("message:"):
             names.add("attach_file")
-        if kind in ("background", "cron"):
+        if kind in ("background", "cron", "inbox"):
             names.add("submit_tasks")
     if include_notification_tools:
         names.add("call_human")
