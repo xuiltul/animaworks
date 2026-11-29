@@ -143,9 +143,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "ko": "(이전 버전. {latest} 에 통합)",
     },
     "builder.skill_catalog_instruction": {
-        "ja": "使う前に表示パスを `read_memory_file` で読み、手順・制約を確認する。\n新規作成時は `common_skills/skill-creator/SKILL.md` を読む。`external/...` はホスト側スキル。",
-        "en": "Before use, read the shown path with `read_memory_file` and verify its instructions and constraints.\nBefore creating a skill, read `common_skills/skill-creator/SKILL.md`; `external/...` are host-side skills.",
-        "ko": "사용 전에 표시된 경로를 `read_memory_file`로 읽고 절차와 제약을 확인하세요.\n새 스킬 작성 전 `common_skills/skill-creator/SKILL.md`를 읽으세요. `external/...`은 호스트측 스킬입니다.",
+        "ja": '使う前に表示パスを `read_memory_file` で読み、手順・制約を確認する。\nほかのスキルは `search_memory(scope="skills")`、手順書は `scope="procedures"` で探す。\n新規作成時は `common_skills/skill-creator/SKILL.md` を読む。`external/...` はホスト側スキル。',
+        "en": 'Before use, read the shown path with `read_memory_file` and verify its instructions and constraints.\nFind other skills with `search_memory(scope="skills")` and procedures with `scope="procedures"`.\nBefore creating a skill, read `common_skills/skill-creator/SKILL.md`; `external/...` are host-side skills.',
+        "ko": '사용 전에 표시된 경로를 `read_memory_file`로 읽고 절차와 제약을 확인하세요.\n다른 스킬은 `search_memory(scope="skills")`, 절차서는 `scope="procedures"`로 찾으세요.\n새 스킬 작성 전 `common_skills/skill-creator/SKILL.md`를 읽으세요. `external/...`은 호스트측 스킬입니다.',
     },
     "builder.board_channels_none": {
         "ja": "（なし）",

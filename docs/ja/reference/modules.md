@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 4dcbdf9c4cd786bd5a7365d3ccc728553224572d59a806ee24291c35e3c12419 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 832b62630672dc56ab1572f9790fdcb1b986845b6ebd8e25722757baedd0c111 -->
 
 # モジュール一覧
 
@@ -862,7 +862,7 @@ Twilio 電話チャネルの音声合成、通話状態、Webhook 管理。
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 1301 | — |
+| `core.prompt.builder` | 1319 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 379 | — |
@@ -904,7 +904,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.skills.activation_state` | 89 | — |
 | `core.skills.cron_context` | 251 | — |
 | `core.skills.curator` | 555 | — |
-| `core.skills.dense` | 226 | — |
+| `core.skills.dense` | 251 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
