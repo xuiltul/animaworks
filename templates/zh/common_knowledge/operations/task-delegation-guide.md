@@ -4,10 +4,10 @@
 
 不使用 Agent/Task 的原生子代理启动，而是使用公开的任务工具。
 能在普通聊天中完成的工作直接执行。
-自己的后台执行使用 `submit_tasks`，向有效的直属部下委派使用
+自己的后台执行使用 `submit_tasks`，向有效的直属部下委派则使用
 `delegate_task(name="担当名", instruction="原指示と完了条件", summary="要約")`。
 遵循工具的提供范围和权限，不向无效的负责人委派，也不擅自切换到其他路径。
-Heartbeat 用于判断和投入，长时间的实际作业交给 TaskExec。
+Heartbeat 用于判断和投入，长时间的实作业交给 TaskExec。
 
 ## 交接的信息
 
