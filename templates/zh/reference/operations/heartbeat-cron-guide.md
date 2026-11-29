@@ -8,13 +8,17 @@
 心跳是 Digital Anima 定期自动启动并检查状况、制定计划的机制。
 它将人类定期查看收件箱、回顾进行中的工作的行为自动化。
 
-### 重要：心跳仅用于“检查和计划”
+### 心跳的作用：应对变化，并朝目标迈出一步
 
-Heartbeat 用于检查有意义的变化，并判断接下来需要采取哪些措施。不需要进行形式化的回顾汇报。
+心跳接收由框架收集的输入（醒来的原因、自上次以来的变化、目标、自发事项、今天还能主动发给人的联系数），并按以下顺序进行：
 
-- MUST：Heartbeat 仅限于检查状况和作出判断
-- MUST NOT：不要在心跳中执行耗时较长的任务（编写代码、大量调用工具等）
-- MUST：发现需要执行的任务时，如果有部下，则通过 `delegate_task` 委派；或者通过 `submit_tasks` 投入任务
+1. 处理变化中收件箱、cron、等待自动恢复不会处理的部分。
+2. 推进一件触发条件已具备的自发事项，并留下成果物。
+3. 如果也没有，就在允许的范围内，对差距最大的目标只迈出一步，并登记为自发事项。
+4. 为临近的安排做准备。
+5. 最后调用 `heartbeat_done`，记录成果、输出方式以及下次想醒来的时间。
+
+耗时长的工作（编码、大量工具调用）用 `submit_tasks` 交给自己的 TaskExec，有部下时用 `delegate_task` 委派。
 
 已投入的任务由 **TaskExec 路径**独立于定期 Heartbeat 执行。
 TaskExec 从权威 TaskStore 获取可执行的持久化任务。唤醒通知和恢复由主机管理，不会监控旧版 LLM JSON 文件。
@@ -74,65 +78,40 @@ submit_tasks(batch_id="hb-20260301-api-test", tasks=[
 # Heartbeat: {name}
 
 ## 活動時間
-24時間（サーバー設定タイムゾーン）
+9:00 - 22:00
 
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーが発生していないか
-- 自分の作業領域に新しいファイルが置かれていないか
-- 何もなければ何もしない（HEARTBEAT_OK）
+## 目標
+1. 把客户的未解决事项关联到 Issue
+   - 目的: 承诺台账的所有条目都关联到 Issue
+   - 衡量: 没有 Issue 的条目数
+   - 数据位置: 承诺台账
+   - 允许范围: 创建 Issue 并指定负责人
+   - 输出方式: 草稿（默认）／默默去做／通知／询问
 
-## 通知ルール
-- 緊急と判断した場合のみ関係者に通知
-- 同じ内容の通知は24時間以内に繰り返さない
+## 変化の材料
+digest_command: scripts/open-promises.sh
 ```
 
 ### 配置字段
 
-**运行间隔**：
-- 通过 `config.json` 的 `heartbeat.interval_minutes` 配置（1～1440 分钟，默认 30 分钟）。无法通过 `HEARTBEAT.md` 更改
+**运行间隔**:
+- 通过 `config.json` 的 `heartbeat.interval_minutes`（1～1440 分钟，默认 30）或 `status.json` 的 `heartbeat_interval_minutes` 设置
+- 可以用 `heartbeat_done` 的 `next_wake_minutes` 把下次醒来提前到最短 20 分钟（`heartbeat.min_next_wake_minutes`）。推迟最多到当前间隔；不调用时保持当前间隔
 
-**活动时间**（SHOULD）：
-- 使用 `HH:MM - HH:MM` 格式填写（例如：`9:00 - 22:00`）
-- 在此时间范围之外不会启动心跳
-- 未配置时的默认值：24 小时（全天）
-- 时区可通过 `config.json` 的 `system.timezone` 配置。未配置时会自动检测系统时区
+**活动时间**:
+- 以 `HH:MM - HH:MM` 格式填写（例：`9:00 - 22:00`）
+- 在此时间之外心跳不会启动
+- 未设置时默认：24 小时（全时段）
+- 时区可通过 `config.json` 的 `system.timezone` 设置。未设置时自动检测系统时区
 
-**检查清单**（MUST）：
-- 智能体在心跳启动时检查的项目
-- 使用项目列表（以 `- ` 开头）填写
-- 检查清单内容会原样传递给智能体的提示词
-- 可自定义：可根据 Anima 的职责添加或更改项目
+**目标**:
+- 1～3 项。每项写明目的、衡量、数据位置、允许范围和输出方式
+- 去掉活动时间和变化材料之后的 HEARTBEAT.md 内容，会原样作为“目标”放入提示词
+- 读取收件箱、按时刻进行的工作、检查 cron，分别由各自的途径（收件箱、cron、时间等待任务）负责
 
-### 自定义检查清单示例
-
-默认值（所有 Anima 通用）：
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
-
-开发负责人的示例：
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- 進行中タスクにブロッカーが発生していないか
-- 監視対象のGitHubリポジトリに新しいIssueやPRがないか
-- CI/CDの失敗アラートがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
-
-沟通负责人的示例：
-```markdown
-## チェックリスト
-- Inboxに未読メッセージがあるか
-- Slackの未読メンションがないか
-- 返信待ちのメールがないか
-- 進行中タスクにブロッカーがないか
-- 何もなければ何もしない（HEARTBEAT_OK）
-```
+**变化材料**（可选）:
+- 一行 `digest_command: <shell 命令>`。在心跳之前以与 cron 命令相同的机制运行，并把输出附加到“自上次以来的变化”
+- 输出与上次相同时，变为一行“未变化: …（确认时间 T）”
 
 ### 运行模型（成本优化）
 
@@ -145,16 +124,16 @@ Chat（与人类对话）和 TaskExec（实际工作）仍使用主模型。
 ### 心跳的内部工作机制
 
 - **崩溃恢复**：如果上次心跳失败，错误信息会保存到 `state/recovery_note.md`。下次启动时，该信息会注入提示词；恢复后会删除此文件。
-- **回顾记录**：如果心跳输出中包含 `[REFLECTION]...[/REFLECTION]` 块，该内容会作为 `heartbeat_reflection` 记录到 activity_log 中，并纳入之后心跳的上下文。
-- **部下检查**：对于有部下的 Anima，心跳和 Cron 的提示词会自动注入检查部下状态的指令。
+- **自上次以来的变化**：从 activity_log、cron 日志和任务状态中，汇总按发送者的消息、cron 的启动/跳过/失败、任务状态的变化、已解除的等待、人的回复以及 fallback，放入提示词（有大小上限）。
+- **自发事项**：用 `heartbeat_done` 登记和记录的自发事项保存在 `state/initiatives.jsonl`（open 最多 10 件）。每周一次的评估（上级的 `review_initiative`、GitHub 状态、7 天无反应）会标记 accepted／ignored／rejected，接受比例会出现在下一次心跳中。
 - **会话时间限制**（`config.json` 的 `heartbeat`）：经过 `soft_timeout_seconds`（默认 300 秒）后注入收尾提醒；经过 `hard_timeout_seconds`（默认 600 秒）后强制结束会话。
 - **空闲时自动压缩**：`heartbeat.idle_compaction_minutes`（默认 10 分钟）— 流结束后经过这段时间，将运行空闲自动压缩（执行引擎侧的配置）。
 
 ### 定期心跳的调度方式
 
-当实际间隔（应用 Activity Level 后、下限按 5 分钟取整）**不超过 60 分钟且能整除 60** 时，会通过 APScheduler 的 `CronTrigger` 分散注册到各分钟时段（并结合基于名称的 0～9 分钟偏移量）。
+心跳通过**每分钟轮询**（`_heartbeat_check`）触发。当距上次 `heartbeat_start` 已超过实际间隔（应用 Activity Level 后、下限 5 分钟、基于名称的 0～9 分钟偏移），或上一次 `heartbeat_done` 预约的时间（`state/heartbeat_next.json`）到来时启动。预约在重启后仍然保留；文件不存在或损坏时按间隔运行。
 
-其他情况（例如实际间隔为 61 分钟，或 43 分钟这类无法整除 60 的间隔）则通过**每分钟轮询**（`_heartbeat_check`），根据“距上次运行的时间”触发。此实现用于规避由旧版 `IntervalTrigger` 引发的问题。
+full 配置模型（models.json 中没有 `harness_profile` 或为 `full`），以及通过 fallback 切换到 full 模型的那一次，不使用预约，按间隔醒来，并在 `heartbeat.full_profile_hard_timeout_seconds`（默认 900 秒）时被中止。
 
 ### 后台工具（core/tasks/background.py）
 
