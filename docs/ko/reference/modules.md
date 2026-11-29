@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=958636378740e9fd8463d86547a9ea5858401bf56cbb597a4ba734a17f2ae292 generated=2026-11-15 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=406fb5ad4d7f4331b5ab76d8bbdb5c82114238c78019002765c722396000fa8e generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 모듈 목록
 
@@ -146,7 +146,7 @@ LLM 에이전트 실행, 대화 제어, 엔진 연동.
 
 Digital Anima의 라이프사이클과 런타임 객체.
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.anima` | 23 | — |
 | `core.anima._mixin_protocols（非公開）` | 130 | Structural host protocols for the compositional mixins. |
@@ -162,9 +162,9 @@ Digital Anima의 라이프사이클과 런타임 객체.
 | `core.anima.image_artifacts` | 219 | — |
 | `core.anima.inbox` | 1130 | — |
 | `core.anima.inbox_overflow` | 100 | — |
-| `core.anima.lifecycle` | 1683 | — |
+| `core.anima.lifecycle` | 1706 | — |
 | `core.anima.messaging` | 1332 | — |
-| `core.anima.response_normalize` | 141 | — |
+| `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
 | `core.anima.settings_store` | 111 | — |
 | `core.anima.skills_check` | 15 | — |
@@ -196,14 +196,14 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 애플리케이션 설정의 스키마, 로드, 검증, 마이그레이션.
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.config` | 42 | — |
 | `core.config.anima_registry` | 314 | Anima registration in config.json: register, unregister, rename. |
 | `core.config.env_slots` | 92 | — |
 | `core.config.file_access_policy` | 608 | — |
 | `core.config.global_permissions` | 259 | — |
-| `core.config.helper_models` | 497 | — |
+| `core.config.helper_models` | 627 | — |
 | `core.config.io` | 530 | Configuration I/O: singleton cache, load, and save. |
 | `core.config.local_llm` | 69 | Helpers for local Ollama-backed model defaults and role presets. |
 | `core.config.migrate` | 201 | — |
@@ -215,7 +215,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
 | `core.config.resolver` | 160 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1588 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.schemas` | 1597 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -224,7 +224,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 격리된 enclave 모드의 설정 모델과 시작 시 보안 가드.
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.enclave` | 54 | Enclave mode: an isolated runtime instance that bind to a dedicated socket. |
 | `core.enclave.config` | 207 | Configuration models for enclave mode. |
@@ -240,13 +240,13 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.enclave.egress.stages` | 236 | Stage implementations for the egress pipeline. |
 | `core.enclave.gateway` | 521 | Gateway: the ingress point of an enclave instance. |
 | `core.enclave.gateway_server` | 219 | Lifecycle and Unix-socket wiring for the enclave gateway. |
-| `core.enclave.guards` | 273 | Startup guards for enclave mode. |
+| `core.enclave.guards` | 274 | Startup guards for enclave mode. |
 | `core.enclave.jobs` | 254 | Persistent query jobs for the enclave gateway. |
 | `core.enclave.laravel_crypt` | 115 | Helpers for decrypting Laravel ``Crypt::encryptString`` payloads. |
 | `core.enclave.ops` | 78 | Operational helpers for enclave health checks and audit summaries. |
 | `core.enclave.raw_store` | 150 | Private storage for unmodified results read by enclave tools. |
 | `core.enclave.secrets` | 150 | Read secrets from the enclave credentials store. |
-| `core.enclave.ssm_tunnel` | 371 | SSM Session Manager port-forward tunnels for enclave SQL sources. |
+| `core.enclave.ssm_tunnel` | 615 | SSM Session Manager port-forward tunnels for enclave SQL sources. |
 
 ## `core.enclave.egress`
 
@@ -275,11 +275,11 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution._streaming（非公開）` | 303 | — |
 | `core.execution._tool_summary（非公開）` | 99 | — |
 | `core.execution.base` | 934 | — |
-| `core.execution.busy_probe` | 68 | 자체 호스팅 폴백 모델(vLLM ``/metrics``)을 위한 혼잡 프로브. |
+| `core.execution.busy_probe` | 68 | Congestion probe for self-hosted fallback models (vLLM ``/metrics``). |
 | `core.execution.cli_stream` | 328 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
-| `core.execution.engines.claude._sdk_hooks（非公開）` | 654 | — |
+| `core.execution.engines.claude._sdk_hooks（非公開）` | 662 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
 | `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
@@ -298,9 +298,9 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 1068 | — |
 | `core.execution.events` | 255 | — |
-| `core.execution.fallback_activity` | 290 | 임시 런타임 모델 폴백을 위한 활동 로그 통합. |
-| `core.execution.github_identity` | 162 | 실행기 환경을 위한 GitHub 신원 확인. |
-| `core.execution.loop_guards` | 411 | 자체 호스팅 실행 루프(Mode A/B)를 위한 루프 내 가드 메커니즘. |
+| `core.execution.fallback_activity` | 290 | Activity-log integration for ephemeral runtime model fallback. |
+| `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
+| `core.execution.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
 | `core.execution.mcp_env` | 39 | — |
 | `core.execution.process_runner` | 184 | — |
 | `core.execution.reminder` | 128 | — |
@@ -390,7 +390,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 회사의 타임라인 저장과 읽음 위치.
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.hub` | 41 | — |
 | `core.hub.avatar` | 167 | — |
@@ -408,16 +408,16 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 번역 카탈로그와 언어 선택.
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.i18n` | 135 | Lightweight i18n support for runtime strings. |
 | `core.i18n.strings.communication` | 46 | Domain-specific i18n strings. |
 | `core.i18n.strings.company` | 18 | Localized strings for company management. |
 | `core.i18n.strings.config` | 840 | Domain-specific i18n strings. |
 | `core.i18n.strings.discord` | 28 | — |
-| `core.i18n.strings.execution` | 221 | Domain-specific i18n strings. |
+| `core.i18n.strings.execution` | 219 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
-| `core.i18n.strings.handler_ext` | 393 | Domain-specific i18n strings (handler part 2). |
+| `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
 | `core.i18n.strings.lifecycle` | 104 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 452 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
@@ -544,14 +544,14 @@ anima의 시작, 종료, 초기화 라이프사이클.
 
 LLM 오류 분류, 레이트 제어, 리트라이의 공통 기능.
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.llm` | 1 | LLM-related core utilities. |
 | `core.llm.guard.backoff` | 42 | Backoff timing helpers for coordinated LLM retry. |
 | `core.llm.guard.error_classifier` | 805 | Centralized LLM API error classification for coordinated recovery. |
 | `core.llm.guard.rate_guard` | 341 | Cross-process LLM rate guard (fleet-wide circuit breaker). |
 | `core.llm.helper_completion` | 145 | — |
-| `core.llm.oneshot` | 947 | Shared LLM helper utilities for memory-management modules. |
+| `core.llm.oneshot` | 990 | Shared LLM helper utilities for memory-management modules. |
 
 ## `core.llm.guard`
 
@@ -574,12 +574,12 @@ Model Context Protocol 서버 및 클라이언트.
 
 대화·에피소드 기억의 저장, 검색, 정리.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.memory` | 20 | — |
 | `core.memory._llm_parse（非公開）` | 185 | Shared LLM-output parsing helpers for the memory pipeline. |
 | `core.memory.config_reader` | 31 | — |
-| `core.memory.conversation.compression` | 322 | Compression logic for conversation memory. |
+| `core.memory.conversation.compression` | 324 | Compression logic for conversation memory. |
 | `core.memory.conversation.finalize` | 493 | Session finalization for conversation memory. |
 | `core.memory.conversation.memory` | 349 | Conversation memory (会話記憶 / ワーキングメモリ) management. |
 | `core.memory.conversation.models` | 149 | Data classes and constants for conversation memory. |
@@ -738,7 +738,7 @@ Model Context Protocol 서버 및 클라이언트.
 
 anima 간 및 외부와의 메시지 전달.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.messaging` | 6 | — |
 | `core.messaging.board` | 502 | — |
@@ -774,7 +774,7 @@ anima 간 및 외부와의 메시지 전달.
 
 알림의 생성과 전달.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.notification` | 40 | — |
 | `core.notification.channels.chatwork` | 79 | — |
@@ -785,7 +785,7 @@ anima 간 및 외부와의 메시지 전달.
 | `core.notification.channels.telegram` | 91 | — |
 | `core.notification.channels.web` | 65 | — |
 | `core.notification.interactive` | 630 | — |
-| `core.notification.notifier` | 318 | — |
+| `core.notification.notifier` | 385 | — |
 | `core.notification.reply_routing` | 584 | — |
 | `core.notification.slack_names` | 67 | — |
 
@@ -1014,13 +1014,13 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 
 ## `core.tooling`
 
-도구 스키마, 권한, 실행 기반.
+도구의 스키마, 권한, 실행 기반.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
-| `core.tooling` | 1 | 도구 패키지입니다. 핸들러가 미리 로드되지 않도록 특정 모듈을 가져오세요. |
-| `core.tooling._handler_protocols（非公開）` | 230 | 구성 가능한 믹스인을 위한 구조적 호스트 프로토콜. |
-| `core.tooling.codex_command_hook` | 31 | Codex의 PreToolUse 훅을 위한 핵심 명령 정책 결정. |
+| `core.tooling` | 1 | Tooling package; import specific modules to avoid eager handler loading. |
+| `core.tooling._handler_protocols（非公開）` | 230 | Structural host protocols for the compositional mixins. |
+| `core.tooling.codex_command_hook` | 31 | Core command-policy decision for Codex's PreToolUse hook. |
 | `core.tooling.dispatch` | 256 | — |
 | `core.tooling.handler` | 891 | — |
 | `core.tooling.handler_base` | 292 | — |
@@ -1029,8 +1029,8 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.handler_create_anima` | 101 | — |
 | `core.tooling.handler_delegation` | 310 | — |
 | `core.tooling.handler_exec` | 374 | — |
-| `core.tooling.handler_files` | 899 | — |
-| `core.tooling.handler_memory` | 1514 | — |
+| `core.tooling.handler_files` | 906 | — |
+| `core.tooling.handler_memory` | 1572 | — |
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
@@ -1048,7 +1048,7 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.policy.schemas.chat_files` | 42 | — |
 | `core.tooling.policy.schemas.converters` | 27 | — |
 | `core.tooling.policy.schemas.loader` | 101 | — |
-| `core.tooling.policy.schemas.memory` | 228 | — |
+| `core.tooling.policy.schemas.memory` | 239 | — |
 | `core.tooling.policy.schemas.notification` | 71 | — |
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
@@ -1061,7 +1061,8 @@ Anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.skill_creator` | 120 | — |
 | `core.tooling.skill_promotion_tool` | 176 | — |
 | `core.tooling.standalone` | 320 | — |
-| `core.tooling.tool_context` | 17 | ToolHandler 믹스인 위임 객체에 전달되는 공유 런타임 상태. |
+| `core.tooling.tool_context` | 17 | Shared runtime state passed to ToolHandler mixin delegates. |
+| `core.tooling.truncation_markers` | 71 | — |
 
 ## `core.tooling.policy`
 
@@ -1155,7 +1156,7 @@ LLM 사용량 및 비용 기록·집계.
 
 —
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `server.routes` | 67 | — |
 | `server.routes.animas` | 1299 | — |
@@ -1192,7 +1193,7 @@ LLM 사용량 및 비용 기록·집계.
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
-| `server.routes.voice` | 227 | 음성 채팅 WebSocket 엔드포인트; Anima별 status.json 설정은 공유 헬퍼를 사용한다. |
+| `server.routes.voice` | 227 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
 | `server.routes.webhooks` | 518 | — |
 | `server.routes.websocket_route` | 50 | — |
 

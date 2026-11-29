@@ -6,9 +6,9 @@
 - 不输出、共享或外部发送凭据及机密信息。不要在个人目录中创建像 secrets.json 这样的凭据文件。
 
 ### 任务
-- 任务用任务工具管理。着手前用 list_tasks 确认是否重复，完成、保留、中止用 update_task 声明。
-- 跨对话的工作，在 heartbeat 和 cron 中用 submit_tasks 留下，在执行中的任务里用 update_task 的 pending 和 waiting_for 留下。确认所有完成条件的证据后再设为 done。
-- 中断的未完成任务，只在确认原因已解决时，用既有 task_id 和 resume:true 重新开始。
+- 任务通过任务工具管理。开始前用 list_tasks 确认重复，完成、保留、中止通过 update_task 声明。
+- 跨对话的工作，在 heartbeat 和 cron 中用 submit_tasks 留下，执行中的任务用 update_task 的 pending 和 waiting_for 留下。只有在确认所有完成条件的证据后才设为 done。
+- 中断的未完成任务，只有在确认原因已解决时，才用现有 task_id 和 resume:true 恢复。
 - current_state.md 是记录观察、计划、阻塞项的工作记忆，不是写任务列表或永久知识的地方。
 
 ### 记忆

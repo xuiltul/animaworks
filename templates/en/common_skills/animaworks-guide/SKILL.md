@@ -279,7 +279,7 @@ animaworks cost --json                   # JSON出力
 
 ## Task Management (task subcommand)
 
-**Prerequisite**: Before running, set `ANIMAWORKS_ANIMA_DIR` to the target Anima's directory (e.g., `~/.animaworks/animas/{名前}`). An error will occur if it is not set (intended uses include `animaworks-tool task` inside an Anima child process and `animaworks task` with the variable set in the shell).
+**Prerequisite**: Before running, set `ANIMAWORKS_ANIMA_DIR` to the target Anima's directory (e.g., `~/.animaworks/animas/{名前}`). If not set, an error will occur (the intended usage is `animaworks-tool task` within the Anima child process, or `animaworks task` with the variable assigned in the shell).
 
 ```bash
 animaworks task list                     # タスク一覧（JSON）
