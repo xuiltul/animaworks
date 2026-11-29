@@ -1,7 +1,7 @@
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
-"""E2E tests for skill catalog (Group 4) and create_skill tool schema."""
+"""E2E tests for the skill catalog (after Group 6) and create_skill tool schema."""
 
 from __future__ import annotations
 
@@ -46,10 +46,10 @@ def _fake_load_prompt(name: str, **kwargs) -> str:
 
 
 class TestSkillCatalogE2E:
-    """Skills catalog lives in system prompt Group 4 (``<available_skills>``)."""
+    """Skills catalog follows system prompt Group 6 (``<available_skills>``)."""
 
     def test_skills_paths_in_system_prompt(self, tmp_path: Path):
-        """Personal and common skills appear as read_memory_file-compatible paths in Group 4."""
+        """Personal skills appear as read_memory_file-compatible paths; common skills are left to search."""
         anima_dir = tmp_path / "animas" / "alice"
         anima_dir.mkdir(parents=True)
 
@@ -89,7 +89,7 @@ class TestSkillCatalogE2E:
         assert "| 名前 | 種別 | 概要 |" not in prompt
         assert "<available_skills>" in prompt
         assert "skills/cron-management/SKILL.md" in prompt
-        assert "common_skills/animaworks-guide/SKILL.md" in prompt
+        assert "common_skills/animaworks-guide/SKILL.md" not in prompt
 
     def test_background_prompt_excludes_human_approval_skills(self, tmp_path: Path):
         """Cron/background prompts do not expose skills that require separate human approval."""
@@ -143,7 +143,7 @@ class TestSkillCatalogE2E:
         assert "human-approval" not in cron_prompt
 
     def test_skill_catalog_router_flag_limits_prompt_to_matches(self, tmp_path: Path):
-        """When enabled, the skill catalog lists routed candidates instead of every skill."""
+        """In mode A the enabled router lists routed candidates instead of every skill."""
         anima_dir = tmp_path / "animas" / "alice"
         anima_dir.mkdir(parents=True)
 
@@ -185,12 +185,16 @@ class TestSkillCatalogE2E:
             patch("core.prompt.builder._discover_other_animas", return_value=[]),
             patch("core.prompt.builder._build_messaging_section", return_value=""),
         ):
-            result = build_system_prompt(memory, message="cron.mdに毎朝9時の定時タスクを追加して")
+            result = build_system_prompt(
+                memory,
+                message="cron.mdに毎朝9時の定時タスクを追加して",
+                execution_mode="a",
+            )
 
         prompt = result.system_prompt
         assert "<available_skills>" in prompt
         assert "skills/cron-management/SKILL.md" in prompt
-        assert "match=high" in prompt
+        assert "match=" not in prompt
         assert "common_skills/image-gen-tool/SKILL.md" not in prompt
 
     def test_create_skill_in_build_unified_tool_list(self, tmp_path: Path) -> None:

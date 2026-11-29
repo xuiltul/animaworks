@@ -8,10 +8,11 @@ from __future__ import annotations
 
 Provides :func:`skill_dense_scores` which returns per-skill cosine similarity
 between the embedding of *query* and each skill's stable embedding text
-(name + description + routing hints).  Skill embeddings are cached in a
-process-local dict and on disk under the shared data dir so that repeated
-calls only recompute the query embedding.  Failures (missing model,
-timeout, etc.) are swallowed so prompt construction is never blocked.
+(name + description + routing hints).  Skill embeddings are cached on disk
+under the shared data dir; each process reads that file once and writes it
+back only when it computed new embeddings, so repeated calls only compute
+the query embedding.  Failures (missing model, timeout, etc.) are swallowed
+so prompt construction is never blocked.
 """
 
 import hashlib
@@ -21,6 +22,7 @@ import math
 import threading
 from collections import OrderedDict
 from collections.abc import Sequence
+from pathlib import Path
 
 from core.memory.rag.embedding import generate_embeddings, get_embedding_model_name
 from core.paths import get_shared_dir
@@ -41,8 +43,11 @@ _QUERY_LRU_SIZE = 256
 
 _CACHE_FILENAME = "skill_embed_cache.json"
 
-#: Process-local disk-cache overlay.  {sha256(text): [floats]}
+#: Document embeddings for :data:`_LOADED_CACHE_KEY`.  {sha256(text): [floats]}
 _PROCESS_CACHE: dict[str, list[float]] = {}
+
+#: ``(model, cache path)`` whose disk cache was read into :data:`_PROCESS_CACHE`.
+_LOADED_CACHE_KEY: tuple[str, str] | None = None
 
 #: Process-local LRU of completed query → embedding.  {query: [floats]}
 _QUERY_LRU: OrderedDict[str, list[float]] = OrderedDict()
@@ -81,24 +86,28 @@ def _model_name() -> str:
         return "default"
 
 
-def _load_disk_cache(model: str) -> dict[str, list[float]]:
+def _cache_path() -> Path:
+    return get_shared_dir() / _CACHE_FILENAME
+
+
+def _load_disk_cache(path: Path, model: str) -> dict[str, list[float]]:
     try:
-        path = get_shared_dir() / _CACHE_FILENAME
         raw = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(raw, dict) and raw.get("model") == model:
             entries = raw.get("entries") or {}
             if isinstance(entries, dict):
                 return {k: list(v) for k, v in entries.items() if v}
+    except FileNotFoundError:
+        pass
     except Exception:
         logger.debug("Failed to load skill embedding cache", exc_info=True)
     return {}
 
 
-def _write_disk_cache(model: str, entries: dict[str, list[float]]) -> None:
+def _write_disk_cache(path: Path, model: str, entries: dict[str, list[float]]) -> None:
     if not entries:
         return
     try:
-        path = get_shared_dir() / _CACHE_FILENAME
         atomic_write_json(
             path,
             {"model": model, "entries": entries},
@@ -108,6 +117,26 @@ def _write_disk_cache(model: str, entries: dict[str, list[float]]) -> None:
         )
     except Exception:
         logger.debug("Failed to write skill embed cache", exc_info=True)
+
+
+def _ensure_cache_loaded(model: str) -> Path:
+    """Read the disk cache into :data:`_PROCESS_CACHE` once per model and path."""
+    global _LOADED_CACHE_KEY
+    path = _cache_path()
+    key = (model, str(path))
+    if key != _LOADED_CACHE_KEY:
+        _PROCESS_CACHE.clear()
+        _PROCESS_CACHE.update(_load_disk_cache(path, model))
+        _LOADED_CACHE_KEY = key
+    return path
+
+
+def _reset_caches() -> None:
+    """Forget every in-process embedding so the next call reads the disk cache again."""
+    global _LOADED_CACHE_KEY
+    _PROCESS_CACHE.clear()
+    _QUERY_LRU.clear()
+    _LOADED_CACHE_KEY = None
 
 
 def _query_embedding(query: str) -> list[float] | None:
@@ -132,27 +161,25 @@ def _query_embedding(query: str) -> list[float] | None:
         return vec
 
 
-def _document_embeddings(
-    model: str,
-    texts: Sequence[str],
-) -> tuple[dict[str, list[float]], dict[str, list[float]]]:
-    """Return (updated process cache, disk cache) for uncached *texts*."""
-    disk = _load_disk_cache(model)
-    missing: list[str] = []
-    for text in texts:
-        key = _text_key(text)
-        if key not in _PROCESS_CACHE and key not in disk:
-            missing.append(text)
+def _document_embeddings(model: str, texts: Sequence[str]) -> dict[str, list[float]]:
+    """Return the document-embedding cache after embedding any uncached *texts*.
+
+    The disk cache is written only when this call added embeddings. The write
+    merges the file's current entries so other processes' additions survive.
+    """
+    path = _ensure_cache_loaded(model)
+    missing = [text for text in dict.fromkeys(texts) if _text_key(text) not in _PROCESS_CACHE]
     if not missing:
-        return _PROCESS_CACHE, disk
+        return _PROCESS_CACHE
     results = generate_embeddings(missing, purpose="document")
-    for text, vec in zip(missing, results, strict=False):
-        if not vec:
-            continue
-        key = _text_key(text)
-        _PROCESS_CACHE[key] = list(vec)
-        disk[key] = list(vec)
-    return _PROCESS_CACHE, disk
+    added = {_text_key(text): list(vec) for text, vec in zip(missing, results, strict=False) if vec}
+    if added:
+        merged = _load_disk_cache(path, model)
+        merged.update(_PROCESS_CACHE)
+        merged.update(added)
+        _PROCESS_CACHE.update(merged)
+        _write_disk_cache(path, model, merged)
+    return _PROCESS_CACHE
 
 
 def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
@@ -199,11 +226,10 @@ def skill_dense_scores(
         model = _model_name()
         texts = [_embedding_text(meta) for meta in skills]
         with _EMBED_LOCK:
-            process_cache, disk_cache = _document_embeddings(model, texts)
+            cache = _document_embeddings(model, texts)
         sims: dict[str, float] = {}
-        for meta in skills:
-            key = _text_key(_embedding_text(meta))
-            vec = process_cache.get(key) or disk_cache.get(key)
+        for meta, text in zip(skills, texts, strict=True):
+            vec = cache.get(_text_key(text))
             if not vec:
                 continue
             cos = max(0.0, _safe_cosine(query_vec, vec))
@@ -211,7 +237,6 @@ def skill_dense_scores(
                 continue
             out_key = str(meta.path) if meta.path is not None else meta.name
             sims[out_key] = cos
-        _write_disk_cache(model, disk_cache)
         # Rank-based output: ruri-v3 cosines are compressed (~0.80-0.88 for
         # everything), so the absolute value barely discriminates. Only the
         # top DENSE_TOP_K by similarity get a bonus fraction 1.0, 0.8, ... 0.2;

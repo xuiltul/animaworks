@@ -166,14 +166,12 @@ def test_prompt_warning_uses_actual_trigger_classification(data_dir: Path, tmp_p
 def test_mode_s_tool_guides_are_compact_and_keep_safety_constraints(data_dir: Path, tmp_path: Path) -> None:
     anima_dir = tmp_path / "animas" / "alice"
     anima_dir.mkdir(parents=True)
-    skill_index = SimpleNamespace(all_skills=[])
     groups = _build_group4(
         anima_dir,
         data_dir,
         SimpleNamespace(anima_dir=anima_dir),
         1.0,
         "s",
-        skill_index,
         False,
         False,
         False,
@@ -205,7 +203,6 @@ def test_memory_guide_is_under_500_and_hints_are_merged(data_dir: Path, tmp_path
         SimpleNamespace(anima_dir=anima_dir),
         1.0,
         "s",
-        SimpleNamespace(all_skills=[]),
         False,
         False,
         False,
@@ -244,7 +241,6 @@ def test_external_tool_categories_are_one_line_and_direct_hint_is_mode_specific(
         SimpleNamespace(anima_dir=anima_dir),
         1.0,
         "s",
-        SimpleNamespace(all_skills=[]),
         False,
         False,
         False,
@@ -300,7 +296,6 @@ def test_own_personal_tools_are_counted_not_listed(data_dir: Path, tmp_path: Pat
         SimpleNamespace(anima_dir=anima_dir),
         1.0,
         "s",
-        SimpleNamespace(all_skills=[]),
         False,
         False,
         False,
@@ -325,7 +320,6 @@ def test_only_personal_tools_still_render_count(data_dir: Path, tmp_path: Path) 
         SimpleNamespace(anima_dir=anima_dir),
         1.0,
         "b",
-        SimpleNamespace(all_skills=[]),
         False,
         False,
         False,
