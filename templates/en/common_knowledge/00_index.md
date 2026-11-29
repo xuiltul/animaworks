@@ -31,7 +31,7 @@ After reading, follow the table of contents below for details on each topic.
 | Don't know how to use the Board (shared channel) | `communication/board-guide.md` |
 | Don't know how to connect an external AI to the Hub | `communication/hub-guide.md` |
 | Don't know how to give instructions or report | `reference/communication/instruction-patterns.md` / `reference/communication/reporting-guide.md` |
-| Want to check the required items for delegation, completion reports, and escalation | `communication/message-quality-protocol.md` |
+| Want to check the items to write when handing work over | `communication/message-quality-protocol.md` |
 | Want to check the behavior of Inbox startup and message sending | `communication/sending-limits.md` |
 | Don't know how to notify humans | `communication/call-human-guide.md` |
 | Don't know how to configure the Slack bot token | `reference/communication/slack-bot-token-guide.md` *Technical reference |
@@ -184,8 +184,8 @@ After reading, follow the table of contents below for details on each topic.
 | DM history, `animaworks-tool board dm-history`, past conversations | `communication/board-guide.md` |
 | Instructions, delegation, task requests, delegation | `reference/communication/instruction-patterns.md` |
 | Reports, daily reports, summaries, completion reports, escalation | `reference/communication/reporting-guide.md` |
-| Quality protocol, required items, validation evidence, completion criteria, delegation checks | `communication/message-quality-protocol.md` |
-| Inbox wake, message aggregation, duplicate-send prevention, replies to acknowledgments, conversation loops | `communication/sending-limits.md` |
+| Quality protocol, delegation, completion criteria, delegation checks | `communication/message-quality-protocol.md` |
+| Inbox wake, message aggregation, duplicate-send prevention, conversation loops | `communication/sending-limits.md` |
 | call_human, human notifications, contacting humans, notification channels | `communication/call-human-guide.md` |
 | Slack, bot token, SLACK_BOT_TOKEN, not_in_channel | `reference/communication/slack-bot-token-guide.md` |
 | Organization, supervisor, manager, subordinate, colleague | `reference/organization/structure.md` |
