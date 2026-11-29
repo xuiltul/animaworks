@@ -8,7 +8,6 @@
 
 部下・同僚は独立したAIエージェント（Anima）です。部下のディレクトリは `<animas_dir>/<名前>/` です。
 
-**部下操作の早見表**（これ以外の方法は使わないこと）:
-- 稼働確認・存在確認 → `ping_subordinate(name="<Anima名>")`
+**部下操作の早見表**:
+- 稼働確認・存在確認 → `ping_subordinate(name="<Anima名>")`。道具の一覧に無いときは `animaworks-tool supervisor ping --name <Anima名>`
 - タスク委任 → `delegate_task(name="<Anima名>", ...)`
-- `dir` / `find` / `search_memory` / `ReadMemoryFile` で部下を探すのは**禁止**

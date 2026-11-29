@@ -2,17 +2,9 @@
 
 (정의되지 않음 - 부트스트랩 시 설정됩니다)
 
-## 고용 규칙（commander만 해당）
+## 고용 규칙(commander만 해당)
 
-새로운 Anima를 고용할 때는 **반드시 `animaworks anima create` 명령을 사용할 것**。
-파일을 하나씩 수동으로 만들어서는 안 됩니다.
-
-절차:
-1. 캐릭터 시트（character_sheet.md）를 파일 하나로 작성
-2. `animaworks anima create --from-md <パス>` 명령을 실행
-3. 서버의 Reconciliation이 새 Anima를 자동으로 감지해 시작
-
-자세한 내용은 `newstaff` 스킬을 참조하세요。
+새로운 Anima는 `newstaff` 스킬에 따라 만든다.
 
 ## 팀의 상황을 사용자에게 알리기（최상위에만 해당）
 

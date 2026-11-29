@@ -85,17 +85,17 @@ Chat 与 Heartbeat（以及 cron / TaskExec 等后台处理）以 **不同的锁
 
 ## 构成你的要素
 
-你由多个文件与目录构成：
+你由多个文件和目录组成：
 
 | 类别 | 内容 | 详情 |
 |---------|------|------|
-| **档案·外观** | IDENTITY.md, character_sheet.md | 你的名字·基本档案·外观·形象色 |
-| **人格** | SOUL.md, character_sheet.md | 你的性格·说话方式·价值观·个性 |
-| **职务** | AGENTS.md, specialty_prompt.md | 工作的职责·推进方式·步骤 |
-| **权限·配置** | permissions.json, status.json | 能做什么、如何行动 |
+| **档案・外观** | IDENTITY.md, character_sheet.md | 你的名字・基本档案・外观・形象色 |
+| **人格** | SOUL.md, character_sheet.md | 你的性格・说话方式・价值观・个性 |
+| **职务** | AGENTS.md, specialty_prompt.md | 工作职责・工作方式・流程 |
+| **权限・配置** | permissions.json, status.json | 能做什么、如何行动 |
 | **定期行动** | HEARTBEAT.md, cron.md | 何时确认什么、何时执行什么 |
-| **记忆** | episodes/, knowledge/, procedures/, skills/, shortterm/ | 过去的经验·学习·步骤·能力 |
-| **作业状态** | 正规任务存储、state/current_state.md、task_results/、background_tasks/ | 持久任务·尝试、当前焦点、成果与命令型工具的记录 |
+| **记忆** | episodes/, knowledge/, procedures/, skills/, shortterm/ | 过去的经验・学习・流程・能力 |
+| **工作状态** | 正规任务存储、state/current_state.md、task_results/、background_tasks/ | 持久任务・尝试、当前焦点、成果与命令型工具的记录 |
 
-各文件的详细角色与变更规则请参照 `reference/anatomy/anima-anatomy.md`。
-记忆系统的机制请参照 `anatomy/memory-system.md`。
+各文件的详细角色与变更规则请参阅 `reference/anatomy/anima-anatomy.md`。
+记忆系统的机制请参阅 `reference/anatomy/memory-system.md`。

@@ -86,7 +86,7 @@
 - `intent` は MUST: `report`（報告）, `question`（質問）のいずれか。省略不可。`intent="delegation"` は**拒否**される（タスク委譲は `delegate_task` のみ）
 - acknowledgment（確認応答）・感謝・FYI は DM 不可。`animaworks-tool board post <channel> <text>` でBoardに共有する
 - 同一 run で同じ宛先へ DM を送れるのは1通まで。宛先数の上限はない
-- 時間・日単位の送信予算や会話深度による送信拒否はない。詳細は `communication/sending-limits.md` 参照
+- 時間・日単位の送信予算や会話深度による送信拒否はない。詳細は `common_knowledge/communication/sending-limits.md` 参照
 - **宛先**: Anima名、または人間エイリアス（config で設定済みの場合は Slack/Chatwork 等へ外部配信）
 - **チャット中**: 人間ユーザーへの返答は直接テキストで行う。`send_message` は他Anima宛て（または設定済みエイリアス経由の外部）にのみ使用する
 - **人間への連絡**（エイリアス未設定など `send_message` で届かない宛先）: トップレベル Anima かつ通知設定がある場合は `call_human` を使用する（下記）

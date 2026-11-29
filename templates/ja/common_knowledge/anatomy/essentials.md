@@ -51,7 +51,7 @@ Chat と Heartbeat は**別ロック**で動くため、巡回中でも人間の
 
 **判断に迷ったら**: 「確認だけして判断する」→ Heartbeat のチェックリストに追加。「決まった時間に何かをやる」→ Cron タスクとして定義。
 
-→ 詳細: `operations/heartbeat-cron-guide.md`
+→ 詳細: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -114,7 +114,7 @@ skip_pattern: ^OK$
 command: /usr/local/bin/health-check.sh
 ```
 
-→ 詳細: `operations/heartbeat-cron-guide.md`
+→ 詳細: `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -139,7 +139,7 @@ command: /usr/local/bin/health-check.sh
   → 部下がいない → submit_tasks
 ```
 
-→ 詳細: `operations/task-management.md`, `anatomy/task-architecture.md`
+→ 詳細: `reference/operations/task-management.md`, `anatomy/task-architecture.md`
 
 ---
 
@@ -185,7 +185,7 @@ command: /usr/local/bin/health-check.sh
 
 **Consolidation（記憶統合）** は新しい活動チャンクだけをエピソード化し、変化のない再実行では生成しない。知識の自動変更・週次月次整理・スキル自動学習は既定で無効。記憶保存と必要時の検索は残る。
 
-→ 詳細: `anatomy/memory-system.md`
+→ 詳細: `reference/anatomy/memory-system.md`
 
 ---
 
@@ -215,7 +215,7 @@ Heartbeat / Cron は明示設定された background_model を使える。Inbox 
 
 **Activity Schedule** で時間帯別に自動切替もできる（例: 9:00-22:00 は 100%、22:00-6:00 は 30%）。
 
-→ 詳細: `reference/operations/model-guide.md`, `operations/heartbeat-cron-guide.md`
+→ 詳細: `reference/operations/model-guide.md`, `reference/operations/heartbeat-cron-guide.md`
 
 ---
 
@@ -231,7 +231,7 @@ Anima は `status.json` の `supervisor` フィールドで階層が決まる。
 | **他部署** | 上記いずれでもない | 自分の上司経由（直接連絡は原則禁止） |
 | **人間** | `supervisor: null`（トップレベル）の場合 | `call_human` で通知 |
 
-→ 詳細: `organization/hierarchy-rules.md`, `organization/roles.md`
+→ 詳細: `organization/hierarchy-rules.md`, `reference/organization/roles.md`
 
 ---
 
@@ -240,8 +240,8 @@ Anima は `status.json` の `supervisor` フィールドで階層が決まる。
 | 状況 | やること |
 |------|---------|
 | 操作方法がわからない | `search_memory(query="キーワード", scope="common_knowledge")` |
-| タスクがブロックされた | `troubleshooting/escalation-flowchart.md` を参照 |
-| ツールが動かない | `troubleshooting/common-issues.md` を参照 |
+| タスクがブロックされた | `reference/troubleshooting/escalation-flowchart.md` を参照 |
+| ツールが動かない | `reference/troubleshooting/common-issues.md` を参照 |
 | 何をすべかわからない | current_state.md と `list_tasks` を確認。必要なら設定済みのHeartbeatチェックリストを参照 |
 | 判断に迷う | 上司に `send_message(intent="question")` で相談 |
 

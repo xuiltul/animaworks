@@ -74,8 +74,6 @@ send_message(
     reply_to="msg-abc123",     # 任意: 元メッセージのID
     thread_id="thread-xyz789"  # 任意: スレッドID
 )
-
-# 確認・お礼・称賛だけのメッセージには返信しない。全体共有が必要なら `animaworks-tool board post <channel> <text>` を使用
 ```
 
 ---
@@ -380,12 +378,12 @@ send_message(
 
 ### 处理步骤
 
-1. **确认错误内容**: 确认 `to` 的解析目标、intent（`report` / `question`）、频道 ACL、公司边界、外部 API 的响应
-2. **确认重复发送**: 同一 run 中已发送过的收件人无法再发送追加 DM。无需因收件人数量而等待
-3. **调查配送失败**: 若为 Slack / Chatwork 等外部频道，则确认返回的配送错误和连接配置
-4. **Inbox 的 Provider 错误的情况**: 在 `rate_guard` 指定的恢复时间后，未读消息会被重新处理
+1. **确认错误内容**：确认 `to` 的解决目标、intent（`report` / `question`）、频道 ACL、公司边界、外部 API 的响应
+2. **确认重复发送**：同一 run 中已发送过的收件人无法再发送追加 DM。无需因收件人数量而等待
+3. **调查投递失败**：如果是 Slack / Chatwork 等外部频道，请确认返回的投递错误和连接配置
+4. **如果是 Inbox 的 Provider 错误**：在 `rate_guard` 指定的恢复时间后，未读消息会被重新处理
 
-详情请参照 `communication/sending-limits.md`。
+详情请参阅 `common_knowledge/communication/sending-limits.md`。
 
 ---
 
