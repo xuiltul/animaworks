@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/enclave.md -->
-<!-- i18n: source-sha256=5701cf72575d7e423814012d8d82a280e5945f54619937c7e9ba7776790cfade generated=2026-11-05 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=43d22463efb9e718e7ba08bafab461149512a1b81bd631a59c84cc9c64e053a0 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 > Confirmed commit: f448d7b0
 
@@ -44,9 +44,9 @@ id -u "$HOST_USER"
 
 Specify the displayed UID in `allowed_peer_uids` on the isolated side. After adding the group, restart the main-side service to reflect the new supplementary group. The data directory and anima directory on the isolated side must be owned by the execution user and have permissions that prevent other users from reading them. If there is a violation of the startup guard, `doctor` will display the reason.
 
-## Isolated-side configuration
+## Configuration on the isolated side
 
-Set `enclave` in the isolated user's `~/.animaworks/config.json`. `datasets.<name>.path` is a path relative to the data directory and specifies the `.jsonl` file. Items not in `searchable_fields` are not included in search.
+Set `enclave` in `~/.animaworks/config.json` of the isolated user. `datasets.<name>.path` is a relative path from the data directory and specifies the `.jsonl` file. Items not in `searchable_fields` are not searched.
 
 ```json
 {
@@ -80,13 +80,13 @@ Set `enclave` in the isolated user's `~/.animaworks/config.json`. `datasets.<nam
 }
 ```
 
-In `allowed_llm_credentials`, list only the authentication credential names actually used by each isolated anima. `external_tasks.enabled` defaults to `true`, so set it to `false` on the isolated side. The `permissions.json` of a newly created anima has `file_roots` set to `["/"]`, so change it to the necessary scope, such as the anima's own directory (otherwise, the startup guard will refuse to start it). In isolation mode, do not start the Slack, Discord, Zoom, or GitHub Webhook gateways. Other startup guards must also be satisfied, so do not enable event export or external message integrations, and restrict file access to the necessary scope in each anima's `permissions.json`. If restricting external tools for the entry anima, allow `enclave_records`.
+In `allowed_llm_credentials`, list only the credential names that each anima on the isolated side actually uses. Since the initial value of `external_tasks.enabled` is `true`, set it to `false` on the isolated side. For a newly created anima, `file_roots` in `permissions.json` is `["/"]`, so rewrite it to the necessary scope such as the anima's own directory (if left as is, the startup guard will refuse to start). In isolated mode, do not start the Slack, Discord, Zoom, or GitHub Webhook gateways. `human_notification` (the destination of call_human) can be enabled. The subject and body sent to external destinations pass through the same egress stage as the gateway's answers and are recorded in the audit log, and those stopped by the stage do not go out (they reach the isolated side's Web UI with the original text). To communicate with the destination, allow that destination in pf's outbound restrictions. Other startup guards must also be satisfied, so do not enable event export or external message integration, and restrict file access to the necessary scope in each anima's `permissions.json`. When restricting the entry anima's external tools, allow `enclave_records`.
 
-To run asks from different threads in parallel up to the gateway's `max_concurrency`, set `chat_max_concurrency` (1–10) in the entry anima's `status.json`, and set it to at least the gateway's `max_concurrency`. When using an SSM tunnel for an SQL source on a fixed port (`tunnel.local_port`), set `tunnel.local_port_count` to match the concurrency. Each process reserves and uses one available port from the consecutive port range starting at `local_port`. Pass that range to the egress firewall's `--loopback-ports` as in `33061-33070`.
+To run asks from different threads in parallel up to the gateway's `max_concurrency`, set `chat_max_concurrency` (1–10) in the entry anima's `status.json` and make it greater than or equal to the gateway's `max_concurrency`. For SQL source SSM tunnels, one tunnel per source is shared by all processes (concurrent queries are multiplexed within a single tunnel). When using a fixed port (`tunnel.local_port`), when re-establishing the tunnel, reserve one free port from the consecutive ports starting at `local_port`. Since the tunnel may be re-established before the previous tunnel releases the port, set `tunnel.local_port_count` to 2 or more. Pass that range to the egress firewall's `--loopback-ports` as in `33061-33070`.
 
-Choose the masker's `profile` from `default` and `personal_dates`. `default` replaces all dates with `[MASK-DATE]`. `personal_dates` redacts only dates with headings such as date of birth, dates followed by “born,” dates in Japanese era format, and dates before 2015, while leaving dates such as the time an incident occurred. Use `personal_dates` when returning the results of an investigation into a bug.
+Choose the masker's `profile` from `default` and `personal_dates`. `default` masks all dates as `[MASK-DATE]`. `personal_dates` masks only dates with headings such as birth date, dates followed by "born", dates in Japanese era format, and dates before 2015, while leaving dates such as incident occurrence timestamps. For use in returning bug investigation results, use `personal_dates`.
 
-For authentication, use password mode in `auth.json` and configure it not to trust localhost. Do not store the password in plaintext; set `password_hash` to the Argon2id hash generated by the application.
+For authentication, use `auth.json`'s password mode and configure it not to trust localhost. Do not store plaintext passwords; set the Argon2id hash generated by the application in `password_hash`.
 
 ```json
 {
@@ -104,7 +104,7 @@ For authentication, use password mode in `auth.json` and configure it not to tru
 }
 ```
 
-The value of `password_hash` is a format placeholder and should not be used as-is. If you created an authentication user in the Web UI's user settings, retain the generated hash.
+The values of `password_hash` are placeholders indicating the format and should not be used as is. If you created an authentication user via the Web UI user settings, retain the generated hash.
 
 ## Starting with systemd
 
@@ -121,7 +121,7 @@ The template sets `User=%i`, a dedicated `RuntimeDirectory`, `UMask=0077`, `NoNe
 
 ## Startup on macOS
 
-On macOS, use launchd instead of systemd. Create an OS user and group for isolation, and add the host-side user to the group (the following is an example; use an unused uid below 500).
+On macOS, use launchd instead of systemd. Create an OS user and group for isolation, and add the main side's user to the group (the following is an example; use a free uid below 500).
 
 ```bash
 dseditgroup -o create -i 299 animaworks-enclave
@@ -129,15 +129,15 @@ sysadminctl -addUser _awenclave -UID 299 -GID 299 -shell /usr/bin/false -home /U
 dseditgroup -o edit -a "$HOST_USER" -t user animaworks-enclave
 ```
 
-Place the socket somewhere that persists across reboots, and set the directory’s ownership to the isolated user and group with `0750` (e.g., `/usr/local/var/animaworks-enclave`). The macOS gateway checks the connecting uid using `LOCAL_PEERCRED`. The way to specify `allowed_peer_uids` is the same as on Linux.
+Place the socket in a location that survives restarts, and set the directory's `0750` to the isolated user and group (e.g., `/usr/local/var/animaworks-enclave`). The macOS gateway verifies the connecting user's uid with `LOCAL_PEERCRED`. The specification method for `allowed_peer_uids` is the same as on Linux.
 
-A macOS update can cause the socket directory to disappear. In a layout where the isolated user cannot write to the parent directory, the isolated instance cannot recreate the directory and continues to fail at startup. If `com.animaworks.enclave-rundir.plist` is loaded, root recreates the directory at startup.
+macOS updates can delete the socket directory. In a layout where the isolated user cannot write to the parent directory, the isolated instance cannot recreate the directory and will keep failing to start. Loading `com.animaworks.enclave-rundir.plist` causes root to recreate the directory at startup.
 
-`templates/_shared/launchd/com.animaworks.enclave.plist` is the LaunchDaemon for the isolated instance (`UserName`・`Umask=0077`); `com.animaworks.enclave-egress.plist` is a root LaunchDaemon that applies outbound communication restrictions at startup and every hour; `com.animaworks.enclave-rundir.plist` is a root LaunchDaemon that recreates the socket directory at startup. Replace the username, path, and port, place it in `/Library/LaunchDaemons/`, and load it with `launchctl bootstrap system <plist>`. Put secrets in `enclave.secrets_dir` as `0600` files owned by the isolated user, and set the directory to `0700`.
+`templates/_shared/launchd/com.animaworks.enclave.plist` is the isolated instance's LaunchDaemon (`UserName`, `Umask=0077`, `ProcessType=Interactive`), `com.animaworks.enclave-egress.plist` is the root LaunchDaemon that applies outbound communication restrictions at startup and hourly, and `com.animaworks.enclave-rundir.plist` is the root LaunchDaemon that recreates the socket directory at startup. Replace the username, path, and port and place them in `/Library/LaunchDaemons/`, then load with `launchctl bootstrap system <plist>`. If you do not write `ProcessType`, launchd throttles CPU and I/O. When the host is busy, server startup takes several minutes, and the anima process cannot meet the deadline (15 seconds) to create the socket, causing all requests to the isolated instance to fail with `Anima not found`. When adding or changing `ProcessType`, do `bootout` rather than `kickstart`, then `bootstrap` again (`kickstart` does not reload the plist). Place secrets in `enclave.secrets_dir` as a `0600` file owned by the isolated user, and set the directory to `0700`.
 
-Outbound communication restrictions are implemented with `scripts/enclave/egress_firewall.py --backend pf`. The rules are loaded into the pf anchor `com.apple/250.AnimaworksEnclave` and evaluated from the standard `/etc/pf.conf`, so do not rewrite `pf.conf`. On macOS, pf may exclude `lo0` from evaluation (skip), which means that, as configured, the isolated side can reach loopback services such as host-side APIs. `--apply` removes the skip for `lo0` each time it is applied. The pf `user` setting applies only to TCP and UDP. Copy the script to a root-owned location that neither the host-side nor isolated-side user can modify.
+Outbound communication restrictions are done with `scripts/enclave/egress_firewall.py --backend pf`. The rules are loaded into the pf anchor `com.apple/250.AnimaworksEnclave` and evaluated from the standard `/etc/pf.conf`, so do not rewrite `pf.conf`. On macOS, pf may skip `lo0` from evaluation, and as is, the isolated side can reach loopback services such as the main side's API. `--apply` removes the skip of `lo0` on each application. pf's `user` specification only applies to TCP and UDP. pf may fail to look up the socket owner on the first SYN of a new connection or on UDP (measured on macOS, about once in several thousand under load), and such packets match no `user` rule and pass by default. Therefore, pf's rules stop owner-unknown SYNs originating from this host's addresses. This affects all users of the host (SYNs pass on retransmission; do not apply to forwarded traffic). Do not stop owner-unknown UDP because Tailscale's STUN and NAT-PMP are always present, and the isolated side's UDP can leak at the same rate. Copy the script to a root-owned location that neither the main side nor the isolated side user can modify.
 
-Because launchd has no dependencies between units, specify in the isolated-side configuration’s `enclave.egress_probe` the destinations that should be blocked (the list in `HOST:PORT`). The startup guard attempts a TCP connection to each destination and refuses startup if a connection succeeds. In addition to external destinations, include loopback destinations such as host-side APIs so that a disabled loopback restriction can also be detected. The isolated instance will not run without the restrictions, even if it starts before they are loaded. The same configuration can also be used on Linux.
+Since launchd has no dependencies between units, specify in the isolated side config's `enclave.egress_probe` the destinations that should be blocked (the list in `HOST:PORT`). The startup guard attempts a TCP connection to each destination and refuses to start if connected. In addition to external destinations, including loopback destinations such as the main side's API allows detecting when the loopback restriction is lifted. Even if started before the restrictions are loaded, it will not work without the restrictions. The same configuration can be used on Linux.
 
 ## Placing multiple isolated instances on one machine
 
@@ -252,9 +252,9 @@ install -m 0600 -o root -g root db-password /etc/credstore/animaworks-enclave/aw
 install -m 0600 -o root -g root aws-creds  /etc/credstore/animaworks-enclave/aw-enclave/aws-creds
 ```
 
-### sql_sources Configuration Example
+### sql_sources configuration example
 
-Define a read-only data source in `enclave.sql_sources`. `password_secret` is the secret name. If you set `tunnel`, it connects to RDS through SSM Session Manager port forwarding (via a bastion host). The contents of `aws_secret` are JSON in the `{"aws_access_key_id": "...", "aws_secret_access_key": "..."}` format.
+Define a read-only data source in `enclave.sql_sources`. `password_secret` is the secret name. Setting `tunnel` connects to RDS via SSM Session Manager port forwarding (through a bastion). The contents of `aws_secret` are the JSON of `{"aws_access_key_id": "...", "aws_secret_access_key": "..."}`.
 
 ```json
 {
@@ -289,7 +289,9 @@ Define a read-only data source in `enclave.sql_sources`. `password_secret` is th
 }
 ```
 
-`app_key_secret` is the name of the secret file that stores Laravel APP_KEY values, one key per line. It handles `base64:` format and UTF-8 keys, trying the first line as the current key and subsequent lines as old keys. `decrypt_columns` is a regular expression used to match result column names (after aliases are applied) with `re.search`. For string cells in matching columns, it attempts decryption in Laravel AES-256-CBC format; values that cannot be decrypted are returned unchanged. SQL result rows are saved to a raw file after decryption and before cell truncation, and the full text can be read from `raw_path` in the tool result. SSL is required by default. If using an RDS CA, set `ssl_ca` to the CA path. If host name verification must be disabled, consider that the host name will not match through the tunnel, and leave `ssl_verify_identity: false` at its default value.
+The tunnel (the process of `session-manager-plugin`) remains even after the process that established it ends, and the next query's process uses it as is. If unused for `idle_shutdown_s`, the next process to use it, or if the establishing process is still running, its watchdog closes it. When neither exists, it is closed by Session Manager's idle timeout. The tunnel record is placed in `<data_dir>/run/ssm-tunnels/<ソース名>.json` (`0600`). The key of `aws_secret` is passed via the plugin's environment variable (not on the command line). The plugin signs `OpenDataChannel` with SigV4 using this key. From 2027-05-28, AWS requires this signature and the IAM `ssmmessages:OpenDataChannel` permission. Use plugin version 1.2.764.0 or later, and grant the IAM user `ssmmessages:OpenDataChannel` to its own session (`arn:aws:ssm:*:*:session/${aws:username}-*`).
+
+`app_key_secret` is the secret file name storing Laravel's APP_KEY, one key per line. It handles `base64:` format and UTF-8 keys, trying the first line as the current key and subsequent lines as old keys. `decrypt_columns` is a regular expression matched with `re.search` against result column names (after alias application). String cells in matching columns are attempted to be decrypted in Laravel AES-256-CBC format, and values that cannot be decrypted are returned as is. Rows fetched by SQL are saved to the raw file after decryption and before cell truncation, and the full text can be Read from the tool result's `raw_path`. SSL is required by default. When using RDS's CA, set the CA path in `ssl_ca`; if hostname verification needs to be disabled, keep `ssl_verify_identity: false` (default) and consider that the hostname will not match because it goes through the tunnel.
 
 ### Reading the doctor
 

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=65134bcd3d2e4e0c1791022d18c8ff28e468aad64beb611660f51c64060a24b3 generated=2026-11-14 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=c650ba7dd37db11f9d141e44ce9dee493d747c7cc407f4a40f1002d2c41f1372 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 설정 참조
 
@@ -166,87 +166,87 @@
 
 | 키 | 유형 | 기본값 | 설명 |
 |---|---|---|---|
-| `helper_models` | `HelperModelsConfig` | `{HelperModelsConfig}` | 보조 LLM 호출별 모델, 인증 정보, 명시적 대체 모델 및 원샷 정책. |
+| `helper_models` | `HelperModelsConfig` | `{HelperModelsConfig}` | 보조 LLM 호출별 모델, 인증 정보, 명시적 대체 후보, one-shot 방침. |
 | `helper_models.episode_summary` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.episode_summary.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.episode_summary.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.episode_summary.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.episode_summary.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.episode_summary.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.episode_summary.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.episode_summary.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.episode_summary.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.episode_summary.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.episode_summary.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.fact_extraction` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.fact_extraction.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.fact_extraction.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.fact_extraction.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.fact_extraction.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.fact_extraction.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.fact_extraction.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.fact_extraction.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.fact_extraction.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.fact_extraction.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.fact_extraction.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.fact_reconcile` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.fact_reconcile.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.fact_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.fact_reconcile.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.fact_reconcile.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.fact_reconcile.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.fact_reconcile.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.fact_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.fact_reconcile.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.fact_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.fact_reconcile.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.weekly_consolidation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.weekly_consolidation.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.weekly_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.weekly_consolidation.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.weekly_consolidation.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.weekly_consolidation.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.weekly_consolidation.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.weekly_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.weekly_consolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.weekly_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.weekly_consolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.project_consolidation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.project_consolidation.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.project_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.project_consolidation.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.project_consolidation.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.project_consolidation.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.project_consolidation.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.project_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.project_consolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.project_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.project_consolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.conversation_compression` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.conversation_compression.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.conversation_compression.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.conversation_compression.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.conversation_compression.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.conversation_compression.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.conversation_compression.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.conversation_compression.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.conversation_compression.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.conversation_compression.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.conversation_compression.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.distillation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.distillation.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.distillation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.distillation.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.distillation.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.distillation.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.distillation.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.distillation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.distillation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.distillation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.distillation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.reconsolidation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.reconsolidation.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.reconsolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.reconsolidation.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.reconsolidation.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.reconsolidation.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.reconsolidation.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.reconsolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.reconsolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.reconsolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.reconsolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.asset_reconcile` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.asset_reconcile.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.asset_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.asset_reconcile.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.asset_reconcile.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.asset_reconcile.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.asset_reconcile.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.asset_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.asset_reconcile.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.asset_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.asset_reconcile.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.default` | `HelperModelRole` | `{HelperModelRole}` | — |
-| `helper_models.default.model` | `str \| None` | `null` | 기본 보조 모델 식별자. |
+| `helper_models.default.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation, reconsolidation, distillation) use the Anima's own model unless this is set on the role. |
 | `helper_models.default.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.default.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.default.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.default.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.default.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 원샷 호출이 Claude Agent SDK를 대체 수단으로 사용할 수 있도록 허용합니다. |
-| `helper_models.default.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 원샷 호출의 최대 출력 토큰 수. |
+| `helper_models.default.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되도록 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
+| `helper_models.default.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 
 ### `background_review`
 

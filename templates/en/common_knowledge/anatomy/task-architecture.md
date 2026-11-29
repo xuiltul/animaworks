@@ -1,10 +1,10 @@
 # Canonical Task Architecture
 
-## One Persistent Source of Truth
+## One persistent source of truth
 
-The canonical source for LLM tasks is the host-managed TaskStore. It atomically commits task IDs, complete execution inputs, dependencies, results, execution attempts, delegation aliases, and persistent wake-up notifications in the required units. It is not a configuration that cross-references separate file execution queues and supervisor ledgers.
+The source of truth for LLM tasks is the host-managed TaskStore. It commits task IDs, complete execution inputs, dependencies, results, execution attempts, delegation aliases, and persistent wake-up notifications as a single unit at the required granularity. It is not a configuration that cross-checks a separate file execution queue against a supervisor ledger.
 
-Use `list_tasks` / `task_tracker` for verification, and `submit_tasks` / `delegate_task` / `update_task` for changes. Do not edit the database or task files directly.
+Use `list_tasks` / `task_tracker` for confirmation, and `submit_tasks` / `delegate_task` / `update_task` for changes. Do not edit the DB or task files directly.
 
 ## Execution Contract
 
