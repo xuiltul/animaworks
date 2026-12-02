@@ -349,6 +349,32 @@ class VoiceMeeting:
         self._release_task = None
         await self.close()
 
+    async def suspend(self) -> None:
+        """Server shutdown: stop here and keep the meeting on disk, so the restarted server continues it.
+
+        Without a state directory there is nothing to continue from: the meeting is closed instead.
+        """
+        if self._closed:
+            return
+        if self._state_dir is None:
+            await self.close()
+            return
+        for task in (self._release_task, self._flush_task, self._speaker_task):
+            if task is not None and not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
+        self._release_task = self._flush_task = self._speaker_task = None
+        if self._save_handle is not None:
+            self._save_handle.cancel()
+            self._save_handle = None
+        self.save()
+        self._closed = True
+        key = (self.settings.anima_name, self.settings.meeting_id)
+        if _OPEN_MEETINGS.get(key) is self:
+            del _OPEN_MEETINGS[key]
+        logger.info("Meeting bridge %s kept for the restarted server", self.meeting_uuid)
+
     # ── Log ──────────────────────────────────────────────────
 
     def _line(self, speaker: str, text: str) -> str:
@@ -876,6 +902,19 @@ def _write_private(path: Path, text: str) -> None:
     temporary.replace(path)
 
 
+async def suspend_open_meetings() -> None:
+    """Server shutdown: keep every attended meeting for the restarted server instead of ending it.
+
+    A slow shutdown would otherwise outlast the reconnect grace period and end
+    the meeting (the Anima would get its end notice in the middle of it).
+    """
+    for meeting in list(_OPEN_MEETINGS.values()):
+        try:
+            await meeting.suspend()
+        except Exception:
+            logger.exception("Meeting bridge %s: could not keep it for the restart", meeting.meeting_uuid)
+
+
 async def post_meeting_chat(anima_name: str, text: str) -> dict[str, Any]:
     """Write ``text`` in the chat of the meeting the Anima is attending through a bridge."""
     attending = [m for (anima, _), m in _OPEN_MEETINGS.items() if anima == anima_name and not m._closed]
@@ -906,5 +945,6 @@ __all__ = [
     "load_meeting_profile",
     "parse_attendees",
     "post_meeting_chat",
+    "suspend_open_meetings",
     "PARTICIPANT_LABEL",
 ]
