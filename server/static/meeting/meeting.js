@@ -89,6 +89,9 @@ async function start() {
   }
 
   const voice = new VoiceManager();
+  // An attendee keeps trying: the server continues the same meeting when the
+  // bridge comes back with the same meeting_id (e.g. after a server restart).
+  voice._maxReconnectAttempts = Number.POSITIVE_INFINITY;
   let reply = '';
   voice.on('connected', () => {
     setState('listening', '聞いています');

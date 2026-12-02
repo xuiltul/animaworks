@@ -156,6 +156,8 @@ def create_voice_router() -> APIRouter:
         _active_sessions[name] = ws
 
         session = None
+        meeting: VoiceMeeting | None = None
+        running_tasks: list[asyncio.Task] = []
         try:
             config = load_config()
             voice_config = config.voice
@@ -163,10 +165,10 @@ def create_voice_router() -> APIRouter:
             # Meeting mode (?mode=meeting): the Anima attends a video meeting
             # through a bridge page. ElevenLabs transcribes each utterance;
             # replies only on its wake word; the log goes to its inbox.
-            meeting: VoiceMeeting | None = None
+            meeting_resumed = False
             if ws.query_params.get("mode") == "meeting":
                 meeting_settings = MeetingSettings.from_query(name, ws.query_params)
-                meeting = VoiceMeeting(meeting_settings)
+                meeting, meeting_resumed = VoiceMeeting.attach(meeting_settings)
 
             # Send loading status while STT loads
             await ws.send_json({"type": "status", "state": "loading"})
@@ -209,22 +211,24 @@ def create_voice_router() -> APIRouter:
 
             await ws.send_json({"type": "status", "state": "ready"})
 
-            running_tasks: list[asyncio.Task] = []
             # Greet on connect: instant feedback + warms the chat runner path.
             # In a meeting, announce the AI attendee with a fixed sentence.
             if meeting is not None:
                 meeting.start()
                 logger.info(
-                    "Voice meeting bridge: anima=%s meeting=%s (%s)",
+                    "Voice meeting bridge %s: anima=%s meeting=%s (%s)",
+                    "resumed" if meeting_resumed else "opened",
                     name,
                     meeting.settings.meeting_id,
                     meeting.meeting_uuid,
                 )
-                greet_task = asyncio.create_task(session.speak_text(meeting.greeting()))
+                # A reconnect continues the same meeting: no second greeting.
+                greet_task = None if meeting_resumed else asyncio.create_task(session.speak_text(meeting.greeting()))
             else:
                 greet_task = asyncio.create_task(session.greet_and_speak())
-            greet_task.add_done_callback(_speech_end_done)
-            running_tasks.append(greet_task)
+            if greet_task is not None:
+                greet_task.add_done_callback(_speech_end_done)
+                running_tasks.append(greet_task)
             while True:
                 msg = await ws.receive()
                 if msg["type"] == "websocket.disconnect":
@@ -268,6 +272,9 @@ def create_voice_router() -> APIRouter:
                     await session.close()
                 except Exception:
                     logger.debug("Best-effort operation failed", exc_info=True)
+            elif meeting is not None:
+                # Attached but the session never started: hand the meeting back.
+                await meeting.release()
             if _active_sessions.get(name) == ws:
                 _active_sessions.pop(name, None)
 

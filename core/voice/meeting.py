@@ -18,6 +18,10 @@ WebSocket. In meeting mode the session:
 Speakers cannot be told apart (the bridge hears one mixed stream), so every
 line is attributed to a generic participant label; the Anima's own replies are
 logged under its display name.
+
+A dropped connection (a network blip, a page reload) does not end the
+meeting: the bridge reconnects with the same meeting id within
+``resume_grace_seconds`` and continues the same log, without a new greeting.
 """
 
 import asyncio
@@ -56,6 +60,7 @@ class MeetingSettings:
     chunk_interval_seconds: float = 60.0
     chunk_max_chars: int = 4000
     context_lines: int = 15
+    resume_grace_seconds: float = 90.0
 
     @classmethod
     def from_query(cls, anima_name: str, params: Any) -> MeetingSettings:
@@ -73,6 +78,10 @@ class MeetingSettings:
             interval = float(get("chunk_seconds", "60"))
         except ValueError:
             interval = 60.0
+        try:
+            grace = float(get("resume_seconds", "90"))
+        except ValueError:
+            grace = 90.0
         return cls(
             anima_name=anima_name,
             display_name=display,
@@ -80,7 +89,12 @@ class MeetingSettings:
             meeting_id=get("meeting_id", "voice-bridge"),
             wake_words=tuple(words),
             chunk_interval_seconds=min(max(interval, 10.0), 600.0),
+            resume_grace_seconds=min(max(grace, 0.0), 600.0),
         )
+
+
+# Meetings that are attended or waiting for their bridge to reconnect.
+_OPEN_MEETINGS: dict[tuple[str, str], VoiceMeeting] = {}
 
 
 def _default_inject(anima_name: str) -> Callable[..., Any]:
@@ -117,6 +131,55 @@ class VoiceMeeting:
         self._lock = asyncio.Lock()
         self._flush_task: asyncio.Task[None] | None = None
         self._closed = False
+        self._attached = 0
+        self._release_task: asyncio.Task[None] | None = None
+
+    @classmethod
+    def attach(
+        cls,
+        settings: MeetingSettings,
+        *,
+        inject: Callable[..., Any] | None = None,
+        clock: Callable[[], Any] = now_local,
+    ) -> tuple[VoiceMeeting, bool]:
+        """Join the open meeting with this id, or open a new one.
+
+        Returns ``(meeting, resumed)``. Each attach is paired with one
+        :meth:`release`.
+        """
+        key = (settings.anima_name, settings.meeting_id)
+        meeting = _OPEN_MEETINGS.get(key)
+        resumed = meeting is not None and not meeting._closed
+        if not resumed:
+            meeting = cls(settings, inject=inject, clock=clock)
+            _OPEN_MEETINGS[key] = meeting
+        assert meeting is not None
+        if meeting._release_task is not None:
+            meeting._release_task.cancel()
+            meeting._release_task = None
+            if meeting._heard:
+                meeting._gap_pending = True
+        meeting._attached += 1
+        return meeting, resumed
+
+    async def release(self) -> None:
+        """Detach one bridge connection; close after the grace period if none is left."""
+        self._attached = max(0, self._attached - 1)
+        if self._attached or self._closed or self._release_task is not None:
+            return
+        grace = self.settings.resume_grace_seconds
+        if grace <= 0:
+            await self.close()
+            return
+        self._release_task = asyncio.create_task(self._close_after(grace), name=f"meeting-release-{self.meeting_uuid}")
+
+    async def _close_after(self, grace: float) -> None:
+        try:
+            await asyncio.sleep(grace)
+        except asyncio.CancelledError:
+            return
+        self._release_task = None
+        await self.close()
 
     # ── Log ──────────────────────────────────────────────────
 
@@ -246,6 +309,9 @@ class VoiceMeeting:
         if self._closed:
             return
         self._closed = True
+        key = (self.settings.anima_name, self.settings.meeting_id)
+        if _OPEN_MEETINGS.get(key) is self:
+            del _OPEN_MEETINGS[key]
         task = self._flush_task
         self._flush_task = None
         if task is not None and not task.done():
