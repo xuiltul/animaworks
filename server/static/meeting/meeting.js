@@ -9,15 +9,19 @@
 //   meeting speaker -> cable A -> this page's mic   (?mic=<label part>)
 //   this page's output -> cable B -> meeting mic    (?speaker=<label part>)
 // Capture the window as the meeting camera (e.g. OBS virtual camera).
+// The picture moves like the chat call screen: blinks, breathing, lip-sync, a
+// blurred backdrop, and (with no pointer to follow) glances of its own.
 //
 // Query: anima (required), display_name, wake (comma list), title, meeting_id,
 //        keyterms (comma list), mic, speaker, chunk_seconds, debug=1,
-//        tts + voice (TTS engine and voice for the meeting, e.g. gemini / Leda)
+//        tts + voice (TTS engine and voice for the meeting, e.g. gemini / Leda),
+//        look=realistic (the realistic picture instead of the anime one)
 
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
 import { setVoiceOutputOverride } from '../modules/voice-playback.js';
 import { BustupAnimator } from '../pages/chat/bustup-animator.js';
+import { assetUrl, bustupExpressionCandidates } from '../modules/avatar-resolver.js';
 
 const q = new URLSearchParams(location.search);
 const anima = q.get('anima') || '';
@@ -26,6 +30,8 @@ const $ = (id) => document.getElementById(id);
 const EXPRESSIONS = new Set(['neutral', 'smile', 'laugh', 'troubled', 'surprised', 'thinking', 'embarrassed']);
 
 if (q.get('debug') === '1') document.body.classList.add('debug');
+// avatar-resolver and the animator pick their files by this body class.
+if ((q.get('look') || '').toLowerCase() === 'realistic') document.body.classList.add('mode-realistic');
 
 function log(...parts) {
   const line = `${new Date().toLocaleTimeString()} ${parts.join(' ')}`;
@@ -79,7 +85,9 @@ async function start() {
   }
   $('nameplate').textContent = `${displayName}（AI）`;
 
-  const animator = new BustupAnimator($('avatar'), anima, 'L');
+  const portrait = assetUrl(anima, bustupExpressionCandidates('neutral')[0], 'C');
+  $('backdrop').style.backgroundImage = `url("${portrait.replace(/"/g, '%22')}")`;
+  const animator = new BustupAnimator($('avatar'), anima, 'C', { idleGaze: true });
   animator.setExpression('smile');
 
   try {
@@ -147,6 +155,7 @@ async function start() {
   }
   voice.setMode('vad');
   window.__meetingVoice = voice;
+  window.__meetingAnimator = animator;
 }
 
 // Autoplay needs a user gesture unless the browser runs with

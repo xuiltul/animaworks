@@ -9,8 +9,16 @@
     html, body { margin: 0; height: 100%; overflow: hidden; background: #1d1b22; color: #f4f1f6;
       font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
     #stage { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 35%, var(--tint, #ffb7c5) -40%, #1d1b22 70%); }
-    #avatar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 94vh; aspect-ratio: 3 / 4; }
+    /* Blurred copy of the portrait beside it, like the chat call screen's video feed. */
+    #backdrop { position: absolute; inset: -60px; background-position: center; background-size: cover;
+      filter: blur(42px) saturate(1.05) brightness(1.02); opacity: .95; }
+    /* Framed like a webcam (chest up) so blinks and lip-sync still show in a small meeting tile;
+       the photo's sides fade into the backdrop. */
+    #avatar { position: absolute; left: 50%; top: -3vh; transform: translateX(-50%); height: 150vh; aspect-ratio: 3 / 4;
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%); }
     #avatar .bustup-animator-stage { border-radius: 0; }
+    #avatar .bustup-animator-breather { transform-origin: 50% 100%; }
     #nameplate { position: absolute; left: 3vw; bottom: 3vh; padding: .5vh 1.2vw; border-radius: 1vh;
       background: rgba(0, 0, 0, .55); font-size: 3.4vh; font-weight: 600; letter-spacing: .05em; }
     #state { position: absolute; right: 3vw; top: 3vh; padding: .4vh 1vw; border-radius: 1vh; font-size: 2.4vh;
@@ -32,6 +40,7 @@
 </head>
 <body>
   <div id="stage">
+    <div id="backdrop"></div>
     <div id="avatar"></div>
     <div id="nameplate"></div>
     <div id="state" data-s="offline">接続中</div>
