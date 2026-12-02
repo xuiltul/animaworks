@@ -98,6 +98,28 @@ class TestStreamingSentenceSplitter:
         spoken = [t for t in (sanitize_for_tts(x) for x in sentences) if t]
         assert spoken == ["こんにちは！", "元気です。"]
 
+    @pytest.mark.parametrize("step", [1, 2, 3, 5, 7, 11])
+    def test_emotion_tag_streamed_in_pieces_is_never_spoken(self, step: int) -> None:
+        # A delta ending in "<!" used to split there (nothing after it yet for
+        # the lookahead), and TTS read '-- emotion: {"emotion": "smile"} -->'.
+        from core.voice.session import sanitize_for_tts
+
+        reply = 'はい、聞こえています！候補は Slack に出します。\n<!-- emotion: {"emotion": "smile"} -->'
+        s = StreamingSentenceSplitter()
+        sentences: list[str] = []
+        for i in range(0, len(reply), step):
+            sentences += s.feed(reply[i : i + step])
+        remaining = s.flush()
+        if remaining:
+            sentences.append(remaining)
+        spoken = [t for t in (sanitize_for_tts(x) for x in sentences) if t]
+        assert spoken == ["はい、聞こえています！", "候補は Slack に出します。"]
+
+    def test_a_lone_angle_bracket_is_held_only_until_more_arrives(self) -> None:
+        s = StreamingSentenceSplitter()
+        assert s.feed("すごい！<") == ["すごい！"]
+        assert s.feed("b>です。") == ["<b>です。"]
+
     def test_unterminated_comment_sanitized(self) -> None:
         from core.voice.session import sanitize_for_tts
 

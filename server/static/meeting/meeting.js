@@ -52,6 +52,12 @@ function tail(text, max) {
   return value.length > max ? `…${value.slice(-max)}` : value;
 }
 
+// A caption is the sentence being spoken; a very long one shows its beginning.
+function head(text, max) {
+  const value = String(text || '').trim();
+  return value.length > max ? `${value.slice(0, max)}…` : value;
+}
+
 const fold = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 const WAKE = (q.get('wake') || q.get('display_name') || anima).split(',').map(fold).filter(Boolean);
 
@@ -125,7 +131,6 @@ async function start() {
     animator.setExpression(emotion);
     if (!voice.isTTSPlaying) rest();
   };
-  let reply = '';
   let lastHeard = '';
   let lastCalled = '';
   let clearTimer = 0;
@@ -156,7 +161,6 @@ async function start() {
     }, 6000);
   };
   voice.on('responseStart', () => {
-    reply = '';
     clearTimeout(clearTimer);
     clearTimeout(restTimer);
     thinkingSince = Date.now();
@@ -167,9 +171,10 @@ async function start() {
     setState('thinking', '考えています');
     animator.setExpression('thinking');
   });
-  voice.on('responseText', ({ text } = {}) => {
-    reply += text || '';
-    $('caption').textContent = tail(cleanText(reply), 56);
+  // Subtitles follow the voice: each sentence appears when its audio starts
+  // (the reply text arrives much faster than it is spoken).
+  voice.on('caption', ({ text } = {}) => {
+    if (text) $('caption').textContent = head(cleanText(text), 80);
   });
   voice.on('ttsStart', () => {
     setState('speaking', '話しています');
