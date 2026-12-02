@@ -13,7 +13,30 @@ function isEchoAllUnsupported(err) {
   );
 }
 
+// Meeting bridge: capture a specific input (e.g. a virtual audio cable) as-is.
+let _inputOverride = null;
+
+/**
+ * Use a fixed input device without voice processing (or `null` to restore).
+ * @param {{deviceId?: string} | null} override
+ */
+export function setVoiceInputOverride(override) {
+  _inputOverride = override || null;
+}
+
 export async function acquireVoiceStream() {
+  if (_inputOverride) {
+    const audio = {
+      sampleRate: 48000,
+      channelCount: 1,
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    };
+    if (_inputOverride.deviceId) audio.deviceId = { exact: _inputOverride.deviceId };
+    const stream = await navigator.mediaDevices.getUserMedia({ audio });
+    return { stream, aecAll: false };
+  }
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({

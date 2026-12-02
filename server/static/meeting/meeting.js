@@ -1,0 +1,156 @@
+// AnimaWorks - Digital Anima Framework
+// Copyright (C) 2026 AnimaWorks Authors
+// SPDX-License-Identifier: Apache-2.0
+//
+// Meeting bridge page: an Anima attends a video meeting.
+//
+// Run this page in a browser next to the meeting client and route audio
+// through two virtual cables:
+//   meeting speaker -> cable A -> this page's mic   (?mic=<label part>)
+//   this page's output -> cable B -> meeting mic    (?speaker=<label part>)
+// Capture the window as the meeting camera (e.g. OBS virtual camera).
+//
+// Query: anima (required), display_name, wake (comma list), title, meeting_id,
+//        keyterms (comma list), mic, speaker, chunk_seconds, debug=1
+
+import { VoiceManager } from '../modules/voice.js';
+import { setVoiceInputOverride } from '../modules/voice-mic.js';
+import { setVoiceOutputOverride } from '../modules/voice-playback.js';
+import { BustupAnimator } from '../pages/chat/bustup-animator.js';
+
+const q = new URLSearchParams(location.search);
+const anima = q.get('anima') || '';
+const displayName = q.get('display_name') || anima;
+const $ = (id) => document.getElementById(id);
+const EXPRESSIONS = new Set(['neutral', 'smile', 'laugh', 'troubled', 'surprised', 'thinking', 'embarrassed']);
+
+if (q.get('debug') === '1') document.body.classList.add('debug');
+
+function log(...parts) {
+  const line = `${new Date().toLocaleTimeString()} ${parts.join(' ')}`;
+  console.log('[meeting]', line);
+  const el = $('debug');
+  el.textContent = `${line}\n${el.textContent}`.slice(0, 8000);
+}
+
+function setState(state, label) {
+  const el = $('state');
+  el.dataset.s = state;
+  el.textContent = label;
+}
+
+function cleanText(text) {
+  return String(text || '')
+    .replace(/\[[a-z_]+\]/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+async function pickDevice(kind, part) {
+  if (!part) return null;
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  const wanted = part.toLowerCase();
+  const found = devices.find((d) => d.kind === kind && d.label.toLowerCase().includes(wanted));
+  log(`${kind}: "${part}" ->`, found ? `${found.label}` : 'not found');
+  if (!found) {
+    log('available:', devices.filter((d) => d.kind === kind).map((d) => d.label).join(' | '));
+  }
+  return found || null;
+}
+
+async function setupDevices() {
+  // Labels are only visible after a permission grant.
+  const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+  probe.getTracks().forEach((track) => track.stop());
+  const mic = await pickDevice('audioinput', q.get('mic'));
+  const speaker = await pickDevice('audiooutput', q.get('speaker'));
+  setVoiceInputOverride({ deviceId: mic?.deviceId || '' });
+  setVoiceOutputOverride({ sinkId: speaker?.deviceId || '', disableAec: true });
+}
+
+async function start() {
+  document.body.classList.remove('needs-start');
+  if (!anima) {
+    setState('offline', 'anima が指定されていません');
+    return;
+  }
+  $('nameplate').textContent = `${displayName}（AI）`;
+
+  const animator = new BustupAnimator($('avatar'), anima, 'L');
+  animator.setExpression('smile');
+
+  try {
+    await setupDevices();
+  } catch (err) {
+    log('device setup failed:', err.message);
+    setState('offline', 'マイクを使えません');
+    return;
+  }
+
+  const voice = new VoiceManager();
+  let reply = '';
+  voice.on('connected', () => {
+    setState('listening', '聞いています');
+    log('connected');
+  });
+  voice.on('disconnected', ({ code } = {}) => {
+    setState('offline', '切断（再接続中）');
+    animator.stopLipsync();
+    log('disconnected', code);
+  });
+  voice.on('error', ({ message } = {}) => log('error:', message));
+  voice.on('status', ({ state } = {}) => log('status:', state));
+  voice.on('transcript', ({ text } = {}) => log('heard:', text));
+  voice.on('responseStart', () => {
+    reply = '';
+    setState('thinking', '考えています');
+  });
+  voice.on('responseText', ({ text } = {}) => {
+    reply += text || '';
+    $('caption').textContent = cleanText(reply);
+  });
+  voice.on('ttsStart', () => {
+    setState('speaking', '話しています');
+    animator.startLipsync(() => voice.ttsRMS);
+  });
+  voice.on('playbackEnd', () => {
+    animator.stopLipsync();
+    setState('listening', '聞いています');
+    setTimeout(() => {
+      if (!voice.isTTSPlaying) $('caption').textContent = '';
+    }, 6000);
+  });
+  voice.on('responseDone', ({ emotion } = {}) => {
+    if (EXPRESSIONS.has(String(emotion))) animator.setExpression(emotion);
+    if (!voice.isTTSPlaying) setState('listening', '聞いています');
+  });
+  voice.on('emotion', ({ emotion } = {}) => {
+    if (EXPRESSIONS.has(String(emotion))) animator.setExpression(emotion);
+  });
+
+  const params = { mode: 'meeting' };
+  for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds']) {
+    if (q.get(key)) params[key] = q.get(key);
+  }
+  try {
+    await voice.connect(anima, params);
+  } catch (err) {
+    log('connect failed:', err.message);
+    setState('offline', '接続できません');
+    return;
+  }
+  voice.setMode('vad');
+  window.__meetingVoice = voice;
+}
+
+// Autoplay needs a user gesture unless the browser runs with
+// --autoplay-policy=no-user-gesture-required.
+const probeCtx = new AudioContext();
+if (probeCtx.state === 'running') {
+  probeCtx.close();
+  start();
+} else {
+  probeCtx.close();
+  document.body.classList.add('needs-start');
+  $('start').addEventListener('click', () => start(), { once: true });
+}

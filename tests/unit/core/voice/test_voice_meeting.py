@@ -1,0 +1,292 @@
+# AnimaWorks - Digital Anima Framework
+# Copyright (C) 2026 AnimaWorks Authors
+# SPDX-License-Identifier: Apache-2.0
+
+"""Unit tests for voice meeting mode (an Anima attending a video meeting)."""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import struct
+import wave
+from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock
+
+import httpx
+import pytest
+
+from core.config.schemas import VoiceConfig
+from core.voice.meeting import MeetingSettings, VoiceMeeting, keyterms_for
+from core.voice.session import VoiceSession
+from core.voice.stt_elevenlabs import ElevenLabsSTT, ElevenLabsSTTError, pcm16_to_wav
+from core.voice.tts_base import TTSConfig
+from tests.unit.voice_transport_test_utils import MockVoiceTransport
+
+FIXED_NOW = datetime(2026, 12, 2, 10, 5, 7)
+
+
+def _settings(**overrides: object) -> MeetingSettings:
+    params = {"wake": "さくら,桜", "title": "定例", "meeting_id": "936", "display_name": "さくら"}
+    params.update({k: str(v) for k, v in overrides.items()})
+    return MeetingSettings.from_query("sakura", params)
+
+
+def _audio_frames() -> bytes:
+    """PCM16 buffer with enough energy to pass the voice gate."""
+    return struct.pack(f"<{8000}h", *([5000] * 8000))
+
+
+# ── Settings ─────────────────────────────────────────────────
+
+
+def test_settings_from_query_adds_anima_name_and_clamps_interval() -> None:
+    s = MeetingSettings.from_query("sakura", {"wake": " さくら , 桜 ", "chunk_seconds": "1"})
+    assert s.wake_words == ("さくら", "桜", "sakura")
+    assert s.display_name == "さくら"
+    assert s.chunk_interval_seconds == 10.0
+    assert s.title == "会議"
+
+
+def test_settings_defaults_without_params() -> None:
+    s = MeetingSettings.from_query("sakura", {})
+    assert s.wake_words == ("sakura",)
+    assert s.display_name == "sakura"
+    assert s.meeting_id == "voice-bridge"
+
+
+def test_keyterms_are_unique_and_include_extra() -> None:
+    assert keyterms_for(_settings(), ["Dr.MiRAI", "さくら", ""]) == ("さくら", "桜", "sakura", "Dr.MiRAI")
+
+
+# ── Wake word ────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("さくら、今のを Issue にして", True),
+        ("桜さんどう思う？", True),
+        ("ＳＡＫＵＲＡ ok?", True),
+        ("さ く ら", True),
+        ("次の議題に行きましょう", False),
+    ],
+)
+def test_is_addressed(text: str, expected: bool) -> None:
+    meeting = VoiceMeeting(_settings(), inject=MagicMock(), clock=lambda: FIXED_NOW)
+    assert meeting.is_addressed(text) is expected
+
+
+def test_addressed_prompt_contains_recent_lines_and_call() -> None:
+    meeting = VoiceMeeting(_settings(), inject=MagicMock(), clock=lambda: FIXED_NOW)
+    meeting.add_utterance("ログイン画面が遅い")
+    meeting.add_own("確認します")
+    prompt = meeting.addressed_prompt("さくら、Issue にして")
+    assert "参加者(10:05:07): ログイン画面が遅い" in prompt
+    assert "さくら(10:05:07): 確認します" in prompt
+    assert prompt.rstrip().endswith("あなたへの呼びかけ: さくら、Issue にして")
+    assert "zoom-meeting-live" in prompt
+
+
+# ── Delivery ─────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_flush_delivers_zoom_compatible_chunk_and_end_notice() -> None:
+    inject = MagicMock()
+    meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    meeting.add_utterance("一つ目")
+    meeting.add_utterance("二つ目")
+    assert await meeting.flush() is True
+    await meeting.close()
+
+    assert inject.call_count == 2
+    chunk = inject.call_args_list[0].kwargs
+    assert chunk["source"] == "zoom"
+    assert chunk["intent"] == "meeting_transcript"
+    assert chunk["external_thread_ts"] == f"zoom-{meeting.meeting_uuid}"
+    assert chunk["content"].splitlines() == [
+        "[Zoom会議実況 チャンク#1 | 会議: 定例 (936) | 10:05〜]",
+        "参加者(10:05:07): 一つ目",
+        "参加者(10:05:07): 二つ目",
+    ]
+    end = inject.call_args_list[1].kwargs
+    assert end["intent"] == "meeting_ended"
+    assert end["content"].startswith("[Zoom会議終了 | 会議: 定例 (936) | 全1チャンク配信済み]")
+
+
+@pytest.mark.asyncio
+async def test_close_without_lines_sends_nothing() -> None:
+    inject = MagicMock()
+    meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    await meeting.close()
+    inject.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_failed_delivery_keeps_lines_for_next_flush() -> None:
+    inject = MagicMock(side_effect=[RuntimeError("disk"), None])
+    meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    meeting.add_utterance("残る行")
+    assert await meeting.flush() is False
+    assert await meeting.flush() is True
+    assert "残る行" in inject.call_args_list[1].kwargs["content"]
+    assert "チャンク#2" in inject.call_args_list[1].kwargs["content"]
+
+
+# ── Session ──────────────────────────────────────────────────
+
+
+def _make_session(stt_texts: list[str]) -> tuple[VoiceSession, AsyncMock, MagicMock]:
+    stt = MagicMock()
+    stt.supports_streaming = False
+    stt.transcribe_buffer_async = AsyncMock(side_effect=[{"raw_text": t, "language": "ja"} for t in stt_texts])
+    tts = AsyncMock()
+    tts.health_check = AsyncMock(return_value=True)
+    ws = AsyncMock()
+    inject = MagicMock()
+    meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    sess = VoiceSession(
+        "sakura",
+        MockVoiceTransport(ws),
+        stt,
+        tts,
+        TTSConfig(provider="voicevox"),
+        MagicMock(),
+        VoiceConfig(stt_refine_enabled=False, proactive_enabled=True),
+        meeting=meeting,
+    )
+    return sess, ws, inject
+
+
+async def _drain(sess: VoiceSession) -> None:
+    for _ in range(50):
+        await asyncio.sleep(0)
+    if sess._meeting_reply_task is not None:
+        await sess._meeting_reply_task
+
+
+async def _speak(sess: VoiceSession) -> None:
+    await sess.handle_audio_chunk(_audio_frames())
+    await sess.handle_speech_end()
+
+
+@pytest.mark.asyncio
+async def test_meeting_mode_logs_without_replying_unless_called() -> None:
+    sess, ws, _ = _make_session(["次の議題です", "さくら、今のを Issue にして"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    assert sess._proactive_enabled is False
+
+    await _speak(sess)
+    await _drain(sess)
+    sess._respond_to_text.assert_not_called()
+
+    await _speak(sess)
+    await _drain(sess)
+    sess._respond_to_text.assert_awaited_once()
+    prompt = sess._respond_to_text.call_args.args[0]
+    assert "参加者(10:05:07): 次の議題です" in prompt
+    assert sess._respond_to_text.call_args.kwargs == {"send_transcript": False}
+
+    sent = [c.args[0] for c in ws.send_json.call_args_list]
+    assert {"type": "transcript", "text": "次の議題です"} in sent
+    assert sess._meeting is not None and len(sess._meeting.recent_lines()) == 2
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_meeting_mode_keeps_logging_while_processing() -> None:
+    sess, _, _ = _make_session(["さくら、まとめて", "続けて話す人"])
+    gate = asyncio.Event()
+
+    async def _slow_reply(*_: object, **__: object) -> None:
+        await gate.wait()
+
+    sess._respond_to_text = AsyncMock(side_effect=_slow_reply)  # type: ignore[method-assign]
+    await _speak(sess)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert sess._processing is True
+
+    await _speak(sess)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert sess._meeting is not None
+    assert sess._meeting.recent_lines()[-1].endswith("続けて話す人")
+
+    gate.set()
+    await _drain(sess)
+    assert sess._processing is False
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_meeting_mode_does_not_feed_streaming_decoder() -> None:
+    sess, _, _ = _make_session([])
+    await sess.handle_audio_chunk(_audio_frames())
+    assert not sess._streamer.has_content()
+    assert sess._stream_task is None
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_spoken_reply_is_logged_as_own_line() -> None:
+    sess, _, _ = _make_session([])
+    transport = sess._transport
+    await transport.send_event({"type": "response_start"})
+    await transport.send_event({"type": "response_text", "text": "Slack に"})
+    await transport.send_event({"type": "response_text", "text": "出しました"})
+    await transport.send_event({"type": "response_done", "emotion": "smile"})
+    assert sess._meeting is not None
+    assert sess._meeting.recent_lines() == ["さくら(10:05:07): Slack に出しました"]
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_close_delivers_meeting_log() -> None:
+    sess, _, inject = _make_session(["議事メモ"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    await _speak(sess)
+    await _drain(sess)
+    await sess.close()
+    intents = [c.kwargs["intent"] for c in inject.call_args_list]
+    assert intents == ["meeting_transcript", "meeting_ended"]
+
+
+# ── ElevenLabs STT ───────────────────────────────────────────
+
+
+def test_pcm16_to_wav_header() -> None:
+    data = pcm16_to_wav(b"\x00\x01" * 160)
+    with wave.open(io.BytesIO(data)) as wav:
+        assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getnframes()) == (1, 2, 16000, 160)
+
+
+def test_v3_fields_include_keyterms() -> None:
+    stt = ElevenLabsSTT(keyterms=["さくら", " ", "Dr.MiRAI"], api_key_resolver=lambda: "k")
+    fields = stt._fields()
+    assert ("model_id", "scribe_v3") in fields
+    assert ("language_code", "ja") in fields
+    assert ("numbers_format", "digits") in fields
+    assert [v for k, v in fields if k == "keyterms"] == ["さくら", "Dr.MiRAI"]
+
+
+def test_v2_fields_skip_v3_only_options() -> None:
+    fields = ElevenLabsSTT(model_id="scribe_v2", keyterms=["x"], api_key_resolver=lambda: "k")._fields()
+    assert all(k not in {"keyterms", "numbers_format"} for k, _ in fields)
+
+
+def test_missing_api_key_raises() -> None:
+    def _missing() -> str:
+        raise RuntimeError("no key")
+
+    with pytest.raises(ElevenLabsSTTError):
+        ElevenLabsSTT(api_key_resolver=_missing).transcribe_buffer(b"\x00\x00" * 10)
+
+
+def test_result_parsing_and_http_error() -> None:
+    stt = ElevenLabsSTT(api_key_resolver=lambda: "k")
+    ok = httpx.Response(200, json={"text": " こんにちは ", "language_code": "jpn"})
+    assert stt._result(ok) == {"raw_text": "こんにちは", "language": "ja"}
+    with pytest.raises(ElevenLabsSTTError):
+        stt._result(httpx.Response(401, text="unauthorized"))
