@@ -164,6 +164,8 @@ async function start() {
   let thinkingSince = 0;
   // from her 「はい」 (or the reply's start) until the reply's own voice: she is thinking
   let awaitingReply = false;
+  // she has left the meeting (asked to): the page has hung up for good
+  let left = false;
   const showThinking = () => {
     setState('thinking', '考えています');
     animator.setExpression('thinking');
@@ -173,6 +175,7 @@ async function start() {
     log('connected');
   });
   voice.on('disconnected', ({ code } = {}) => {
+    if (left) return;
     setState('offline', '切断（再接続中）');
     animator.stopLipsync();
     log('disconnected', code);
@@ -291,12 +294,12 @@ async function start() {
       return;
     }
     log('left the meeting');
+    left = true;
+    // the socket sends what is queued before it closes
     voice.sendMessage({ type: 'meeting_left' });
-    setTimeout(() => {
-      voice.disconnect();
-      animator.stopLipsync();
-      setState('offline', '退出しました');
-    }, 500);
+    voice.disconnect();
+    animator.stopLipsync();
+    setState('offline', '退出しました');
   };
   voice.on('responseStart', () => { replying = true; });
   voice.on('responseDone', () => { replying = false; maybeLeave(); });
