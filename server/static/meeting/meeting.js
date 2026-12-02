@@ -25,7 +25,6 @@ import { assetUrl, bustupExpressionCandidates } from '../modules/avatar-resolver
 
 const q = new URLSearchParams(location.search);
 const anima = q.get('anima') || '';
-const displayName = q.get('display_name') || anima;
 const $ = (id) => document.getElementById(id);
 const EXPRESSIONS = new Set(['neutral', 'smile', 'laugh', 'troubled', 'surprised', 'thinking', 'embarrassed']);
 
@@ -83,12 +82,12 @@ async function start() {
     setState('offline', 'anima が指定されていません');
     return;
   }
-  $('nameplate').textContent = `${displayName}（AI）`;
 
   const portrait = assetUrl(anima, bustupExpressionCandidates('neutral')[0], 'C');
   $('backdrop').style.backgroundImage = `url("${portrait.replace(/"/g, '%22')}")`;
   const animator = new BustupAnimator($('avatar'), anima, 'C', { idleGaze: true });
-  animator.setExpression('smile');
+  // The meeting client shows the name; the picture stays neutral between replies.
+  animator.setExpression('neutral');
 
   try {
     await setupDevices();
@@ -102,6 +101,20 @@ async function start() {
   // An attendee keeps trying: the server continues the same meeting when the
   // bridge comes back with the same meeting_id (e.g. after a server restart).
   voice._maxReconnectAttempts = Number.POSITIVE_INFINITY;
+  // A reply's emotion shows while it is spoken; a few seconds after, the face is neutral again.
+  let restTimer = 0;
+  const rest = () => {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => {
+      if (!voice.isTTSPlaying) animator.setExpression('neutral');
+    }, 3000);
+  };
+  const showEmotion = (emotion) => {
+    if (!EXPRESSIONS.has(String(emotion))) return;
+    clearTimeout(restTimer);
+    animator.setExpression(emotion);
+    if (!voice.isTTSPlaying) rest();
+  };
   let reply = '';
   voice.on('connected', () => {
     setState('listening', '聞いています');
@@ -129,18 +142,17 @@ async function start() {
   });
   voice.on('playbackEnd', () => {
     animator.stopLipsync();
+    rest();
     setState('listening', '聞いています');
     setTimeout(() => {
       if (!voice.isTTSPlaying) $('caption').textContent = '';
     }, 6000);
   });
   voice.on('responseDone', ({ emotion } = {}) => {
-    if (EXPRESSIONS.has(String(emotion))) animator.setExpression(emotion);
+    showEmotion(emotion);
     if (!voice.isTTSPlaying) setState('listening', '聞いています');
   });
-  voice.on('emotion', ({ emotion } = {}) => {
-    if (EXPRESSIONS.has(String(emotion))) animator.setExpression(emotion);
-  });
+  voice.on('emotion', ({ emotion } = {}) => showEmotion(emotion));
 
   const params = { mode: 'meeting' };
   for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds', 'tts', 'voice']) {
