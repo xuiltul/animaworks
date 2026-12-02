@@ -24,6 +24,7 @@ from core.voice.session_factory import build_voice_session
 from core.voice.stt import VoiceSTT
 from core.voice.stt_elevenlabs import ElevenLabsSTT
 from core.voice.transport import VoiceTransport
+from core.voice.tts_base import TTSConfig
 from core.voice.tts_factory import create_tts_provider
 from core.voice.voice_config import load_per_anima_voice as _load_per_anima_voice
 from core.voice.voice_config import load_per_anima_voice_front as _load_per_anima_voice_front
@@ -99,6 +100,20 @@ def _speech_end_done(task: asyncio.Task[None]) -> None:
 # ── Router ──────────────────────────────────────────────────────
 
 
+def _meeting_tts_loader(provider: str, voice_id: str) -> Any:
+    """TTS settings for a meeting bridge that names its own engine and voice.
+
+    The bridge may run where the Anima's usual (local) TTS engine is not
+    available; speed and pitch still come from the Anima's settings.
+    """
+
+    def _load(animas_dir: Path, name: str, voice_config: VoiceConfig) -> TTSConfig:
+        base = _load_per_anima_voice(animas_dir, name, voice_config)
+        return TTSConfig(provider=provider.strip(), voice_id=voice_id.strip(), speed=base.speed, pitch=base.pitch)
+
+    return _load
+
+
 def create_voice_router() -> APIRouter:
     """Create the voice WebSocket router."""
     router = APIRouter()
@@ -163,6 +178,11 @@ def create_voice_router() -> APIRouter:
                 stt = _get_stt(voice_config)
             logger.debug("Resolving per-Anima front voice settings from %s", animas_dir / name / "status.json")
             transport: VoiceTransport = FastAPIWebSocketVoiceTransport(ws)
+            tts_config_loader = _load_per_anima_voice
+            if meeting is not None and ws.query_params.get("tts"):
+                tts_config_loader = _meeting_tts_loader(
+                    ws.query_params.get("tts") or "", ws.query_params.get("voice") or ""
+                )
             session = build_voice_session(
                 anima_name=name,
                 transport=transport,
@@ -173,7 +193,7 @@ def create_voice_router() -> APIRouter:
                 channel="web",
                 human_notification_config=config.human_notification,
                 tts_factory=create_tts_provider,
-                tts_config_loader=_load_per_anima_voice,
+                tts_config_loader=tts_config_loader,
                 front_settings_loader=_load_per_anima_voice_front,
                 proactive_enabled=False if meeting is not None else None,
                 meeting=meeting,
