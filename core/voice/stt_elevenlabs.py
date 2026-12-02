@@ -84,22 +84,26 @@ class ElevenLabsSTT:
             raise ElevenLabsSTTError(f"ElevenLabs API key not configured ({API_KEY_ENV})")
         return key
 
-    def _fields(self) -> list[tuple[str, str]]:
+    def _fields(self, *, diarize: bool = False) -> list[tuple[str, str]]:
         fields = [
             ("model_id", self.model_id),
             ("language_code", self.language),
             ("tag_audio_events", "false"),
-            ("diarize", "false"),
+            ("diarize", "true" if diarize else "false"),
         ]
+        if diarize:
+            fields.append(("timestamps_granularity", "word"))
         if self.model_id.startswith("scribe_v3"):
             fields += [("numbers_format", "digits"), ("secondary_language_codes", "en")]
             fields += [("keyterms", term) for term in self.keyterms]
         return fields
 
-    def _request_parts(self, audio_data: bytes) -> tuple[dict[str, str], list[tuple[str, Any]]]:
+    def _request_parts(
+        self, audio_data: bytes, *, diarize: bool = False
+    ) -> tuple[dict[str, str], list[tuple[str, Any]]]:
         headers = {"xi-api-key": self._api_key()}
         files: list[tuple[str, Any]] = [("file", ("utterance.wav", pcm16_to_wav(audio_data), "audio/wav"))]
-        files += [(k, (None, v)) for k, v in self._fields()]
+        files += [(k, (None, v)) for k, v in self._fields(diarize=diarize)]
         return headers, files
 
     def _result(self, response: httpx.Response) -> dict[str, Any]:
@@ -123,6 +127,16 @@ class ElevenLabsSTT:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(API_URL, headers=headers, files=files)
         return self._result(response)
+
+    async def diarize_async(self, audio_data: bytes) -> dict[str, Any]:
+        """Transcribe a longer stretch with speakers: the API's JSON, with ``words``
+        (``text``, ``start``, ``end``, ``type``, ``speaker_id``)."""
+        headers, files = self._request_parts(audio_data, diarize=True)
+        async with httpx.AsyncClient(timeout=max(self.timeout, 120.0)) as client:
+            response = await client.post(API_URL, headers=headers, files=files)
+        if response.status_code >= 400:
+            raise ElevenLabsSTTError(f"ElevenLabs STT HTTP {response.status_code}: {response.text[:200]}")
+        return response.json()
 
 
 __all__ = ["ElevenLabsSTT", "ElevenLabsSTTError", "pcm16_to_wav"]

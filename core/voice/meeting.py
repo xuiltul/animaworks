@@ -15,9 +15,17 @@ WebSocket. In meeting mode the session:
   Zoom RTMS gateway (``[Zoom会議実況 チャンク#N …]`` / ``[Zoom会議終了 …]``),
   so the meeting skills that handle RTMS transcripts handle these too.
 
-Speakers cannot be told apart (the bridge hears one mixed stream), so every
-line is attributed to a generic participant label; the Anima's own replies are
-logged under its display name.
+The bridge hears one mixed stream. With an engine that can diarize
+(ElevenLabs), the utterances are labelled with speakers in the background
+(``core.voice.meeting_speakers``: 話者A, 話者B, … kept stable across the
+meeting); otherwise every line has a generic participant label. The Anima's own
+replies are logged under its display name.
+
+When the Anima is called by name it gets the conversation so far: the first
+call carries the whole meeting, each later call what was said since the one
+before (the earlier part is already in its conversation).
+
+The inbox chunks keep the per-utterance lines (participant label).
 
 A dropped connection (a network blip, a page reload) does not end the
 meeting: the bridge reconnects with the same meeting id within
@@ -30,12 +38,14 @@ import logging
 import unicodedata
 import uuid
 from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from core.i18n import t
 from core.time_utils import now_local
+from core.voice.meeting_speakers import BYTES_PER_SECOND, UNLABELED, HeardUtterance, MeetingSpeakers, SpeakerLine
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +71,11 @@ class MeetingSettings:
     chunk_max_chars: int = 4000
     context_lines: int = 15
     resume_grace_seconds: float = 90.0
+    # speaker labelling: how often, and how much audio per diarization request
+    speaker_interval_seconds: float = 30.0
+    speaker_batch_seconds: float = 90.0
+    # the conversation given to the Anima on a call (the newest part, when longer)
+    context_max_chars: int = 24000
 
     @classmethod
     def from_query(cls, anima_name: str, params: Any) -> MeetingSettings:
@@ -133,6 +148,15 @@ class VoiceMeeting:
         self._closed = False
         self._attached = 0
         self._release_task: asyncio.Task[None] | None = None
+        # the whole conversation: labelled lines, and utterances still waiting for a speaker
+        self._lines: list[SpeakerLine] = []
+        self._pending: list[HeardUtterance] = []
+        self._speakers: MeetingSpeakers | None = None
+        self._speaker_task: asyncio.Task[None] | None = None
+        self._speaker_lock = asyncio.Lock()
+        self._speaker_failures = 0
+        self._given: set[SpeakerLine] = set()
+        self._calls = 0
 
     @classmethod
     def attach(
@@ -192,10 +216,23 @@ class VoiceMeeting:
         self._recent.append(line)
         return self._buffer_chars >= max(1, self.settings.chunk_max_chars)
 
-    def add_utterance(self, text: str) -> str:
-        """Record a participant utterance; flush early when the chunk is full."""
+    def now(self) -> datetime:
+        return self._clock()
+
+    def add_utterance(self, text: str, *, audio: bytes | None = None, started_at: datetime | None = None) -> str:
+        """Record a participant utterance; flush early when the chunk is full.
+
+        With ``audio`` (16 kHz mono PCM16) and speaker labelling on, the
+        utterance waits for its speaker; otherwise it is logged as a participant.
+        """
         self._heard = True
-        line = self._line(PARTICIPANT_LABEL, text.strip())
+        text = text.strip()
+        line = self._line(PARTICIPANT_LABEL, text)
+        if self._speakers is not None and audio:
+            at = started_at or self._clock() - timedelta(seconds=len(audio) / BYTES_PER_SECOND)
+            self._pending.append(HeardUtterance(at, audio, text))
+        else:
+            self._lines.append(SpeakerLine(self._clock(), PARTICIPANT_LABEL, text))
         if self._append(line):
             self._schedule_flush()
         return line
@@ -203,8 +240,67 @@ class VoiceMeeting:
     def add_own(self, text: str) -> None:
         """Record what the Anima itself said in the meeting."""
         text = " ".join(text.split())
-        if text and self._append(self._line(self.settings.display_name, text)):
+        if not text:
+            return
+        self._lines.append(SpeakerLine(self._clock(), self.settings.display_name, text))
+        if self._append(self._line(self.settings.display_name, text)):
             self._schedule_flush()
+
+    # ── Speakers ─────────────────────────────────────────────
+
+    def use_speakers(self, diarize: Callable[[bytes], Awaitable[dict[str, Any]]]) -> None:
+        """Label utterances with speakers (a resumed meeting keeps its speakers)."""
+        if self._speakers is None:
+            self._speakers = MeetingSpeakers(diarize)
+        self._start_speaker_loop()
+
+    def _start_speaker_loop(self) -> None:
+        if self._speakers is None or self._closed or self._flush_task is None:
+            return
+        if self._speaker_task is None or self._speaker_task.done():
+            self._speaker_task = asyncio.create_task(self._speaker_loop(), name=f"meeting-speakers-{self.meeting_uuid}")
+
+    async def _speaker_loop(self) -> None:
+        try:
+            while not self._closed:
+                await asyncio.sleep(self.settings.speaker_interval_seconds)
+                await self.label_pending()
+        except asyncio.CancelledError:
+            pass
+
+    async def label_pending(self) -> None:
+        """Give the waiting utterances their speakers (a batch of up to speaker_batch_seconds)."""
+        if self._speakers is None:
+            return
+        async with self._speaker_lock:
+            batch: list[HeardUtterance] = []
+            seconds = 0.0
+            for utterance in self._pending:
+                if batch and seconds + utterance.seconds > self.settings.speaker_batch_seconds:
+                    break
+                batch.append(utterance)
+                seconds += utterance.seconds
+            if not batch:
+                return
+            try:
+                lines = await self._speakers.label(batch)
+            except Exception as e:
+                self._speaker_failures += 1
+                logger.warning("Meeting speakers: diarization failed (%d): %s", self._speaker_failures, e)
+                if self._speaker_failures < 3:
+                    return
+                # keep the log moving: these stay without a speaker
+                lines = [SpeakerLine(u.at, UNLABELED, u.text) for u in batch if u.text]
+            self._speaker_failures = 0
+            done = {id(u) for u in batch}
+            self._pending = [u for u in self._pending if id(u) not in done]
+            self._lines.extend(lines)
+            self._lines.sort(key=lambda line: line.at)
+
+    def conversation(self) -> list[SpeakerLine]:
+        """Everything said so far, oldest first (utterances without a speaker yet included)."""
+        waiting = [SpeakerLine(u.at, UNLABELED, u.text) for u in self._pending if u.text]
+        return sorted(self._lines + waiting, key=lambda line: line.at)
 
     def is_addressed(self, text: str) -> bool:
         """True when the utterance contains one of the wake words."""
@@ -214,10 +310,42 @@ class VoiceMeeting:
     def recent_lines(self) -> list[str]:
         return list(self._recent)
 
+    def _conversation_since_last_call(self) -> tuple[list[str], bool]:
+        """Lines not given to the Anima yet (newest part if too long), and whether it is the first call."""
+        first = self._calls == 0
+        self._calls += 1
+        new = [line for line in self.conversation() if line not in self._given]
+        # a line without a speaker is given again once it has one
+        self._given.update(line for line in new if line.speaker != UNLABELED)
+        rendered = [f"{line.speaker}({line.at.strftime('%H:%M:%S')}): {line.text}" for line in new]
+        kept: list[str] = []
+        size = 0
+        for line in reversed(rendered):
+            size += len(line) + 1
+            if size > self.settings.context_max_chars and kept:
+                kept.append("…（ここより前は省略。会議の記録チャンクにあります）")
+                break
+            kept.append(line)
+        return list(reversed(kept)), first
+
     def addressed_prompt(self, text: str) -> str:
         """The turn text sent to the Anima when it is called by name."""
         s = self.settings
-        recent = "\n".join(f"- {line}" for line in self._recent) or "- (まだありません)"
+        lines, first = self._conversation_since_last_call()
+        since = (
+            "会議の最初から今まで・古い順"
+            if first
+            else "前回あなたが呼ばれてから今まで・古い順。それより前は前回までに渡しています"
+        )
+        if self._speakers is not None:
+            about = (
+                "話者は声で聞き分けた仮の名前（話者A・話者B…）で、取り違えることがあります。"
+                "名乗りや呼びかけから誰か分かれば、その人として考えてください。"
+                f"「{UNLABELED}」はまだ聞き分けていない直近の発言で、次に呼ばれたときに話者を付けて改めて載せます。"
+            )
+        else:
+            about = f"話者は区別できません（「{PARTICIPANT_LABEL}」）。"
+        body = "\n".join(lines) or "(まだありません)"
         return (
             f"[Zoom会議で名前を呼ばれました | 会議: {s.title} ({s.meeting_id})]\n"
             f"あなたは今、この会議に「{s.display_name}（AI）」として音声で参加しています。"
@@ -225,7 +353,9 @@ class VoiceMeeting:
             "2〜3文で短く、話し言葉で答えてください。患者さんの名前は口に出さないでください。\n"
             "会議の記録は別にチャンクで届きます（スキル zoom-meeting-live）。"
             "Issue や作業を頼まれたら、その場で引き受けたことを短く伝え、手順はスキルに従ってください。\n"
-            f"直近の発言（話者は区別できません・古い順）:\n{recent}\n"
+            f"以下は今までの会話内容です（{since}）。{about}"
+            f"「{s.display_name}」はあなた自身の発言です。\n"
+            f"---\n{body}\n---\n"
             f"あなたへの呼びかけ: {text.strip()}"
         )
 
@@ -241,6 +371,7 @@ class VoiceMeeting:
     def start(self) -> None:
         if self._flush_task is None and not self._closed:
             self._flush_task = asyncio.create_task(self._flush_loop(), name=f"meeting-flush-{self.meeting_uuid}")
+        self._start_speaker_loop()
 
     def _schedule_flush(self) -> None:
         with contextlib.suppress(RuntimeError):
@@ -312,12 +443,13 @@ class VoiceMeeting:
         key = (self.settings.anima_name, self.settings.meeting_id)
         if _OPEN_MEETINGS.get(key) is self:
             del _OPEN_MEETINGS[key]
-        task = self._flush_task
+        for task in (self._flush_task, self._speaker_task):
+            if task is not None and not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
         self._flush_task = None
-        if task is not None and not task.done():
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError, Exception):
-                await task
+        self._speaker_task = None
         await self.flush()
         if self._delivered > 0:
             s = self.settings
