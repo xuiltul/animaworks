@@ -290,8 +290,10 @@ def create_voice_router() -> APIRouter:
                                 await session.handle_barge_probe()
                             elif msg_type == "discard_audio":
                                 await session.handle_discard_audio()
-                            elif msg_type in ("meeting_screen", "meeting_chat_result"):
+                            elif msg_type in ("meeting_screen", "meeting_chat_result", "meeting_leave_result"):
                                 await session.handle_page_answer(data)
+                            elif msg_type == "meeting_left":
+                                await session.handle_meeting_left()
                             elif msg_type == "meeting_participants":
                                 await session.handle_meeting_participants(data)
                         except json.JSONDecodeError:

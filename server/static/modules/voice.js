@@ -583,6 +583,11 @@ export class VoiceManager {
           // meeting mode: write in the meeting chat (answer with sendMessage meeting_chat_result)
           this._emit('meetingChat', { id: msg.id, text: msg.text });
           break;
+        case 'meeting_leave':
+          // meeting mode: the Anima leaves the meeting (answer with sendMessage meeting_leave_result,
+          // then meeting_left once it has left)
+          this._emit('meetingLeave', { id: msg.id });
+          break;
       }
     } catch {
       // Ignore parse errors
