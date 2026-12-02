@@ -18,9 +18,11 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from core.auth.manager import load_auth, run_auth_call, validate_session
 from core.config import load_config
 from core.config.models import VoiceConfig
+from core.voice.meeting import MeetingSettings, VoiceMeeting, keyterms_for
 from core.voice.session import VoiceSession  # noqa: F401 -- compatibility seam used by route tests
 from core.voice.session_factory import build_voice_session
 from core.voice.stt import VoiceSTT
+from core.voice.stt_elevenlabs import ElevenLabsSTT
 from core.voice.transport import VoiceTransport
 from core.voice.tts_factory import create_tts_provider
 from core.voice.voice_config import load_per_anima_voice as _load_per_anima_voice
@@ -143,10 +145,22 @@ def create_voice_router() -> APIRouter:
             config = load_config()
             voice_config = config.voice
 
+            # Meeting mode (?mode=meeting): the Anima attends a video meeting
+            # through a bridge page. ElevenLabs transcribes each utterance;
+            # replies only on its wake word; the log goes to its inbox.
+            meeting: VoiceMeeting | None = None
+            if ws.query_params.get("mode") == "meeting":
+                meeting_settings = MeetingSettings.from_query(name, ws.query_params)
+                meeting = VoiceMeeting(meeting_settings)
+
             # Send loading status while STT loads
             await ws.send_json({"type": "status", "state": "loading"})
 
-            stt = _get_stt(voice_config)
+            if meeting is not None:
+                extra_terms = [term.strip() for term in (ws.query_params.get("keyterms") or "").split(",")]
+                stt = ElevenLabsSTT(keyterms=keyterms_for(meeting.settings, extra_terms))
+            else:
+                stt = _get_stt(voice_config)
             logger.debug("Resolving per-Anima front voice settings from %s", animas_dir / name / "status.json")
             transport: VoiceTransport = FastAPIWebSocketVoiceTransport(ws)
             session = build_voice_session(
@@ -161,6 +175,8 @@ def create_voice_router() -> APIRouter:
                 tts_factory=create_tts_provider,
                 tts_config_loader=_load_per_anima_voice,
                 front_settings_loader=_load_per_anima_voice_front,
+                proactive_enabled=False if meeting is not None else None,
+                meeting=meeting,
             )
             tts_config = session._tts_config
             logger.info(
@@ -175,7 +191,18 @@ def create_voice_router() -> APIRouter:
 
             running_tasks: list[asyncio.Task] = []
             # Greet on connect: instant feedback + warms the chat runner path.
-            greet_task = asyncio.create_task(session.greet_and_speak())
+            # In a meeting, announce the AI attendee with a fixed sentence.
+            if meeting is not None:
+                meeting.start()
+                logger.info(
+                    "Voice meeting bridge: anima=%s meeting=%s (%s)",
+                    name,
+                    meeting.settings.meeting_id,
+                    meeting.meeting_uuid,
+                )
+                greet_task = asyncio.create_task(session.speak_text(meeting.greeting()))
+            else:
+                greet_task = asyncio.create_task(session.greet_and_speak())
             greet_task.add_done_callback(_speech_end_done)
             running_tasks.append(greet_task)
             while True:

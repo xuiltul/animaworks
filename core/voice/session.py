@@ -43,6 +43,7 @@ from core.voice.front_conversation import (
 from core.voice.front_conversation import (
     read_memory_snippets as read_memory_snippets,
 )
+from core.voice.meeting import VoiceMeeting
 from core.voice.sentence_splitter import StreamingSentenceSplitter
 from core.voice.speech_text import (
     IRODORI_STYLE_EMOJI as IRODORI_STYLE_EMOJI,
@@ -274,6 +275,30 @@ def _is_self_echo(text: str, recent: deque[str] | list[str] | tuple[str, ...]) -
 # ── VoiceSession ────────────────────────────────────────────────
 
 
+class _MeetingTranscriptTap:
+    """Transport wrapper that copies the Anima's spoken replies into the meeting log."""
+
+    def __init__(self, inner: VoiceTransport, meeting: VoiceMeeting) -> None:
+        self._inner = inner
+        self._meeting = meeting
+        self._parts: list[str] = []
+
+    async def send_event(self, event: dict[str, Any]) -> None:
+        kind = event.get("type")
+        if kind == "response_start":
+            self._parts = []
+        elif kind == "response_text":
+            self._parts.append(str(event.get("text") or ""))
+        elif kind == "response_done":
+            text, self._parts = "".join(self._parts), []
+            if text.strip():
+                self._meeting.add_own(text)
+        await self._inner.send_event(event)
+
+    async def send_audio(self, data: bytes) -> None:
+        await self._inner.send_audio(data)
+
+
 class VoiceSession:
     """Manages a single voice conversation session with an Anima."""
 
@@ -297,6 +322,7 @@ class VoiceSession:
         human_notification_config: Any | None = None,
         report_delegations_on_close: bool | None = None,
         delegation_report_wait_sec: float = 30 * 60,
+        meeting: VoiceMeeting | None = None,
     ) -> None:
         """Initialize voice session.
 
@@ -321,9 +347,18 @@ class VoiceSession:
             human_notification_config: Notification channels for unreported delegations.
             report_delegations_on_close: Enable post-close delegation reporting.
             delegation_report_wait_sec: Maximum time to wait for delegation results.
+            meeting: Meeting mode state. When set, every utterance is logged,
+                only wake-word turns are answered, and proactive speech is off.
         """
         self._anima_name = anima_name
-        self._transport = transport
+        self._meeting = meeting
+        self._transport = transport if meeting is None else _MeetingTranscriptTap(transport, meeting)
+        # Engines without a rolling decode (e.g. ElevenLabs) transcribe each
+        # utterance once at speech_end instead of feeding the streamer.
+        self._streaming_enabled = bool(getattr(stt, "supports_streaming", True))
+        self._meeting_queue: asyncio.Queue[tuple[bytes, str]] | None = None
+        self._meeting_worker: asyncio.Task[None] | None = None
+        self._meeting_reply_task: asyncio.Task[None] | None = None
         self._stt = stt
         self._tts = tts
         self._tts_config = tts_config
@@ -339,6 +374,8 @@ class VoiceSession:
             if proactive_enabled is None
             else bool(proactive_enabled)
         )
+        if meeting is not None:
+            self._proactive_enabled = False
         self._human_notification_config = human_notification_config
         if report_delegations_on_close is None:
             self._report_delegations_on_close = channel == "phone" or (
@@ -551,7 +588,7 @@ class VoiceSession:
         # the idle timer pinned at zero and made proactive speech unreachable.
         if self._streamer.committed:
             self._last_activity = time.monotonic()
-        if self._streamer.feed(data):
+        if self._streaming_enabled and self._streamer.feed(data):
             self._maybe_start_streaming_stt()
 
     def _maybe_start_streaming_stt(self) -> None:
@@ -607,6 +644,9 @@ class VoiceSession:
             await self._finish_probe()
             if not self._probe_followup_pending:
                 self._probe_speech_end_at = None
+            return
+        if self._meeting is not None:
+            self._queue_meeting_utterance(from_person)
             return
         if self._probe_followup_pending:
             deadline = time.monotonic() + 2.0
@@ -679,6 +719,92 @@ class VoiceSession:
         if self._deferred_speech_end and not self._closed:
             self._deferred_speech_end = False
             await self.handle_speech_end(from_person)
+
+    # ── Meeting mode ─────────────────────────────────────────
+
+    def _queue_meeting_utterance(self, from_person: str) -> None:
+        """Meeting mode: hand the finished utterance to the ordered STT worker.
+
+        Utterances are transcribed one after another in a background worker so
+        that speech arriving while a reply is prepared is still logged (the
+        normal path drops speech_end while ``_processing``).
+        """
+        audio = bytes(self._audio_buffer)
+        self._audio_buffer.clear()
+        self._streamer.reset()
+        if self._closed or len(audio) < MIN_SPEECH_BYTES:
+            return
+        if _normalized_rms_from_pcm16(audio) < SILENCE_RMS_THRESHOLD:
+            return
+        if self._meeting_queue is None:
+            self._meeting_queue = asyncio.Queue()
+        self._meeting_queue.put_nowait((audio, from_person))
+        if self._meeting_worker is None or self._meeting_worker.done():
+            self._meeting_worker = asyncio.create_task(self._meeting_stt_loop(), name=f"meeting-stt-{self._anima_name}")
+
+    async def _meeting_stt_loop(self) -> None:
+        queue = self._meeting_queue
+        meeting = self._meeting
+        if queue is None or meeting is None:
+            return
+        while not self._closed:
+            audio, from_person = await queue.get()
+            try:
+                result = await self._stt.transcribe_buffer_async(audio)
+            except Exception as e:
+                logger.warning("Meeting STT failed (%s): %s", self._anima_name, e)
+                await self._send_error(t("voice.stt_failed"))
+                continue
+            text = str((result or {}).get("raw_text", "")).strip()
+            if not text:
+                continue
+            meeting.add_utterance(text)
+            await self._transport.send_event({"type": "transcript", "text": text})
+            if not meeting.is_addressed(text):
+                continue
+            busy = self._meeting_reply_task is not None and not self._meeting_reply_task.done()
+            if busy or self._processing or self._tts_playing:
+                logger.info("meeting: called while busy, logged only anima=%s", self._anima_name)
+                continue
+            self._meeting_reply_task = asyncio.create_task(
+                self._meeting_reply(text, from_person), name=f"meeting-reply-{self._anima_name}"
+            )
+
+    async def _meeting_reply(self, text: str, from_person: str) -> None:
+        """Answer one wake-word utterance out loud, with recent meeting context."""
+        meeting = self._meeting
+        if meeting is None:
+            return
+        turn = _VoiceTurnTiming(speech_end_at=time.monotonic())
+        turn.delegation_counter_at_start = self._front_conversation.delegation_job_counter
+        self._active_turn = turn
+        self._processing = True
+        try:
+            await self._respond_to_text(meeting.addressed_prompt(text), from_person, send_transcript=False)
+        except Exception:
+            logger.exception("Meeting reply failed (%s)", self._anima_name)
+        finally:
+            self._processing = False
+            self._last_activity = time.monotonic()
+            if turn.stt_confirmed_at is not None:
+                self._log_voice_turn(turn)
+            if self._active_turn is turn:
+                self._active_turn = None
+
+    async def _close_meeting(self) -> None:
+        for task in (self._meeting_worker, self._meeting_reply_task):
+            if task is not None and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                except Exception:
+                    logger.debug("Meeting task stop error", exc_info=True)
+        self._meeting_worker = None
+        self._meeting_reply_task = None
+        if self._meeting is not None:
+            await self._meeting.close()
 
     async def _check_tts_health(self) -> bool:
         """Check TTS availability. Only caches positive results; retries on failure."""
@@ -792,13 +918,18 @@ class VoiceSession:
             if time.monotonic() - self._carry_at <= CARRY_TRANSCRIPT_TTL_SEC:
                 text = f"{self._carry_transcript} {text}"
             self._carry_transcript = ""
+        await self._respond_to_text(text, from_person)
+
+    async def _respond_to_text(self, text: str, from_person: str, *, send_transcript: bool = True) -> None:
+        """Run one reply turn for recognized *text* (LLM -> TTS)."""
         turn = self._active_turn
         if turn is not None:
             turn.transcript = text
             turn.stt_confirmed_at = time.monotonic()
 
         # 3. Send transcript to client
-        await self._transport.send_event({"type": "transcript", "text": text})
+        if send_transcript:
+            await self._transport.send_event({"type": "transcript", "text": text})
 
         # 4. Check TTS health before entering IPC loop
         tts_ok = await self._check_tts_health()
@@ -1465,6 +1596,11 @@ class VoiceSession:
             )
             _BACKGROUND_DELEGATION_REPORT_TASKS.add(self._delegation_report_task)
             self._delegation_report_task.add_done_callback(self._delegation_report_done)
+        if self._meeting is not None:
+            try:
+                await self._close_meeting()
+            except Exception:
+                logger.exception("Meeting close failed (%s)", self._anima_name)
         await self._front_conversation.aclose()
 
     def _delegation_report_done(self, task: asyncio.Task[None]) -> None:

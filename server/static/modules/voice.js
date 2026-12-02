@@ -77,13 +77,20 @@ export class VoiceManager {
     (this._listeners[event] || []).forEach((f) => f(data));
   }
 
-  connect(animaName) {
+  /**
+   * @param {string} animaName
+   * @param {Record<string, string> | null} [params] extra query parameters
+   *   (e.g. `{mode: 'meeting', ...}` for the meeting bridge)
+   */
+  connect(animaName, params = null) {
     this.disconnect();
     this._animaName = animaName;
+    this._connectParams = params;
     const gen = ++this._connGen;
 
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${location.host}${basePath}/ws/voice/${encodeURIComponent(animaName)}`;
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+    const url = `${protocol}//${location.host}${basePath}/ws/voice/${encodeURIComponent(animaName)}${query}`;
 
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -553,7 +560,7 @@ export class VoiceManager {
     if (this._reconnectAttempts >= this._maxReconnectAttempts || !this._animaName) return;
     const delay = Math.min(1000 * Math.pow(2, this._reconnectAttempts), 30000);
     this._reconnectAttempts++;
-    this._reconnectTimer = setTimeout(() => this.connect(this._animaName), delay);
+    this._reconnectTimer = setTimeout(() => this.connect(this._animaName, this._connectParams), delay);
   }
 
   setVolume(v) {
