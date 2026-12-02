@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from core.i18n import t
-from core.voice.emotion_style import EmotionStyle, VoiceChannel, emotion_style_for
+from core.voice.emotion_style import EmotionStyle, VoiceChannel, emotion_style_for, reads_latin
 from core.voice.front_conversation import (
     ASK_ANIMA_DELEGATION_NOTE as ASK_ANIMA_DELEGATION_NOTE,
 )
@@ -461,6 +461,7 @@ class VoiceSession:
             thread_id=self._thread_id,
             channel=self._channel,
             emotion_style=self._emotion_style,
+            latin_ok=reads_latin(getattr(tts_config, "provider", None)),
             ipc_timeout=IPC_STREAM_TIMEOUT,
             max_concurrent_delegations=MAX_ASK_ANIMA_CONCURRENT,
             on_delegation=self._ensure_delegation_watcher,
