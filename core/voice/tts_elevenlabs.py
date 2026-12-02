@@ -23,6 +23,16 @@ DEFAULT_MODEL_ID = "eleven_flash_v2_5"
 HTTP_TIMEOUT = 60.0
 
 
+def _credential_api_key(env_var: str) -> str | None:
+    """The key from config / vault / env, the same lookup as the ElevenLabs STT."""
+    try:
+        from core.credentials import get_credential
+
+        return get_credential("elevenlabs", "elevenlabs", env_var=env_var) or None
+    except Exception:
+        return None
+
+
 # ── ElevenLabsTTS ──────────────────────────────────────────────
 
 
@@ -44,7 +54,7 @@ class ElevenLabsTTS(BaseTTSProvider):
         ) or DEFAULT_MODEL_ID
 
     def _get_api_key(self) -> str | None:
-        return os.environ.get(self._api_key_env)
+        return os.environ.get(self._api_key_env) or _credential_api_key(self._api_key_env)
 
     async def synthesize(self, text: str, config: TTSConfig) -> AsyncIterator[bytes]:
         """Stream TTS audio chunks via ElevenLabs streaming endpoint.

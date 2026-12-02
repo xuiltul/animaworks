@@ -706,10 +706,13 @@ class TestVoiceSession:
 
 class TestElevenLabsApiKeyCheck:
     @pytest.mark.asyncio
-    async def test_synthesize_no_api_key_raises(self) -> None:
+    async def test_synthesize_no_api_key_raises(self, monkeypatch) -> None:
         """synthesize() raises TTSSynthesisError when API key is not set."""
+        from core.voice import tts_elevenlabs
         from core.voice.tts_base import TTSSynthesisError
 
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: None)
         vc = VoiceConfig()
         provider = ElevenLabsTTS(vc)
         config = TTSConfig(provider="elevenlabs", voice_id="test-id")
@@ -717,6 +720,23 @@ class TestElevenLabsApiKeyCheck:
         with pytest.raises(TTSSynthesisError, match="API key not configured"):
             async for _ in provider.synthesize("hello", config):
                 pass
+
+    def test_api_key_falls_back_to_credentials(self, monkeypatch) -> None:
+        """Without the env var the key comes from config / vault, like the ElevenLabs STT."""
+        from core.voice import tts_elevenlabs
+
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        seen = []
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: seen.append(env_var) or "vault-key")
+        assert ElevenLabsTTS(VoiceConfig())._get_api_key() == "vault-key"
+        assert seen == ["ELEVENLABS_API_KEY"]
+
+    def test_env_key_wins(self, monkeypatch) -> None:
+        from core.voice import tts_elevenlabs
+
+        monkeypatch.setenv("ELEVENLABS_API_KEY", "env-key")
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: "vault-key")
+        assert ElevenLabsTTS(VoiceConfig())._get_api_key() == "env-key"
 
 
 # ── TestVoiceConfig ──────────────────────────────────────────────
@@ -853,8 +873,12 @@ class TestTTSSynthesisError:
                 await provider.synthesize_full("hello", config)
 
     @pytest.mark.asyncio
-    async def test_elevenlabs_raises_on_no_api_key(self) -> None:
+    async def test_elevenlabs_raises_on_no_api_key(self, monkeypatch) -> None:
+        from core.voice import tts_elevenlabs
         from core.voice.tts_base import TTSSynthesisError
+
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: None)
 
         provider = ElevenLabsTTS(VoiceConfig())
         config = TTSConfig(provider="elevenlabs", voice_id="test-id")
