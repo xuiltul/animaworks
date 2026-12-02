@@ -1141,7 +1141,7 @@ class ElevenLabsVoiceConfig(BaseModel):
     """ElevenLabs TTS API settings."""
 
     api_key_env: str = "ELEVENLABS_API_KEY"
-    model_id: str = "eleven_flash_v2_5"
+    model_id: str = "eleven_v4_turbo"
 
 
 class StyleBertVits2Config(BaseModel):
