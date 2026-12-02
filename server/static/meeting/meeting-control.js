@@ -1,0 +1,82 @@
+// AnimaWorks - Digital Anima Framework
+// Copyright (C) 2026 AnimaWorks Authors
+// SPDX-License-Identifier: Apache-2.0
+//
+// The meeting client's own buttons, through a control endpoint that whoever
+// launched the bridge provides (?control=<url>&control_token=<token>): for
+// example a helper that reads and presses Zoom's mute item on the same machine.
+//
+//   GET  <control>/state   -> { meeting: bool, muted: bool|null, ... }
+//   POST <control>/unmute  -> unmutes only when muted (the helper reads the state first)
+//
+// Without a control endpoint every call is a no-op: the attendee's microphone
+// is then left to the people in the meeting.
+
+export function createMeetingControl({
+  url,
+  token,
+  fetchImpl = globalThis.fetch,
+  now = () => Date.now(),
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  log = () => {},
+} = {}) {
+  const base = String(url || '').replace(/\/+$/, '');
+  let lastUnmute = Number.NEGATIVE_INFINITY;
+  let pending = null;
+
+  async function call(method, path) {
+    try {
+      const res = await fetchImpl(`${base}${path}`, {
+        method,
+        headers: { 'X-Anima-Meeting-Token': token || '' },
+      });
+      const body = await res.json().catch(() => ({}));
+      return { ...body, ok: res.ok, status: res.status };
+    } catch (err) {
+      return { ok: false, status: 0, error: String(err?.message || err) };
+    }
+  }
+
+  return {
+    enabled: Boolean(base),
+
+    state() {
+      return base ? call('GET', '/state') : Promise.resolve(null);
+    },
+
+    // Before speaking: unmute if muted. Repeated calls within minGapMs share
+    // one request (a reply calls this when it starts and when its voice starts).
+    ensureUnmuted(minGapMs = 3000) {
+      if (!base) return Promise.resolve(null);
+      if (pending) return pending;
+      if (now() - lastUnmute < minGapMs) return Promise.resolve(null);
+      lastUnmute = now();
+      pending = call('POST', '/unmute').then((result) => {
+        pending = null;
+        if (!result.ok) log('unmute failed:', result.status, result.error || '');
+        else if (result.changed) log('unmuted the meeting microphone');
+        return result;
+      });
+      return pending;
+    },
+
+    // Wait until the meeting client is in the meeting, so the first words
+    // (the greeting) are heard. Resolves false without waiting when the control
+    // cannot tell (no permission, unreachable), and after timeoutMs.
+    async waitForMeeting({ timeoutMs = 300000, intervalMs = 2000, onWait = () => {} } = {}) {
+      if (!base) return true;
+      const until = now() + timeoutMs;
+      while (now() < until) {
+        const state = await call('GET', '/state');
+        if (!state.ok) {
+          log('meeting control unavailable:', state.status, state.error || '');
+          return false;
+        }
+        if (state.meeting) return true;
+        onWait(state);
+        await sleep(intervalMs);
+      }
+      return false;
+    },
+  };
+}
