@@ -393,3 +393,33 @@ def test_meeting_tts_loader_keeps_speed_and_pitch(tmp_path) -> None:  # type: ig
     )
     cfg = _meeting_tts_loader("gemini", "Leda")(tmp_path, "sakura", VoiceConfig())
     assert (cfg.provider, cfg.voice_id, cfg.speed, cfg.pitch) == ("gemini", "Leda", 1.2, 0.1)
+
+
+@pytest.mark.asyncio
+async def test_meeting_call_labels_the_newest_lines_before_answering() -> None:
+    """Who said the latest lines (the call included) is known before the Anima answers."""
+    sess, _, _ = _make_session(["ログイン画面が遅いです", "さくら、どう思う？"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    diarized: list[int] = []
+
+    async def diarize(audio: bytes) -> dict:
+        diarized.append(len(audio))
+        # both utterances in one request: 0.5 s each, separated by the 0.8 s gap
+        return {
+            "words": [
+                {"type": "word", "text": "ログイン画面が遅いです", "start": 0.0, "end": 0.4, "speaker_id": "speaker_0"},
+                {"type": "word", "text": "さくら、どう思う？", "start": 1.3, "end": 1.7, "speaker_id": "speaker_1"},
+            ]
+        }
+
+    assert sess._meeting is not None
+    sess._meeting.use_speakers(diarize)
+    await _speak(sess)
+    await _speak(sess)
+    await _drain(sess)
+
+    assert len(diarized) == 1
+    prompt = sess._respond_to_text.call_args.args[0]
+    assert "話者A(" in prompt and "ログイン画面が遅いです" in prompt
+    assert "話者B(" in prompt and "話者未確定" not in prompt.split("---")[1]
+    await sess.close()

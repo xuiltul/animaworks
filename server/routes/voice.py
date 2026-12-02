@@ -176,6 +176,8 @@ def create_voice_router() -> APIRouter:
             if meeting is not None:
                 extra_terms = [term.strip() for term in (ws.query_params.get("keyterms") or "").split(",")]
                 stt = ElevenLabsSTT(keyterms=keyterms_for(meeting.settings, extra_terms))
+                # who said what: speakers told apart by ElevenLabs diarization
+                meeting.use_speakers(stt.diarize_async)
             else:
                 stt = _get_stt(voice_config)
             logger.debug("Resolving per-Anima front voice settings from %s", animas_dir / name / "status.json")

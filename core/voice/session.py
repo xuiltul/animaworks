@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime
 import hashlib
 import io
@@ -81,6 +82,8 @@ logger = logging.getLogger(__name__)
 
 MAX_AUDIO_BUFFER_BYTES = 60 * 16_000 * 2  # 60 seconds of 16kHz 16-bit mono PCM
 PCM16_SAMPLE_RATE = 16_000
+# Meeting mode: how long a call waits for the newest utterances to get their speakers.
+MEETING_LABEL_WAIT_SEC = 3.0
 PCM16_BYTES_PER_SAMPLE = 2
 MIN_SPEECH_SEC = 0.35
 MIN_SPEECH_BYTES = int(MIN_SPEECH_SEC * PCM16_SAMPLE_RATE * PCM16_BYTES_PER_SAMPLE)
@@ -356,7 +359,7 @@ class VoiceSession:
         # Engines without a rolling decode (e.g. ElevenLabs) transcribe each
         # utterance once at speech_end instead of feeding the streamer.
         self._streaming_enabled = bool(getattr(stt, "supports_streaming", True))
-        self._meeting_queue: asyncio.Queue[tuple[bytes, str]] | None = None
+        self._meeting_queue: asyncio.Queue[tuple[bytes, str, datetime.datetime]] | None = None
         self._meeting_worker: asyncio.Task[None] | None = None
         self._meeting_reply_task: asyncio.Task[None] | None = None
         self._stt = stt
@@ -739,7 +742,8 @@ class VoiceSession:
             return
         if self._meeting_queue is None:
             self._meeting_queue = asyncio.Queue()
-        self._meeting_queue.put_nowait((audio, from_person))
+        started_at = self._meeting.now() - datetime.timedelta(seconds=len(audio) / (PCM16_SAMPLE_RATE * 2))
+        self._meeting_queue.put_nowait((audio, from_person, started_at))
         if self._meeting_worker is None or self._meeting_worker.done():
             self._meeting_worker = asyncio.create_task(self._meeting_stt_loop(), name=f"meeting-stt-{self._anima_name}")
 
@@ -749,7 +753,7 @@ class VoiceSession:
         if queue is None or meeting is None:
             return
         while not self._closed:
-            audio, from_person = await queue.get()
+            audio, from_person, started_at = await queue.get()
             try:
                 result = await self._stt.transcribe_buffer_async(audio)
             except Exception as e:
@@ -759,7 +763,7 @@ class VoiceSession:
             text = str((result or {}).get("raw_text", "")).strip()
             if not text:
                 continue
-            meeting.add_utterance(text)
+            meeting.add_utterance(text, audio=audio, started_at=started_at)
             await self._transport.send_event({"type": "transcript", "text": text})
             if not meeting.is_addressed(text):
                 continue
@@ -781,6 +785,9 @@ class VoiceSession:
         self._active_turn = turn
         self._processing = True
         try:
+            # who said the latest lines (the call included) matters most: label them first, briefly
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(meeting.label_pending(), timeout=MEETING_LABEL_WAIT_SEC)
             await self._respond_to_text(meeting.addressed_prompt(text), from_person, send_transcript=False)
         except Exception:
             logger.exception("Meeting reply failed (%s)", self._anima_name)
