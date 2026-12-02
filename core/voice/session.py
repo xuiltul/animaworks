@@ -84,6 +84,10 @@ MAX_AUDIO_BUFFER_BYTES = 60 * 16_000 * 2  # 60 seconds of 16kHz 16-bit mono PCM
 PCM16_SAMPLE_RATE = 16_000
 # Meeting mode: how long a call waits for the newest utterances to get their speakers.
 MEETING_LABEL_WAIT_SEC = 3.0
+# How long a call waits for the bridge page's picture of the meeting screen.
+MEETING_SCREEN_WAIT_SEC = 3.0
+MEETING_SCREEN_MAX_B64 = 4 * 1024 * 1024
+_MEETING_SCREEN_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 PCM16_BYTES_PER_SAMPLE = 2
 MIN_SPEECH_SEC = 0.35
 MIN_SPEECH_BYTES = int(MIN_SPEECH_SEC * PCM16_SAMPLE_RATE * PCM16_BYTES_PER_SAMPLE)
@@ -355,6 +359,10 @@ class VoiceSession:
         """
         self._anima_name = anima_name
         self._meeting = meeting
+        # The bridge page can send a picture of the meeting client on a call (enable_meeting_screen).
+        self._meeting_screen = False
+        self._screen_waiters: dict[int, asyncio.Future[dict[str, Any]]] = {}
+        self._screen_seq = 0
         self._transport = transport if meeting is None else _MeetingTranscriptTap(transport, meeting)
         # Engines without a rolling decode (e.g. ElevenLabs) transcribe each
         # utterance once at speech_end instead of feeding the streamer.
@@ -776,6 +784,46 @@ class VoiceSession:
                 self._meeting_reply(text, from_person), name=f"meeting-reply-{self._anima_name}"
             )
 
+    def enable_meeting_screen(self) -> None:
+        """The bridge page can show the meeting client's window: ask for it on each call."""
+        self._meeting_screen = self._meeting is not None
+
+    async def handle_meeting_screen(self, data: dict[str, Any]) -> None:
+        """The bridge page's answer to a ``meeting_screen_request`` (with or without a picture)."""
+        try:
+            seq = int(data.get("id") or 0)
+        except (TypeError, ValueError):
+            return
+        waiter = self._screen_waiters.pop(seq, None)
+        if waiter is not None and not waiter.done():
+            waiter.set_result(data)
+
+    async def _meeting_screen_images(self) -> list[dict[str, str]]:
+        """A picture of the meeting screen now, as process_message images (empty when none comes)."""
+        if not self._meeting_screen:
+            return []
+        self._screen_seq += 1
+        seq = self._screen_seq
+        waiter: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+        self._screen_waiters[seq] = waiter
+        try:
+            await self._transport.send_event({"type": "meeting_screen_request", "id": seq})
+            data = await asyncio.wait_for(waiter, timeout=MEETING_SCREEN_WAIT_SEC)
+        except TimeoutError:
+            logger.info("meeting: no screen picture within %.0fs anima=%s", MEETING_SCREEN_WAIT_SEC, self._anima_name)
+            return []
+        finally:
+            self._screen_waiters.pop(seq, None)
+        media_type, b64 = data.get("media_type"), data.get("data")
+        if media_type not in _MEETING_SCREEN_TYPES or not isinstance(b64, str) or not b64:
+            if data.get("error"):
+                logger.info("meeting: screen picture unavailable anima=%s: %s", self._anima_name, data.get("error"))
+            return []
+        if len(b64) > MEETING_SCREEN_MAX_B64:
+            logger.warning("meeting: screen picture too large (%d chars) anima=%s", len(b64), self._anima_name)
+            return []
+        return [{"data": b64, "media_type": media_type}]
+
     async def _meeting_reply(self, text: str, from_person: str) -> None:
         """Answer one wake-word utterance out loud, with recent meeting context."""
         meeting = self._meeting
@@ -786,10 +834,17 @@ class VoiceSession:
         self._active_turn = turn
         self._processing = True
         try:
-            # who said the latest lines (the call included) matters most: label them first, briefly
+            # the screen as it is now, while the latest lines (the call included) get their speakers
+            screen = asyncio.create_task(self._meeting_screen_images())
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(meeting.label_pending(), timeout=MEETING_LABEL_WAIT_SEC)
-            await self._respond_to_text(meeting.addressed_prompt(text), from_person, send_transcript=False)
+            images = await screen
+            await self._respond_to_text(
+                meeting.addressed_prompt(text, screen=bool(images)),
+                from_person,
+                send_transcript=False,
+                images=images,
+            )
         except Exception:
             logger.exception("Meeting reply failed (%s)", self._anima_name)
         finally:
@@ -929,8 +984,18 @@ class VoiceSession:
             self._carry_transcript = ""
         await self._respond_to_text(text, from_person)
 
-    async def _respond_to_text(self, text: str, from_person: str, *, send_transcript: bool = True) -> None:
-        """Run one reply turn for recognized *text* (LLM -> TTS)."""
+    async def _respond_to_text(
+        self,
+        text: str,
+        from_person: str,
+        *,
+        send_transcript: bool = True,
+        images: list[dict[str, str]] | None = None,
+    ) -> None:
+        """Run one reply turn for recognized *text* (LLM -> TTS).
+
+        ``images`` go to the full agent with the turn (the voice front lane is text only).
+        """
         turn = self._active_turn
         if turn is not None:
             turn.transcript = text
@@ -989,6 +1054,7 @@ class VoiceSession:
             async for ipc_response in self._front_conversation.stream_full_agent(
                 text,
                 from_person=from_person,
+                extra_params={"images": images} if images else None,
                 ipc_timeout=timeout,
             ):
                 if self._interrupted:

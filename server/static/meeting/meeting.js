@@ -241,7 +241,15 @@ async function start() {
     await control.ensureUnmuted(0);
   }
 
+  // When called, the server asks for the meeting screen; the control takes the picture.
+  voice.on('meetingScreenRequest', async ({ id } = {}) => {
+    const shot = await control.screen();
+    voice.sendMessage({ type: 'meeting_screen', id, ...shot });
+    log(shot.data ? `sent the meeting screen (${Math.round(shot.data.length / 1024)} KB)` : `no meeting screen: ${shot.error}`);
+  });
+
   const params = { mode: 'meeting' };
+  if (control.enabled) params.screen = '1';
   for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds', 'tts', 'voice']) {
     if (q.get(key)) params[key] = q.get(key);
   }

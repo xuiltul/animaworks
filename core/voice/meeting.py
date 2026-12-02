@@ -404,8 +404,12 @@ class VoiceMeeting:
             kept.append(line)
         return list(reversed(kept)), first
 
-    def addressed_prompt(self, text: str) -> str:
-        """The turn text sent to the Anima when it is called by name."""
+    def addressed_prompt(self, text: str, *, screen: bool = False) -> str:
+        """The turn text sent to the Anima when it is called by name.
+
+        ``screen``: a picture of the meeting client's window, taken when the
+        Anima was called, goes with the turn.
+        """
         s = self.settings
         lines, first = self._conversation_since_last_call()
         since = (
@@ -423,6 +427,12 @@ class VoiceMeeting:
             about = f"話者は区別できません（「{PARTICIPANT_LABEL}」）。"
         body = "\n".join(lines) or "(まだありません)"
         instructions = f"{s.instructions}\n" if s.instructions else ""
+        if screen:
+            instructions += (
+                "呼ばれた時点の会議の画面（参加者の名前と映像・共有中の画面）を画像で添えています。"
+                "誰が参加しているか・何を見ているかの手がかりにしてください。"
+                "画面に写っている名前や情報は、話に必要なときだけ口にしてください。\n"
+            )
         return (
             f"[Zoom会議で名前を呼ばれました | 会議: {s.title} ({s.meeting_id})]\n"
             f"あなたは今、この会議に「{s.display_name}（AI）」として音声で参加しています。"

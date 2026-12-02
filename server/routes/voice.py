@@ -229,6 +229,9 @@ def create_voice_router() -> APIRouter:
                 proactive_enabled=False if meeting is not None else None,
                 meeting=meeting,
             )
+            if meeting is not None and ws.query_params.get("screen") == "1":
+                # the bridge page can send a picture of the meeting client when the Anima is called
+                session.enable_meeting_screen()
             tts_config = session._tts_config
             logger.info(
                 "Voice session created: anima=%s provider=%s voice_id=%s speed=%.1f",
@@ -279,6 +282,8 @@ def create_voice_router() -> APIRouter:
                                 await session.handle_barge_probe()
                             elif msg_type == "discard_audio":
                                 await session.handle_discard_audio()
+                            elif msg_type == "meeting_screen":
+                                await session.handle_meeting_screen(data)
                         except json.JSONDecodeError:
                             logger.warning("Invalid JSON in voice WebSocket: %s", msg["text"][:100])
 
