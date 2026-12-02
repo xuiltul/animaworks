@@ -124,6 +124,29 @@ async def test_close_without_lines_sends_nothing() -> None:
 
 
 @pytest.mark.asyncio
+async def test_own_lines_alone_are_not_delivered() -> None:
+    inject = MagicMock()
+    meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    meeting.add_own("さくらです。会議に参加しています。")
+    assert await meeting.flush() is True
+    await meeting.close()
+    inject.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_greeting_is_delivered_once_someone_speaks() -> None:
+    inject = MagicMock()
+    meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    meeting.add_own("あいさつ")
+    meeting.add_utterance("よろしく")
+    await meeting.flush()
+    assert inject.call_args_list[0].kwargs["content"].splitlines()[1:] == [
+        "さくら(10:05:07): あいさつ",
+        "参加者(10:05:07): よろしく",
+    ]
+
+
+@pytest.mark.asyncio
 async def test_failed_delivery_keeps_lines_for_next_flush() -> None:
     inject = MagicMock(side_effect=[RuntimeError("disk"), None])
     meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)

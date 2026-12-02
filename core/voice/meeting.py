@@ -113,6 +113,7 @@ class VoiceMeeting:
         self._seq = 1
         self._delivered = 0
         self._gap_pending = False
+        self._heard = False
         self._lock = asyncio.Lock()
         self._flush_task: asyncio.Task[None] | None = None
         self._closed = False
@@ -130,6 +131,7 @@ class VoiceMeeting:
 
     def add_utterance(self, text: str) -> str:
         """Record a participant utterance; flush early when the chunk is full."""
+        self._heard = True
         line = self._line(PARTICIPANT_LABEL, text.strip())
         if self._append(line):
             self._schedule_flush()
@@ -211,9 +213,14 @@ class VoiceMeeting:
         return True
 
     async def flush(self) -> bool:
-        """Deliver the buffered lines as one chunk (no-op when empty)."""
+        """Deliver the buffered lines as one chunk.
+
+        Nothing is delivered until a participant has been heard, so a bridge
+        that only greeted (a test, a reload before anyone spoke) leaves no
+        meeting behind in the inbox.
+        """
         async with self._lock:
-            if not self._buffer:
+            if not self._buffer or not self._heard:
                 return True
             lines = self._buffer
             seq = self._seq
