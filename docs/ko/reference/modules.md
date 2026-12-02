@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=e9fdf42c83db1e406aee28e960ecdd9429733eec4b28298bcd221b31c48ce173 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=221a3f005319df5a823fc884665307f0460d7e1ece0591c624ce2b95b779db0d generated=2026-12-02 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 모듈 목록
 
@@ -301,7 +301,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 1068 | — |
 | `core.execution.events` | 255 | — |
-| `core.execution.fallback_activity` | 290 | Activity-log integration for ephemeral runtime model fallback. |
+| `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
 | `core.execution.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
 | `core.execution.mcp_env` | 39 | — |
@@ -550,7 +550,7 @@ LLM 오류 분류, 레이트 제어, 리트라이의 공통 기능.
 |---|---:|---|
 | `core.llm` | 1 | LLM-related core utilities. |
 | `core.llm.guard.backoff` | 42 | Backoff timing helpers for coordinated LLM retry. |
-| `core.llm.guard.error_classifier` | 805 | Centralized LLM API error classification for coordinated recovery. |
+| `core.llm.guard.error_classifier` | 818 | Centralized LLM API error classification for coordinated recovery. |
 | `core.llm.guard.rate_guard` | 341 | Cross-process LLM rate guard (fleet-wide circuit breaker). |
 | `core.llm.helper_completion` | 145 | — |
 | `core.llm.oneshot` | 990 | Shared LLM helper utilities for memory-management modules. |

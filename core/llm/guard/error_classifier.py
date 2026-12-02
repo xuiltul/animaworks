@@ -51,6 +51,7 @@ class FailoverReason(enum.Enum):
     NETWORK = "network"  # transport failure — retry
     SERVER_ERROR = "server_error"  # 500/502 — retry
     INVALID_REQUEST = "invalid_request"  # malformed request — deterministic, terminal
+    MODEL_UNAVAILABLE = "model_unavailable"  # engine no longer offers the configured model — config, human action
     UNKNOWN = "unknown"  # unclassifiable — degrade to current behavior
 
 
@@ -99,6 +100,7 @@ _HINTS: dict[FailoverReason, RecoveryHint] = {
     FailoverReason.NETWORK: RecoveryHint(retryable=True, fallback_ok=True, backoff_s=None, is_terminal=False),
     FailoverReason.SERVER_ERROR: RecoveryHint(retryable=True, fallback_ok=True, backoff_s=None, is_terminal=False),
     FailoverReason.INVALID_REQUEST: RecoveryHint(retryable=False, fallback_ok=True, backoff_s=None, is_terminal=True),
+    FailoverReason.MODEL_UNAVAILABLE: RecoveryHint(retryable=False, fallback_ok=True, backoff_s=None, is_terminal=True),
     FailoverReason.UNKNOWN: RecoveryHint(retryable=True, fallback_ok=True, backoff_s=None, is_terminal=False),
 }
 
@@ -285,6 +287,15 @@ _REQUEST_VALIDATION_PATTERNS = (
     "invalid_request_error",
     "unknown_parameter",
     "unsupported_parameter",
+)
+
+# The engine rejects the configured model name itself — it was renamed or
+# removed (agy 1.5.21 dropped ``gemini-4-argon`` when it self-updated).  Every
+# call fails the same way until the anima's config changes, so the engine is
+# blocked like an auth failure and the fleet moves to the next fallback.
+_MODEL_UNAVAILABLE_PATTERNS = (
+    "invalid model selection",
+    "is not recognized as a known model",
 )
 
 _AUTH_PATTERNS = (
@@ -602,6 +613,8 @@ def _classify_by_message(
         return FailoverReason.BILLING, _hint_for(FailoverReason.BILLING)
     if any(p in msg for p in _CONTEXT_OVERFLOW_PATTERNS):
         return FailoverReason.CONTEXT_OVERFLOW, _hint_for(FailoverReason.CONTEXT_OVERFLOW)
+    if any(p in msg for p in _MODEL_UNAVAILABLE_PATTERNS):
+        return FailoverReason.MODEL_UNAVAILABLE, _hint_for(FailoverReason.MODEL_UNAVAILABLE)
     if any(p in msg for p in _AUTH_PATTERNS):
         return FailoverReason.AUTH, _hint_for(FailoverReason.AUTH)
     if any(p in msg for p in _TIMEOUT_PATTERNS):

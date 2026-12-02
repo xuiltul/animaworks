@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 832b62630672dc56ab1572f9790fdcb1b986845b6ebd8e25722757baedd0c111 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 68df8640fd4250bb9aebf9bea34ad46897f0f0f9881b84fc1e4d9afc7fca3970 -->
 
 # モジュール一覧
 
@@ -301,7 +301,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 1068 | — |
 | `core.execution.events` | 255 | — |
-| `core.execution.fallback_activity` | 290 | Activity-log integration for ephemeral runtime model fallback. |
+| `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
 | `core.execution.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
 | `core.execution.mcp_env` | 39 | — |
@@ -550,7 +550,7 @@ LLM エラー分類、レート制御、リトライの共通機能。
 |---|---:|---|
 | `core.llm` | 1 | LLM-related core utilities. |
 | `core.llm.guard.backoff` | 42 | Backoff timing helpers for coordinated LLM retry. |
-| `core.llm.guard.error_classifier` | 805 | Centralized LLM API error classification for coordinated recovery. |
+| `core.llm.guard.error_classifier` | 818 | Centralized LLM API error classification for coordinated recovery. |
 | `core.llm.guard.rate_guard` | 341 | Cross-process LLM rate guard (fleet-wide circuit breaker). |
 | `core.llm.helper_completion` | 145 | — |
 | `core.llm.oneshot` | 990 | Shared LLM helper utilities for memory-management modules. |
