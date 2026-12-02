@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/README.md -->
-<!-- i18n: source-sha256=11d18cc9505a336e946bf8c4aacb5b825dd1cd47ee5c37ece9660abdb6276de1 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017 translator=2 -->
+<!-- i18n: source-sha256=afac0ce77087567fce522c6a893c7b5d0babe20019c3a73b089a1415e706367e generated=2026-12-02 engine=local model=deepseek-v4.1-flash-1017 translator=2 -->
 
 # Reference
 
