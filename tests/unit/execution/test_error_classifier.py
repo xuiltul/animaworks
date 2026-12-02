@@ -408,6 +408,22 @@ def test_classifier_swallows_internal_errors() -> None:
     assert hint.retryable is True
 
 
+@pytest.mark.parametrize(
+    "message",
+    [
+        'invalid model selection (--model "gemini-4-argon" --effort "high"): '
+        '--effort is not supported for model "gemini-4-argon"',
+        'invalid model selection (--model "gemini-4-argon" --effort ""): model gemini-4-argon is not '
+        "recognized as a known model or custom model in settings",
+    ],
+)
+def test_agy_model_selection_error_is_model_unavailable(message: str) -> None:
+    reason, hint = classify_llm_error_message(message)
+    assert reason is FailoverReason.MODEL_UNAVAILABLE
+    assert hint.fallback_ok is True
+    assert hint.retryable is False
+
+
 def test_message_classifier_unknown_degrades_safely() -> None:
     reason, hint = classify_llm_error_message("something unrecognised")
     assert reason is FailoverReason.UNKNOWN
