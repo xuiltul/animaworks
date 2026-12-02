@@ -19,14 +19,31 @@
       mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%); }
     #avatar .bustup-animator-stage { border-radius: 0; }
     #avatar .bustup-animator-breather { transform-origin: 50% 100%; }
-    #state { position: absolute; right: 3vw; top: 3vh; padding: .4vh 1vw; border-radius: 1vh; font-size: 2.4vh;
-      background: rgba(0, 0, 0, .45); }
-    #state[data-s="speaking"] { background: rgba(214, 74, 120, .75); }
-    #state[data-s="thinking"] { background: rgba(90, 90, 160, .75); }
+    /* Sizes are for a small meeting tile: the whole page is scaled down to a few hundred pixels. */
+    #state { position: absolute; right: 2.5vw; top: 2.5vh; padding: .7vh 1.6vw; border-radius: 1.4vh; font-size: 4.4vh;
+      font-weight: 700; background: rgba(0, 0, 0, .5); }
+    #state[data-s="speaking"] { background: rgba(214, 74, 120, .85); }
+    #state[data-s="thinking"] { background: rgba(80, 80, 190, .9); }
     #state[data-s="offline"] { background: rgba(120, 30, 30, .85); }
-    #caption { position: absolute; left: 50%; bottom: 12vh; transform: translateX(-50%); max-width: 80vw;
-      padding: .8vh 1.4vw; border-radius: 1vh; background: rgba(0, 0, 0, .6); font-size: 3vh; line-height: 1.4;
-      text-align: center; }
+    #talk { position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%); width: 94vw; display: flex;
+      flex-direction: column; align-items: center; gap: 1.6vh; }
+    /* what she was asked, while she thinks and answers */
+    #heard { max-width: 100%; padding: .8vh 2vw; border-radius: 1.4vh; background: rgba(255, 255, 255, .9); color: #222;
+      font-size: 4.6vh; line-height: 1.35; text-align: center; font-weight: 600; }
+    #heard:empty { display: none; }
+    /* thinking: a big pill with moving dots and a pulsing frame, readable even in a thumbnail */
+    #thinking { display: none; align-items: center; gap: 1.6vw; padding: 1.4vh 3vw; border-radius: 999px;
+      background: rgba(80, 80, 190, .92); font-size: 6.4vh; font-weight: 800; letter-spacing: .06em; }
+    #stage[data-s="thinking"] #thinking { display: flex; }
+    #thinking i { width: 2vh; height: 2vh; border-radius: 50%; background: #fff; animation: think-dot 1s ease-in-out infinite; }
+    #thinking i:nth-of-type(2) { animation-delay: .15s; }
+    #thinking i:nth-of-type(3) { animation-delay: .3s; }
+    @keyframes think-dot { 0%, 70%, 100% { transform: translateY(0); opacity: .45; } 35% { transform: translateY(-1.8vh); opacity: 1; } }
+    #stage[data-s="thinking"]::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 0 1.4vh rgba(110, 110, 255, .85); animation: think-frame 1.1s ease-in-out infinite alternate; }
+    @keyframes think-frame { from { opacity: .35; } to { opacity: 1; } }
+    #caption { max-width: 100%; padding: 1vh 2.2vw; border-radius: 1.6vh; background: rgba(0, 0, 0, .72); font-size: 5.8vh;
+      line-height: 1.35; text-align: center; font-weight: 600; }
     #caption:empty { display: none; }
     #debug { position: absolute; left: 1vw; top: 1vh; width: 40vw; max-height: 60vh; overflow: auto; font-size: 12px;
       background: rgba(0, 0, 0, .7); padding: 6px; white-space: pre-wrap; display: none; }
@@ -41,7 +58,11 @@
     <div id="backdrop"></div>
     <div id="avatar"></div>
     <div id="state" data-s="offline">接続中</div>
-    <div id="caption"></div>
+    <div id="talk">
+      <div id="heard"></div>
+      <div id="thinking"><span>考えています</span><i></i><i></i><i></i></div>
+      <div id="caption"></div>
+    </div>
     <div id="debug"></div>
     <div id="start">クリックして開始</div>
   </div>

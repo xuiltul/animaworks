@@ -43,7 +43,17 @@ function setState(state, label) {
   const el = $('state');
   el.dataset.s = state;
   el.textContent = label;
+  $('stage').dataset.s = state;
 }
+
+// The tile is small: show the end of long text.
+function tail(text, max) {
+  const value = String(text || '').trim();
+  return value.length > max ? `…${value.slice(-max)}` : value;
+}
+
+const fold = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+const WAKE = (q.get('wake') || q.get('display_name') || anima).split(',').map(fold).filter(Boolean);
 
 function cleanText(text) {
   return String(text || '')
@@ -116,6 +126,10 @@ async function start() {
     if (!voice.isTTSPlaying) rest();
   };
   let reply = '';
+  let lastHeard = '';
+  let lastCalled = '';
+  let clearTimer = 0;
+  let thinkingSince = 0;
   voice.on('connected', () => {
     setState('listening', '聞いています');
     log('connected');
@@ -127,31 +141,63 @@ async function start() {
   });
   voice.on('error', ({ message } = {}) => log('error:', message));
   voice.on('status', ({ state } = {}) => log('status:', state));
-  voice.on('transcript', ({ text } = {}) => log('heard:', text));
+  voice.on('transcript', ({ text } = {}) => {
+    log('heard:', text);
+    lastHeard = text || '';
+    if (WAKE.some((w) => fold(text).includes(w))) lastCalled = lastHeard;
+  });
+  const backToListening = () => {
+    setState('listening', '聞いています');
+    clearTimeout(clearTimer);
+    clearTimer = setTimeout(() => {
+      if (voice.isTTSPlaying) return;
+      $('caption').textContent = '';
+      $('heard').textContent = '';
+    }, 6000);
+  };
   voice.on('responseStart', () => {
     reply = '';
+    clearTimeout(clearTimer);
+    clearTimeout(restTimer);
+    thinkingSince = Date.now();
+    const asked = lastCalled || lastHeard;
+    lastCalled = '';
+    $('heard').textContent = asked ? `「${tail(asked, 34)}」` : '';
+    $('caption').textContent = '';
     setState('thinking', '考えています');
+    animator.setExpression('thinking');
   });
   voice.on('responseText', ({ text } = {}) => {
     reply += text || '';
-    $('caption').textContent = cleanText(reply);
+    $('caption').textContent = tail(cleanText(reply), 56);
   });
   voice.on('ttsStart', () => {
     setState('speaking', '話しています');
+    thinkingSince = 0;
+    if (animator.expression === 'thinking') animator.setExpression('neutral');
     animator.startLipsync(() => voice.ttsRMS);
   });
   voice.on('playbackEnd', () => {
     animator.stopLipsync();
     rest();
-    setState('listening', '聞いています');
-    setTimeout(() => {
-      if (!voice.isTTSPlaying) $('caption').textContent = '';
-    }, 6000);
+    backToListening();
   });
   voice.on('responseDone', ({ emotion } = {}) => {
     showEmotion(emotion);
-    if (!voice.isTTSPlaying) setState('listening', '聞いています');
+    if (!voice.isTTSPlaying) {
+      thinkingSince = 0;
+      backToListening();
+      rest();
+    }
   });
+  // A reply that never comes (error, dropped turn) does not leave her "thinking" forever.
+  setInterval(() => {
+    if (thinkingSince && Date.now() - thinkingSince > 90000 && !voice.isTTSPlaying) {
+      thinkingSince = 0;
+      backToListening();
+      rest();
+    }
+  }, 5000);
   voice.on('emotion', ({ emotion } = {}) => showEmotion(emotion));
 
   const params = { mode: 'meeting' };

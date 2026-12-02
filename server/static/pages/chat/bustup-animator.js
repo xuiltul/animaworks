@@ -289,6 +289,11 @@ export class BustupAnimator {
     layer.el.classList.toggle("static", mode === "static");
   }
 
+  /** 今の表情（setExpression で最後に指定したもの） */
+  get expression() {
+    return this._expression;
+  }
+
   /**
    * 表情のフレームセットをプリロードし、揃ったら約300msのクロスフェードで切替。
    * フレームセットが無い表情は静的フォールバック画像1枚へ。

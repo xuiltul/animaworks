@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 BASE_URL = "https://api.elevenlabs.io/v1"
 DEFAULT_API_KEY_ENV = "ELEVENLABS_API_KEY"
-DEFAULT_MODEL_ID = "eleven_flash_v2_5"
+DEFAULT_MODEL_ID = "eleven_v4_turbo"
 HTTP_TIMEOUT = 60.0
 
 
