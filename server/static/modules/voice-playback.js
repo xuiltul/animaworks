@@ -6,6 +6,17 @@
  * gain → MediaStreamDestination → RTCPeerConnection pair → <audio srcObject>,
  * so Chrome-family AEC can use TTS as the echo reference.
  */
+// Meeting bridge: play into a specific output (e.g. a virtual audio cable)
+// and skip the AEC loopback (the meeting never plays our voice back to us).
+let _outputOverride = null;
+
+/**
+ * @param {{sinkId?: string, disableAec?: boolean} | null} override
+ */
+export function setVoiceOutputOverride(override) {
+  _outputOverride = override || null;
+}
+
 export class VoicePlayback {
   constructor() {
     this._ctx = null;
@@ -36,6 +47,11 @@ export class VoicePlayback {
     }
     if (!this._ctx) {
       this._ctx = new AudioContext();
+      if (_outputOverride?.sinkId && typeof this._ctx.setSinkId === 'function') {
+        this._ctx.setSinkId(_outputOverride.sinkId).catch((err) => {
+          console.warn('[VoicePlayback] setSinkId failed:', err);
+        });
+      }
       this._gainNode = this._ctx.createGain();
       this._gainNode.gain.value = this._volume;
       // RMS tap for lip-sync: gain -> analyser (+ destination downstream).
@@ -44,7 +60,7 @@ export class VoicePlayback {
       this._analyser.smoothingTimeConstant = 0.5;
       this._gainNode.connect(this._analyser);
       this._gainNode.connect(this._ctx.destination);
-      this._startAecLoopback();
+      if (!_outputOverride?.disableAec) this._startAecLoopback();
     }
     if (this._ctx.state === 'suspended' && !this._paused) {
       this._ctx.resume();

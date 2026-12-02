@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AnimaWorks Meeting Bridge</title>
+  <link rel="stylesheet" href="/styles/voice.css">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1d1b22; color: #f4f1f6;
+      font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
+    #stage { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 35%, var(--tint, #ffb7c5) -40%, #1d1b22 70%); }
+    #avatar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 94vh; aspect-ratio: 3 / 4; }
+    #avatar .bustup-animator-stage { border-radius: 0; }
+    #nameplate { position: absolute; left: 3vw; bottom: 3vh; padding: .5vh 1.2vw; border-radius: 1vh;
+      background: rgba(0, 0, 0, .55); font-size: 3.4vh; font-weight: 600; letter-spacing: .05em; }
+    #state { position: absolute; right: 3vw; top: 3vh; padding: .4vh 1vw; border-radius: 1vh; font-size: 2.4vh;
+      background: rgba(0, 0, 0, .45); }
+    #state[data-s="speaking"] { background: rgba(214, 74, 120, .75); }
+    #state[data-s="thinking"] { background: rgba(90, 90, 160, .75); }
+    #state[data-s="offline"] { background: rgba(120, 30, 30, .85); }
+    #caption { position: absolute; left: 50%; bottom: 12vh; transform: translateX(-50%); max-width: 80vw;
+      padding: .8vh 1.4vw; border-radius: 1vh; background: rgba(0, 0, 0, .6); font-size: 3vh; line-height: 1.4;
+      text-align: center; }
+    #caption:empty { display: none; }
+    #debug { position: absolute; left: 1vw; top: 1vh; width: 40vw; max-height: 60vh; overflow: auto; font-size: 12px;
+      background: rgba(0, 0, 0, .7); padding: 6px; white-space: pre-wrap; display: none; }
+    body.debug #debug { display: block; }
+    #start { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, .6); font-size: 4vh; cursor: pointer; }
+    body.needs-start #start { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="avatar"></div>
+    <div id="nameplate"></div>
+    <div id="state" data-s="offline">接続中</div>
+    <div id="caption"></div>
+    <div id="debug"></div>
+    <div id="start">クリックして開始</div>
+  </div>
+  <script type="module" src="/meeting/meeting.js"></script>
+</body>
+</html>

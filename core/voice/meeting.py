@@ -1,0 +1,266 @@
+from __future__ import annotations
+
+# AnimaWorks - Digital Anima Framework
+# Copyright (C) 2026 AnimaWorks Authors
+# SPDX-License-Identifier: Apache-2.0
+
+"""Meeting mode for a voice session (an Anima attending a video meeting).
+
+The browser bridge page sends the meeting's mixed audio over the normal voice
+WebSocket. In meeting mode the session:
+
+- transcribes every utterance and keeps a running meeting log,
+- answers out loud only when its wake word (the Anima's name) is heard,
+- delivers the log to the Anima inbox in chunks, in the same format as the
+  Zoom RTMS gateway (``[Zoom会議実況 チャンク#N …]`` / ``[Zoom会議終了 …]``),
+  so the meeting skills that handle RTMS transcripts handle these too.
+
+Speakers cannot be told apart (the bridge hears one mixed stream), so every
+line is attributed to a generic participant label; the Anima's own replies are
+logged under its display name.
+"""
+
+import asyncio
+import contextlib
+import logging
+import unicodedata
+import uuid
+from collections import deque
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from typing import Any
+
+from core.i18n import t
+from core.time_utils import now_local
+
+logger = logging.getLogger(__name__)
+
+PARTICIPANT_LABEL = "参加者"
+_GAP_NOTICE = "[接続断により一部欠落]"
+
+
+def _normalize(text: str) -> str:
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    return "".join(ch for ch in folded if not ch.isspace())
+
+
+@dataclass(frozen=True)
+class MeetingSettings:
+    """Per-connection meeting parameters (from the bridge page's query string)."""
+
+    anima_name: str
+    display_name: str
+    title: str
+    meeting_id: str
+    wake_words: tuple[str, ...]
+    chunk_interval_seconds: float = 60.0
+    chunk_max_chars: int = 4000
+    context_lines: int = 15
+
+    @classmethod
+    def from_query(cls, anima_name: str, params: Any) -> MeetingSettings:
+        """Build settings from a mapping of query parameters (strings)."""
+
+        def get(key: str, default: str = "") -> str:
+            value = params.get(key) if params is not None else None
+            return str(value).strip() if value else default
+
+        words = [w.strip() for w in get("wake").split(",") if w.strip()]
+        display = get("display_name") or (words[0] if words else anima_name)
+        if anima_name not in words:
+            words.append(anima_name)
+        try:
+            interval = float(get("chunk_seconds", "60"))
+        except ValueError:
+            interval = 60.0
+        return cls(
+            anima_name=anima_name,
+            display_name=display,
+            title=get("title", "会議"),
+            meeting_id=get("meeting_id", "voice-bridge"),
+            wake_words=tuple(words),
+            chunk_interval_seconds=min(max(interval, 10.0), 600.0),
+        )
+
+
+def _default_inject(anima_name: str) -> Callable[..., Any]:
+    from core.messaging.messenger import Messenger
+    from core.paths import get_shared_dir
+
+    messenger = Messenger(get_shared_dir(), anima_name)
+    return messenger.receive_external
+
+
+class VoiceMeeting:
+    """Running log, wake-word gate and inbox delivery for one attended meeting."""
+
+    def __init__(
+        self,
+        settings: MeetingSettings,
+        *,
+        inject: Callable[..., Any] | None = None,
+        clock: Callable[[], Any] = now_local,
+    ) -> None:
+        self.settings = settings
+        self._inject_fn = inject
+        self._clock = clock
+        self.meeting_uuid = f"bridge-{uuid.uuid4().hex[:12]}"
+        self._started = clock()
+        self._wake = tuple(w for w in (_normalize(x) for x in settings.wake_words) if w)
+        self._buffer: list[str] = []
+        self._buffer_chars = 0
+        self._recent: deque[str] = deque(maxlen=max(1, settings.context_lines))
+        self._seq = 1
+        self._delivered = 0
+        self._gap_pending = False
+        self._lock = asyncio.Lock()
+        self._flush_task: asyncio.Task[None] | None = None
+        self._closed = False
+
+    # ── Log ──────────────────────────────────────────────────
+
+    def _line(self, speaker: str, text: str) -> str:
+        return f"{speaker}({self._clock().strftime('%H:%M:%S')}): {text}"
+
+    def _append(self, line: str) -> bool:
+        self._buffer.append(line)
+        self._buffer_chars += len(line) + 1
+        self._recent.append(line)
+        return self._buffer_chars >= max(1, self.settings.chunk_max_chars)
+
+    def add_utterance(self, text: str) -> str:
+        """Record a participant utterance; flush early when the chunk is full."""
+        line = self._line(PARTICIPANT_LABEL, text.strip())
+        if self._append(line):
+            self._schedule_flush()
+        return line
+
+    def add_own(self, text: str) -> None:
+        """Record what the Anima itself said in the meeting."""
+        text = " ".join(text.split())
+        if text and self._append(self._line(self.settings.display_name, text)):
+            self._schedule_flush()
+
+    def is_addressed(self, text: str) -> bool:
+        """True when the utterance contains one of the wake words."""
+        normalized = _normalize(text)
+        return any(word in normalized for word in self._wake)
+
+    def recent_lines(self) -> list[str]:
+        return list(self._recent)
+
+    def addressed_prompt(self, text: str) -> str:
+        """The turn text sent to the Anima when it is called by name."""
+        s = self.settings
+        recent = "\n".join(f"- {line}" for line in self._recent) or "- (まだありません)"
+        return (
+            f"[Zoom会議で名前を呼ばれました | 会議: {s.title} ({s.meeting_id})]\n"
+            f"あなたは今、この会議に「{s.display_name}（AI）」として音声で参加しています。"
+            "あなたの返事はそのまま読み上げられ、参加者全員に聞こえます。"
+            "2〜3文で短く、話し言葉で答えてください。患者さんの名前は口に出さないでください。\n"
+            "会議の記録は別にチャンクで届きます（スキル zoom-meeting-live）。"
+            "Issue や作業を頼まれたら、その場で引き受けたことを短く伝え、手順はスキルに従ってください。\n"
+            f"直近の発言（話者は区別できません・古い順）:\n{recent}\n"
+            f"あなたへの呼びかけ: {text.strip()}"
+        )
+
+    def greeting(self) -> str:
+        name = self.settings.display_name
+        return (
+            f"{name}です。AI として会議に参加しています。話を聞いて、やることの候補を Slack に出します。"
+            f"用があるときは「{name}」と呼んでください。"
+        )
+
+    # ── Delivery ─────────────────────────────────────────────
+
+    def start(self) -> None:
+        if self._flush_task is None and not self._closed:
+            self._flush_task = asyncio.create_task(self._flush_loop(), name=f"meeting-flush-{self.meeting_uuid}")
+
+    def _schedule_flush(self) -> None:
+        with contextlib.suppress(RuntimeError):
+            asyncio.get_running_loop().create_task(self.flush())
+
+    async def _flush_loop(self) -> None:
+        try:
+            while not self._closed:
+                await asyncio.sleep(self.settings.chunk_interval_seconds)
+                await self.flush()
+        except asyncio.CancelledError:
+            pass
+
+    def _header(self, seq: int) -> str:
+        s = self.settings
+        return f"[Zoom会議実況 チャンク#{seq} | 会議: {s.title} ({s.meeting_id}) | {self._started.strftime('%H:%M')}〜]"
+
+    async def _deliver(self, content: str, *, source_seq: str, intent: str) -> bool:
+        inject = self._inject_fn or _default_inject(self.settings.anima_name)
+        try:
+            await asyncio.to_thread(
+                inject,
+                content=content,
+                source="zoom",
+                source_message_id=f"{self.meeting_uuid}:{source_seq}",
+                external_channel_id=self.settings.meeting_id,
+                external_thread_ts=f"zoom-{self.meeting_uuid}",
+                intent=intent,
+            )
+        except Exception:
+            logger.exception("Meeting bridge: failed to deliver %s for %s", source_seq, self.meeting_uuid)
+            return False
+        return True
+
+    async def flush(self) -> bool:
+        """Deliver the buffered lines as one chunk (no-op when empty)."""
+        async with self._lock:
+            if not self._buffer:
+                return True
+            lines = self._buffer
+            seq = self._seq
+            gap = self._gap_pending
+            self._buffer = []
+            self._buffer_chars = 0
+            self._seq += 1
+            self._gap_pending = False
+            body = ([_GAP_NOTICE] + lines) if gap else lines
+            ok = await self._deliver(
+                self._header(seq) + "\n" + "\n".join(body), source_seq=str(seq), intent="meeting_transcript"
+            )
+            if ok:
+                self._delivered += 1
+            else:
+                self._buffer = lines + self._buffer
+                self._buffer_chars += sum(len(line) + 1 for line in lines)
+                self._gap_pending = gap
+            return ok
+
+    async def close(self) -> None:
+        """Deliver what is left and the end notice; stop the flush loop."""
+        if self._closed:
+            return
+        self._closed = True
+        task = self._flush_task
+        self._flush_task = None
+        if task is not None and not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await task
+        await self.flush()
+        if self._delivered > 0:
+            s = self.settings
+            header = f"[Zoom会議終了 | 会議: {s.title} ({s.meeting_id}) | 全{self._delivered}チャンク配信済み]"
+            await self._deliver(f"{header}\n{t('zoom.meeting_ended_body')}", source_seq="end", intent="meeting_ended")
+        logger.info("Meeting bridge %s closed (%d chunks delivered)", self.meeting_uuid, self._delivered)
+
+
+def keyterms_for(settings: MeetingSettings, extra: Iterable[str] = ()) -> tuple[str, ...]:
+    """Vocabulary hints for STT: the wake words plus caller-supplied terms."""
+    seen: dict[str, None] = {}
+    for term in (*settings.wake_words, settings.display_name, *extra):
+        term = term.strip()
+        if term and term not in seen:
+            seen[term] = None
+    return tuple(seen)
+
+
+__all__ = ["MeetingSettings", "VoiceMeeting", "keyterms_for", "PARTICIPANT_LABEL"]
