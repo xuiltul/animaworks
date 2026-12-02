@@ -11,7 +11,8 @@
 // Capture the window as the meeting camera (e.g. OBS virtual camera).
 //
 // Query: anima (required), display_name, wake (comma list), title, meeting_id,
-//        keyterms (comma list), mic, speaker, chunk_seconds, debug=1
+//        keyterms (comma list), mic, speaker, chunk_seconds, debug=1,
+//        tts + voice (TTS engine and voice for the meeting, e.g. gemini / Leda)
 
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
@@ -129,7 +130,7 @@ async function start() {
   });
 
   const params = { mode: 'meeting' };
-  for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds']) {
+  for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds', 'tts', 'voice']) {
     if (q.get(key)) params[key] = q.get(key);
   }
   try {

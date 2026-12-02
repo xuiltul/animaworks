@@ -290,3 +290,18 @@ def test_result_parsing_and_http_error() -> None:
     assert stt._result(ok) == {"raw_text": "こんにちは", "language": "ja"}
     with pytest.raises(ElevenLabsSTTError):
         stt._result(httpx.Response(401, text="unauthorized"))
+
+
+def test_meeting_tts_loader_keeps_speed_and_pitch(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    from server.routes.voice import _meeting_tts_loader
+
+    anima = tmp_path / "sakura"
+    anima.mkdir()
+    (anima / "status.json").write_text(
+        json.dumps({"voice": {"tts_provider": "voicevox", "voice_id": "1", "speed": 1.2, "pitch": 0.1}}),
+        encoding="utf-8",
+    )
+    cfg = _meeting_tts_loader("gemini", "Leda")(tmp_path, "sakura", VoiceConfig())
+    assert (cfg.provider, cfg.voice_id, cfg.speed, cfg.pitch) == ("gemini", "Leda", 1.2, 0.1)
