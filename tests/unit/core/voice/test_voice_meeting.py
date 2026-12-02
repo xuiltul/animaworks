@@ -91,6 +91,15 @@ def test_addressed_prompt_contains_recent_lines_and_call() -> None:
 # ── Delivery ─────────────────────────────────────────────────
 
 
+@pytest.fixture(autouse=True)
+def _no_open_meetings():  # type: ignore[no-untyped-def]
+    from core.voice import meeting as meeting_module
+
+    meeting_module._OPEN_MEETINGS.clear()
+    yield
+    meeting_module._OPEN_MEETINGS.clear()
+
+
 @pytest.mark.asyncio
 async def test_flush_delivers_zoom_compatible_chunk_and_end_notice() -> None:
     inject = MagicMock()
@@ -147,6 +156,53 @@ async def test_greeting_is_delivered_once_someone_speaks() -> None:
 
 
 @pytest.mark.asyncio
+async def test_reconnect_within_grace_continues_the_same_meeting() -> None:
+    inject = MagicMock()
+    first, resumed = VoiceMeeting.attach(_settings(resume_seconds=30), inject=inject, clock=lambda: FIXED_NOW)
+    assert resumed is False
+    first.add_utterance("切れる前")
+    await first.release()  # connection dropped: close is pending
+
+    second, resumed = VoiceMeeting.attach(_settings(resume_seconds=30), inject=inject, clock=lambda: FIXED_NOW)
+    assert second is first and resumed is True
+    second.add_utterance("つながった後")
+    await second.flush()
+    assert inject.call_args_list[0].kwargs["content"].splitlines()[1:] == [
+        "[接続断により一部欠落]",
+        "参加者(10:05:07): 切れる前",
+        "参加者(10:05:07): つながった後",
+    ]
+    await second.release()
+    await second.close()
+    assert [c.kwargs["intent"] for c in inject.call_args_list] == ["meeting_transcript", "meeting_ended"]
+
+
+@pytest.mark.asyncio
+async def test_meeting_closes_when_grace_runs_out() -> None:
+    inject = MagicMock()
+    meeting, _ = VoiceMeeting.attach(_settings(resume_seconds=0.01), inject=inject, clock=lambda: FIXED_NOW)
+    meeting.add_utterance("一言")
+    await meeting.release()
+    await asyncio.sleep(0.05)
+    assert [c.kwargs["intent"] for c in inject.call_args_list] == ["meeting_transcript", "meeting_ended"]
+    again, resumed = VoiceMeeting.attach(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    assert resumed is False and again is not meeting
+
+
+@pytest.mark.asyncio
+async def test_second_bridge_shares_the_meeting_until_both_leave() -> None:
+    inject = MagicMock()
+    a, _ = VoiceMeeting.attach(_settings(resume_seconds=0), inject=inject, clock=lambda: FIXED_NOW)
+    b, resumed = VoiceMeeting.attach(_settings(resume_seconds=0), inject=inject, clock=lambda: FIXED_NOW)
+    assert b is a and resumed is True
+    a.add_utterance("一言")
+    await a.release()
+    inject.assert_not_called()
+    await b.release()
+    assert [c.kwargs["intent"] for c in inject.call_args_list] == ["meeting_transcript", "meeting_ended"]
+
+
+@pytest.mark.asyncio
 async def test_failed_delivery_keeps_lines_for_next_flush() -> None:
     inject = MagicMock(side_effect=[RuntimeError("disk"), None])
     meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
@@ -168,7 +224,7 @@ def _make_session(stt_texts: list[str]) -> tuple[VoiceSession, AsyncMock, MagicM
     tts.health_check = AsyncMock(return_value=True)
     ws = AsyncMock()
     inject = MagicMock()
-    meeting = VoiceMeeting(_settings(), inject=inject, clock=lambda: FIXED_NOW)
+    meeting = VoiceMeeting(_settings(resume_seconds=0), inject=inject, clock=lambda: FIXED_NOW)
     sess = VoiceSession(
         "sakura",
         MockVoiceTransport(ws),
