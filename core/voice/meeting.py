@@ -77,6 +77,9 @@ _GAP_NOTICE = "[接続断により一部欠落]"
 DEFAULT_ACK = "はい"
 CHAT_MAX_CHARS = 1000
 CHAT_WAIT_SEC = 15.0
+# The page only says whether it will leave: it leaves once the Anima's voice has finished,
+# which is after the turn that asked (and is waiting for this answer) has ended.
+LEAVE_WAIT_SEC = 5.0
 # a meeting saved on disk is continued only if the bridge comes back within this
 RESTORE_MAX_AGE = timedelta(minutes=30)
 _SAVE_DELAY_SEC = 2.0
@@ -512,6 +515,24 @@ class VoiceMeeting:
             return {"posted": True}
         return {"posted": False, "error": str(answer.get("error") or "not posted")}
 
+    async def request_leave(self) -> dict[str, Any]:
+        """Ask the bridge page to leave the meeting once the Anima has finished speaking.
+
+        Answers at once whether the page will (``{"leaving": True}``); the page
+        reports the actual leave with ``meeting_left``, which ends the meeting.
+        """
+        if self._closed:
+            return {"leaving": False, "error": "not in a meeting"}
+        if self._page is None:
+            return {"leaving": False, "error": "the meeting page cannot leave the meeting"}
+        answer = await self._page({"type": "meeting_leave"}, LEAVE_WAIT_SEC)
+        if answer is None:
+            return {"leaving": False, "error": "no answer from the meeting page"}
+        if answer.get("leaving") is True:
+            logger.info("Meeting bridge %s: the Anima leaves the meeting", self.meeting_uuid)
+            return {"leaving": True}
+        return {"leaving": False, "error": str(answer.get("error") or "the meeting page will not leave")}
+
     # ── Speakers ─────────────────────────────────────────────
 
     def use_speakers(self, diarize: Callable[[bytes], Awaitable[dict[str, Any]]]) -> None:
@@ -640,6 +661,9 @@ class VoiceMeeting:
                 "番号・URL・数字など、耳では聞き取りにくいものは、会議のチャットにも書けます"
                 f'（`POST {server_url()}/api/internal/voice/meeting-chat` に JSON {{"text": "…"}}・'
                 "ヘッダ X-AnimaWorks-Internal-Auth: $ANIMAWORKS_INTERNAL_AUTH）。\n"
+                "会議から抜けるように頼まれたら、ひとことあいさつして"
+                f"`POST {server_url()}/api/internal/voice/meeting-leave`（同じヘッダ・本文なし）を呼んでください。"
+                "あなたの声が終わってから退出し、会議の終わりが受信箱に届きます。\n"
             )
         if screen:
             instructions += (
@@ -924,6 +948,15 @@ async def post_meeting_chat(anima_name: str, text: str) -> dict[str, Any]:
     return await (reachable or attending)[-1].post_chat(text)
 
 
+async def leave_meeting(anima_name: str) -> dict[str, Any]:
+    """Leave the meeting the Anima is attending through a bridge (after its voice has finished)."""
+    attending = [m for (anima, _), m in _OPEN_MEETINGS.items() if anima == anima_name and not m._closed]
+    if not attending:
+        return {"leaving": False, "error": "not in a meeting"}
+    reachable = [m for m in attending if m._page is not None]
+    return await (reachable or attending)[-1].request_leave()
+
+
 def keyterms_for(settings: MeetingSettings, extra: Iterable[str] = ()) -> tuple[str, ...]:
     """Vocabulary hints for STT: the wake words plus caller-supplied terms."""
     seen: dict[str, None] = {}
@@ -942,6 +975,7 @@ __all__ = [
     "MeetingSettings",
     "VoiceMeeting",
     "keyterms_for",
+    "leave_meeting",
     "load_meeting_profile",
     "parse_attendees",
     "post_meeting_chat",

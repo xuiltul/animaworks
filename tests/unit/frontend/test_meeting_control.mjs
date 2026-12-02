@@ -110,3 +110,17 @@ test('chat posts the text, and says why when it could not', async () => {
   assert.deepEqual(await control.chat('x'), { posted: false, error: 'no chat in this meeting' });
   assert.deepEqual(await createMeetingControl({}).chat('x'), { posted: false, error: 'no meeting control' });
 });
+
+test('leave quits the meeting client, and counts a client that is not running as left', async () => {
+  const { calls, fetchImpl } = fakeClient([
+    { status: 200, body: { left: true } },
+    { status: 200, body: { left: false, zoom: false } },
+    { status: 503, body: { error: 'Accessibility' } },
+  ]);
+  const control = createMeetingControl({ url: 'http://c', token: 'tk', fetchImpl });
+  assert.deepEqual(await control.leave(), { left: true });
+  assert.deepEqual(calls[0], { url: 'http://c/leave', method: 'POST', token: 'tk' });
+  assert.deepEqual(await control.leave(), { left: true });
+  assert.deepEqual(await control.leave(), { left: false, error: 'Accessibility' });
+  assert.deepEqual(await createMeetingControl({}).leave(), { left: false, error: 'no meeting control' });
+});

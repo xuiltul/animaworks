@@ -11,6 +11,7 @@
 //   GET  <control>/screen  -> { media_type, data } a picture of the meeting window (base64)
 //   GET  <control>/participants -> { participants: [{ name, muted }] } as the meeting window shows them
 //   POST <control>/chat?text=…  -> { posted } writes in the meeting chat
+//   POST <control>/leave        -> { left } leaves the meeting (the helper quits the meeting client)
 //
 // Without a control endpoint every call is a no-op: the attendee's microphone
 // is then left to the people in the meeting.
@@ -86,6 +87,14 @@ export function createMeetingControl({
       const result = await call('POST', `/chat?text=${encodeURIComponent(String(text || ''))}`);
       if (result.ok && result.posted) return { posted: true };
       return { posted: false, error: result.error || `chat: ${result.status}` };
+    },
+
+    // Leave the meeting: { left: true } (also when the client is not running) or { left: false, error }.
+    async leave() {
+      if (!base) return { left: false, error: 'no meeting control' };
+      const result = await call('POST', '/leave');
+      if (result.ok && (result.left || result.zoom === false)) return { left: true };
+      return { left: false, error: result.error || `leave: ${result.status}` };
     },
 
     // Wait until the meeting client is in the meeting, so the first words
