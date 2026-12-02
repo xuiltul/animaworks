@@ -50,13 +50,13 @@ def engine_error_metadata(
         FailoverReason.RATE_LIMIT,
         FailoverReason.OVERLOADED,
         FailoverReason.QUOTA_EXHAUSTED,
+        FailoverReason.MODEL_UNAVAILABLE,
     }:
         try:
             guard = get_rate_guard()
             config = guard.config
-            block_seconds = (
-                config.quota_block_seconds if reason is FailoverReason.QUOTA_EXHAUSTED else config.default_block_seconds
-            )
+            long_lived = reason in (FailoverReason.QUOTA_EXHAUSTED, FailoverReason.MODEL_UNAVAILABLE)
+            block_seconds = config.quota_block_seconds if long_lived else config.default_block_seconds
             guard.report_block(
                 engine_guard_key(mode, model),
                 block_seconds,
