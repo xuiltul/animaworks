@@ -397,3 +397,32 @@ def test_meeting_chat_route_posts_for_the_calling_anima() -> None:
     assert client.post(url, json={"text": "x"}, headers=operator).status_code == 400
     missing = client.post(url, json={"text": "x", "anima": "hinata"}, headers=operator)
     assert missing.status_code == 409 and missing.json()["error"] == "not in a meeting"
+
+
+@pytest.mark.asyncio
+async def test_server_shutdown_keeps_the_meeting_for_the_restart(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    clock = Clock()
+    inject = MagicMock()
+    meeting, _ = VoiceMeeting.attach(_settings(resume_seconds="90"), inject=inject, clock=clock, state_dir=tmp_path)
+    meeting.start()
+    meeting.add_utterance("途中の話")
+    await meeting.release()  # the bridge's connection went with the server
+    await meeting_module.suspend_open_meetings()
+    assert meeting._release_task is None and meeting_module._OPEN_MEETINGS == {}
+    inject.assert_not_called()  # no chunk, no end notice
+    assert (tmp_path / "sakura__936.json").exists()
+
+    clock.tick(60)
+    again, resumed = VoiceMeeting.attach(_settings(), inject=inject, clock=clock, state_dir=tmp_path)
+    assert resumed and again.meeting_uuid == meeting.meeting_uuid
+    await again.close()
+    assert "途中の話" in inject.call_args_list[0].kwargs["content"]
+
+
+@pytest.mark.asyncio
+async def test_shutdown_without_a_state_dir_ends_the_meeting() -> None:
+    inject = MagicMock()
+    meeting, _ = VoiceMeeting.attach(_settings(), inject=inject, clock=Clock())
+    meeting.add_utterance("話")
+    await meeting_module.suspend_open_meetings()
+    assert [c.kwargs["intent"] for c in inject.call_args_list] == ["meeting_transcript", "meeting_ended"]
