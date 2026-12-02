@@ -439,6 +439,48 @@ describe('VoiceManager native AEC', () => {
     assert.equal(manager.mode, 'vad');
   });
 
+  it('keeps trying to reconnect while the server is still down', async () => {
+    class FakeSocket {
+      static OPEN = 1;
+      static last = null;
+      constructor(url) {
+        this.url = url;
+        this.readyState = 0;
+        FakeSocket.last = this;
+      }
+      send() {}
+      close() {}
+    }
+    const timers = [];
+    setGlobal('WebSocket', FakeSocket);
+    setGlobal('location', { protocol: 'http:', host: 'localhost:18500' });
+    setGlobal('setTimeout', (fn) => { timers.push(fn); return timers.length; });
+    setGlobal('clearTimeout', () => {});
+    const manager = new VoiceManager();
+    managers.push(manager);
+    manager._maxReconnectAttempts = Number.POSITIVE_INFINITY;
+    const first = manager.connect('sakura', { mode: 'meeting' });
+    FakeSocket.last.readyState = 1;
+    FakeSocket.last.onopen();
+    await first;
+    const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+    FakeSocket.last.onclose({ code: 1012 }); // the server restarts
+    assert.equal(timers.length, 1);
+    for (let refused = 0; refused < 3; refused++) {
+      timers.shift()();
+      FakeSocket.last.onclose({ code: 1006 }); // not up yet: closed before it opened
+      await settle();
+      assert.equal(timers.length, 1, 'another try is scheduled');
+    }
+    timers.shift()();
+    FakeSocket.last.readyState = 1;
+    FakeSocket.last.onopen();
+    await settle();
+    assert.equal(manager.isConnected, true);
+    assert.equal(manager._reconnectAttempts, 0);
+  });
+
   it('releases the microphone track when push-to-talk recording ends', async () => {
     const stream = new FakeStream({ echoCancellation: 'all' });
     navigator.mediaDevices.getUserMedia = async () => stream;

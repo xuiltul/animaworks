@@ -593,7 +593,10 @@ export class VoiceManager {
     if (this._reconnectAttempts >= this._maxReconnectAttempts || !this._animaName) return;
     const delay = Math.min(1000 * Math.pow(2, this._reconnectAttempts), 30000);
     this._reconnectAttempts++;
-    this._reconnectTimer = setTimeout(() => this.connect(this._animaName, this._connectParams), delay);
+    // A try that fails before it opens (the server is still restarting) schedules the next one.
+    this._reconnectTimer = setTimeout(() => {
+      this.connect(this._animaName, this._connectParams).catch(() => this._tryReconnect());
+    }, delay);
   }
 
   setVolume(v) {
