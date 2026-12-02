@@ -104,6 +104,9 @@ export class VoiceManager {
         this._connected = true;
         this._reconnectAttempts = 0;
         this._emit('connected');
+        // connect() tore the VAD and microphone down; an automatic reconnect has no
+        // caller to call setMode('vad') again, so listening would silently stop.
+        if (this._mode === 'vad' && !this._vad) this._startVAD();
         resolve();
       };
       this._ws.onclose = (e) => {
@@ -543,6 +546,8 @@ export class VoiceManager {
           this._emit('ttsStart');
           break;
         case 'tts_done':
+          // a compressed (MP3) sentence is held until here, then decoded whole
+          this._playback.flush();
           if (this._playback.queueLength === 0 && !this._playback.isPlaying) {
             this._ttsPlaying = false;
           }
