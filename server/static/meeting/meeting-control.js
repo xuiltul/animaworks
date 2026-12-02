@@ -8,6 +8,7 @@
 //
 //   GET  <control>/state   -> { meeting: bool, muted: bool|null, ... }
 //   POST <control>/unmute  -> unmutes only when muted (the helper reads the state first)
+//   GET  <control>/screen  -> { media_type, data } a picture of the meeting window (base64)
 //
 // Without a control endpoint every call is a no-op: the attendee's microphone
 // is then left to the people in the meeting.
@@ -58,6 +59,16 @@ export function createMeetingControl({
         return result;
       });
       return pending;
+    },
+
+    // A picture of the meeting window now: { media_type, data } or { error }.
+    async screen() {
+      if (!base) return { error: 'no meeting control' };
+      const result = await call('GET', '/screen');
+      if (!result.ok || !result.data || !result.media_type) {
+        return { error: result.error || `screen: ${result.status}` };
+      }
+      return { media_type: result.media_type, data: result.data };
     },
 
     // Wait until the meeting client is in the meeting, so the first words
