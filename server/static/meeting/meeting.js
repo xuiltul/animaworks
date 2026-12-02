@@ -12,11 +12,14 @@
 // The picture moves like the chat call screen: blinks, breathing, lip-sync, a
 // blurred backdrop, and (with no pointer to follow) glances of its own.
 //
-// Query: anima (required), display_name, wake (comma list), title, meeting_id,
-//        keyterms (comma list), mic, speaker, chunk_seconds, debug=1,
-//        tts + voice (TTS engine and voice for the meeting, e.g. gemini / Leda),
+// Query: anima (required), title, meeting_id, mic, speaker, chunk_seconds, debug=1.
+// The Anima's name, wake words, voice and picture come from its own meeting.json
+// (animas/<name>/meeting.json); these override them for one meeting:
+//        display_name, wake (comma list), keyterms (comma list),
+//        tts + voice (TTS engine and voice, e.g. gemini / Leda),
 //        look=realistic (the realistic picture instead of the anime one)
 
+import { basePath } from '/shared/base-path.js';
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
 import { setVoiceOutputOverride } from '../modules/voice-playback.js';
@@ -29,8 +32,6 @@ const $ = (id) => document.getElementById(id);
 const EXPRESSIONS = new Set(['neutral', 'smile', 'laugh', 'troubled', 'surprised', 'thinking', 'embarrassed']);
 
 if (q.get('debug') === '1') document.body.classList.add('debug');
-// avatar-resolver and the animator pick their files by this body class.
-if ((q.get('look') || '').toLowerCase() === 'realistic') document.body.classList.add('mode-realistic');
 
 function log(...parts) {
   const line = `${new Date().toLocaleTimeString()} ${parts.join(' ')}`;
@@ -59,7 +60,26 @@ function head(text, max) {
 }
 
 const fold = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
-const WAKE = (q.get('wake') || q.get('display_name') || anima).split(',').map(fold).filter(Boolean);
+let WAKE = (q.get('wake') || q.get('display_name') || anima).split(',').map(fold).filter(Boolean);
+
+// The Anima's meeting.json, as the server reads it ({} when it cannot be read).
+async function loadProfile() {
+  try {
+    const res = await fetch(`${basePath}/api/voice/meeting-profile/${encodeURIComponent(anima)}`);
+    return res.ok ? await res.json() : {};
+  } catch {
+    return {};
+  }
+}
+
+function applyProfile(profile) {
+  if (!q.get('wake') && !q.get('display_name') && Array.isArray(profile.wake_words) && profile.wake_words.length) {
+    WAKE = profile.wake_words.map(fold).filter(Boolean);
+  }
+  // avatar-resolver and the animator pick their files by this body class.
+  const look = (q.get('look') || profile.look || '').toLowerCase();
+  document.body.classList.toggle('mode-realistic', look === 'realistic');
+}
 
 function cleanText(text) {
   return String(text || '')
@@ -98,6 +118,7 @@ async function start() {
     setState('offline', 'anima が指定されていません');
     return;
   }
+  applyProfile(await loadProfile());
 
   const portrait = assetUrl(anima, bustupExpressionCandidates('neutral')[0], 'C');
   $('backdrop').style.backgroundImage = `url("${portrait.replace(/"/g, '%22')}")`;

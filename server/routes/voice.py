@@ -13,12 +13,12 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 
 from core.auth.manager import load_auth, run_auth_call, validate_session
 from core.config import load_config
 from core.config.models import VoiceConfig
-from core.voice.meeting import MeetingSettings, VoiceMeeting, keyterms_for
+from core.voice.meeting import MeetingProfile, MeetingSettings, VoiceMeeting, keyterms_for, load_meeting_profile
 from core.voice.session import VoiceSession  # noqa: F401 -- compatibility seam used by route tests
 from core.voice.session_factory import build_voice_session
 from core.voice.stt import VoiceSTT
@@ -118,6 +118,26 @@ def create_voice_router() -> APIRouter:
     """Create the voice WebSocket router."""
     router = APIRouter()
 
+    @router.get("/api/voice/meeting-profile/{name}")
+    async def meeting_profile(request: Request, name: str) -> dict[str, Any]:
+        """What the meeting page needs from the Anima's ``meeting.json``: name, wake words, picture.
+
+        Under ``/api/`` so the HTTP auth guard applies, like every other API route.
+        """
+        if "/" in name or ".." in name or not name or name.startswith("."):
+            raise HTTPException(status_code=400, detail="Invalid anima name")
+        animas_dir: Path = request.app.state.animas_dir
+        if not (animas_dir / name).is_dir():
+            raise HTTPException(status_code=404, detail="Unknown anima")
+        profile = load_meeting_profile(animas_dir, name)
+        settings = MeetingSettings.from_query(name, {}, profile)
+        return {
+            "anima": name,
+            "display_name": settings.display_name,
+            "wake_words": list(settings.wake_words),
+            "look": profile.look,
+        }
+
     @router.websocket("/ws/voice/{name}")
     async def voice_websocket(ws: WebSocket, name: str) -> None:
         """Voice conversation WebSocket for a specific Anima."""
@@ -166,8 +186,11 @@ def create_voice_router() -> APIRouter:
             # through a bridge page. ElevenLabs transcribes each utterance;
             # replies only on its wake word; the log goes to its inbox.
             meeting_resumed = False
+            meeting_profile = MeetingProfile()
             if ws.query_params.get("mode") == "meeting":
-                meeting_settings = MeetingSettings.from_query(name, ws.query_params)
+                # the Anima's own meeting.json; the bridge's parameters override it
+                meeting_profile = load_meeting_profile(animas_dir, name)
+                meeting_settings = MeetingSettings.from_query(name, ws.query_params, meeting_profile)
                 meeting, meeting_resumed = VoiceMeeting.attach(meeting_settings)
 
             # Send loading status while STT loads
@@ -175,7 +198,7 @@ def create_voice_router() -> APIRouter:
 
             if meeting is not None:
                 extra_terms = [term.strip() for term in (ws.query_params.get("keyterms") or "").split(",")]
-                stt = ElevenLabsSTT(keyterms=keyterms_for(meeting.settings, extra_terms))
+                stt = ElevenLabsSTT(keyterms=keyterms_for(meeting.settings, [*meeting_profile.keyterms, *extra_terms]))
                 # who said what: speakers told apart by ElevenLabs diarization
                 meeting.use_speakers(stt.diarize_async)
             else:
@@ -183,10 +206,14 @@ def create_voice_router() -> APIRouter:
             logger.debug("Resolving per-Anima front voice settings from %s", animas_dir / name / "status.json")
             transport: VoiceTransport = FastAPIWebSocketVoiceTransport(ws)
             tts_config_loader = _load_per_anima_voice
-            if meeting is not None and ws.query_params.get("tts"):
-                tts_config_loader = _meeting_tts_loader(
-                    ws.query_params.get("tts") or "", ws.query_params.get("voice") or ""
+            if meeting is not None:
+                # meeting voice: the bridge's tts/voice, else the Anima's meeting.json, else its usual voice
+                tts_provider = ws.query_params.get("tts") or meeting_profile.tts_provider
+                tts_voice = ws.query_params.get("voice") or (
+                    meeting_profile.tts_voice_id if not ws.query_params.get("tts") else ""
                 )
+                if tts_provider:
+                    tts_config_loader = _meeting_tts_loader(tts_provider, tts_voice)
             session = build_voice_session(
                 anima_name=name,
                 transport=transport,

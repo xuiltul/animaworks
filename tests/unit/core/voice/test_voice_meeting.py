@@ -85,7 +85,58 @@ def test_addressed_prompt_contains_recent_lines_and_call() -> None:
     assert "参加者(10:05:07): ログイン画面が遅い" in prompt
     assert "さくら(10:05:07): 確認します" in prompt
     assert prompt.rstrip().endswith("あなたへの呼びかけ: さくら、Issue にして")
-    assert "zoom-meeting-live" in prompt
+    # nothing Anima-specific unless its meeting.json says so
+    assert "zoom-meeting-live" not in prompt and "Slack" not in meeting.greeting()
+
+
+# ── Per-Anima meeting profile (animas/<name>/meeting.json) ───
+
+
+def test_profile_sets_name_wake_words_greeting_and_instructions(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    from core.voice.meeting import MeetingProfile, load_meeting_profile
+
+    (tmp_path / "sora").mkdir()
+    (tmp_path / "sora" / "meeting.json").write_text(
+        json.dumps(
+            {
+                "display_name": "そら",
+                "wake_words": ["そら", "ソラ"],
+                "tts": {"provider": "elevenlabs", "voice_id": "v-sora"},
+                "look": "anime",
+                "keyterms": "Dr.MiRAI, Issue",
+                "greeting": "{name}です。議事録を取ります。",
+                "instructions": "頼まれたことは Issue にしてください。",
+            }
+        ),
+        encoding="utf-8",
+    )
+    profile = load_meeting_profile(tmp_path, "sora")
+    assert (profile.tts_provider, profile.tts_voice_id, profile.look) == ("elevenlabs", "v-sora", "anime")
+    assert profile.keyterms == ("Dr.MiRAI", "Issue")
+
+    s = MeetingSettings.from_query("sora", {"meeting_id": "1"}, profile)
+    assert s.display_name == "そら"
+    assert s.wake_words == ("そら", "ソラ", "sora")
+    meeting = VoiceMeeting(s, inject=MagicMock(), clock=lambda: FIXED_NOW)
+    assert meeting.greeting() == "そらです。議事録を取ります。"
+    assert "頼まれたことは Issue にしてください。" in meeting.addressed_prompt("そら、どう？")
+
+    # the bridge's parameters still win
+    s2 = MeetingSettings.from_query("sora", {"display_name": "空", "wake": "空"}, profile)
+    assert s2.display_name == "空" and s2.wake_words == ("空", "sora")
+    # no file, or a broken one: plain defaults
+    assert load_meeting_profile(tmp_path, "nobody") == MeetingProfile()
+    (tmp_path / "sora" / "meeting.json").write_text("{broken", encoding="utf-8")
+    assert load_meeting_profile(tmp_path, "sora") == MeetingProfile()
+
+
+def test_without_profile_the_name_is_the_anima_name() -> None:
+    s = MeetingSettings.from_query("nagi", {})
+    assert s.display_name == "nagi" and s.wake_words == ("nagi",)
+    meeting = VoiceMeeting(s, inject=MagicMock(), clock=lambda: FIXED_NOW)
+    assert meeting.greeting() == "nagiです。AI として会議に参加しています。用があるときは「nagi」と呼んでください。"
 
 
 # ── Delivery ─────────────────────────────────────────────────
@@ -423,3 +474,32 @@ async def test_meeting_call_labels_the_newest_lines_before_answering() -> None:
     assert "話者A(" in prompt and "ログイン画面が遅いです" in prompt
     assert "話者B(" in prompt and "話者未確定" not in prompt.split("---")[1]
     await sess.close()
+
+
+def test_meeting_profile_endpoint_gives_the_page_name_wake_words_and_look(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from server.routes.voice import create_voice_router
+
+    (tmp_path / "sora").mkdir()
+    (tmp_path / "sora" / "meeting.json").write_text(
+        json.dumps({"display_name": "そら", "wake_words": ["ソラ"], "look": "realistic"}), encoding="utf-8"
+    )
+    (tmp_path / "nagi").mkdir()
+    app = FastAPI()
+    app.state.animas_dir = tmp_path
+    app.include_router(create_voice_router())
+    client = TestClient(app)
+
+    assert client.get("/api/voice/meeting-profile/sora").json() == {
+        "anima": "sora",
+        "display_name": "そら",
+        "wake_words": ["そら", "ソラ", "sora"],
+        "look": "realistic",
+    }
+    assert client.get("/api/voice/meeting-profile/nagi").json()["wake_words"] == ["nagi"]
+    assert client.get("/api/voice/meeting-profile/nobody").status_code == 404
+    assert client.get("/api/voice/meeting-profile/.hidden").status_code == 400
