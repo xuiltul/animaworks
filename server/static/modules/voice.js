@@ -36,6 +36,7 @@ export class VoiceManager {
     this._mediaStream = null;
     this._mediaStreamPromise = null;
     this._aecAll = false;
+    this._duplex = false;
     this._heldPcm = [];
     this._holdPcm = false;
     this._bargeCandidateMs = 0;
@@ -170,12 +171,13 @@ export class VoiceManager {
     }
     const streamPromise = this._mediaStreamPromise;
     try {
-      const { stream, aecAll } = await streamPromise;
+      const { stream, aecAll, duplex } = await streamPromise;
       if (generation !== this._streamGeneration || !this._connected) {
         stream.getTracks().forEach((t) => t.stop());
         throw new Error('Voice disconnected');
       }
       this._aecAll = aecAll;
+      this._duplex = Boolean(duplex);
       this._mediaStream = stream;
       return stream;
     } finally {
@@ -189,6 +191,7 @@ export class VoiceManager {
       this._mediaStream = null;
     }
     this._aecAll = false;
+    this._duplex = false;
   }
 
   _clearHeldPcm() {
@@ -208,7 +211,7 @@ export class VoiceManager {
   async startRecording() {
     if (this._recording || this._startingRecording || !this._connected) return;
 
-    if (this._ttsPlaying && !this._holdPcm) {
+    if (this._ttsPlaying && !this._holdPcm && !this._duplex) {
       this.interrupt();
     }
 
@@ -410,6 +413,13 @@ export class VoiceManager {
       pauseStream: async () => {},
       resumeStream: () => this._ensureMediaStream(),
       onSpeechStart: () => {
+        // A duplex input never hears our own output: keep listening while we speak.
+        if (this._duplex) {
+          this._holdPcm = false;
+          this._heldPcm = [];
+          this.startRecording();
+          return;
+        }
         if (this._outputActive() && (!this._aecAll || !this._playback.aecActive)) return;
         this._holdPcm = this._playbackActive();
         this._heldPcm = [];

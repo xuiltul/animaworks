@@ -65,7 +65,9 @@ async function setupDevices() {
   probe.getTracks().forEach((track) => track.stop());
   const mic = await pickDevice('audioinput', q.get('mic'));
   const speaker = await pickDevice('audiooutput', q.get('speaker'));
-  setVoiceInputOverride({ deviceId: mic?.deviceId || '' });
+  // The meeting's sound never contains our own voice (the meeting client does
+  // not play back its own microphone), so listen while speaking.
+  setVoiceInputOverride({ deviceId: mic?.deviceId || '', duplex: true });
   setVoiceOutputOverride({ sinkId: speaker?.deviceId || '', disableAec: true });
 }
 

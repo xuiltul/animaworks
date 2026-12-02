@@ -309,6 +309,15 @@ async def test_meeting_mode_does_not_feed_streaming_decoder() -> None:
 
 
 @pytest.mark.asyncio
+async def test_meeting_keeps_listening_while_speaking() -> None:
+    sess, _, _ = _make_session([])
+    sess._tts_playing = True
+    await sess.handle_audio_chunk(_audio_frames())
+    assert len(sess._audio_buffer) > 0
+    await sess.close()
+
+
+@pytest.mark.asyncio
 async def test_spoken_reply_is_logged_as_own_line() -> None:
     sess, _, _ = _make_session([])
     transport = sess._transport

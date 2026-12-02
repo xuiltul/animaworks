@@ -577,7 +577,8 @@ class VoiceSession:
         # lag a frame or two — dropping here makes self-transcription impossible.
         # Phone echo is gated upstream by TurnDetector (playback marks), so audio
         # reaching here while a reply is being prepared is the caller speaking.
-        if self._tts_playing and not self._probe_active and self._channel != "phone":
+        # A meeting bridge hears the meeting, never its own voice: keep listening.
+        if self._tts_playing and not self._probe_active and self._channel != "phone" and self._meeting is None:
             return
         if len(self._audio_buffer) + len(data) > MAX_AUDIO_BUFFER_BYTES:
             self._audio_buffer.clear()
