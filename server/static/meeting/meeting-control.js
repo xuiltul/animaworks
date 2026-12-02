@@ -9,6 +9,8 @@
 //   GET  <control>/state   -> { meeting: bool, muted: bool|null, ... }
 //   POST <control>/unmute  -> unmutes only when muted (the helper reads the state first)
 //   GET  <control>/screen  -> { media_type, data } a picture of the meeting window (base64)
+//   GET  <control>/participants -> { participants: [{ name, muted }] } as the meeting window shows them
+//   POST <control>/chat?text=…  -> { posted } writes in the meeting chat
 //
 // Without a control endpoint every call is a no-op: the attendee's microphone
 // is then left to the people in the meeting.
@@ -69,6 +71,21 @@ export function createMeetingControl({
         return { error: result.error || `screen: ${result.status}` };
       }
       return { media_type: result.media_type, data: result.data };
+    },
+
+    // Who is in the meeting and whose microphone is on: [{ name, muted }], or null when unknown.
+    async participants() {
+      if (!base) return null;
+      const result = await call('GET', '/participants');
+      return result.ok && Array.isArray(result.participants) ? result.participants : null;
+    },
+
+    // Write in the meeting chat: { posted: true } or { posted: false, error }.
+    async chat(text) {
+      if (!base) return { posted: false, error: 'no meeting control' };
+      const result = await call('POST', `/chat?text=${encodeURIComponent(String(text || ''))}`);
+      if (result.ok && result.posted) return { posted: true };
+      return { posted: false, error: result.error || `chat: ${result.status}` };
     },
 
     // Wait until the meeting client is in the meeting, so the first words
