@@ -804,7 +804,7 @@ class VoiceSession:
         self._meeting_worker = None
         self._meeting_reply_task = None
         if self._meeting is not None:
-            await self._meeting.close()
+            await self._meeting.release()
 
     async def _check_tts_health(self) -> bool:
         """Check TTS availability. Only caches positive results; retries on failure."""
