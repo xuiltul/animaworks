@@ -17,6 +17,7 @@ clip of their voice becomes their reference for the next requests.
 Labels are a guess from the voice: two people can be merged, one person split.
 """
 
+import base64
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -89,6 +90,26 @@ class MeetingSpeakers:
         self._gap = gap_seconds
         self._refs: dict[str, bytes] = {}
         self._count = 0
+        # goes up whenever the labels or the reference clips change (the meeting saves them then)
+        self.version = 0
+
+    def export_state(self) -> dict[str, Any]:
+        """The known voices, to continue the same labels after a restart."""
+        return {
+            "count": self._count,
+            "refs": {name: base64.b64encode(pcm).decode() for name, pcm in self._refs.items()},
+        }
+
+    def restore_state(self, state: dict[str, Any]) -> None:
+        try:
+            refs = {
+                str(name): base64.b64decode(clip, validate=True) for name, clip in (state.get("refs") or {}).items()
+            }
+            count = int(state.get("count") or len(refs))
+        except (ValueError, TypeError, AttributeError) as e:
+            logger.warning("Meeting speakers: saved voices unreadable: %s", e)
+            return
+        self._refs, self._count = refs, max(count, len(refs))
 
     @property
     def known(self) -> list[str]:
@@ -97,6 +118,7 @@ class MeetingSpeakers:
     def _new_label(self) -> str:
         label = _label(self._count)
         self._count += 1
+        self.version += 1
         return label
 
     async def label(self, utterances: list[HeardUtterance]) -> list[SpeakerLine]:
@@ -193,6 +215,7 @@ class MeetingSpeakers:
             b = min(len(pcm), int((min(end, start + self._ref_seconds) + 0.1) * SAMPLE_RATE) * 2)
             if b - a >= int(self._min_ref_seconds * BYTES_PER_SECOND):
                 self._refs[name] = pcm[a:b]
+                self.version += 1
 
 
 def _groups(words: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
@@ -211,4 +234,4 @@ def _groups(words: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]
     return groups
 
 
-__all__ = ["HeardUtterance", "MeetingSpeakers", "SpeakerLine", "UNLABELED"]
+__all__ = ["HeardUtterance", "LABEL_PREFIX", "MeetingSpeakers", "SpeakerLine", "UNLABELED"]

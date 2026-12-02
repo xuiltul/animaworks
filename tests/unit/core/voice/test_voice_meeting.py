@@ -559,7 +559,7 @@ async def test_call_goes_on_without_a_screen_when_none_comes(answer: dict | None
     await _drain(sess)
     assert sess._respond_to_text.call_args.kwargs["images"] == []
     assert "画面" not in sess._respond_to_text.call_args.args[0]
-    assert sess._screen_waiters == {}
+    assert sess._page_waiters == {}
     await sess.close()
 
 

@@ -552,7 +552,8 @@ export class VoiceManager {
         case 'tts_start':
           this._ttsPlaying = true;
           this._pendingCaption = msg.text || null;
-          this._emit('ttsStart');
+          // ack: the meeting's 「はい」 said at once, before the reply is thought out
+          this._emit('ttsStart', { ack: Boolean(msg.ack) });
           break;
         case 'tts_done':
           // a compressed (MP3) sentence is held until here, then decoded whole
@@ -577,6 +578,10 @@ export class VoiceManager {
         case 'meeting_screen_request':
           // meeting mode: the server wants a picture of the meeting client (answer with sendMessage)
           this._emit('meetingScreenRequest', { id: msg.id });
+          break;
+        case 'meeting_chat':
+          // meeting mode: write in the meeting chat (answer with sendMessage meeting_chat_result)
+          this._emit('meetingChat', { id: msg.id, text: msg.text });
           break;
       }
     } catch {

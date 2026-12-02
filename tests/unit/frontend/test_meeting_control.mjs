@@ -84,3 +84,29 @@ test('screen returns the picture, or an error without one', async () => {
   assert.deepEqual(await control.screen(), { error: 'Screen Recording is not granted' });
   assert.deepEqual(await createMeetingControl({}).screen(), { error: 'no meeting control' });
 });
+
+test('participants returns the list, or null when it cannot be read', async () => {
+  const { calls, fetchImpl } = fakeClient([
+    { status: 200, body: { participants: [{ name: '渡邉 栄彦ZP', muted: false }] } },
+    { status: 409, body: { error: 'not in a meeting', participants: [] } },
+  ]);
+  const control = createMeetingControl({ url: 'http://c', token: 'tk', fetchImpl });
+  assert.deepEqual(await control.participants(), [{ name: '渡邉 栄彦ZP', muted: false }]);
+  assert.deepEqual(calls[0], { url: 'http://c/participants', method: 'GET', token: 'tk' });
+  assert.equal(await control.participants(), null);
+  assert.equal(await createMeetingControl({}).participants(), null);
+});
+
+test('chat posts the text, and says why when it could not', async () => {
+  const { calls, fetchImpl } = fakeClient([
+    { status: 200, body: { posted: true } },
+    { status: 409, body: { posted: false, error: 'no chat in this meeting' } },
+  ]);
+  const control = createMeetingControl({ url: 'http://c', token: 'tk', fetchImpl });
+  assert.deepEqual(await control.chat('Issue #9400 & 確認'), { posted: true });
+  assert.deepEqual(calls[0], {
+    url: `http://c/chat?text=${encodeURIComponent('Issue #9400 & 確認')}`, method: 'POST', token: 'tk',
+  });
+  assert.deepEqual(await control.chat('x'), { posted: false, error: 'no chat in this meeting' });
+  assert.deepEqual(await createMeetingControl({}).chat('x'), { posted: false, error: 'no meeting control' });
+});

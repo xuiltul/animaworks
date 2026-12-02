@@ -162,6 +162,12 @@ async function start() {
   let lastCalled = '';
   let clearTimer = 0;
   let thinkingSince = 0;
+  // from her 「はい」 (or the reply's start) until the reply's own voice: she is thinking
+  let awaitingReply = false;
+  const showThinking = () => {
+    setState('thinking', '考えています');
+    animator.setExpression('thinking');
+  };
   voice.on('connected', () => {
     setState('listening', '聞いています');
     log('connected');
@@ -187,36 +193,50 @@ async function start() {
       $('heard').textContent = '';
     }, 6000);
   };
-  voice.on('responseStart', () => {
+  const called = () => {
     clearTimeout(clearTimer);
     clearTimeout(restTimer);
-    thinkingSince = Date.now();
+    if (!thinkingSince) thinkingSince = Date.now();
+    awaitingReply = true;
     const asked = lastCalled || lastHeard;
     lastCalled = '';
-    $('heard').textContent = asked ? `「${tail(asked, 34)}」` : '';
-    $('caption').textContent = '';
-    setState('thinking', '考えています');
-    animator.setExpression('thinking');
+    if (asked) $('heard').textContent = `「${tail(asked, 34)}」`;
     control.ensureUnmuted();
+  };
+  voice.on('responseStart', () => {
+    called();
+    $('caption').textContent = '';
+    if (!voice.isTTSPlaying) showThinking();
   });
   // Subtitles follow the voice: each sentence appears when its audio starts
   // (the reply text arrives much faster than it is spoken).
   voice.on('caption', ({ text } = {}) => {
     if (text) $('caption').textContent = head(cleanText(text), 80);
   });
-  voice.on('ttsStart', () => {
+  voice.on('ttsStart', ({ ack } = {}) => {
+    if (ack) {
+      // 「はい」: then she thinks (the reply follows)
+      called();
+    } else {
+      awaitingReply = false;
+      thinkingSince = 0;
+    }
     control.ensureUnmuted();
     setState('speaking', '話しています');
-    thinkingSince = 0;
     if (animator.expression === 'thinking') animator.setExpression('neutral');
     animator.startLipsync(() => voice.ttsRMS);
   });
   voice.on('playbackEnd', () => {
     animator.stopLipsync();
+    if (awaitingReply) {
+      showThinking();
+      return;
+    }
     rest();
     backToListening();
   });
   voice.on('responseDone', ({ emotion } = {}) => {
+    awaitingReply = false;
     showEmotion(emotion);
     if (!voice.isTTSPlaying) {
       thinkingSince = 0;
@@ -228,6 +248,7 @@ async function start() {
   setInterval(() => {
     if (thinkingSince && Date.now() - thinkingSince > 90000 && !voice.isTTSPlaying) {
       thinkingSince = 0;
+      awaitingReply = false;
       backToListening();
       rest();
     }
@@ -247,6 +268,29 @@ async function start() {
     voice.sendMessage({ type: 'meeting_screen', id, ...shot });
     log(shot.data ? `sent the meeting screen (${Math.round(shot.data.length / 1024)} KB)` : `no meeting screen: ${shot.error}`);
   });
+  // The Anima writes in the meeting chat (numbers, links): the control types it into Zoom's chat.
+  voice.on('meetingChat', async ({ id, text } = {}) => {
+    const result = await control.chat(text);
+    voice.sendMessage({ type: 'meeting_chat_result', id, ...result });
+    log(result.posted ? `wrote in the meeting chat (${String(text || '').length} chars)` : `meeting chat failed: ${result.error}`);
+  });
+  // Who is in the meeting and whose microphone is on: sent when it changes (and now and then),
+  // so the server can name who spoke when only one microphone was on.
+  if (control.enabled) {
+    let lastRoster = '';
+    let lastRosterAt = 0;
+    voice.on('connected', () => { lastRoster = ''; });
+    setInterval(async () => {
+      if (!voice.isConnected) return;
+      const participants = await control.participants();
+      if (!participants) return;
+      const roster = JSON.stringify(participants);
+      if (roster === lastRoster && Date.now() - lastRosterAt < 30000) return;
+      lastRoster = roster;
+      lastRosterAt = Date.now();
+      voice.sendMessage({ type: 'meeting_participants', participants });
+    }, 2000);
+  }
 
   const params = { mode: 'meeting' };
   if (control.enabled) params.screen = '1';

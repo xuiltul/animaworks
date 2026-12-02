@@ -34,12 +34,21 @@ see :class:`MeetingProfile`); the bridge's query parameters override them.
 A dropped connection (a network blip, a page reload) does not end the
 meeting: the bridge reconnects with the same meeting id within
 ``resume_grace_seconds`` and continues the same log, without a new greeting.
+With a ``state_dir`` the log is also kept on disk, so a server restart in the
+middle of a meeting continues it too (within ``RESTORE_MAX_AGE``).
+
+The bridge page can tell who is in the meeting (the meeting client's names and
+microphone states, :meth:`VoiceMeeting.note_attendees`): a line is given the
+name of the only person whose microphone was on, and a voice label (話者A) that
+keeps landing on one person takes that person's name. It can also post to the
+meeting chat for the Anima (:func:`post_meeting_chat`).
 """
 
 import asyncio
 import contextlib
 import json
 import logging
+import os
 import unicodedata
 import uuid
 from collections import deque
@@ -51,12 +60,26 @@ from typing import Any
 
 from core.i18n import t
 from core.time_utils import now_local
-from core.voice.meeting_speakers import BYTES_PER_SECOND, UNLABELED, HeardUtterance, MeetingSpeakers, SpeakerLine
+from core.voice.meeting_speakers import (
+    BYTES_PER_SECOND,
+    LABEL_PREFIX,
+    UNLABELED,
+    HeardUtterance,
+    MeetingSpeakers,
+    SpeakerLine,
+)
 
 logger = logging.getLogger(__name__)
 
 PARTICIPANT_LABEL = "参加者"
 _GAP_NOTICE = "[接続断により一部欠落]"
+# said at once when the Anima is called, before it thinks (meeting.json "ack"; "" turns it off)
+DEFAULT_ACK = "はい"
+CHAT_MAX_CHARS = 1000
+CHAT_WAIT_SEC = 15.0
+# a meeting saved on disk is continued only if the bridge comes back within this
+RESTORE_MAX_AGE = timedelta(minutes=30)
+_SAVE_DELAY_SEC = 2.0
 
 
 def _normalize(text: str) -> str:
@@ -87,6 +110,7 @@ class MeetingProfile:
     ``keyterms``: vocabulary hints for speech recognition.
     ``greeting``: said once on joining (``{name}`` is the display name).
     ``instructions``: added to every call (how to handle requests in meetings).
+    ``ack``: said at once when called, before the Anima thinks (default はい; "" for none).
     """
 
     display_name: str = ""
@@ -97,6 +121,7 @@ class MeetingProfile:
     keyterms: tuple[str, ...] = ()
     greeting: str = ""
     instructions: str = ""
+    ack: str | None = None
 
     @classmethod
     def from_dict(cls, data: Any) -> MeetingProfile:
@@ -112,6 +137,7 @@ class MeetingProfile:
             keyterms=_strings(data.get("keyterms")),
             greeting=str(data.get("greeting") or "").strip(),
             instructions=str(data.get("instructions") or "").strip(),
+            ack=data["ack"].strip() if isinstance(data.get("ack"), str) else None,
         )
 
 
@@ -147,6 +173,7 @@ class MeetingSettings:
     context_max_chars: int = 24000
     greeting: str = ""
     instructions: str = ""
+    ack: str = DEFAULT_ACK
 
     @classmethod
     def from_query(cls, anima_name: str, params: Any, profile: MeetingProfile | None = None) -> MeetingSettings:
@@ -181,7 +208,31 @@ class MeetingSettings:
             resume_grace_seconds=min(max(grace, 0.0), 600.0),
             greeting=profile.greeting,
             instructions=profile.instructions,
+            ack=DEFAULT_ACK if profile.ack is None else profile.ack,
         )
+
+
+@dataclass(frozen=True)
+class Attendee:
+    """Someone in the meeting as the meeting client shows them."""
+
+    name: str
+    muted: bool | None  # None: the client did not say
+
+
+def parse_attendees(entries: Any) -> list[Attendee]:
+    """The bridge page's list (``[{"name", "muted"}]``), cleaned; [] when it is not one."""
+    if not isinstance(entries, list):
+        return []
+    found: list[Attendee] = []
+    for entry in entries[:200]:
+        if not isinstance(entry, dict):
+            continue
+        name = " ".join(str(entry.get("name") or "").split())[:100]
+        muted = entry.get("muted")
+        if name:
+            found.append(Attendee(name, muted if isinstance(muted, bool) else None))
+    return found
 
 
 # Meetings that are attended or waiting for their bridge to reconnect.
@@ -205,6 +256,7 @@ class VoiceMeeting:
         *,
         inject: Callable[..., Any] | None = None,
         clock: Callable[[], Any] = now_local,
+        state_dir: Path | None = None,
     ) -> None:
         self.settings = settings
         self._inject_fn = inject
@@ -233,6 +285,16 @@ class VoiceMeeting:
         self._speaker_failures = 0
         self._given: set[SpeakerLine] = set()
         self._calls = 0
+        # who is in the meeting (from the bridge page) and whose microphone was on when
+        self._attendees: list[Attendee] = []
+        self._mic_log: list[tuple[datetime, tuple[str, ...]]] = []
+        self._name_votes: dict[str, dict[str, float]] = {}
+        # asks the bridge page something (meeting chat); set by the voice session
+        self._page: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None = None
+        self._state_dir = Path(state_dir) if state_dir is not None else None
+        self._save_handle: asyncio.TimerHandle | None = None
+        self._speakers_saved = -1
+        self._restored_speakers: dict[str, Any] | None = None
 
     @classmethod
     def attach(
@@ -241,17 +303,23 @@ class VoiceMeeting:
         *,
         inject: Callable[..., Any] | None = None,
         clock: Callable[[], Any] = now_local,
+        state_dir: Path | None = None,
     ) -> tuple[VoiceMeeting, bool]:
         """Join the open meeting with this id, or open a new one.
 
         Returns ``(meeting, resumed)``. Each attach is paired with one
-        :meth:`release`.
+        :meth:`release`. With ``state_dir``, a meeting this server was attending
+        before it restarted is continued from disk.
         """
         key = (settings.anima_name, settings.meeting_id)
         meeting = _OPEN_MEETINGS.get(key)
         resumed = meeting is not None and not meeting._closed
+        if not resumed and state_dir is not None:
+            meeting = cls._restore(settings, Path(state_dir), inject=inject, clock=clock)
+            resumed = meeting is not None
         if not resumed:
-            meeting = cls(settings, inject=inject, clock=clock)
+            meeting = cls(settings, inject=inject, clock=clock, state_dir=state_dir)
+        if meeting is not _OPEN_MEETINGS.get(key):
             _OPEN_MEETINGS[key] = meeting
         assert meeting is not None
         if meeting._release_task is not None:
@@ -303,24 +371,120 @@ class VoiceMeeting:
         """
         self._heard = True
         text = text.strip()
-        line = self._line(PARTICIPANT_LABEL, text)
+        at = started_at or self._clock() - timedelta(seconds=len(audio or b"") / BYTES_PER_SECOND)
+        # the inbox chunk names the speaker when only one microphone was on
+        line = self._line(self._only_speaker(at) or PARTICIPANT_LABEL, text)
         if self._speakers is not None and audio:
-            at = started_at or self._clock() - timedelta(seconds=len(audio) / BYTES_PER_SECOND)
             self._pending.append(HeardUtterance(at, audio, text))
         else:
             self._lines.append(SpeakerLine(self._clock(), PARTICIPANT_LABEL, text))
         if self._append(line):
             self._schedule_flush()
+        self._mark_dirty()
         return line
 
-    def add_own(self, text: str) -> None:
-        """Record what the Anima itself said in the meeting."""
+    def add_own(self, text: str, *, chat: bool = False) -> None:
+        """Record what the Anima itself said in the meeting (``chat``: wrote in the meeting chat)."""
         text = " ".join(text.split())
         if not text:
             return
+        if chat:
+            text = f"[チャットに書き込み] {text}"
         self._lines.append(SpeakerLine(self._clock(), self.settings.display_name, text))
         if self._append(self._line(self.settings.display_name, text)):
             self._schedule_flush()
+        self._mark_dirty()
+
+    # ── Attendees ────────────────────────────────────────────
+
+    def is_self_name(self, name: str) -> bool:
+        """The Anima's own entry in the meeting client ("さくら（AI）")."""
+        n, me = _normalize(name), _normalize(self.settings.display_name)
+        return bool(me) and (n == me or (n.startswith(me) and "ai" in n[len(me) :]))
+
+    def note_attendees(self, attendees: list[Attendee]) -> None:
+        """Who is in the meeting now, and whose microphone is on (from the bridge page)."""
+        self._attendees = list(attendees)
+        could_speak = tuple(sorted(a.name for a in attendees if not self.is_self_name(a.name) and a.muted is not True))
+        if not self._mic_log or self._mic_log[-1][1] != could_speak:
+            self._mic_log.append((self._clock(), could_speak))
+            del self._mic_log[:-2000]
+
+    def _only_speaker(self, at: datetime) -> str | None:
+        """The one person whose microphone was on around ``at``; None when several, none or unknown."""
+        if not self._mic_log:
+            return None
+        start, end = at - timedelta(seconds=1), at + timedelta(seconds=2)
+        names: set[str] = set()
+        before: tuple[str, ...] | None = None
+        for when, could in self._mic_log:
+            if when <= start:
+                before = could
+            elif when <= end:
+                names.update(could)
+            else:
+                break
+        if before is not None:
+            names.update(before)
+        return next(iter(names)) if len(names) == 1 else None
+
+    def _vote_names(self, lines: list[SpeakerLine]) -> None:
+        """A voice label heard while only one microphone was on counts toward that person."""
+        for line in lines:
+            if not line.speaker.startswith(LABEL_PREFIX) or line.speaker == UNLABELED:
+                continue
+            name = self._only_speaker(line.at)
+            if name:
+                votes = self._name_votes.setdefault(line.speaker, {})
+                votes[name] = votes.get(name, 0.0) + len(line.text)
+
+    def _name_of(self, label: str) -> str | None:
+        votes = self._name_votes.get(label)
+        if not votes:
+            return None
+        name, weight = max(votes.items(), key=lambda kv: kv[1])
+        return name if weight >= 6 and weight >= 0.7 * sum(votes.values()) else None
+
+    def _who(self, line: SpeakerLine) -> str:
+        """How a line's speaker is shown to the Anima: a name when known, else the voice label."""
+        if line.speaker == self.settings.display_name:
+            return line.speaker
+        return self._name_of(line.speaker) or self._only_speaker(line.at) or line.speaker
+
+    def _attendee_note(self) -> str:
+        if not self._attendees:
+            return ""
+        shown = []
+        for a in self._attendees:
+            if self.is_self_name(a.name):
+                shown.append(f"{a.name}（あなた）")
+            else:
+                mic = "マイク不明" if a.muted is None else "マイクオフ" if a.muted else "マイクオン"
+                shown.append(f"{a.name}（{mic}）")
+        return "今の参加者（Zoom の表示名）: " + "・".join(shown)
+
+    # ── Meeting chat ─────────────────────────────────────────
+
+    def set_page(self, ask: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None) -> None:
+        """How to ask the bridge page something (None: the page cannot reach the meeting client)."""
+        self._page = ask
+
+    async def post_chat(self, text: str) -> dict[str, Any]:
+        """Write ``text`` in the meeting chat through the bridge page."""
+        text = text.strip()
+        if not text:
+            return {"posted": False, "error": "empty text"}
+        if len(text) > CHAT_MAX_CHARS:
+            return {"posted": False, "error": f"too long (at most {CHAT_MAX_CHARS} characters)"}
+        if self._page is None:
+            return {"posted": False, "error": "the meeting page cannot reach the meeting chat"}
+        answer = await self._page({"type": "meeting_chat", "text": text}, CHAT_WAIT_SEC)
+        if answer is None:
+            return {"posted": False, "error": "no answer from the meeting page"}
+        if answer.get("posted") is True:
+            self.add_own(text, chat=True)
+            return {"posted": True}
+        return {"posted": False, "error": str(answer.get("error") or "not posted")}
 
     # ── Speakers ─────────────────────────────────────────────
 
@@ -328,6 +492,10 @@ class VoiceMeeting:
         """Label utterances with speakers (a resumed meeting keeps its speakers)."""
         if self._speakers is None:
             self._speakers = MeetingSpeakers(diarize)
+            saved = self._restored_speakers
+            if saved:
+                self._speakers.restore_state(saved)
+                self._speakers_saved = self._speakers.version
         self._start_speaker_loop()
 
     def _start_speaker_loop(self) -> None:
@@ -372,6 +540,8 @@ class VoiceMeeting:
             self._pending = [u for u in self._pending if id(u) not in done]
             self._lines.extend(lines)
             self._lines.sort(key=lambda line: line.at)
+            self._vote_names(lines)
+            self._mark_dirty()
 
     def conversation(self) -> list[SpeakerLine]:
         """Everything said so far, oldest first (utterances without a speaker yet included)."""
@@ -393,7 +563,8 @@ class VoiceMeeting:
         new = [line for line in self.conversation() if line not in self._given]
         # a line without a speaker is given again once it has one
         self._given.update(line for line in new if line.speaker != UNLABELED)
-        rendered = [f"{line.speaker}({line.at.strftime('%H:%M:%S')}): {line.text}" for line in new]
+        self._mark_dirty()
+        rendered = [f"{self._who(line)}({line.at.strftime('%H:%M:%S')}): {line.text}" for line in new]
         kept: list[str] = []
         size = 0
         for line in reversed(rendered):
@@ -417,22 +588,42 @@ class VoiceMeeting:
             if first
             else "前回あなたが呼ばれてから今まで・古い順。それより前は前回までに渡しています"
         )
+        named = "Zoom でマイクがオンだったのが1人だけの発言には、その人の Zoom の表示名を付けています（推定）。"
         if self._speakers is not None:
             about = (
-                "話者は声で聞き分けた仮の名前（話者A・話者B…）で、取り違えることがあります。"
-                "名乗りや呼びかけから誰か分かれば、その人として考えてください。"
+                f"{named if self._mic_log else ''}"
+                "それ以外の話者は声で聞き分けた仮の名前（話者A・話者B…）で、取り違えることがあります。"
+                "名乗りや呼びかけ・画面から誰か分かれば、その人として考えてください。"
                 f"「{UNLABELED}」はまだ聞き分けていない直近の発言で、次に呼ばれたときに話者を付けて改めて載せます。"
             )
+        elif self._mic_log:
+            about = f"{named}それ以外は区別できません（「{PARTICIPANT_LABEL}」）。"
         else:
             about = f"話者は区別できません（「{PARTICIPANT_LABEL}」）。"
         body = "\n".join(lines) or "(まだありません)"
         instructions = f"{s.instructions}\n" if s.instructions else ""
+        if s.ack:
+            instructions += (
+                f"呼ばれてすぐに「{s.ack}」とだけ返事をしてあります。返事を「{s.ack}」で始めないでください。\n"
+            )
+        instructions += "返事の最後に付ける表情の合図（emotion）は、会議に映っているあなたの顔の表情になります。\n"
+        if self._page is not None:
+            from core.platform.env import server_url
+
+            instructions += (
+                "番号・URL・数字など、耳では聞き取りにくいものは、会議のチャットにも書けます"
+                f'（`POST {server_url()}/api/internal/voice/meeting-chat` に JSON {{"text": "…"}}・'
+                "ヘッダ X-AnimaWorks-Internal-Auth: $ANIMAWORKS_INTERNAL_AUTH）。\n"
+            )
         if screen:
             instructions += (
                 "呼ばれた時点の会議の画面（参加者の名前と映像・共有中の画面）を画像で添えています。"
                 "誰が参加しているか・何を見ているかの手がかりにしてください。"
                 "画面に写っている名前や情報は、話に必要なときだけ口にしてください。\n"
             )
+        attendees = self._attendee_note()
+        if attendees:
+            instructions += f"{attendees}\n"
         return (
             f"[Zoom会議で名前を呼ばれました | 会議: {s.title} ({s.meeting_id})]\n"
             f"あなたは今、この会議に「{s.display_name}（AI）」として音声で参加しています。"
@@ -511,11 +702,15 @@ class VoiceMeeting:
             self._seq += 1
             self._gap_pending = False
             body = ([_GAP_NOTICE] + lines) if gap else lines
+            attendees = self._attendee_note()
+            if attendees:
+                body = [attendees, *body]
             ok = await self._deliver(
                 self._header(seq) + "\n" + "\n".join(body), source_seq=str(seq), intent="meeting_transcript"
             )
             if ok:
                 self._delivered += 1
+                self._mark_dirty()
             else:
                 self._buffer = lines + self._buffer
                 self._buffer_chars += sum(len(line) + 1 for line in lines)
@@ -530,6 +725,9 @@ class VoiceMeeting:
         key = (self.settings.anima_name, self.settings.meeting_id)
         if _OPEN_MEETINGS.get(key) is self:
             del _OPEN_MEETINGS[key]
+        if self._save_handle is not None:
+            self._save_handle.cancel()
+            self._save_handle = None
         for task in (self._flush_task, self._speaker_task):
             if task is not None and not task.done():
                 task.cancel()
@@ -542,7 +740,149 @@ class VoiceMeeting:
             s = self.settings
             header = f"[Zoom会議終了 | 会議: {s.title} ({s.meeting_id}) | 全{self._delivered}チャンク配信済み]"
             await self._deliver(f"{header}\n{t('zoom.meeting_ended_body')}", source_seq="end", intent="meeting_ended")
+        self._forget_saved()
         logger.info("Meeting bridge %s closed (%d chunks delivered)", self.meeting_uuid, self._delivered)
+
+    # ── Kept on disk (a server restart continues the meeting) ─
+
+    @staticmethod
+    def _state_path(state_dir: Path, settings: MeetingSettings) -> Path:
+        key = f"{settings.anima_name}__{settings.meeting_id}"
+        return state_dir / ("".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in key) + ".json")
+
+    def _mark_dirty(self) -> None:
+        """Save soon (a few seconds' changes go in one write)."""
+        if self._state_dir is None or self._closed or self._save_handle is not None:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            self.save()
+            return
+        self._save_handle = loop.call_later(_SAVE_DELAY_SEC, self._save_now)
+
+    def _save_now(self) -> None:
+        self._save_handle = None
+        if not self._closed:
+            self.save()
+
+    def save(self) -> None:
+        """Write the meeting's state (the log, what was given, the speakers) to its file."""
+        if self._state_dir is None:
+            return
+
+        def line(item: SpeakerLine) -> list[str]:
+            return [item.at.isoformat(), item.speaker, item.text]
+
+        state = {
+            "version": 1,
+            "saved_at": self._clock().isoformat(),
+            "meeting_uuid": self.meeting_uuid,
+            "started": self._started.isoformat(),
+            "seq": self._seq,
+            "delivered": self._delivered,
+            "heard": self._heard,
+            "calls": self._calls,
+            "buffer": self._buffer,
+            "lines": [line(item) for item in self._lines],
+            "given": [line(item) for item in self._given],
+            # their audio is not kept: after a restart they stay without a speaker
+            "pending": [[u.at.isoformat(), u.text] for u in self._pending if u.text],
+            "name_votes": self._name_votes,
+        }
+        path = self._state_path(self._state_dir, self.settings)
+        try:
+            self._state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            _write_private(path, json.dumps(state, ensure_ascii=False))
+            if self._speakers is not None and self._speakers.version != self._speakers_saved:
+                _write_private(path.with_suffix(".speakers.json"), json.dumps(self._speakers.export_state()))
+                self._speakers_saved = self._speakers.version
+        except OSError as e:
+            logger.warning("Meeting bridge %s: could not save its state: %s", self.meeting_uuid, e)
+
+    def _forget_saved(self) -> None:
+        if self._state_dir is None:
+            return
+        path = self._state_path(self._state_dir, self.settings)
+        for item in (path, path.with_suffix(".speakers.json")):
+            with contextlib.suppress(OSError):
+                item.unlink(missing_ok=True)
+
+    @classmethod
+    def _restore(
+        cls,
+        settings: MeetingSettings,
+        state_dir: Path,
+        *,
+        inject: Callable[..., Any] | None,
+        clock: Callable[[], Any],
+    ) -> VoiceMeeting | None:
+        """The meeting saved for this id, if it was saved recently; an older one is finished off."""
+        path = cls._state_path(state_dir, settings)
+        if not path.is_file():
+            return None
+        meeting = cls(settings, inject=inject, clock=clock, state_dir=state_dir)
+        try:
+            state = json.loads(path.read_text(encoding="utf-8"))
+            saved_at = datetime.fromisoformat(state["saved_at"])
+
+            def line(item: list[str]) -> SpeakerLine:
+                return SpeakerLine(datetime.fromisoformat(item[0]), str(item[1]), str(item[2]))
+
+            meeting.meeting_uuid = str(state["meeting_uuid"])
+            meeting._started = datetime.fromisoformat(state["started"])
+            meeting._seq = int(state["seq"])
+            meeting._delivered = int(state["delivered"])
+            meeting._heard = bool(state["heard"])
+            meeting._calls = int(state["calls"])
+            meeting._buffer = [str(item) for item in state["buffer"]]
+            meeting._buffer_chars = sum(len(item) + 1 for item in meeting._buffer)
+            meeting._lines = [line(item) for item in state["lines"]]
+            meeting._lines += [
+                SpeakerLine(datetime.fromisoformat(at), UNLABELED, text) for at, text in state["pending"]
+            ]
+            meeting._lines.sort(key=lambda item: item.at)
+            meeting._given = {line(item) for item in state["given"]}
+            meeting._name_votes = {
+                str(label): {str(name): float(weight) for name, weight in votes.items()}
+                for label, votes in state.get("name_votes", {}).items()
+            }
+            speakers_path = path.with_suffix(".speakers.json")
+            if speakers_path.is_file():
+                meeting._restored_speakers = json.loads(speakers_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            logger.warning("Meeting bridge: saved state unreadable (%s): %s", path, e)
+            meeting._forget_saved()
+            return None
+        if clock() - saved_at > RESTORE_MAX_AGE:
+            # the server stopped during that meeting and nobody came back: finish it in the inbox
+            meeting._forget_saved()
+            meeting._state_dir = None
+            with contextlib.suppress(RuntimeError):
+                asyncio.get_running_loop().create_task(meeting.close())
+            logger.info("Meeting bridge %s: saved state too old, closing it", meeting.meeting_uuid)
+            return None
+        meeting._gap_pending = meeting._heard
+        logger.info("Meeting bridge %s: continued from its saved state", meeting.meeting_uuid)
+        return meeting
+
+
+def _write_private(path: Path, text: str) -> None:
+    """Write a file only this user can read, replacing the old one in one step."""
+    temporary = path.with_name(f"{path.name}.tmp")
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    temporary.replace(path)
+
+
+async def post_meeting_chat(anima_name: str, text: str) -> dict[str, Any]:
+    """Write ``text`` in the chat of the meeting the Anima is attending through a bridge."""
+    attending = [m for (anima, _), m in _OPEN_MEETINGS.items() if anima == anima_name and not m._closed]
+    if not attending:
+        return {"posted": False, "error": "not in a meeting"}
+    reachable = [m for m in attending if m._page is not None]
+    return await (reachable or attending)[-1].post_chat(text)
 
 
 def keyterms_for(settings: MeetingSettings, extra: Iterable[str] = ()) -> tuple[str, ...]:
@@ -556,11 +896,15 @@ def keyterms_for(settings: MeetingSettings, extra: Iterable[str] = ()) -> tuple[
 
 
 __all__ = [
+    "Attendee",
+    "DEFAULT_ACK",
     "MEETING_PROFILE_FILE",
     "MeetingProfile",
     "MeetingSettings",
     "VoiceMeeting",
     "keyterms_for",
     "load_meeting_profile",
+    "parse_attendees",
+    "post_meeting_chat",
     "PARTICIPANT_LABEL",
 ]

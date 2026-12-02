@@ -97,6 +97,13 @@ def _speech_end_done(task: asyncio.Task[None]) -> None:
         logger.exception("handle_speech_end failed: %s", exc, exc_info=exc)
 
 
+def _meeting_state_dir() -> Path:
+    """Where attended meetings keep their log while they run (removed when they end)."""
+    from core.paths import get_data_dir
+
+    return get_data_dir() / "run" / "voice-meetings"
+
+
 # ── Router ──────────────────────────────────────────────────────
 
 
@@ -191,7 +198,8 @@ def create_voice_router() -> APIRouter:
                 # the Anima's own meeting.json; the bridge's parameters override it
                 meeting_profile = load_meeting_profile(animas_dir, name)
                 meeting_settings = MeetingSettings.from_query(name, ws.query_params, meeting_profile)
-                meeting, meeting_resumed = VoiceMeeting.attach(meeting_settings)
+                # kept on disk too: a server restart in the middle of a meeting continues it
+                meeting, meeting_resumed = VoiceMeeting.attach(meeting_settings, state_dir=_meeting_state_dir())
 
             # Send loading status while STT loads
             await ws.send_json({"type": "status", "state": "loading"})
@@ -282,8 +290,10 @@ def create_voice_router() -> APIRouter:
                                 await session.handle_barge_probe()
                             elif msg_type == "discard_audio":
                                 await session.handle_discard_audio()
-                            elif msg_type == "meeting_screen":
-                                await session.handle_meeting_screen(data)
+                            elif msg_type in ("meeting_screen", "meeting_chat_result"):
+                                await session.handle_page_answer(data)
+                            elif msg_type == "meeting_participants":
+                                await session.handle_meeting_participants(data)
                         except json.JSONDecodeError:
                             logger.warning("Invalid JSON in voice WebSocket: %s", msg["text"][:100])
 
