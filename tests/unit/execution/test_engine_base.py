@@ -66,6 +66,23 @@ def test_engine_error_metadata_uses_quota_block_duration():
     guard.report_block.assert_called_once_with("grok:grok", 1800, "quota_exhausted", reset_in_s=None)
 
 
+def test_engine_error_metadata_blocks_engine_when_model_is_unavailable():
+    config = SimpleNamespace(default_block_seconds=120, quota_block_seconds=1800)
+    guard = SimpleNamespace(config=config, report_block=Mock())
+
+    with patch("core.execution.engine_base.get_rate_guard", return_value=guard):
+        metadata = engine_error_metadata(
+            'invalid model selection (--model "gemini-4-argon" --effort ""): model gemini-4-argon is not '
+            "recognized as a known model or custom model in settings",
+            mode="Y",
+            model="agy/gemini-4-argon",
+            always_terminal=True,
+        )
+
+    assert metadata == {"terminal": True, "reason": "model_unavailable"}
+    guard.report_block.assert_called_once_with("google:agy", 1800, "model_unavailable", reset_in_s=None)
+
+
 def test_retryable_codex_error_has_no_terminal_metadata():
     with patch("core.execution.engine_base.get_rate_guard"):
         metadata = engine_error_metadata(
