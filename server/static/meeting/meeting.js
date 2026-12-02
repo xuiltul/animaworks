@@ -274,6 +274,44 @@ async function start() {
     voice.sendMessage({ type: 'meeting_chat_result', id, ...result });
     log(result.posted ? `wrote in the meeting chat (${String(text || '').length} chars)` : `meeting chat failed: ${result.error}`);
   });
+  // The Anima was asked to leave: leave once its reply has ended and its voice has been heard,
+  // then tell the server (it ends the meeting now instead of waiting for a reconnect).
+  let replying = false;
+  let leaving = null;
+  const LEAVE_MAX_WAIT_MS = 60000;
+  const maybeLeave = async (force = false) => {
+    if (!leaving || leaving.started) return;
+    if (!force && (replying || voice.isTTSPlaying)) return;
+    leaving.started = true;
+    clearTimeout(leaving.timer);
+    const result = await control.leave();
+    if (!result.left) {
+      log('could not leave the meeting:', result.error);
+      leaving = null;
+      return;
+    }
+    log('left the meeting');
+    voice.sendMessage({ type: 'meeting_left' });
+    setTimeout(() => {
+      voice.disconnect();
+      animator.stopLipsync();
+      setState('offline', '退出しました');
+    }, 500);
+  };
+  voice.on('responseStart', () => { replying = true; });
+  voice.on('responseDone', () => { replying = false; maybeLeave(); });
+  voice.on('playbackEnd', () => maybeLeave());
+  voice.on('meetingLeave', ({ id } = {}) => {
+    if (!control.enabled) {
+      voice.sendMessage({ type: 'meeting_leave_result', id, leaving: false, error: 'no meeting control' });
+      return;
+    }
+    voice.sendMessage({ type: 'meeting_leave_result', id, leaving: true });
+    if (leaving) return;
+    log('leaving the meeting once the reply has been spoken');
+    leaving = { started: false, timer: setTimeout(() => maybeLeave(true), LEAVE_MAX_WAIT_MS) };
+    maybeLeave();
+  });
   // Who is in the meeting and whose microphone is on: sent when it changes (and now and then),
   // so the server can name who spoke when only one microphone was on.
   if (control.enabled) {

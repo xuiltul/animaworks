@@ -24,6 +24,7 @@ from core.voice.meeting import (
     MeetingProfile,
     MeetingSettings,
     VoiceMeeting,
+    leave_meeting,
     parse_attendees,
     post_meeting_chat,
 )
@@ -426,3 +427,83 @@ async def test_shutdown_without_a_state_dir_ends_the_meeting() -> None:
     meeting.add_utterance("話")
     await meeting_module.suspend_open_meetings()
     assert [c.kwargs["intent"] for c in inject.call_args_list] == ["meeting_transcript", "meeting_ended"]
+
+
+# ── Leaving the meeting when asked ───────────────────────────
+
+
+def test_leaving_is_offered_only_when_the_page_can_reach_the_meeting_client() -> None:
+    meeting = _meeting(Clock())
+    assert "meeting-leave" not in meeting.addressed_prompt("さくら")
+    meeting.set_page(AsyncMock())
+    assert "/api/internal/voice/meeting-leave" in meeting.addressed_prompt("さくら")
+
+
+@pytest.mark.asyncio
+async def test_leave_asks_the_page_and_reports_why_it_could_not() -> None:
+    meeting, _ = VoiceMeeting.attach(_settings(), inject=MagicMock(), clock=Clock())
+    assert (await leave_meeting("sakura"))["error"].startswith("the meeting page cannot")
+    page = AsyncMock(return_value={"leaving": True})
+    meeting.set_page(page)
+    assert await leave_meeting("sakura") == {"leaving": True}
+    assert page.await_args.args[0] == {"type": "meeting_leave"}
+    meeting.set_page(AsyncMock(return_value=None))
+    assert await meeting.request_leave() == {"leaving": False, "error": "no answer from the meeting page"}
+    meeting.set_page(AsyncMock(return_value={"leaving": False, "error": "no meeting control"}))
+    assert await meeting.request_leave() == {"leaving": False, "error": "no meeting control"}
+    assert await leave_meeting("hinata") == {"leaving": False, "error": "not in a meeting"}
+
+
+@pytest.mark.asyncio
+async def test_the_page_leaving_ends_the_meeting_at_once() -> None:
+    inject = MagicMock()
+    meeting, _ = VoiceMeeting.attach(_settings(resume_seconds="90"), inject=inject, clock=Clock())
+    sess, ws, _ = _session(meeting, [])
+    sess.enable_meeting_screen()
+    meeting.add_utterance("それでは終わりにしましょう")
+
+    async def send_json(event: dict[str, Any]) -> None:
+        if event.get("type") == "meeting_leave":
+            asyncio.get_running_loop().call_soon(
+                lambda: asyncio.ensure_future(sess.handle_page_answer({"id": event["id"], "leaving": True}))
+            )
+
+    ws.send_json.side_effect = send_json
+    assert await leave_meeting("sakura") == {"leaving": True}
+    inject.assert_not_called()  # the page leaves only after the voice: nothing ends yet
+
+    await sess.handle_meeting_left()
+    assert meeting._closed and meeting._release_task is None  # no reconnect grace period
+    assert [c.kwargs["intent"] for c in inject.call_args_list] == ["meeting_transcript", "meeting_ended"]
+    await sess.close()  # the page hangs up afterwards
+    assert len(inject.call_args_list) == 2
+
+
+def test_meeting_leave_route_leaves_for_the_calling_anima() -> None:
+    from types import SimpleNamespace
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from server.internal_auth import InternalCaller
+    from server.routes.internal import create_internal_router
+
+    callers = {"anima-token": InternalCaller("anima", "sakura"), "operator-token": InternalCaller("operator", "op")}
+    app = FastAPI()
+    app.include_router(create_internal_router(), prefix="/api")
+    app.state.internal_auth = SimpleNamespace(verify=lambda header: callers.get(header or ""))
+    meeting, _ = VoiceMeeting.attach(_settings(), inject=MagicMock(), clock=Clock())
+    page = AsyncMock(return_value={"leaving": True})
+    meeting.set_page(page)
+    client = TestClient(app)
+    url = "/api/internal/voice/meeting-leave"
+
+    ok = client.post(url, headers={"X-AnimaWorks-Internal-Auth": "anima-token"})  # no body
+    assert ok.status_code == 200 and ok.json() == {"leaving": True}
+    assert page.await_args.args[0] == {"type": "meeting_leave"}
+    assert client.post(url).status_code == 401
+    operator = {"X-AnimaWorks-Internal-Auth": "operator-token"}
+    assert client.post(url, headers=operator).status_code == 400
+    missing = client.post(url, json={"anima": "hinata"}, headers=operator)
+    assert missing.status_code == 409 and missing.json()["error"] == "not in a meeting"
+    assert client.post(url, json={"anima": "sakura"}, headers=operator).status_code == 200

@@ -821,6 +821,17 @@ class VoiceSession:
 
     handle_meeting_screen = handle_page_answer
 
+    async def handle_meeting_left(self) -> None:
+        """The bridge page has left the meeting (the Anima was asked to): end the meeting now.
+
+        Without this the closed page would look like a dropped connection, and
+        the meeting would end only after the reconnect grace period.
+        """
+        if self._meeting is None:
+            return
+        logger.info("meeting: the bridge left the meeting anima=%s", self._anima_name)
+        await self._close_meeting(ended=True)
+
     async def handle_meeting_participants(self, data: dict[str, Any]) -> None:
         """Who is in the meeting now and whose microphone is on, as the bridge page reads it."""
         if self._meeting is not None:
@@ -909,7 +920,8 @@ class VoiceSession:
             if self._active_turn is turn:
                 self._active_turn = None
 
-    async def _close_meeting(self) -> None:
+    async def _close_meeting(self, *, ended: bool = False) -> None:
+        """Stop the meeting work; ``ended``: the meeting is over (else a reconnect may continue it)."""
         for task in (self._meeting_worker, self._meeting_reply_task):
             if task is not None and not task.done():
                 task.cancel()
@@ -925,7 +937,10 @@ class VoiceSession:
             # a reconnected bridge may already have put its own page there
             if self._meeting._page == self._ask_page:
                 self._meeting.set_page(None)
-            await self._meeting.release()
+            if ended:
+                await self._meeting.close()
+            else:
+                await self._meeting.release()
 
     async def _check_tts_health(self) -> bool:
         """Check TTS availability. Only caches positive results; retries on failure."""
