@@ -342,6 +342,15 @@ export class VoiceManager {
     return this._ttsPlaying || this._playback.isPlaying || this._playback.queueLength > 0;
   }
 
+  /** Send one JSON message to the server (dropped while not connected). */
+  sendMessage(message) {
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      this._ws.send(JSON.stringify(message));
+      return true;
+    }
+    return false;
+  }
+
   interrupt() {
     this._cancelBargeProbe();
     this._pendingCaption = null;
@@ -564,6 +573,10 @@ export class VoiceManager {
           break;
         case 'status':
           this._emit('status', { state: msg.state });
+          break;
+        case 'meeting_screen_request':
+          // meeting mode: the server wants a picture of the meeting client (answer with sendMessage)
+          this._emit('meetingScreenRequest', { id: msg.id });
           break;
       }
     } catch {

@@ -316,7 +316,7 @@ async def test_meeting_mode_logs_without_replying_unless_called() -> None:
     sess._respond_to_text.assert_awaited_once()
     prompt = sess._respond_to_text.call_args.args[0]
     assert "参加者(10:05:07): 次の議題です" in prompt
-    assert sess._respond_to_text.call_args.kwargs == {"send_transcript": False}
+    assert sess._respond_to_text.call_args.kwargs == {"send_transcript": False, "images": []}
 
     sent = [c.args[0] for c in ws.send_json.call_args_list]
     assert {"type": "transcript", "text": "次の議題です"} in sent
@@ -503,3 +503,92 @@ def test_meeting_profile_endpoint_gives_the_page_name_wake_words_and_look(tmp_pa
     assert client.get("/api/voice/meeting-profile/nagi").json()["wake_words"] == ["nagi"]
     assert client.get("/api/voice/meeting-profile/nobody").status_code == 404
     assert client.get("/api/voice/meeting-profile/.hidden").status_code == 400
+
+
+# ── The meeting screen on a call ────────────────────────────
+
+
+def test_addressed_prompt_mentions_the_screen_only_when_attached() -> None:
+    meeting = VoiceMeeting(_settings(), inject=MagicMock(), clock=lambda: FIXED_NOW)
+    assert "画面" not in meeting.addressed_prompt("さくら")
+    assert "呼ばれた時点の会議の画面" in meeting.addressed_prompt("さくら", screen=True)
+
+
+def _answer_screen(sess: VoiceSession, ws: AsyncMock, answer: dict | None) -> None:
+    """The bridge page: answers each meeting_screen_request (None: never answers)."""
+
+    async def send_json(event: dict) -> None:
+        if event.get("type") == "meeting_screen_request" and answer is not None:
+            asyncio.get_running_loop().call_soon(
+                lambda: asyncio.ensure_future(sess.handle_meeting_screen({"id": event["id"], **answer}))
+            )
+
+    ws.send_json.side_effect = send_json
+
+
+@pytest.mark.asyncio
+async def test_call_attaches_the_meeting_screen_from_the_page() -> None:
+    sess, ws, _ = _make_session(["さくら、この人だれ？"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    sess.enable_meeting_screen()
+    _answer_screen(sess, ws, {"media_type": "image/jpeg", "data": "QUJD"})
+
+    await _speak(sess)
+    await _drain(sess)
+    kwargs = sess._respond_to_text.call_args.kwargs
+    assert kwargs["images"] == [{"data": "QUJD", "media_type": "image/jpeg"}]
+    assert "呼ばれた時点の会議の画面" in sess._respond_to_text.call_args.args[0]
+    await sess.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "answer",
+    [None, {"error": "Screen Recording is not granted"}, {"media_type": "text/html", "data": "x"}],
+)
+async def test_call_goes_on_without_a_screen_when_none_comes(answer: dict | None, monkeypatch) -> None:
+    import core.voice.session as session_module
+
+    monkeypatch.setattr(session_module, "MEETING_SCREEN_WAIT_SEC", 0.05)
+    sess, ws, _ = _make_session(["さくら、どう？"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    sess.enable_meeting_screen()
+    _answer_screen(sess, ws, answer)
+
+    await _speak(sess)
+    await _drain(sess)
+    assert sess._respond_to_text.call_args.kwargs["images"] == []
+    assert "画面" not in sess._respond_to_text.call_args.args[0]
+    assert sess._screen_waiters == {}
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_without_the_page_capability_no_screen_is_asked() -> None:
+    sess, ws, _ = _make_session(["さくら、どう？"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    await _speak(sess)
+    await _drain(sess)
+    sent = [c.args[0] for c in ws.send_json.call_args_list]
+    assert not any(e.get("type") == "meeting_screen_request" for e in sent)
+    await sess.handle_meeting_screen({"id": "nonsense"})  # stray answers are ignored
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_images_go_to_the_full_agent_with_the_turn() -> None:
+    sess, _, _ = _make_session([])
+    seen: dict = {}
+
+    async def stream_full_agent(text, *, from_person, extra_params=None, ipc_timeout=None):
+        seen["extra_params"] = extra_params
+        if False:
+            yield None
+
+    sess._front_conversation.stream_full_agent = stream_full_agent  # type: ignore[method-assign]
+    images = [{"data": "QUJD", "media_type": "image/jpeg"}]
+    await sess._respond_to_text("さくら", "human", send_transcript=False, images=images)
+    assert seen["extra_params"] == {"images": images}
+    await sess._respond_to_text("さくら", "human", send_transcript=False)
+    assert seen["extra_params"] is None
+    await sess.close()

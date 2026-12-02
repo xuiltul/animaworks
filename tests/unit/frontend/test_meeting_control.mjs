@@ -72,3 +72,15 @@ test('waitForMeeting gives up at once when the control cannot tell, and after th
   });
   assert.equal(await never.waitForMeeting({ timeoutMs: 10000, intervalMs: 2000 }), false);
 });
+
+test('screen returns the picture, or an error without one', async () => {
+  const { calls, fetchImpl } = fakeClient([
+    { status: 200, body: { media_type: 'image/jpeg', data: 'QUJD', width: 10, height: 8 } },
+    { status: 503, body: { error: 'Screen Recording is not granted' } },
+  ]);
+  const control = createMeetingControl({ url: 'http://c/', token: 'tk', fetchImpl });
+  assert.deepEqual(await control.screen(), { media_type: 'image/jpeg', data: 'QUJD' });
+  assert.deepEqual(calls[0], { url: 'http://c/screen', method: 'GET', token: 'tk' });
+  assert.deepEqual(await control.screen(), { error: 'Screen Recording is not granted' });
+  assert.deepEqual(await createMeetingControl({}).screen(), { error: 'no meeting control' });
+});
