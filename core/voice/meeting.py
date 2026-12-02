@@ -27,6 +27,10 @@ before (the earlier part is already in its conversation).
 
 The inbox chunks keep the per-utterance lines (participant label).
 
+What the Anima is called, how it is woken, its meeting voice, greeting and
+instructions come from its own ``meeting.json`` (``animas/<name>/meeting.json``,
+see :class:`MeetingProfile`); the bridge's query parameters override them.
+
 A dropped connection (a network blip, a page reload) does not end the
 meeting: the bridge reconnects with the same meeting id within
 ``resume_grace_seconds`` and continues the same log, without a new greeting.
@@ -34,6 +38,7 @@ meeting: the bridge reconnects with the same meeting id within
 
 import asyncio
 import contextlib
+import json
 import logging
 import unicodedata
 import uuid
@@ -41,6 +46,7 @@ from collections import deque
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from core.i18n import t
@@ -56,6 +62,69 @@ _GAP_NOTICE = "[接続断により一部欠落]"
 def _normalize(text: str) -> str:
     folded = unicodedata.normalize("NFKC", text).casefold()
     return "".join(ch for ch in folded if not ch.isspace())
+
+
+MEETING_PROFILE_FILE = "meeting.json"
+
+
+def _strings(value: Any) -> tuple[str, ...]:
+    if isinstance(value, str):
+        value = value.split(",")
+    if not isinstance(value, (list, tuple)):
+        return ()
+    return tuple(s for s in (str(v).strip() for v in value) if s)
+
+
+@dataclass(frozen=True)
+class MeetingProfile:
+    """How one Anima attends meetings: ``animas/<name>/meeting.json`` (every key optional).
+
+    ``display_name``: the name shown in the meeting and used in prompts.
+    ``wake_words``: what it answers to (its name always counts too).
+    ``tts``: ``{"provider": …, "voice_id": …}`` for the meeting (the bridge may
+    not reach the Anima's usual local TTS engine).
+    ``look``: the meeting picture (``realistic`` / ``anime``), for the bridge page.
+    ``keyterms``: vocabulary hints for speech recognition.
+    ``greeting``: said once on joining (``{name}`` is the display name).
+    ``instructions``: added to every call (how to handle requests in meetings).
+    """
+
+    display_name: str = ""
+    wake_words: tuple[str, ...] = ()
+    tts_provider: str = ""
+    tts_voice_id: str = ""
+    look: str = ""
+    keyterms: tuple[str, ...] = ()
+    greeting: str = ""
+    instructions: str = ""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> MeetingProfile:
+        if not isinstance(data, dict):
+            return cls()
+        tts = data.get("tts") if isinstance(data.get("tts"), dict) else {}
+        return cls(
+            display_name=str(data.get("display_name") or "").strip(),
+            wake_words=_strings(data.get("wake_words")),
+            tts_provider=str(tts.get("provider") or "").strip(),
+            tts_voice_id=str(tts.get("voice_id") or "").strip(),
+            look=str(data.get("look") or "").strip(),
+            keyterms=_strings(data.get("keyterms")),
+            greeting=str(data.get("greeting") or "").strip(),
+            instructions=str(data.get("instructions") or "").strip(),
+        )
+
+
+def load_meeting_profile(animas_dir: Path, anima_name: str) -> MeetingProfile:
+    """The Anima's meeting profile; empty (all defaults) when missing or unreadable."""
+    path = Path(animas_dir) / anima_name / MEETING_PROFILE_FILE
+    if not path.is_file():
+        return MeetingProfile()
+    try:
+        return MeetingProfile.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, json.JSONDecodeError) as e:
+        logger.warning("Meeting profile unreadable (%s): %s", path, e)
+        return MeetingProfile()
 
 
 @dataclass(frozen=True)
@@ -76,17 +145,22 @@ class MeetingSettings:
     speaker_batch_seconds: float = 90.0
     # the conversation given to the Anima on a call (the newest part, when longer)
     context_max_chars: int = 24000
+    greeting: str = ""
+    instructions: str = ""
 
     @classmethod
-    def from_query(cls, anima_name: str, params: Any) -> MeetingSettings:
-        """Build settings from a mapping of query parameters (strings)."""
+    def from_query(cls, anima_name: str, params: Any, profile: MeetingProfile | None = None) -> MeetingSettings:
+        """Build settings from the query parameters (strings) over the Anima's profile."""
+        profile = profile or MeetingProfile()
 
         def get(key: str, default: str = "") -> str:
             value = params.get(key) if params is not None else None
             return str(value).strip() if value else default
 
-        words = [w.strip() for w in get("wake").split(",") if w.strip()]
-        display = get("display_name") or (words[0] if words else anima_name)
+        words = [w.strip() for w in get("wake").split(",") if w.strip()] or list(profile.wake_words)
+        display = get("display_name") or profile.display_name or (words[0] if words else anima_name)
+        if display not in words:
+            words.insert(0, display)
         if anima_name not in words:
             words.append(anima_name)
         try:
@@ -105,6 +179,8 @@ class MeetingSettings:
             wake_words=tuple(words),
             chunk_interval_seconds=min(max(interval, 10.0), 600.0),
             resume_grace_seconds=min(max(grace, 0.0), 600.0),
+            greeting=profile.greeting,
+            instructions=profile.instructions,
         )
 
 
@@ -346,13 +422,14 @@ class VoiceMeeting:
         else:
             about = f"話者は区別できません（「{PARTICIPANT_LABEL}」）。"
         body = "\n".join(lines) or "(まだありません)"
+        instructions = f"{s.instructions}\n" if s.instructions else ""
         return (
             f"[Zoom会議で名前を呼ばれました | 会議: {s.title} ({s.meeting_id})]\n"
             f"あなたは今、この会議に「{s.display_name}（AI）」として音声で参加しています。"
             "あなたの返事はそのまま読み上げられ、参加者全員に聞こえます。"
             "2〜3文で短く、話し言葉で答えてください。患者さんの名前は口に出さないでください。\n"
-            "会議の記録は別にチャンクで届きます（スキル zoom-meeting-live）。"
-            "Issue や作業を頼まれたら、その場で引き受けたことを短く伝え、手順はスキルに従ってください。\n"
+            "会議の記録は別にチャンクであなたの受信箱に届きます。\n"
+            f"{instructions}"
             f"以下は今までの会話内容です（{since}）。{about}"
             f"「{s.display_name}」はあなた自身の発言です。\n"
             f"---\n{body}\n---\n"
@@ -360,11 +437,11 @@ class VoiceMeeting:
         )
 
     def greeting(self) -> str:
+        """Said once on joining: the profile's greeting, or a plain introduction."""
         name = self.settings.display_name
-        return (
-            f"{name}です。AI として会議に参加しています。話を聞いて、やることの候補を Slack に出します。"
-            f"用があるときは「{name}」と呼んでください。"
-        )
+        if self.settings.greeting:
+            return self.settings.greeting.replace("{name}", name)
+        return f"{name}です。AI として会議に参加しています。用があるときは「{name}」と呼んでください。"
 
     # ── Delivery ─────────────────────────────────────────────
 
@@ -468,4 +545,12 @@ def keyterms_for(settings: MeetingSettings, extra: Iterable[str] = ()) -> tuple[
     return tuple(seen)
 
 
-__all__ = ["MeetingSettings", "VoiceMeeting", "keyterms_for", "PARTICIPANT_LABEL"]
+__all__ = [
+    "MEETING_PROFILE_FILE",
+    "MeetingProfile",
+    "MeetingSettings",
+    "VoiceMeeting",
+    "keyterms_for",
+    "load_meeting_profile",
+    "PARTICIPANT_LABEL",
+]
