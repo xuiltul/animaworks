@@ -18,8 +18,13 @@
 //        display_name, wake (comma list), keyterms (comma list),
 //        tts + voice (TTS engine and voice, e.g. gemini / Leda),
 //        look=realistic (the realistic picture instead of the anime one)
+// control + control_token: an endpoint for the meeting client's buttons (see
+//        meeting-control.js). With one, the page waits until the client is in
+//        the meeting before it connects (so the greeting is heard) and unmutes
+//        the client before every reply.
 
 import { basePath } from '/shared/base-path.js';
+import { createMeetingControl } from './meeting-control.js';
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
 import { setVoiceOutputOverride } from '../modules/voice-playback.js';
@@ -134,6 +139,7 @@ async function start() {
     return;
   }
 
+  const control = createMeetingControl({ url: q.get('control'), token: q.get('control_token'), log });
   const voice = new VoiceManager();
   // An attendee keeps trying: the server continues the same meeting when the
   // bridge comes back with the same meeting_id (e.g. after a server restart).
@@ -191,6 +197,7 @@ async function start() {
     $('caption').textContent = '';
     setState('thinking', '考えています');
     animator.setExpression('thinking');
+    control.ensureUnmuted();
   });
   // Subtitles follow the voice: each sentence appears when its audio starts
   // (the reply text arrives much faster than it is spoken).
@@ -198,6 +205,7 @@ async function start() {
     if (text) $('caption').textContent = head(cleanText(text), 80);
   });
   voice.on('ttsStart', () => {
+    control.ensureUnmuted();
     setState('speaking', '話しています');
     thinkingSince = 0;
     if (animator.expression === 'thinking') animator.setExpression('neutral');
@@ -225,6 +233,13 @@ async function start() {
     }
   }, 5000);
   voice.on('emotion', ({ emotion } = {}) => showEmotion(emotion));
+
+  if (control.enabled) {
+    setState('waiting', '会議に入るのを待っています');
+    const inMeeting = await control.waitForMeeting();
+    log(inMeeting ? 'the meeting client is in the meeting' : 'not waiting for the meeting client');
+    await control.ensureUnmuted(0);
+  }
 
   const params = { mode: 'meeting' };
   for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds', 'tts', 'voice']) {
