@@ -115,6 +115,7 @@ _CAPACITY_REASONS = frozenset(
         FailoverReason.NETWORK,
         FailoverReason.TIMEOUT,
         FailoverReason.SERVER_ERROR,
+        FailoverReason.MODEL_UNAVAILABLE,
     }
 )
 
@@ -142,7 +143,12 @@ def report_capacity_block(
         key = _guard_key_for_model_config(active_config, load_config())
         if guard.blocked_remaining(key) > 0:
             return
-        long_lived = reason in (FailoverReason.QUOTA_EXHAUSTED, FailoverReason.AUTH, FailoverReason.BILLING)
+        long_lived = reason in (
+            FailoverReason.QUOTA_EXHAUSTED,
+            FailoverReason.AUTH,
+            FailoverReason.BILLING,
+            FailoverReason.MODEL_UNAVAILABLE,
+        )
         seconds = (
             guard.config.quota_block_seconds
             if long_lived
