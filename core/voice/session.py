@@ -44,7 +44,7 @@ from core.voice.front_conversation import (
 from core.voice.front_conversation import (
     read_memory_snippets as read_memory_snippets,
 )
-from core.voice.meeting import VoiceMeeting
+from core.voice.meeting import VoiceMeeting, parse_attendees
 from core.voice.sentence_splitter import StreamingSentenceSplitter
 from core.voice.speech_text import (
     IRODORI_STYLE_EMOJI as IRODORI_STYLE_EMOJI,
@@ -361,8 +361,9 @@ class VoiceSession:
         self._meeting = meeting
         # The bridge page can send a picture of the meeting client on a call (enable_meeting_screen).
         self._meeting_screen = False
-        self._screen_waiters: dict[int, asyncio.Future[dict[str, Any]]] = {}
-        self._screen_seq = 0
+        # answers from the bridge page (screen pictures, meeting chat), by request id
+        self._page_waiters: dict[int, asyncio.Future[dict[str, Any]]] = {}
+        self._page_seq = 0
         self._transport = transport if meeting is None else _MeetingTranscriptTap(transport, meeting)
         # Engines without a rolling decode (e.g. ElevenLabs) transcribe each
         # utterance once at speech_end instead of feeding the streamer.
@@ -432,6 +433,9 @@ class VoiceSession:
         self._voice_filler_cache_task: asyncio.Task[None] | None = None
         if channel == "phone" and self._prefers_whole_reply:
             self._voice_filler_phrases = tuple(t(f"phone.voice_filler_{index}") for index in range(1, 4))
+        if meeting is not None and meeting.settings.ack:
+            # said at once when the Anima is called in a meeting (prepared now, played from the cache)
+            self._voice_filler_phrases = (meeting.settings.ack,)
 
         # The watcher owns transport-specific self-turn guards. Delegation
         # queues and jobs live in FrontConversation.
@@ -785,35 +789,51 @@ class VoiceSession:
             )
 
     def enable_meeting_screen(self) -> None:
-        """The bridge page can show the meeting client's window: ask for it on each call."""
-        self._meeting_screen = self._meeting is not None
+        """The bridge page reaches the meeting client: ask it for the screen on each call, and for the chat."""
+        if self._meeting is None:
+            return
+        self._meeting_screen = True
+        self._meeting.set_page(self._ask_page)
 
-    async def handle_meeting_screen(self, data: dict[str, Any]) -> None:
-        """The bridge page's answer to a ``meeting_screen_request`` (with or without a picture)."""
+    async def _ask_page(self, event: dict[str, Any], wait_sec: float) -> dict[str, Any] | None:
+        """Send the bridge page a request and wait for its answer (None when none comes in time)."""
+        self._page_seq += 1
+        seq = self._page_seq
+        waiter: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+        self._page_waiters[seq] = waiter
+        try:
+            await self._transport.send_event({**event, "id": seq})
+            return await asyncio.wait_for(waiter, timeout=wait_sec)
+        except TimeoutError:
+            return None
+        finally:
+            self._page_waiters.pop(seq, None)
+
+    async def handle_page_answer(self, data: dict[str, Any]) -> None:
+        """The bridge page's answer to one of our requests (``meeting_screen``, ``meeting_chat_result``)."""
         try:
             seq = int(data.get("id") or 0)
         except (TypeError, ValueError):
             return
-        waiter = self._screen_waiters.pop(seq, None)
+        waiter = self._page_waiters.pop(seq, None)
         if waiter is not None and not waiter.done():
             waiter.set_result(data)
+
+    handle_meeting_screen = handle_page_answer
+
+    async def handle_meeting_participants(self, data: dict[str, Any]) -> None:
+        """Who is in the meeting now and whose microphone is on, as the bridge page reads it."""
+        if self._meeting is not None:
+            self._meeting.note_attendees(parse_attendees(data.get("participants")))
 
     async def _meeting_screen_images(self) -> list[dict[str, str]]:
         """A picture of the meeting screen now, as process_message images (empty when none comes)."""
         if not self._meeting_screen:
             return []
-        self._screen_seq += 1
-        seq = self._screen_seq
-        waiter: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
-        self._screen_waiters[seq] = waiter
-        try:
-            await self._transport.send_event({"type": "meeting_screen_request", "id": seq})
-            data = await asyncio.wait_for(waiter, timeout=MEETING_SCREEN_WAIT_SEC)
-        except TimeoutError:
+        data = await self._ask_page({"type": "meeting_screen_request"}, MEETING_SCREEN_WAIT_SEC)
+        if data is None:
             logger.info("meeting: no screen picture within %.0fs anima=%s", MEETING_SCREEN_WAIT_SEC, self._anima_name)
             return []
-        finally:
-            self._screen_waiters.pop(seq, None)
         media_type, b64 = data.get("media_type"), data.get("data")
         if media_type not in _MEETING_SCREEN_TYPES or not isinstance(b64, str) or not b64:
             if data.get("error"):
@@ -823,6 +843,39 @@ class VoiceSession:
             logger.warning("meeting: screen picture too large (%d chars) anima=%s", len(b64), self._anima_name)
             return []
         return [{"data": b64, "media_type": media_type}]
+
+    async def _send_meeting_ack(self) -> None:
+        """Say the short acknowledgement (「はい」) at once, before the Anima starts thinking."""
+        if self._meeting is None or not self._voice_filler_phrases:
+            return
+        text = self._voice_filler_phrases[0]
+        try:
+            audio = self._voice_filler_cache_path(text).read_bytes()
+        except OSError:
+            audio = b""
+        seconds = _wav_seconds(audio) if audio else None
+        if seconds is None:
+            # not prepared yet (called right after joining): make it now
+            try:
+                spoken = prepare_speech(text, provider=getattr(self._tts_config, "provider", None)).spoken
+                audio = await self._tts.synthesize_full(spoken, self._tts_config) if spoken else b""
+            except Exception:
+                logger.debug("Meeting ack synthesis failed (%s)", self._anima_name, exc_info=True)
+                return
+            seconds = _wav_seconds(audio) if audio else None
+            if seconds is None:
+                return
+        try:
+            # ack=True: the page plays it as a reply's first word and keeps "thinking" afterwards
+            await self._transport.send_event({"type": "tts_start", "text": text, "ack": True})
+            await self._transport.send_audio(audio)
+            await self._transport.send_event({"type": "tts_done", "ack": True})
+        except Exception:
+            logger.debug("Meeting ack send failed (%s)", self._anima_name, exc_info=True)
+            return
+        self._note_playback(seconds)
+        if self._active_turn is not None:
+            self._active_turn.filler = text
 
     async def _meeting_reply(self, text: str, from_person: str) -> None:
         """Answer one wake-word utterance out loud, with recent meeting context."""
@@ -834,6 +887,7 @@ class VoiceSession:
         self._active_turn = turn
         self._processing = True
         try:
+            await self._send_meeting_ack()
             # the screen as it is now, while the latest lines (the call included) get their speakers
             screen = asyncio.create_task(self._meeting_screen_images())
             with contextlib.suppress(TimeoutError):
@@ -868,6 +922,9 @@ class VoiceSession:
         self._meeting_worker = None
         self._meeting_reply_task = None
         if self._meeting is not None:
+            # a reconnected bridge may already have put its own page there
+            if self._meeting._page == self._ask_page:
+                self._meeting.set_page(None)
             await self._meeting.release()
 
     async def _check_tts_health(self) -> bool:
