@@ -20,6 +20,19 @@ export function setVoiceOutputOverride(override) {
   _outputOverride = override || null;
 }
 
+// Meeting bridge with a face made from the voice (meeting/face-stream.js): it runs on
+// the playback's clock (attach(ctx) gets every new AudioContext, which is then made at
+// once), sees each buffer before it is scheduled and may start it later so the face's
+// frames for it are ready (place), and hears when playback stops (cancel).
+let _tap = null;
+
+/**
+ * @param {{attach(ctx: AudioContext): void, place(buffer: AudioBuffer, startAt: number, ctx: AudioContext): number, cancel(): void} | null} tap
+ */
+export function setVoicePlaybackTap(tap) {
+  _tap = tap || null;
+}
+
 // Head room when playback (re)starts, so the first chunk is not scheduled in the past.
 const START_LEAD_SEC = 0.05;
 
@@ -56,6 +69,7 @@ export class VoicePlayback {
     this._pc2 = null;
     this._aecAudio = null;
     this._analyser = null;
+    if (_tap) this._ensureContext();
   }
 
   _ensureContext() {
@@ -80,6 +94,7 @@ export class VoicePlayback {
       this._gainNode.connect(this._analyser);
       this._gainNode.connect(this._ctx.destination);
       if (!_outputOverride?.disableAec) this._startAecLoopback();
+      if (_tap) _tap.attach(this._ctx);
     }
     if (this._ctx.state === 'suspended' && !this._paused) {
       this._ctx.resume();
@@ -249,7 +264,8 @@ export class VoicePlayback {
     if (!ctx) return;
     while (this._queue.length > 0) {
       const { buffer, caption } = this._queue.shift();
-      const startAt = Math.max(this._nextStartTime, ctx.currentTime + START_LEAD_SEC);
+      let startAt = Math.max(this._nextStartTime, ctx.currentTime + START_LEAD_SEC);
+      if (_tap) startAt = _tap.place(buffer, startAt, ctx);
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(this._gainNode);
@@ -297,6 +313,7 @@ export class VoicePlayback {
   stop() {
     this._paused = false;
     this._generation++;
+    if (_tap) _tap.cancel();
     if (this._ctx && this._ctx.state === 'suspended') {
       this._ctx.resume().catch(() => {});
     }

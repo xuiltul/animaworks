@@ -19,6 +19,14 @@
       mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%); }
     #avatar .bustup-animator-stage { border-radius: 0; }
     #avatar .bustup-animator-breather { transform-origin: 50% 100%; }
+    /* ?face=flashhead: video made from the voice (square, head room above). It replaces the drawn
+       picture while it is coming (body.face-live); the picture shows again when it stops. */
+    #face { position: absolute; left: 50%; top: -2vh; height: 110vh; aspect-ratio: 1; transform: translateX(-50%);
+      display: none;
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%); }
+    body.face-live #face { display: block; }
+    body.face-live #avatar { visibility: hidden; }
     /* Sizes are for a small meeting tile: the whole page is scaled down to a few hundred pixels. */
     #state { position: absolute; right: 2.5vw; top: 2.5vh; padding: .7vh 1.6vw; border-radius: 1.4vh; font-size: 4.4vh;
       font-weight: 700; background: rgba(0, 0, 0, .5); }
@@ -57,6 +65,7 @@
   <div id="stage">
     <div id="backdrop"></div>
     <div id="avatar"></div>
+    <canvas id="face"></canvas>
     <div id="state" data-s="offline">接続中</div>
     <div id="talk">
       <div id="heard"></div>
