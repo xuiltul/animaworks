@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>Face stream test</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1d1b22; color: #eee; font: 14px sans-serif; }
+    #face { position: absolute; left: 50%; top: 0; height: 100vh; aspect-ratio: 1; transform: translateX(-50%); }
+    #info { position: absolute; left: 8px; top: 8px; white-space: pre; background: rgba(0,0,0,.6); padding: 6px; }
+  </style>
+</head>
+<body>
+  <canvas id="face"></canvas>
+  <div id="info"></div>
+  <script type="module">
+    // Test of face-stream.js without a meeting: ?face_url=ws://…/&face_token=…
+    // Play speech with window.__faceTest.play(base64 of a 16-bit PCM WAV): it is fed to VoicePlayback in
+    // pieces (0.5 s, then 1 s every 250 ms), like the server's TTS stream.
+    import { createFaceStream } from './face-stream.js';
+    import { VoicePlayback, setVoicePlaybackTap } from '../modules/voice-playback.js';
+
+    const q = new URLSearchParams(location.search);
+    const lines = [];
+    const log = (...parts) => { lines.unshift(`${new Date().toLocaleTimeString()} ${parts.join(' ')}`); lines.length = 12; };
+    const face = createFaceStream({ url: q.get('face_url'), token: q.get('face_token') || '', canvas: document.getElementById('face'), log });
+    setVoicePlaybackTap(face);
+    const playback = new VoicePlayback();
+    const events = [];
+    playback.onCaption = (text) => events.push({ caption: text, t: playback._ctx.currentTime });
+    playback.onPlaybackEnd = () => events.push({ end: true, t: playback._ctx.currentTime });
+
+    function wav(samples, rate) {
+      const out = new ArrayBuffer(44 + samples.length * 2);
+      const v = new DataView(out);
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+      v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data');
+      v.setUint32(40, samples.length * 2, true);
+      new Int16Array(out, 44).set(samples);
+      return out;
+    }
+
+    window.__faceTest = {
+      face, playback, events,
+      async play(base64) {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const v = new DataView(bytes.buffer);
+        const rate = v.getUint32(24, true);
+        const pcm = new Int16Array(bytes.buffer.slice(44));
+        let at = 0;
+        let piece = rate / 2;
+        const asked = playback._ctx.currentTime;
+        events.push({ asked });
+        while (at < pcm.length) {
+          await playback.enqueue(wav(pcm.slice(at, at + piece), rate), at === 0 ? 'start' : null);
+          at += piece;
+          piece = rate;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+        return asked;
+      },
+    };
+    // Lip-sync probe: per animation frame, the loudness of what is heard and how much the mouth area of the
+    // drawn face changed. probe() returns {t, rms, motion} rows; the best lag between them shows the sync.
+    const rows = [];
+    let probing = false;
+    let prev = null;
+    const canvas = document.getElementById('face');
+    const g2d = canvas.getContext('2d', { willReadFrequently: true });
+    const sample = () => {
+      requestAnimationFrame(sample);
+      if (!probing || !canvas.width) return;
+      const box = q.get('mouth') ? q.get('mouth').split(',').map(Number) : [216, 262, 80, 44];
+      const img = g2d.getImageData(...box).data;
+      let motion = 0;
+      if (prev) for (let i = 0; i < img.length; i += 4) motion += Math.abs(img[i] - prev[i]) + Math.abs(img[i + 1] - prev[i + 1]);
+      prev = img;
+      rows.push({ t: performance.now() / 1000, rms: playback.rms, motion: motion / (img.length / 4) });
+    };
+    requestAnimationFrame(sample);
+    window.__faceTest.probe = (on) => { if (on) { rows.length = 0; prev = null; } probing = on; return rows.length; };
+    window.__faceTest.rows = rows;
+    setInterval(() => {
+      const s = face.state();
+      document.getElementById('info').textContent = `${JSON.stringify(s)}\n${lines.join('\n')}`;
+    }, 250);
+  </script>
+</body>
+</html>

@@ -22,12 +22,18 @@
 //        meeting-control.js). With one, the page waits until the client is in
 //        the meeting before it connects (so the greeting is heard) and unmutes
 //        the client before every reply.
+// face=flashhead + face_url + face_token: the face is video made from the voice
+//        by a GPU server (see face-stream.js); replies start ~1.5 s later so
+//        their lips are ready. The drawn picture stays underneath and shows
+//        whenever that video is not coming. face_lead, face_pre, face_advance
+//        (seconds) tune its timing. Without face, the page is as before.
 
 import { basePath } from '/shared/base-path.js';
 import { createMeetingControl } from './meeting-control.js';
+import { createFaceStream } from './face-stream.js';
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
-import { setVoiceOutputOverride } from '../modules/voice-playback.js';
+import { setVoiceOutputOverride, setVoicePlaybackTap } from '../modules/voice-playback.js';
 import { BustupAnimator } from '../pages/chat/bustup-animator.js';
 import { assetUrl, bustupExpressionCandidates } from '../modules/avatar-resolver.js';
 
@@ -140,6 +146,15 @@ async function start() {
   }
 
   const control = createMeetingControl({ url: q.get('control'), token: q.get('control_token'), log });
+  // Before the VoiceManager: its playback runs on the face's clock from the start.
+  const face = q.get('face') === 'flashhead' && q.get('face_url') ? createFaceStream({
+    url: q.get('face_url'), token: q.get('face_token') || '', canvas: $('face'), log,
+    onLive: (on) => document.body.classList.toggle('face-live', on),
+    ...Object.fromEntries(['lead', 'pre', 'advance'].filter((k) => q.get(`face_${k}`) !== null)
+      .map((k) => [k, Number(q.get(`face_${k}`))])),
+  }) : null;
+  if (face) setVoicePlaybackTap(face);
+  window.__meetingFace = face;
   const voice = new VoiceManager();
   // An attendee keeps trying: the server continues the same meeting when the
   // bridge comes back with the same meeting_id (e.g. after a server restart).
@@ -298,6 +313,7 @@ async function start() {
     // the socket sends what is queued before it closes
     voice.sendMessage({ type: 'meeting_left' });
     voice.disconnect();
+    if (face) face.close();
     animator.stopLipsync();
     setState('offline', '退出しました');
   };
