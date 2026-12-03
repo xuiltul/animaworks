@@ -97,11 +97,18 @@ export function createFaceStream({ url, token, canvas, log = () => {}, onLive = 
       }
       receive(event.data);
     };
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (ws !== socket) return;
       ws = null;
       hello = null;
       setLive(false);
+      // 4000: another page took the face (the server keeps the newest). Trying again would take it back
+      // and the two would swap every few seconds.
+      if (event.code === 4000) {
+        log('face: another page took the face server; this page keeps its drawn picture');
+        return;
+      }
+      if (!closed) log(`face: disconnected (${event.code})`);
       if (!closed) reconnectTimer = setTimeout(connect, RECONNECT_MS);
     };
   }
