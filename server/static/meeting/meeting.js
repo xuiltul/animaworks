@@ -22,9 +22,11 @@
 //        meeting-control.js). With one, the page waits until the client is in
 //        the meeting before it connects (so the greeting is heard) and unmutes
 //        the client before every reply.
-// face=flashhead + face_url + face_token: the face is video made from the voice
-//        by a GPU server (see face-stream.js); replies start ~1.5 s later so
-//        their lips are ready. The drawn picture stays underneath and shows
+// face=loop|flashhead + face_url + face_token: the face is video from a GPU
+//        server (see face-stream.js): loop plays an idle loop (blinks, breath,
+//        a little head motion) and redraws only the mouth while the Anima
+//        speaks; flashhead makes every frame from the voice. Replies start
+//        ~1.5 s later so their lips are ready. The drawn picture stays underneath and shows
 //        whenever that video is not coming. face_lead, face_pre, face_advance
 //        (seconds) tune its timing. Without face, the page is as before.
 
@@ -147,7 +149,7 @@ async function start() {
 
   const control = createMeetingControl({ url: q.get('control'), token: q.get('control_token'), log });
   // Before the VoiceManager: its playback runs on the face's clock from the start.
-  const face = q.get('face') === 'flashhead' && q.get('face_url') ? createFaceStream({
+  const face = ['loop', 'flashhead'].includes(q.get('face')) && q.get('face_url') ? createFaceStream({
     url: q.get('face_url'), token: q.get('face_token') || '', canvas: $('face'), log,
     onLive: (on) => document.body.classList.toggle('face-live', on),
     ...Object.fromEntries(['lead', 'pre', 'advance'].filter((k) => q.get(`face_${k}`) !== null)

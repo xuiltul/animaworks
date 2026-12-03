@@ -4,8 +4,9 @@
 //
 // A face made from the voice (meeting bridge, ?face=flashhead).
 //
-// A GPU server (anima-face: SoulX-FlashHead) turns each "window" of the voice
-// (24 frames = 0.96 s) into that window's frames. The page sends every window
+// A GPU server (anima-face: an idle loop whose mouth is redrawn while the voice
+// is heard, or SoulX-FlashHead) turns each "window" of the voice (24 frames =
+// 0.96 s) into that window's frames. The page sends every window
 // shortly before it is due (silence too, so the face keeps moving between
 // replies) and draws the frames on the audio clock, so the lips match what is
 // heard. To have a reply's frames ready when it is heard, its voice starts a
