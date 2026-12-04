@@ -122,13 +122,17 @@ KNOWN_VIOLATIONS: dict[str, int] = {
     # voice front lane — ask_anima tool schema wording fed to the front LLM
     "core/voice/front.py": 2,
     # provider/channel-specific prompt templates and pronunciation rules are LLM/TTS instruction data
-    "core/voice/emotion_style.py": 6,
+    "core/voice/emotion_style.py": 10,
     "core/voice/speech_text.py": 3,
     # voice front lane — spoken ACK/error phrases and report prompt now live
     # with the extracted FrontConversation implementation
     "core/voice/front_conversation.py": 4,
     # proactive silence-turn system prompt fed to the front LLM
     "core/voice/session.py": 0,
+    # meeting bridge — speaker labels written into the transcript, kept in the saved meeting state
+    # and matched as data (参加者 / 話者… / 話者未確定), and the spoken ack phrase (はい)
+    "core/voice/meeting.py": 2,
+    "core/voice/meeting_speakers.py": 2,
 }
 
 
