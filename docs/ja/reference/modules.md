@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 68df8640fd4250bb9aebf9bea34ad46897f0f0f9881b84fc1e4d9afc7fca3970 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: ef677d1b17518faef5fe7ad8efbf2a0875131e6fe3a1ad7b1e4dd331a38caa31 -->
 
 # モジュール一覧
 
@@ -1097,18 +1097,21 @@ LLM 利用量とコストの記録・集計。
 |---|---:|---|
 | `core.voice` | 7 | Voice chat subsystem — STT, TTS, and session orchestration. |
 | `core.voice.audio_codec` | 183 | — |
-| `core.voice.emotion_style` | 114 | — |
+| `core.voice.emotion_style` | 141 | — |
 | `core.voice.front` | 385 | Voice front lane — lightweight speech-first chat path via a local LLM. |
-| `core.voice.front_conversation` | 694 | Transport-agnostic front-lane conversation and delegation handling. |
-| `core.voice.sentence_splitter` | 73 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 1843 | Voice session — STT -> Chat -> TTS orchestration. |
-| `core.voice.session_factory` | 66 | — |
-| `core.voice.speech_text` | 332 | — |
+| `core.voice.front_conversation` | 697 | Transport-agnostic front-lane conversation and delegation handling. |
+| `core.voice.meeting` | 984 | — |
+| `core.voice.meeting_speakers` | 237 | — |
+| `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
+| `core.voice.session` | 2126 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session_factory` | 68 | — |
+| `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |
+| `core.voice.stt_elevenlabs` | 142 | — |
 | `core.voice.stt_stream` | 300 | Streaming STT — rolling buffer + LocalAgreement-2 prefix commitment. |
 | `core.voice.transport` | 21 | Transport protocol for voice-session output. |
 | `core.voice.tts_base` | 63 | TTS abstract base — provider interface and config. |
-| `core.voice.tts_elevenlabs` | 133 | ElevenLabs TTS provider — REST API streaming. |
+| `core.voice.tts_elevenlabs` | 172 | ElevenLabs TTS provider — REST API streaming. |
 | `core.voice.tts_factory` | 49 | TTS provider factory. |
 | `core.voice.tts_gemini` | 220 | Gemini TTS provider — Gemini API ``streamGenerateContent`` (SSE streaming). |
 | `core.voice.tts_irodori` | 79 | Irodori-TTS provider — HTTP API. |
@@ -1125,7 +1128,7 @@ LLM 利用量とコストの記録・集計。
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `server` | 7 | — |
-| `server.app` | 1641 | — |
+| `server.app` | 1649 | — |
 | `server.board_hooks` | 168 | — |
 | `server.enclave_delivery` | 327 | Collect completed enclave ask jobs and deliver them to host inboxes. |
 | `server.events` | 56 | — |
@@ -1177,7 +1180,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
 | `server.routes.hub` | 102 | — |
-| `server.routes.internal` | 1606 | — |
+| `server.routes.internal` | 1643 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
 | `server.routes.memory_routes` | 532 | — |
@@ -1192,7 +1195,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
-| `server.routes.voice` | 227 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
+| `server.routes.voice` | 327 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
 | `server.routes.webhooks` | 518 | — |
 | `server.routes.websocket_route` | 50 | — |
 
