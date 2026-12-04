@@ -36,6 +36,7 @@ export class VoiceManager {
     this._mediaStream = null;
     this._mediaStreamPromise = null;
     this._aecAll = false;
+    this._duplex = false;
     this._heldPcm = [];
     this._holdPcm = false;
     this._bargeCandidateMs = 0;
@@ -77,13 +78,20 @@ export class VoiceManager {
     (this._listeners[event] || []).forEach((f) => f(data));
   }
 
-  connect(animaName) {
+  /**
+   * @param {string} animaName
+   * @param {Record<string, string> | null} [params] extra query parameters
+   *   (e.g. `{mode: 'meeting', ...}` for the meeting bridge)
+   */
+  connect(animaName, params = null) {
     this.disconnect();
     this._animaName = animaName;
+    this._connectParams = params;
     const gen = ++this._connGen;
 
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${location.host}${basePath}/ws/voice/${encodeURIComponent(animaName)}`;
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+    const url = `${protocol}//${location.host}${basePath}/ws/voice/${encodeURIComponent(animaName)}${query}`;
 
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -96,6 +104,9 @@ export class VoiceManager {
         this._connected = true;
         this._reconnectAttempts = 0;
         this._emit('connected');
+        // connect() tore the VAD and microphone down; an automatic reconnect has no
+        // caller to call setMode('vad') again, so listening would silently stop.
+        if (this._mode === 'vad' && !this._vad) this._startVAD();
         resolve();
       };
       this._ws.onclose = (e) => {
@@ -163,12 +174,13 @@ export class VoiceManager {
     }
     const streamPromise = this._mediaStreamPromise;
     try {
-      const { stream, aecAll } = await streamPromise;
+      const { stream, aecAll, duplex } = await streamPromise;
       if (generation !== this._streamGeneration || !this._connected) {
         stream.getTracks().forEach((t) => t.stop());
         throw new Error('Voice disconnected');
       }
       this._aecAll = aecAll;
+      this._duplex = Boolean(duplex);
       this._mediaStream = stream;
       return stream;
     } finally {
@@ -182,6 +194,7 @@ export class VoiceManager {
       this._mediaStream = null;
     }
     this._aecAll = false;
+    this._duplex = false;
   }
 
   _clearHeldPcm() {
@@ -201,7 +214,7 @@ export class VoiceManager {
   async startRecording() {
     if (this._recording || this._startingRecording || !this._connected) return;
 
-    if (this._ttsPlaying && !this._holdPcm) {
+    if (this._ttsPlaying && !this._holdPcm && !this._duplex) {
       this.interrupt();
     }
 
@@ -329,6 +342,15 @@ export class VoiceManager {
     return this._ttsPlaying || this._playback.isPlaying || this._playback.queueLength > 0;
   }
 
+  /** Send one JSON message to the server (dropped while not connected). */
+  sendMessage(message) {
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      this._ws.send(JSON.stringify(message));
+      return true;
+    }
+    return false;
+  }
+
   interrupt() {
     this._cancelBargeProbe();
     this._pendingCaption = null;
@@ -403,6 +425,13 @@ export class VoiceManager {
       pauseStream: async () => {},
       resumeStream: () => this._ensureMediaStream(),
       onSpeechStart: () => {
+        // A duplex input never hears our own output: keep listening while we speak.
+        if (this._duplex) {
+          this._holdPcm = false;
+          this._heldPcm = [];
+          this.startRecording();
+          return;
+        }
         if (this._outputActive() && (!this._aecAll || !this._playback.aecActive)) return;
         this._holdPcm = this._playbackActive();
         this._heldPcm = [];
@@ -523,9 +552,12 @@ export class VoiceManager {
         case 'tts_start':
           this._ttsPlaying = true;
           this._pendingCaption = msg.text || null;
-          this._emit('ttsStart');
+          // ack: the meeting's 「はい」 said at once, before the reply is thought out
+          this._emit('ttsStart', { ack: Boolean(msg.ack) });
           break;
         case 'tts_done':
+          // a compressed (MP3) sentence is held until here, then decoded whole
+          this._playback.flush();
           if (this._playback.queueLength === 0 && !this._playback.isPlaying) {
             this._ttsPlaying = false;
           }
@@ -543,6 +575,19 @@ export class VoiceManager {
         case 'status':
           this._emit('status', { state: msg.state });
           break;
+        case 'meeting_screen_request':
+          // meeting mode: the server wants a picture of the meeting client (answer with sendMessage)
+          this._emit('meetingScreenRequest', { id: msg.id });
+          break;
+        case 'meeting_chat':
+          // meeting mode: write in the meeting chat (answer with sendMessage meeting_chat_result)
+          this._emit('meetingChat', { id: msg.id, text: msg.text });
+          break;
+        case 'meeting_leave':
+          // meeting mode: the Anima leaves the meeting (answer with sendMessage meeting_leave_result,
+          // then meeting_left once it has left)
+          this._emit('meetingLeave', { id: msg.id });
+          break;
       }
     } catch {
       // Ignore parse errors
@@ -553,7 +598,10 @@ export class VoiceManager {
     if (this._reconnectAttempts >= this._maxReconnectAttempts || !this._animaName) return;
     const delay = Math.min(1000 * Math.pow(2, this._reconnectAttempts), 30000);
     this._reconnectAttempts++;
-    this._reconnectTimer = setTimeout(() => this.connect(this._animaName), delay);
+    // A try that fails before it opens (the server is still restarting) schedules the next one.
+    this._reconnectTimer = setTimeout(() => {
+      this.connect(this._animaName, this._connectParams).catch(() => this._tryReconnect());
+    }, delay);
   }
 
   setVolume(v) {

@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: 9a7dee1388c0012baa8c71f1e01c27a11c841cd4989c21185a38ff8e219a1fc8 -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: 822fc519f638e3c80276ecb3deb0ad18b03547cfca93da7e91ee9ae4d21ed516 -->
 
 # 設定リファレンス
 
@@ -663,7 +663,7 @@
 | `voice.voicevox.base_url` | `str` | `"http://localhost:50021"` | — |
 | `voice.elevenlabs` | `ElevenLabsVoiceConfig` | `{ElevenLabsVoiceConfig}` | — |
 | `voice.elevenlabs.api_key_env` | `str` | `"ELEVENLABS_API_KEY"` | — |
-| `voice.elevenlabs.model_id` | `str` | `"eleven_flash_v2_5"` | — |
+| `voice.elevenlabs.model_id` | `str` | `"eleven_v4_turbo"` | — |
 | `voice.style_bert_vits2` | `StyleBertVits2Config` | `{StyleBertVits2Config}` | — |
 | `voice.style_bert_vits2.base_url` | `str` | `"http://localhost:5000"` | — |
 | `voice.irodori` | `IrodoriConfig` | `{IrodoriConfig}` | — |
