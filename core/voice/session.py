@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime
 import hashlib
 import io
@@ -23,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from core.i18n import t
-from core.voice.emotion_style import EmotionStyle, VoiceChannel, emotion_style_for
+from core.voice.emotion_style import EmotionStyle, VoiceChannel, emotion_style_for, reads_latin
 from core.voice.front_conversation import (
     ASK_ANIMA_DELEGATION_NOTE as ASK_ANIMA_DELEGATION_NOTE,
 )
@@ -43,6 +44,7 @@ from core.voice.front_conversation import (
 from core.voice.front_conversation import (
     read_memory_snippets as read_memory_snippets,
 )
+from core.voice.meeting import VoiceMeeting, parse_attendees
 from core.voice.sentence_splitter import StreamingSentenceSplitter
 from core.voice.speech_text import (
     IRODORI_STYLE_EMOJI as IRODORI_STYLE_EMOJI,
@@ -80,6 +82,12 @@ logger = logging.getLogger(__name__)
 
 MAX_AUDIO_BUFFER_BYTES = 60 * 16_000 * 2  # 60 seconds of 16kHz 16-bit mono PCM
 PCM16_SAMPLE_RATE = 16_000
+# Meeting mode: how long a call waits for the newest utterances to get their speakers.
+MEETING_LABEL_WAIT_SEC = 3.0
+# How long a call waits for the bridge page's picture of the meeting screen.
+MEETING_SCREEN_WAIT_SEC = 3.0
+MEETING_SCREEN_MAX_B64 = 4 * 1024 * 1024
+_MEETING_SCREEN_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 PCM16_BYTES_PER_SAMPLE = 2
 MIN_SPEECH_SEC = 0.35
 MIN_SPEECH_BYTES = int(MIN_SPEECH_SEC * PCM16_SAMPLE_RATE * PCM16_BYTES_PER_SAMPLE)
@@ -274,6 +282,30 @@ def _is_self_echo(text: str, recent: deque[str] | list[str] | tuple[str, ...]) -
 # ── VoiceSession ────────────────────────────────────────────────
 
 
+class _MeetingTranscriptTap:
+    """Transport wrapper that copies the Anima's spoken replies into the meeting log."""
+
+    def __init__(self, inner: VoiceTransport, meeting: VoiceMeeting) -> None:
+        self._inner = inner
+        self._meeting = meeting
+        self._parts: list[str] = []
+
+    async def send_event(self, event: dict[str, Any]) -> None:
+        kind = event.get("type")
+        if kind == "response_start":
+            self._parts = []
+        elif kind == "response_text":
+            self._parts.append(str(event.get("text") or ""))
+        elif kind == "response_done":
+            text, self._parts = "".join(self._parts), []
+            if text.strip():
+                self._meeting.add_own(text)
+        await self._inner.send_event(event)
+
+    async def send_audio(self, data: bytes) -> None:
+        await self._inner.send_audio(data)
+
+
 class VoiceSession:
     """Manages a single voice conversation session with an Anima."""
 
@@ -297,6 +329,7 @@ class VoiceSession:
         human_notification_config: Any | None = None,
         report_delegations_on_close: bool | None = None,
         delegation_report_wait_sec: float = 30 * 60,
+        meeting: VoiceMeeting | None = None,
     ) -> None:
         """Initialize voice session.
 
@@ -321,9 +354,23 @@ class VoiceSession:
             human_notification_config: Notification channels for unreported delegations.
             report_delegations_on_close: Enable post-close delegation reporting.
             delegation_report_wait_sec: Maximum time to wait for delegation results.
+            meeting: Meeting mode state. When set, every utterance is logged,
+                only wake-word turns are answered, and proactive speech is off.
         """
         self._anima_name = anima_name
-        self._transport = transport
+        self._meeting = meeting
+        # The bridge page can send a picture of the meeting client on a call (enable_meeting_screen).
+        self._meeting_screen = False
+        # answers from the bridge page (screen pictures, meeting chat), by request id
+        self._page_waiters: dict[int, asyncio.Future[dict[str, Any]]] = {}
+        self._page_seq = 0
+        self._transport = transport if meeting is None else _MeetingTranscriptTap(transport, meeting)
+        # Engines without a rolling decode (e.g. ElevenLabs) transcribe each
+        # utterance once at speech_end instead of feeding the streamer.
+        self._streaming_enabled = bool(getattr(stt, "supports_streaming", True))
+        self._meeting_queue: asyncio.Queue[tuple[bytes, str, datetime.datetime]] | None = None
+        self._meeting_worker: asyncio.Task[None] | None = None
+        self._meeting_reply_task: asyncio.Task[None] | None = None
         self._stt = stt
         self._tts = tts
         self._tts_config = tts_config
@@ -339,6 +386,8 @@ class VoiceSession:
             if proactive_enabled is None
             else bool(proactive_enabled)
         )
+        if meeting is not None:
+            self._proactive_enabled = False
         self._human_notification_config = human_notification_config
         if report_delegations_on_close is None:
             self._report_delegations_on_close = channel == "phone" or (
@@ -384,6 +433,9 @@ class VoiceSession:
         self._voice_filler_cache_task: asyncio.Task[None] | None = None
         if channel == "phone" and self._prefers_whole_reply:
             self._voice_filler_phrases = tuple(t(f"phone.voice_filler_{index}") for index in range(1, 4))
+        if meeting is not None and meeting.settings.ack:
+            # said at once when the Anima is called in a meeting (prepared now, played from the cache)
+            self._voice_filler_phrases = (meeting.settings.ack,)
 
         # The watcher owns transport-specific self-turn guards. Delegation
         # queues and jobs live in FrontConversation.
@@ -421,6 +473,7 @@ class VoiceSession:
             thread_id=self._thread_id,
             channel=self._channel,
             emotion_style=self._emotion_style,
+            latin_ok=reads_latin(getattr(tts_config, "provider", None)),
             ipc_timeout=IPC_STREAM_TIMEOUT,
             max_concurrent_delegations=MAX_ASK_ANIMA_CONCURRENT,
             on_delegation=self._ensure_delegation_watcher,
@@ -540,7 +593,8 @@ class VoiceSession:
         # lag a frame or two — dropping here makes self-transcription impossible.
         # Phone echo is gated upstream by TurnDetector (playback marks), so audio
         # reaching here while a reply is being prepared is the caller speaking.
-        if self._tts_playing and not self._probe_active and self._channel != "phone":
+        # A meeting bridge hears the meeting, never its own voice: keep listening.
+        if self._tts_playing and not self._probe_active and self._channel != "phone" and self._meeting is None:
             return
         if len(self._audio_buffer) + len(data) > MAX_AUDIO_BUFFER_BYTES:
             self._audio_buffer.clear()
@@ -551,7 +605,7 @@ class VoiceSession:
         # the idle timer pinned at zero and made proactive speech unreachable.
         if self._streamer.committed:
             self._last_activity = time.monotonic()
-        if self._streamer.feed(data):
+        if self._streaming_enabled and self._streamer.feed(data):
             self._maybe_start_streaming_stt()
 
     def _maybe_start_streaming_stt(self) -> None:
@@ -607,6 +661,9 @@ class VoiceSession:
             await self._finish_probe()
             if not self._probe_followup_pending:
                 self._probe_speech_end_at = None
+            return
+        if self._meeting is not None:
+            self._queue_meeting_utterance(from_person)
             return
         if self._probe_followup_pending:
             deadline = time.monotonic() + 2.0
@@ -679,6 +736,211 @@ class VoiceSession:
         if self._deferred_speech_end and not self._closed:
             self._deferred_speech_end = False
             await self.handle_speech_end(from_person)
+
+    # ── Meeting mode ─────────────────────────────────────────
+
+    def _queue_meeting_utterance(self, from_person: str) -> None:
+        """Meeting mode: hand the finished utterance to the ordered STT worker.
+
+        Utterances are transcribed one after another in a background worker so
+        that speech arriving while a reply is prepared is still logged (the
+        normal path drops speech_end while ``_processing``).
+        """
+        audio = bytes(self._audio_buffer)
+        self._audio_buffer.clear()
+        self._streamer.reset()
+        if self._closed or len(audio) < MIN_SPEECH_BYTES:
+            return
+        if _normalized_rms_from_pcm16(audio) < SILENCE_RMS_THRESHOLD:
+            return
+        if self._meeting_queue is None:
+            self._meeting_queue = asyncio.Queue()
+        started_at = self._meeting.now() - datetime.timedelta(seconds=len(audio) / (PCM16_SAMPLE_RATE * 2))
+        self._meeting_queue.put_nowait((audio, from_person, started_at))
+        if self._meeting_worker is None or self._meeting_worker.done():
+            self._meeting_worker = asyncio.create_task(self._meeting_stt_loop(), name=f"meeting-stt-{self._anima_name}")
+
+    async def _meeting_stt_loop(self) -> None:
+        queue = self._meeting_queue
+        meeting = self._meeting
+        if queue is None or meeting is None:
+            return
+        while not self._closed:
+            audio, from_person, started_at = await queue.get()
+            try:
+                result = await self._stt.transcribe_buffer_async(audio)
+            except Exception as e:
+                logger.warning("Meeting STT failed (%s): %s", self._anima_name, e)
+                await self._send_error(t("voice.stt_failed"))
+                continue
+            text = str((result or {}).get("raw_text", "")).strip()
+            if not text:
+                continue
+            meeting.add_utterance(text, audio=audio, started_at=started_at)
+            await self._transport.send_event({"type": "transcript", "text": text})
+            if not meeting.is_addressed(text):
+                continue
+            busy = self._meeting_reply_task is not None and not self._meeting_reply_task.done()
+            if busy or self._processing or self._tts_playing:
+                logger.info("meeting: called while busy, logged only anima=%s", self._anima_name)
+                continue
+            self._meeting_reply_task = asyncio.create_task(
+                self._meeting_reply(text, from_person), name=f"meeting-reply-{self._anima_name}"
+            )
+
+    def enable_meeting_screen(self) -> None:
+        """The bridge page reaches the meeting client: ask it for the screen on each call, and for the chat."""
+        if self._meeting is None:
+            return
+        self._meeting_screen = True
+        self._meeting.set_page(self._ask_page)
+
+    async def _ask_page(self, event: dict[str, Any], wait_sec: float) -> dict[str, Any] | None:
+        """Send the bridge page a request and wait for its answer (None when none comes in time)."""
+        self._page_seq += 1
+        seq = self._page_seq
+        waiter: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+        self._page_waiters[seq] = waiter
+        try:
+            await self._transport.send_event({**event, "id": seq})
+            return await asyncio.wait_for(waiter, timeout=wait_sec)
+        except TimeoutError:
+            return None
+        finally:
+            self._page_waiters.pop(seq, None)
+
+    async def handle_page_answer(self, data: dict[str, Any]) -> None:
+        """The bridge page's answer to one of our requests (``meeting_screen``, ``meeting_chat_result``)."""
+        try:
+            seq = int(data.get("id") or 0)
+        except (TypeError, ValueError):
+            return
+        waiter = self._page_waiters.pop(seq, None)
+        if waiter is not None and not waiter.done():
+            waiter.set_result(data)
+
+    handle_meeting_screen = handle_page_answer
+
+    async def handle_meeting_left(self) -> None:
+        """The bridge page has left the meeting (the Anima was asked to): end the meeting now.
+
+        Without this the closed page would look like a dropped connection, and
+        the meeting would end only after the reconnect grace period.
+        """
+        if self._meeting is None:
+            return
+        logger.info("meeting: the bridge left the meeting anima=%s", self._anima_name)
+        await self._close_meeting(ended=True)
+
+    async def handle_meeting_participants(self, data: dict[str, Any]) -> None:
+        """Who is in the meeting now and whose microphone is on, as the bridge page reads it."""
+        if self._meeting is not None:
+            self._meeting.note_attendees(parse_attendees(data.get("participants")))
+
+    async def _meeting_screen_images(self) -> list[dict[str, str]]:
+        """A picture of the meeting screen now, as process_message images (empty when none comes)."""
+        if not self._meeting_screen:
+            return []
+        data = await self._ask_page({"type": "meeting_screen_request"}, MEETING_SCREEN_WAIT_SEC)
+        if data is None:
+            logger.info("meeting: no screen picture within %.0fs anima=%s", MEETING_SCREEN_WAIT_SEC, self._anima_name)
+            return []
+        media_type, b64 = data.get("media_type"), data.get("data")
+        if media_type not in _MEETING_SCREEN_TYPES or not isinstance(b64, str) or not b64:
+            if data.get("error"):
+                logger.info("meeting: screen picture unavailable anima=%s: %s", self._anima_name, data.get("error"))
+            return []
+        if len(b64) > MEETING_SCREEN_MAX_B64:
+            logger.warning("meeting: screen picture too large (%d chars) anima=%s", len(b64), self._anima_name)
+            return []
+        return [{"data": b64, "media_type": media_type}]
+
+    async def _send_meeting_ack(self) -> None:
+        """Say the short acknowledgement (「はい」) at once, before the Anima starts thinking."""
+        if self._meeting is None or not self._voice_filler_phrases:
+            return
+        text = self._voice_filler_phrases[0]
+        try:
+            audio = self._voice_filler_cache_path(text).read_bytes()
+        except OSError:
+            audio = b""
+        seconds = _wav_seconds(audio) if audio else None
+        if seconds is None:
+            # not prepared yet (called right after joining): make it now
+            try:
+                spoken = prepare_speech(text, provider=getattr(self._tts_config, "provider", None)).spoken
+                audio = await self._tts.synthesize_full(spoken, self._tts_config) if spoken else b""
+            except Exception:
+                logger.debug("Meeting ack synthesis failed (%s)", self._anima_name, exc_info=True)
+                return
+            seconds = _wav_seconds(audio) if audio else None
+            if seconds is None:
+                return
+        try:
+            # ack=True: the page plays it as a reply's first word and keeps "thinking" afterwards
+            await self._transport.send_event({"type": "tts_start", "text": text, "ack": True})
+            await self._transport.send_audio(audio)
+            await self._transport.send_event({"type": "tts_done", "ack": True})
+        except Exception:
+            logger.debug("Meeting ack send failed (%s)", self._anima_name, exc_info=True)
+            return
+        self._note_playback(seconds)
+        if self._active_turn is not None:
+            self._active_turn.filler = text
+
+    async def _meeting_reply(self, text: str, from_person: str) -> None:
+        """Answer one wake-word utterance out loud, with recent meeting context."""
+        meeting = self._meeting
+        if meeting is None:
+            return
+        turn = _VoiceTurnTiming(speech_end_at=time.monotonic())
+        turn.delegation_counter_at_start = self._front_conversation.delegation_job_counter
+        self._active_turn = turn
+        self._processing = True
+        try:
+            await self._send_meeting_ack()
+            # the screen as it is now, while the latest lines (the call included) get their speakers
+            screen = asyncio.create_task(self._meeting_screen_images())
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(meeting.label_pending(), timeout=MEETING_LABEL_WAIT_SEC)
+            images = await screen
+            await self._respond_to_text(
+                meeting.addressed_prompt(text, screen=bool(images)),
+                from_person,
+                send_transcript=False,
+                images=images,
+            )
+        except Exception:
+            logger.exception("Meeting reply failed (%s)", self._anima_name)
+        finally:
+            self._processing = False
+            self._last_activity = time.monotonic()
+            if turn.stt_confirmed_at is not None:
+                self._log_voice_turn(turn)
+            if self._active_turn is turn:
+                self._active_turn = None
+
+    async def _close_meeting(self, *, ended: bool = False) -> None:
+        """Stop the meeting work; ``ended``: the meeting is over (else a reconnect may continue it)."""
+        for task in (self._meeting_worker, self._meeting_reply_task):
+            if task is not None and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                except Exception:
+                    logger.debug("Meeting task stop error", exc_info=True)
+        self._meeting_worker = None
+        self._meeting_reply_task = None
+        if self._meeting is not None:
+            # a reconnected bridge may already have put its own page there
+            if self._meeting._page == self._ask_page:
+                self._meeting.set_page(None)
+            if ended:
+                await self._meeting.close()
+            else:
+                await self._meeting.release()
 
     async def _check_tts_health(self) -> bool:
         """Check TTS availability. Only caches positive results; retries on failure."""
@@ -792,13 +1054,28 @@ class VoiceSession:
             if time.monotonic() - self._carry_at <= CARRY_TRANSCRIPT_TTL_SEC:
                 text = f"{self._carry_transcript} {text}"
             self._carry_transcript = ""
+        await self._respond_to_text(text, from_person)
+
+    async def _respond_to_text(
+        self,
+        text: str,
+        from_person: str,
+        *,
+        send_transcript: bool = True,
+        images: list[dict[str, str]] | None = None,
+    ) -> None:
+        """Run one reply turn for recognized *text* (LLM -> TTS).
+
+        ``images`` go to the full agent with the turn (the voice front lane is text only).
+        """
         turn = self._active_turn
         if turn is not None:
             turn.transcript = text
             turn.stt_confirmed_at = time.monotonic()
 
         # 3. Send transcript to client
-        await self._transport.send_event({"type": "transcript", "text": text})
+        if send_transcript:
+            await self._transport.send_event({"type": "transcript", "text": text})
 
         # 4. Check TTS health before entering IPC loop
         tts_ok = await self._check_tts_health()
@@ -849,6 +1126,7 @@ class VoiceSession:
             async for ipc_response in self._front_conversation.stream_full_agent(
                 text,
                 from_person=from_person,
+                extra_params={"images": images} if images else None,
                 ipc_timeout=timeout,
             ):
                 if self._interrupted:
@@ -1465,6 +1743,11 @@ class VoiceSession:
             )
             _BACKGROUND_DELEGATION_REPORT_TASKS.add(self._delegation_report_task)
             self._delegation_report_task.add_done_callback(self._delegation_report_done)
+        if self._meeting is not None:
+            try:
+                await self._close_meeting()
+            except Exception:
+                logger.exception("Meeting close failed (%s)", self._anima_name)
         await self._front_conversation.aclose()
 
     def _delegation_report_done(self, task: asyncio.Task[None]) -> None:
