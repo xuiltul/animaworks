@@ -204,7 +204,7 @@ class MeetingSettings:
         return cls(
             anima_name=anima_name,
             display_name=display,
-            title=get("title", "会議"),
+            title=get("title", t("zoom.bridge_default_title")),
             meeting_id=get("meeting_id", "voice-bridge"),
             wake_words=tuple(words),
             chunk_interval_seconds=min(max(interval, 10.0), 600.0),
@@ -486,11 +486,17 @@ class VoiceMeeting:
         shown = []
         for a in self._attendees:
             if self.is_self_name(a.name):
-                shown.append(f"{a.name}（あなた）")
+                shown.append(t("zoom.bridge_attendee_self", name=a.name))
             else:
-                mic = "マイク不明" if a.muted is None else "マイクオフ" if a.muted else "マイクオン"
-                shown.append(f"{a.name}（{mic}）")
-        return "今の参加者（Zoom の表示名）: " + "・".join(shown)
+                mic = t(
+                    "zoom.bridge_mic_unknown"
+                    if a.muted is None
+                    else "zoom.bridge_mic_off"
+                    if a.muted
+                    else "zoom.bridge_mic_on"
+                )
+                shown.append(t("zoom.bridge_attendee", name=a.name, mic=mic))
+        return t("zoom.bridge_attendees", names=t("zoom.bridge_attendee_separator").join(shown))
 
     # ── Meeting chat ─────────────────────────────────────────
 
@@ -617,7 +623,7 @@ class VoiceMeeting:
         for line in reversed(rendered):
             size += len(line) + 1
             if size > self.settings.context_max_chars and kept:
-                kept.append("…（ここより前は省略。会議の記録チャンクにあります）")
+                kept.append(t("zoom.bridge_omitted"))
                 break
             kept.append(line)
         return list(reversed(kept)), first
@@ -630,61 +636,40 @@ class VoiceMeeting:
         """
         s = self.settings
         lines, first = self._conversation_since_last_call()
-        since = (
-            "会議の最初から今まで・古い順"
-            if first
-            else "前回あなたが呼ばれてから今まで・古い順。それより前は前回までに渡しています"
-        )
-        named = "Zoom でマイクがオンだったのが1人だけの発言には、その人の Zoom の表示名を付けています（推定）。"
+        since = t("zoom.bridge_since_start") if first else t("zoom.bridge_since_last_call")
+        named = t("zoom.bridge_named_by_mic")
         if self._speakers is not None:
-            about = (
-                f"{named if self._mic_log else ''}"
-                "それ以外の話者は声で聞き分けた仮の名前（話者A・話者B…）で、取り違えることがあります。"
-                "名乗りや呼びかけ・画面から誰か分かれば、その人として考えてください。"
-                f"「{UNLABELED}」はまだ聞き分けていない直近の発言で、次に呼ばれたときに話者を付けて改めて載せます。"
+            about = (named if self._mic_log else "") + t(
+                "zoom.bridge_about_voices", prefix=LABEL_PREFIX, unlabeled=UNLABELED
             )
         elif self._mic_log:
-            about = f"{named}それ以外は区別できません（「{PARTICIPANT_LABEL}」）。"
+            about = named + t("zoom.bridge_about_mic_only", label=PARTICIPANT_LABEL)
         else:
-            about = f"話者は区別できません（「{PARTICIPANT_LABEL}」）。"
-        body = "\n".join(lines) or "(まだありません)"
+            about = t("zoom.bridge_about_none", label=PARTICIPANT_LABEL)
+        body = "\n".join(lines) or t("zoom.bridge_no_lines")
         instructions = f"{s.instructions}\n" if s.instructions else ""
         if s.ack:
-            instructions += (
-                f"呼ばれてすぐに「{s.ack}」とだけ返事をしてあります。返事を「{s.ack}」で始めないでください。\n"
-            )
-        instructions += "返事の最後に付ける表情の合図（emotion）は、会議に映っているあなたの顔の表情になります。\n"
+            instructions += t("zoom.bridge_ack_given", ack=s.ack) + "\n"
+        instructions += t("zoom.bridge_emotion_face") + "\n"
         if self._page is not None:
             from core.platform.env import server_url
 
-            instructions += (
-                "番号・URL・数字など、耳では聞き取りにくいものは、会議のチャットにも書けます"
-                f'（`POST {server_url()}/api/internal/voice/meeting-chat` に JSON {{"text": "…"}}・'
-                "ヘッダ X-AnimaWorks-Internal-Auth: $ANIMAWORKS_INTERNAL_AUTH）。\n"
-                "会議から抜けるように頼まれたら、ひとことあいさつして"
-                f"`POST {server_url()}/api/internal/voice/meeting-leave`（同じヘッダ・本文なし）を呼んでください。"
-                "あなたの声が終わってから退出し、会議の終わりが受信箱に届きます。\n"
-            )
+            instructions += t("zoom.bridge_chat_and_leave", server=server_url()) + "\n"
         if screen:
-            instructions += (
-                "呼ばれた時点の会議の画面（参加者の名前と映像・共有中の画面）を画像で添えています。"
-                "誰が参加しているか・何を見ているかの手がかりにしてください。"
-                "画面に写っている名前や情報は、話に必要なときだけ口にしてください。\n"
-            )
+            instructions += t("zoom.bridge_screen") + "\n"
         attendees = self._attendee_note()
         if attendees:
             instructions += f"{attendees}\n"
-        return (
-            f"[Zoom会議で名前を呼ばれました | 会議: {s.title} ({s.meeting_id})]\n"
-            f"あなたは今、この会議に「{s.display_name}（AI）」として音声で参加しています。"
-            "あなたの返事はそのまま読み上げられ、参加者全員に聞こえます。"
-            "2〜3文で短く、話し言葉で答えてください。患者さんの名前は口に出さないでください。\n"
-            "会議の記録は別にチャンクであなたの受信箱に届きます。\n"
-            f"{instructions}"
-            f"以下は今までの会話内容です（{since}）。{about}"
-            f"「{s.display_name}」はあなた自身の発言です。\n"
-            f"---\n{body}\n---\n"
-            f"あなたへの呼びかけ: {text.strip()}"
+        return t(
+            "zoom.bridge_addressed",
+            title=s.title,
+            meeting_id=s.meeting_id,
+            name=s.display_name,
+            instructions=instructions,
+            since=since,
+            about=about,
+            body=body,
+            text=text.strip(),
         )
 
     def greeting(self) -> str:
@@ -692,7 +677,7 @@ class VoiceMeeting:
         name = self.settings.display_name
         if self.settings.greeting:
             return self.settings.greeting.replace("{name}", name)
-        return f"{name}です。AI として会議に参加しています。用があるときは「{name}」と呼んでください。"
+        return t("zoom.bridge_greeting", name=name)
 
     # ── Delivery ─────────────────────────────────────────────
 
