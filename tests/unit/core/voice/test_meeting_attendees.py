@@ -248,9 +248,16 @@ async def test_an_old_saved_meeting_is_finished_not_continued(tmp_path) -> None:
     clock.tick(3600)
     new, resumed = VoiceMeeting.attach(_settings(), inject=inject, clock=clock, state_dir=tmp_path)
     assert resumed is False and new.meeting_uuid != old.meeting_uuid
-    for _ in range(5):
-        await asyncio.sleep(0)
-    ended = [c.kwargs for c in inject.call_args_list if c.kwargs["intent"] == "meeting_ended"]
+
+    def ended_calls() -> list[dict]:
+        return [c.kwargs for c in inject.call_args_list if c.kwargs["intent"] == "meeting_ended"]
+
+    # the old meeting is closed in a task that delivers through a worker thread: wait for it, not a fixed number of turns
+    for _ in range(500):
+        if ended_calls():
+            break
+        await asyncio.sleep(0.01)
+    ended = ended_calls()
     assert len(ended) == 1 and ended[0]["source_message_id"] == f"{old.meeting_uuid}:end"
     assert not (tmp_path / "sakura__936.json").exists()
 
