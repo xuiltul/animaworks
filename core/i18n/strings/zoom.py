@@ -15,6 +15,149 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "不明",
         "en": "Unknown",
     },
+    # meeting bridge (core/voice/meeting.py): an Anima attending a meeting through the bridge page
+    "zoom.bridge_default_title": {
+        "ja": "会議",
+        "en": "Meeting",
+    },
+    "zoom.bridge_attendee_self": {
+        "ja": "{name}（あなた）",
+        "en": "{name} (you)",
+    },
+    "zoom.bridge_attendee": {
+        "ja": "{name}（{mic}）",
+        "en": "{name} ({mic})",
+    },
+    "zoom.bridge_mic_unknown": {
+        "ja": "マイク不明",
+        "en": "mic unknown",
+    },
+    "zoom.bridge_mic_off": {
+        "ja": "マイクオフ",
+        "en": "mic off",
+    },
+    "zoom.bridge_mic_on": {
+        "ja": "マイクオン",
+        "en": "mic on",
+    },
+    "zoom.bridge_attendees": {
+        "ja": "今の参加者（Zoom の表示名）: {names}",
+        "en": "Attendees now (Zoom display names): {names}",
+    },
+    "zoom.bridge_attendee_separator": {
+        "ja": "・",
+        "en": ", ",
+    },
+    "zoom.bridge_omitted": {
+        "ja": "…（ここより前は省略。会議の記録チャンクにあります）",
+        "en": "… (earlier lines omitted; they are in the meeting transcript chunks)",
+    },
+    "zoom.bridge_since_start": {
+        "ja": "会議の最初から今まで・古い順",
+        "en": "from the start of the meeting until now, oldest first",
+    },
+    "zoom.bridge_since_last_call": {
+        "ja": "前回あなたが呼ばれてから今まで・古い順。それより前は前回までに渡しています",
+        "en": "since you were last called until now, oldest first; earlier lines were given to you before",
+    },
+    "zoom.bridge_named_by_mic": {
+        "ja": "Zoom でマイクがオンだったのが1人だけの発言には、その人の Zoom の表示名を付けています（推定）。",
+        "en": "Lines said while only one person's Zoom microphone was on carry that person's Zoom display name (an estimate). ",
+    },
+    "zoom.bridge_about_voices": {
+        "ja": (
+            "それ以外の話者は声で聞き分けた仮の名前（{prefix}A・{prefix}B…）で、取り違えることがあります。"
+            "名乗りや呼びかけ・画面から誰か分かれば、その人として考えてください。"
+            "「{unlabeled}」はまだ聞き分けていない直近の発言で、次に呼ばれたときに話者を付けて改めて載せます。"
+        ),
+        "en": (
+            "Other speakers have provisional names told apart by voice ({prefix}A, {prefix}B…), which can be mixed up. "
+            "If you can tell who someone is from how they introduce themselves, how others address them, "
+            "or the screen, treat them as that person. "
+            '"{unlabeled}" marks recent lines not told apart yet; they are listed again with a speaker '
+            "the next time you are called."
+        ),
+    },
+    "zoom.bridge_about_mic_only": {
+        "ja": "それ以外は区別できません（「{label}」）。",
+        "en": 'Other lines cannot be told apart ("{label}").',
+    },
+    "zoom.bridge_about_none": {
+        "ja": "話者は区別できません（「{label}」）。",
+        "en": 'Speakers cannot be told apart ("{label}").',
+    },
+    "zoom.bridge_no_lines": {
+        "ja": "(まだありません)",
+        "en": "(nothing yet)",
+    },
+    "zoom.bridge_ack_given": {
+        "ja": "呼ばれてすぐに「{ack}」とだけ返事をしてあります。返事を「{ack}」で始めないでください。",
+        "en": 'As soon as you were called, "{ack}" was said for you. Do not start your reply with "{ack}".',
+    },
+    "zoom.bridge_emotion_face": {
+        "ja": "返事の最後に付ける表情の合図（emotion）は、会議に映っているあなたの顔の表情になります。",
+        "en": "The emotion cue at the end of your reply becomes the expression of your face shown in the meeting.",
+    },
+    "zoom.bridge_chat_and_leave": {
+        "ja": (
+            "番号・URL・数字など、耳では聞き取りにくいものは、会議のチャットにも書けます"
+            '（`POST {server}/api/internal/voice/meeting-chat` に JSON {{"text": "…"}}・'
+            "ヘッダ X-AnimaWorks-Internal-Auth: $ANIMAWORKS_INTERNAL_AUTH）。\n"
+            "会議から抜けるように頼まれたら、ひとことあいさつして"
+            "`POST {server}/api/internal/voice/meeting-leave`（同じヘッダ・本文なし）を呼んでください。"
+            "あなたの声が終わってから退出し、会議の終わりが受信箱に届きます。"
+        ),
+        "en": (
+            "Numbers, URLs and other things hard to catch by ear can also be written in the meeting chat "
+            '(`POST {server}/api/internal/voice/meeting-chat` with JSON {{"text": "…"}}, '
+            "header X-AnimaWorks-Internal-Auth: $ANIMAWORKS_INTERNAL_AUTH).\n"
+            "If you are asked to leave the meeting, say a short goodbye and call "
+            "`POST {server}/api/internal/voice/meeting-leave` (same header, no body). "
+            "You leave once your voice has finished, and the end of the meeting arrives in your inbox."
+        ),
+    },
+    "zoom.bridge_screen": {
+        "ja": (
+            "呼ばれた時点の会議の画面（参加者の名前と映像・共有中の画面）を画像で添えています。"
+            "誰が参加しているか・何を見ているかの手がかりにしてください。"
+            "画面に写っている名前や情報は、話に必要なときだけ口にしてください。"
+        ),
+        "en": (
+            "A picture of the meeting screen when you were called (attendees' names and video, any shared screen) "
+            "is attached. Use it as a clue to who is there and what they are looking at. "
+            "Mention names or information shown on the screen only when the conversation needs them."
+        ),
+    },
+    "zoom.bridge_addressed": {
+        "ja": (
+            "[Zoom会議で名前を呼ばれました | 会議: {title} ({meeting_id})]\n"
+            "あなたは今、この会議に「{name}（AI）」として音声で参加しています。"
+            "あなたの返事はそのまま読み上げられ、参加者全員に聞こえます。"
+            "2〜3文で短く、話し言葉で答えてください。患者さんの名前は口に出さないでください。\n"
+            "会議の記録は別にチャンクであなたの受信箱に届きます。\n"
+            "{instructions}"
+            "以下は今までの会話内容です（{since}）。{about}"
+            "「{name}」はあなた自身の発言です。\n"
+            "---\n{body}\n---\n"
+            "あなたへの呼びかけ: {text}"
+        ),
+        "en": (
+            "[You were called by name in a Zoom meeting | meeting: {title} ({meeting_id})]\n"
+            'You are attending this meeting by voice as "{name} (AI)". '
+            "Your reply is read out as it is and everyone in the meeting hears it. "
+            "Answer briefly in two or three spoken sentences. Do not say patients' names aloud.\n"
+            "The meeting transcript reaches your inbox separately, in chunks.\n"
+            "{instructions}"
+            "Below is the conversation so far ({since}). {about}"
+            '"{name}" is what you yourself said.\n'
+            "---\n{body}\n---\n"
+            "What you were asked: {text}"
+        ),
+    },
+    "zoom.bridge_greeting": {
+        "ja": "{name}です。AI として会議に参加しています。用があるときは「{name}」と呼んでください。",
+        "en": 'This is {name}. I am attending this meeting as an AI. Say "{name}" when you need me.',
+    },
     "zoom.oauth_complete_title": {
         "ja": "Zoom 連携の認可が完了しました",
         "en": "Zoom authorization is complete",
