@@ -20,6 +20,7 @@ class VoicePlayback {
   pause() { this.paused = true; }
   resume() { this.paused = false; }
   enqueue() {}
+  flush() {}
   setVolume() {}
 }`;
 
@@ -402,6 +403,82 @@ describe('VoiceManager native AEC', () => {
     assert.equal(manager._vad, null);
     assert.equal(manager._mediaStream, null);
     assert.equal(stream.track.stopped, true);
+  });
+
+  it('listens again after an automatic reconnect (connect() tore the VAD down)', async () => {
+    class FakeSocket {
+      static OPEN = 1;
+      static last = null;
+      constructor(url) {
+        this.url = url;
+        this.readyState = 0;
+        this.sent = [];
+        FakeSocket.last = this;
+      }
+      send(message) { this.sent.push(message); }
+      close() {}
+    }
+    setGlobal('WebSocket', FakeSocket);
+    setGlobal('location', { protocol: 'http:', host: 'localhost:18500' });
+    const manager = new VoiceManager();
+    managers.push(manager);
+    const open = async () => {
+      const done = manager.connect('sakura', { mode: 'meeting' });
+      FakeSocket.last.readyState = 1;
+      FakeSocket.last.onopen();
+      await done;
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    await open();
+    manager.setMode('vad');
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.ok(manager._vad, 'listening after the first connect');
+    // _tryReconnect() calls connect() again with nobody to call setMode('vad')
+    await open();
+    assert.ok(manager._vad, 'listening again after the reconnect');
+    assert.equal(manager.mode, 'vad');
+  });
+
+  it('keeps trying to reconnect while the server is still down', async () => {
+    class FakeSocket {
+      static OPEN = 1;
+      static last = null;
+      constructor(url) {
+        this.url = url;
+        this.readyState = 0;
+        FakeSocket.last = this;
+      }
+      send() {}
+      close() {}
+    }
+    const timers = [];
+    setGlobal('WebSocket', FakeSocket);
+    setGlobal('location', { protocol: 'http:', host: 'localhost:18500' });
+    setGlobal('setTimeout', (fn) => { timers.push(fn); return timers.length; });
+    setGlobal('clearTimeout', () => {});
+    const manager = new VoiceManager();
+    managers.push(manager);
+    manager._maxReconnectAttempts = Number.POSITIVE_INFINITY;
+    const first = manager.connect('sakura', { mode: 'meeting' });
+    FakeSocket.last.readyState = 1;
+    FakeSocket.last.onopen();
+    await first;
+    const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+    FakeSocket.last.onclose({ code: 1012 }); // the server restarts
+    assert.equal(timers.length, 1);
+    for (let refused = 0; refused < 3; refused++) {
+      timers.shift()();
+      FakeSocket.last.onclose({ code: 1006 }); // not up yet: closed before it opened
+      await settle();
+      assert.equal(timers.length, 1, 'another try is scheduled');
+    }
+    timers.shift()();
+    FakeSocket.last.readyState = 1;
+    FakeSocket.last.onopen();
+    await settle();
+    assert.equal(manager.isConnected, true);
+    assert.equal(manager._reconnectAttempts, 0);
   });
 
   it('releases the microphone track when push-to-talk recording ends', async () => {

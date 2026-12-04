@@ -171,6 +171,7 @@ class FrontConversation:
         prompt_style: str = "web",
         channel: VoiceChannel = "web",
         emotion_style: EmotionStyle = "emoji",
+        latin_ok: bool = False,
         delegation_note: str | None = None,
         ipc_timeout: float = IPC_STREAM_TIMEOUT,
         max_concurrent_delegations: int = MAX_ASK_ANIMA_CONCURRENT,
@@ -186,6 +187,7 @@ class FrontConversation:
         self.prompt_style = prompt_style
         self.channel = channel
         self.emotion_style = emotion_style
+        self.latin_ok = latin_ok
         if delegation_note is None and channel == "phone":
             delegation_note = t("phone.delegation_note")
         self.delegation_note = ASK_ANIMA_DELEGATION_NOTE if delegation_note is None else delegation_note
@@ -668,7 +670,8 @@ class FrontConversation:
     ) -> AsyncIterator[Any]:
         """Yield the full agent's process_message stream for a voice turn."""
         params: dict[str, Any] = {
-            "message": text + voice_mode_suffix(channel=self.channel, emotion_style=self.emotion_style),
+            "message": text
+            + voice_mode_suffix(channel=self.channel, emotion_style=self.emotion_style, latin_ok=self.latin_ok),
             "from_person": from_person,
             "intent": "",
             "stream": True,

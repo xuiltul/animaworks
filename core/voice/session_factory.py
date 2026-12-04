@@ -36,6 +36,7 @@ def build_voice_session(
     tts_factory: Callable[..., Any] = create_tts_provider,
     tts_config_loader: Callable[..., Any] = load_per_anima_voice,
     front_settings_loader: Callable[..., Any] = load_per_anima_voice_front,
+    meeting: Any | None = None,
 ) -> VoiceSession:
     """Resolve per-Anima TTS/front settings and construct the common session."""
     tts_config = tts_config_loader(animas_dir, anima_name, voice_config)
@@ -60,6 +61,7 @@ def build_voice_session(
         human_notification_config=human_notification_config,
         report_delegations_on_close=report_delegations_on_close,
         delegation_report_wait_sec=delegation_report_wait_sec,
+        meeting=meeting,
     )
 
 

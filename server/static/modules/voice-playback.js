@@ -1,18 +1,61 @@
 /**
  * Audio playback queue for voice chat TTS output.
- * Decodes received audio chunks and plays them sequentially.
+ * Decodes received audio chunks in arrival order and schedules each one on the
+ * AudioContext clock to start exactly where the previous one ends: chaining on
+ * `onended` left a gap at every chunk boundary (worse on a busy machine), which
+ * made streamed speech sound choppy.
  *
  * Once RTC loopback AEC is up, output goes
  * gain → MediaStreamDestination → RTCPeerConnection pair → <audio srcObject>,
  * so Chrome-family AEC can use TTS as the echo reference.
  */
+// Meeting bridge: play into a specific output (e.g. a virtual audio cable)
+// and skip the AEC loopback (the meeting never plays our voice back to us).
+let _outputOverride = null;
+
+/**
+ * @param {{sinkId?: string, disableAec?: boolean} | null} override
+ */
+export function setVoiceOutputOverride(override) {
+  _outputOverride = override || null;
+}
+
+// Meeting bridge with a face made from the voice (meeting/face-stream.js): it runs on
+// the playback's clock (attach(ctx) gets every new AudioContext, which is then made at
+// once), sees each buffer before it is scheduled and may start it later so the face's
+// frames for it are ready (place), and hears when playback stops (cancel).
+let _tap = null;
+
+/**
+ * @param {{attach(ctx: AudioContext): void, place(buffer: AudioBuffer, startAt: number, ctx: AudioContext): number, cancel(): void} | null} tap
+ */
+export function setVoicePlaybackTap(tap) {
+  _tap = tap || null;
+}
+
+// Head room when playback (re)starts, so the first chunk is not scheduled in the past.
+const START_LEAD_SEC = 0.05;
+
+function isWav(data) {
+  const head = new Uint8Array(data, 0, Math.min(4, data.byteLength));
+  return head.length === 4 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46; // RIFF
+}
+
 export class VoicePlayback {
   constructor() {
     this._ctx = null;
     this._queue = [];
     this._playing = false;
     this._paused = false;
-    this._currentSource = null;
+    this._sources = new Set();
+    this._nextStartTime = 0;
+    this._decodeChain = Promise.resolve();
+    this._decoding = 0;
+    this._generation = 0;
+    // pieces of a compressed (MP3) stream, held until the sentence ends: see flush()
+    this._pendingParts = [];
+    this._pendingCaption = null;
+    this._captionTimers = new Set();
     this._gainNode = null;
     this._volume = 1.0;
     this._onPlaybackStart = null;
@@ -26,6 +69,7 @@ export class VoicePlayback {
     this._pc2 = null;
     this._aecAudio = null;
     this._analyser = null;
+    if (_tap) this._ensureContext();
   }
 
   _ensureContext() {
@@ -36,6 +80,11 @@ export class VoicePlayback {
     }
     if (!this._ctx) {
       this._ctx = new AudioContext();
+      if (_outputOverride?.sinkId && typeof this._ctx.setSinkId === 'function') {
+        this._ctx.setSinkId(_outputOverride.sinkId).catch((err) => {
+          console.warn('[VoicePlayback] setSinkId failed:', err);
+        });
+      }
       this._gainNode = this._ctx.createGain();
       this._gainNode.gain.value = this._volume;
       // RMS tap for lip-sync: gain -> analyser (+ destination downstream).
@@ -44,7 +93,8 @@ export class VoicePlayback {
       this._analyser.smoothingTimeConstant = 0.5;
       this._gainNode.connect(this._analyser);
       this._gainNode.connect(this._ctx.destination);
-      this._startAecLoopback();
+      if (!_outputOverride?.disableAec) this._startAecLoopback();
+      if (_tap) _tap.attach(this._ctx);
     }
     if (this._ctx.state === 'suspended' && !this._paused) {
       this._ctx.resume();
@@ -149,63 +199,150 @@ export class VoicePlayback {
     this._msDest = null;
   }
 
-  async enqueue(audioData, caption = null) {
+  enqueue(audioData, caption = null) {
     // audioData is ArrayBuffer (wav or mp3); caption is shown when this
     // buffer actually starts playing (playback-synced subtitle).
     this._ensureContext();
-    if (this._ctx.state === 'suspended' && !this._paused) {
-      await this._ctx.resume();
+    if (!isWav(audioData)) {
+      // A streamed MP3 arrives in ~1 KB pieces that cannot be decoded one by one
+      // (each loses frames at its edges): keep them until the sentence ends.
+      this._pendingParts.push(new Uint8Array(audioData.slice(0)));
+      if (this._pendingCaption == null) this._pendingCaption = caption;
+      return Promise.resolve();
     }
-    try {
-      const buffer = await this._ctx.decodeAudioData(audioData.slice(0));
-      this._queue.push({ buffer, caption });
-      // While paused (barge-in probe) nothing may start — resume() drains.
-      if (!this._playing && !this._paused) this._playNext();
-    } catch (err) {
-      console.warn('[VoicePlayback] Failed to decode audio:', err);
+    const held = this.flush();
+    return this._decode(audioData.slice(0), caption).then(() => held);
+  }
+
+  /** Decode and play what is held of a compressed stream (call at the end of a sentence). */
+  flush() {
+    if (this._pendingParts.length === 0) return Promise.resolve();
+    const parts = this._pendingParts;
+    const caption = this._pendingCaption;
+    this._pendingParts = [];
+    this._pendingCaption = null;
+    const whole = new Uint8Array(parts.reduce((n, part) => n + part.length, 0));
+    let at = 0;
+    for (const part of parts) {
+      whole.set(part, at);
+      at += part.length;
+    }
+    return this._decode(whole.buffer, caption);
+  }
+
+  _decode(data, caption) {
+    const generation = this._generation;
+    this._decoding++;
+    // Decodes run one at a time so chunks keep their order.
+    const task = this._decodeChain.then(async () => {
+      try {
+        if (generation !== this._generation || !this._ctx) return;
+        if (this._ctx.state === 'suspended' && !this._paused) {
+          await this._ctx.resume();
+        }
+        const buffer = await this._ctx.decodeAudioData(data);
+        // stop() (barge-in) drops what was still decoding
+        if (generation !== this._generation) return;
+        this._queue.push({ buffer, caption });
+        // While paused (barge-in probe) nothing may start — resume() drains.
+        if (!this._paused) this._scheduleQueued();
+      } catch (err) {
+        console.warn('[VoicePlayback] Failed to decode audio:', err);
+      } finally {
+        if (generation === this._generation) {
+          this._decoding--;
+          this._maybeFinish();
+        }
+      }
+    });
+    this._decodeChain = task;
+    return task;
+  }
+
+  _scheduleQueued() {
+    const ctx = this._ctx;
+    if (!ctx) return;
+    while (this._queue.length > 0) {
+      const { buffer, caption } = this._queue.shift();
+      let startAt = Math.max(this._nextStartTime, ctx.currentTime + START_LEAD_SEC);
+      if (_tap) startAt = _tap.place(buffer, startAt, ctx);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(this._gainNode);
+      source.onended = () => this._sourceEnded(source);
+      source.start(startAt);
+      this._sources.add(source);
+      this._nextStartTime = startAt + buffer.duration;
+      if (!this._playing) {
+        this._playing = true;
+        if (this._onPlaybackStart) this._onPlaybackStart();
+      }
+      if (caption != null && this._onCaption) {
+        const timer = setTimeout(() => {
+          this._captionTimers.delete(timer);
+          if (this._onCaption) this._onCaption(caption);
+        }, Math.max(0, (startAt - ctx.currentTime) * 1000));
+        this._captionTimers.add(timer);
+      }
     }
   }
 
-  _playNext() {
-    if (this._queue.length === 0) {
-      this._playing = false;
-      if (this._onCaption) this._onCaption(null);
-      if (this._onPlaybackEnd) this._onPlaybackEnd();
-      return;
-    }
-    this._playing = true;
-    if (this._onPlaybackStart && this._queue.length === 1) {
-      this._onPlaybackStart();
-    }
-    const { buffer, caption } = this._queue.shift();
-    if (caption != null && this._onCaption) this._onCaption(caption);
-    const source = this._ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(this._gainNode);
-    this._currentSource = source;
-    source.onended = () => {
-      this._currentSource = null;
-      this._playNext();
-    };
-    source.start(0);
+  _sourceEnded(source) {
+    if (!this._sources.delete(source)) return;
+    this._maybeFinish();
+  }
+
+  // Ends only when nothing is left: a chunk still decoding or held is part of the same speech.
+  _maybeFinish() {
+    if (!this._playing || this._sources.size > 0 || this._queue.length > 0) return;
+    if (this._decoding > 0 || this._pendingParts.length > 0) return;
+    this._finish();
+  }
+
+  _finish() {
+    this._playing = false;
+    if (this._onCaption) this._onCaption(null);
+    if (this._onPlaybackEnd) this._onPlaybackEnd();
+  }
+
+  _clearCaptionTimers() {
+    for (const timer of this._captionTimers) clearTimeout(timer);
+    this._captionTimers.clear();
   }
 
   stop() {
     this._paused = false;
+    this._generation++;
+    if (_tap) _tap.cancel();
     if (this._ctx && this._ctx.state === 'suspended') {
       this._ctx.resume().catch(() => {});
     }
     this._queue = [];
+    this._decoding = 0;
+    this._pendingParts = [];
+    this._pendingCaption = null;
+    this._clearCaptionTimers();
     if (this._onCaption) this._onCaption(null);
-    if (this._currentSource) {
+    const sources = [...this._sources];
+    this._sources.clear();
+    for (const source of sources) {
+      source.onended = null;
       try {
-        this._currentSource.stop();
+        source.stop();
       } catch (_) {
         // Ignore if already stopped
       }
-      this._currentSource = null;
     }
+    this._nextStartTime = 0;
+    const wasPlaying = this._playing;
     this._playing = false;
+    // As before (it came from the stopped source's onended): listeners hear that
+    // playback ended, after the caller's own clean-up (interrupt() clears its flags first).
+    if (wasPlaying) {
+      Promise.resolve().then(() => {
+        if (!this._playing && this._onPlaybackEnd) this._onPlaybackEnd();
+      });
+    }
   }
 
   pause() {
@@ -219,7 +356,7 @@ export class VoicePlayback {
   resume() {
     this._paused = false;
     const kick = () => {
-      if (!this._playing && this._queue.length > 0) this._playNext();
+      if (this._queue.length > 0) this._scheduleQueued();
     };
     if (this._ctx && this._ctx.state === 'suspended') {
       return this._ctx.resume().catch(() => {}).then(kick);
@@ -256,8 +393,9 @@ export class VoicePlayback {
     return Math.min(1, raw * 3);
   }
 
+  // waiting to play: scheduled-to-be, still decoding, or held until the sentence ends
   get queueLength() {
-    return this._queue.length;
+    return this._queue.length + this._decoding + (this._pendingParts.length > 0 ? 1 : 0);
   }
 
   set onPlaybackStart(fn) {

@@ -98,6 +98,28 @@ class TestStreamingSentenceSplitter:
         spoken = [t for t in (sanitize_for_tts(x) for x in sentences) if t]
         assert spoken == ["こんにちは！", "元気です。"]
 
+    @pytest.mark.parametrize("step", [1, 2, 3, 5, 7, 11])
+    def test_emotion_tag_streamed_in_pieces_is_never_spoken(self, step: int) -> None:
+        # A delta ending in "<!" used to split there (nothing after it yet for
+        # the lookahead), and TTS read '-- emotion: {"emotion": "smile"} -->'.
+        from core.voice.session import sanitize_for_tts
+
+        reply = 'はい、聞こえています！候補は Slack に出します。\n<!-- emotion: {"emotion": "smile"} -->'
+        s = StreamingSentenceSplitter()
+        sentences: list[str] = []
+        for i in range(0, len(reply), step):
+            sentences += s.feed(reply[i : i + step])
+        remaining = s.flush()
+        if remaining:
+            sentences.append(remaining)
+        spoken = [t for t in (sanitize_for_tts(x) for x in sentences) if t]
+        assert spoken == ["はい、聞こえています！", "候補は Slack に出します。"]
+
+    def test_a_lone_angle_bracket_is_held_only_until_more_arrives(self) -> None:
+        s = StreamingSentenceSplitter()
+        assert s.feed("すごい！<") == ["すごい！"]
+        assert s.feed("b>です。") == ["<b>です。"]
+
     def test_unterminated_comment_sanitized(self) -> None:
         from core.voice.session import sanitize_for_tts
 
@@ -706,10 +728,13 @@ class TestVoiceSession:
 
 class TestElevenLabsApiKeyCheck:
     @pytest.mark.asyncio
-    async def test_synthesize_no_api_key_raises(self) -> None:
+    async def test_synthesize_no_api_key_raises(self, monkeypatch) -> None:
         """synthesize() raises TTSSynthesisError when API key is not set."""
+        from core.voice import tts_elevenlabs
         from core.voice.tts_base import TTSSynthesisError
 
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: None)
         vc = VoiceConfig()
         provider = ElevenLabsTTS(vc)
         config = TTSConfig(provider="elevenlabs", voice_id="test-id")
@@ -717,6 +742,23 @@ class TestElevenLabsApiKeyCheck:
         with pytest.raises(TTSSynthesisError, match="API key not configured"):
             async for _ in provider.synthesize("hello", config):
                 pass
+
+    def test_api_key_falls_back_to_credentials(self, monkeypatch) -> None:
+        """Without the env var the key comes from config / vault, like the ElevenLabs STT."""
+        from core.voice import tts_elevenlabs
+
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        seen = []
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: seen.append(env_var) or "vault-key")
+        assert ElevenLabsTTS(VoiceConfig())._get_api_key() == "vault-key"
+        assert seen == ["ELEVENLABS_API_KEY"]
+
+    def test_env_key_wins(self, monkeypatch) -> None:
+        from core.voice import tts_elevenlabs
+
+        monkeypatch.setenv("ELEVENLABS_API_KEY", "env-key")
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: "vault-key")
+        assert ElevenLabsTTS(VoiceConfig())._get_api_key() == "env-key"
 
 
 # ── TestVoiceConfig ──────────────────────────────────────────────
@@ -853,8 +895,12 @@ class TestTTSSynthesisError:
                 await provider.synthesize_full("hello", config)
 
     @pytest.mark.asyncio
-    async def test_elevenlabs_raises_on_no_api_key(self) -> None:
+    async def test_elevenlabs_raises_on_no_api_key(self, monkeypatch) -> None:
+        from core.voice import tts_elevenlabs
         from core.voice.tts_base import TTSSynthesisError
+
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        monkeypatch.setattr(tts_elevenlabs, "_credential_api_key", lambda env_var: None)
 
         provider = ElevenLabsTTS(VoiceConfig())
         config = TTSConfig(provider="elevenlabs", voice_id="test-id")

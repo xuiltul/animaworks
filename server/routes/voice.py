@@ -13,15 +13,18 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 
 from core.auth.manager import load_auth, run_auth_call, validate_session
 from core.config import load_config
 from core.config.models import VoiceConfig
+from core.voice.meeting import MeetingProfile, MeetingSettings, VoiceMeeting, keyterms_for, load_meeting_profile
 from core.voice.session import VoiceSession  # noqa: F401 -- compatibility seam used by route tests
 from core.voice.session_factory import build_voice_session
 from core.voice.stt import VoiceSTT
+from core.voice.stt_elevenlabs import ElevenLabsSTT
 from core.voice.transport import VoiceTransport
+from core.voice.tts_base import TTSConfig
 from core.voice.tts_factory import create_tts_provider
 from core.voice.voice_config import load_per_anima_voice as _load_per_anima_voice
 from core.voice.voice_config import load_per_anima_voice_front as _load_per_anima_voice_front
@@ -94,12 +97,53 @@ def _speech_end_done(task: asyncio.Task[None]) -> None:
         logger.exception("handle_speech_end failed: %s", exc, exc_info=exc)
 
 
+def _meeting_state_dir() -> Path:
+    """Where attended meetings keep their log while they run (removed when they end)."""
+    from core.paths import get_data_dir
+
+    return get_data_dir() / "run" / "voice-meetings"
+
+
 # ── Router ──────────────────────────────────────────────────────
+
+
+def _meeting_tts_loader(provider: str, voice_id: str) -> Any:
+    """TTS settings for a meeting bridge that names its own engine and voice.
+
+    The bridge may run where the Anima's usual (local) TTS engine is not
+    available; speed and pitch still come from the Anima's settings.
+    """
+
+    def _load(animas_dir: Path, name: str, voice_config: VoiceConfig) -> TTSConfig:
+        base = _load_per_anima_voice(animas_dir, name, voice_config)
+        return TTSConfig(provider=provider.strip(), voice_id=voice_id.strip(), speed=base.speed, pitch=base.pitch)
+
+    return _load
 
 
 def create_voice_router() -> APIRouter:
     """Create the voice WebSocket router."""
     router = APIRouter()
+
+    @router.get("/api/voice/meeting-profile/{name}")
+    async def meeting_profile(request: Request, name: str) -> dict[str, Any]:
+        """What the meeting page needs from the Anima's ``meeting.json``: name, wake words, picture.
+
+        Under ``/api/`` so the HTTP auth guard applies, like every other API route.
+        """
+        if "/" in name or ".." in name or not name or name.startswith("."):
+            raise HTTPException(status_code=400, detail="Invalid anima name")
+        animas_dir: Path = request.app.state.animas_dir
+        if not (animas_dir / name).is_dir():
+            raise HTTPException(status_code=404, detail="Unknown anima")
+        profile = load_meeting_profile(animas_dir, name)
+        settings = MeetingSettings.from_query(name, {}, profile)
+        return {
+            "anima": name,
+            "display_name": settings.display_name,
+            "wake_words": list(settings.wake_words),
+            "look": profile.look,
+        }
 
     @router.websocket("/ws/voice/{name}")
     async def voice_websocket(ws: WebSocket, name: str) -> None:
@@ -139,16 +183,45 @@ def create_voice_router() -> APIRouter:
         _active_sessions[name] = ws
 
         session = None
+        meeting: VoiceMeeting | None = None
+        running_tasks: list[asyncio.Task] = []
         try:
             config = load_config()
             voice_config = config.voice
 
+            # Meeting mode (?mode=meeting): the Anima attends a video meeting
+            # through a bridge page. ElevenLabs transcribes each utterance;
+            # replies only on its wake word; the log goes to its inbox.
+            meeting_resumed = False
+            meeting_profile = MeetingProfile()
+            if ws.query_params.get("mode") == "meeting":
+                # the Anima's own meeting.json; the bridge's parameters override it
+                meeting_profile = load_meeting_profile(animas_dir, name)
+                meeting_settings = MeetingSettings.from_query(name, ws.query_params, meeting_profile)
+                # kept on disk too: a server restart in the middle of a meeting continues it
+                meeting, meeting_resumed = VoiceMeeting.attach(meeting_settings, state_dir=_meeting_state_dir())
+
             # Send loading status while STT loads
             await ws.send_json({"type": "status", "state": "loading"})
 
-            stt = _get_stt(voice_config)
+            if meeting is not None:
+                extra_terms = [term.strip() for term in (ws.query_params.get("keyterms") or "").split(",")]
+                stt = ElevenLabsSTT(keyterms=keyterms_for(meeting.settings, [*meeting_profile.keyterms, *extra_terms]))
+                # who said what: speakers told apart by ElevenLabs diarization
+                meeting.use_speakers(stt.diarize_async)
+            else:
+                stt = _get_stt(voice_config)
             logger.debug("Resolving per-Anima front voice settings from %s", animas_dir / name / "status.json")
             transport: VoiceTransport = FastAPIWebSocketVoiceTransport(ws)
+            tts_config_loader = _load_per_anima_voice
+            if meeting is not None:
+                # meeting voice: the bridge's tts/voice, else the Anima's meeting.json, else its usual voice
+                tts_provider = ws.query_params.get("tts") or meeting_profile.tts_provider
+                tts_voice = ws.query_params.get("voice") or (
+                    meeting_profile.tts_voice_id if not ws.query_params.get("tts") else ""
+                )
+                if tts_provider:
+                    tts_config_loader = _meeting_tts_loader(tts_provider, tts_voice)
             session = build_voice_session(
                 anima_name=name,
                 transport=transport,
@@ -159,9 +232,14 @@ def create_voice_router() -> APIRouter:
                 channel="web",
                 human_notification_config=config.human_notification,
                 tts_factory=create_tts_provider,
-                tts_config_loader=_load_per_anima_voice,
+                tts_config_loader=tts_config_loader,
                 front_settings_loader=_load_per_anima_voice_front,
+                proactive_enabled=False if meeting is not None else None,
+                meeting=meeting,
             )
+            if meeting is not None and ws.query_params.get("screen") == "1":
+                # the bridge page can send a picture of the meeting client when the Anima is called
+                session.enable_meeting_screen()
             tts_config = session._tts_config
             logger.info(
                 "Voice session created: anima=%s provider=%s voice_id=%s speed=%.1f",
@@ -173,11 +251,24 @@ def create_voice_router() -> APIRouter:
 
             await ws.send_json({"type": "status", "state": "ready"})
 
-            running_tasks: list[asyncio.Task] = []
             # Greet on connect: instant feedback + warms the chat runner path.
-            greet_task = asyncio.create_task(session.greet_and_speak())
-            greet_task.add_done_callback(_speech_end_done)
-            running_tasks.append(greet_task)
+            # In a meeting, announce the AI attendee with a fixed sentence.
+            if meeting is not None:
+                meeting.start()
+                logger.info(
+                    "Voice meeting bridge %s: anima=%s meeting=%s (%s)",
+                    "resumed" if meeting_resumed else "opened",
+                    name,
+                    meeting.settings.meeting_id,
+                    meeting.meeting_uuid,
+                )
+                # A reconnect continues the same meeting: no second greeting.
+                greet_task = None if meeting_resumed else asyncio.create_task(session.speak_text(meeting.greeting()))
+            else:
+                greet_task = asyncio.create_task(session.greet_and_speak())
+            if greet_task is not None:
+                greet_task.add_done_callback(_speech_end_done)
+                running_tasks.append(greet_task)
             while True:
                 msg = await ws.receive()
                 if msg["type"] == "websocket.disconnect":
@@ -199,6 +290,12 @@ def create_voice_router() -> APIRouter:
                                 await session.handle_barge_probe()
                             elif msg_type == "discard_audio":
                                 await session.handle_discard_audio()
+                            elif msg_type in ("meeting_screen", "meeting_chat_result", "meeting_leave_result"):
+                                await session.handle_page_answer(data)
+                            elif msg_type == "meeting_left":
+                                await session.handle_meeting_left()
+                            elif msg_type == "meeting_participants":
+                                await session.handle_meeting_participants(data)
                         except json.JSONDecodeError:
                             logger.warning("Invalid JSON in voice WebSocket: %s", msg["text"][:100])
 
@@ -221,6 +318,9 @@ def create_voice_router() -> APIRouter:
                     await session.close()
                 except Exception:
                     logger.debug("Best-effort operation failed", exc_info=True)
+            elif meeting is not None:
+                # Attached but the session never started: hand the meeting back.
+                await meeting.release()
             if _active_sessions.get(name) == ws:
                 _active_sessions.pop(name, None)
 

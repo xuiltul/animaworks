@@ -1061,6 +1061,14 @@ async def lifespan(app: FastAPI):
         logger.info("Hub silence alerts started")
 
     yield
+    # Meetings attended through a bridge page are kept for the restarted server
+    # before anything slow runs (a slow shutdown must not end them).
+    try:
+        from core.voice.meeting import suspend_open_meetings
+
+        await suspend_open_meetings()
+    except Exception:
+        logger.exception("Could not keep the attended meetings for the restart")
     if hub_session_cm is not None:
         await hub_session_cm.__aexit__(None, None, None)
     # Shutdown

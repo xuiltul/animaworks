@@ -206,3 +206,34 @@ def test_voice_session_derives_emotion_style_from_tts_config() -> None:
 
     assert session._channel == "web"
     assert session._emotion_style == "audio_tags"
+
+
+def test_engines_that_read_english_get_no_katakana_reading_rule() -> None:
+    from core.voice.emotion_style import reads_latin, voice_mode_suffix
+
+    assert reads_latin("elevenlabs") and reads_latin(" Gemini ")
+    assert not reads_latin("voicevox") and not reads_latin("irodori") and not reads_latin(None)
+    plain = voice_mode_suffix(emotion_style="none", latin_ok=True)
+    assert "GitHub（ギットハブ）" not in plain and "英字のまま" in plain
+    assert "<!-- emotion:" in plain and "Markdown" in plain
+    assert "GitHub（ギットハブ）" in voice_mode_suffix(emotion_style="none")
+    phone = voice_mode_suffix(channel="phone", emotion_style="none", latin_ok=True)
+    assert "カタカナの読みを付けてください" not in phone and "英字のまま" in phone
+
+
+def test_voice_session_tells_the_agent_whether_english_is_read() -> None:
+    from core.voice.session import VoiceSession
+
+    def session(provider: str) -> VoiceSession:
+        return VoiceSession(
+            anima_name="sakura",
+            transport=MagicMock(),
+            stt=SimpleNamespace(transcribe_buffer=MagicMock()),
+            tts=MagicMock(),
+            tts_config=TTSConfig(provider=provider),
+            supervisor=MagicMock(),
+            voice_config=SimpleNamespace(),
+        )
+
+    assert session("elevenlabs")._front_conversation.latin_ok is True
+    assert session("voicevox")._front_conversation.latin_ok is False

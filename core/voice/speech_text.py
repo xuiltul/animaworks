@@ -177,14 +177,20 @@ _RUBY_RE = re.compile(
 )
 
 
+# The reading written the other way round: スラック（Slack）. Said and shown once.
+_REVERSED_RUBY_RE = re.compile(
+    r"([ァ-ヶー・]{2,})[（(]([A-Za-z][A-Za-z0-9&+#./\-]*(?: [A-Za-z][A-Za-z0-9&+#./\-]*)*)[）)]"
+)
+
+
 def resolve_ruby(text: str) -> str:
     """``GitHub（ギットハブ）`` → ``ギットハブ`` (TTS copy)."""
-    return _RUBY_RE.sub(r"\2", text)
+    return _REVERSED_RUBY_RE.sub(r"\1", _RUBY_RE.sub(r"\2", text))
 
 
 def strip_ruby(text: str) -> str:
     """``GitHub（ギットハブ）`` → ``GitHub`` (display copy)."""
-    return _RUBY_RE.sub(r"\1", text)
+    return _REVERSED_RUBY_RE.sub(r"\1", _RUBY_RE.sub(r"\1", text))
 
 
 # Fleet-global pronunciation dictionary (TSV: 表記<TAB>読み), applied

@@ -663,7 +663,7 @@
 | `voice.voicevox.base_url` | `str` | `"http://localhost:50021"` | — |
 | `voice.elevenlabs` | `ElevenLabsVoiceConfig` | `{ElevenLabsVoiceConfig}` | — |
 | `voice.elevenlabs.api_key_env` | `str` | `"ELEVENLABS_API_KEY"` | — |
-| `voice.elevenlabs.model_id` | `str` | `"eleven_flash_v2_5"` | — |
+| `voice.elevenlabs.model_id` | `str` | `"eleven_v4_turbo"` | — |
 | `voice.style_bert_vits2` | `StyleBertVits2Config` | `{StyleBertVits2Config}` | — |
 | `voice.style_bert_vits2.base_url` | `str` | `"http://localhost:5000"` | — |
 | `voice.irodori` | `IrodoriConfig` | `{IrodoriConfig}` | — |
