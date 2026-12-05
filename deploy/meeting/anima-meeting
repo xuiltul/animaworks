@@ -90,6 +90,19 @@ Meeting bodies (where Zoom, the meeting page, the camera and the helper run):
           For the face, a container per body (face_container, face_port) runs on the GPU machine, and the VM's
           meeting page connects to it directly.
           To rebuild: ~/.local/share/anima-meeting/ubuntu/ (setup.sh, units, and the forwarding unit in host/)
+  windows a Windows 11 VM on linux-host (libvirt domain anima-meeting-windows). Same bodies.json entry with
+          "kind": "windows" (e.g. {"windows": {"kind": "windows", "jump": "linux-host", "host": "192.168.122.130",
+          "user": "anima", "tunnel_unit": "anima-meeting-windows-tunnel.service", "face_port": 18522,
+          "face_container": "anima-face-windows", "animas": ["carol"]}}). The controller runs anima-meeting-body
+          in the VM over ssh like for Ubuntu (arguments go base64-encoded, so cmd.exe never has to quote them).
+          In the VM: Zoom (Windows client; its buttons are read and pressed through UI Automation) and Chrome with
+          the meeting page in the desktop session of "anima" (automatic logon, no lock screen). The helper runs
+          there as the scheduled task AnimaMeetingControl and starts Zoom, Chrome and the camera feed for the ssh
+          commands. Camera: the meeting page's picture (Chrome DevTools screencast) → OBS Virtual Camera. Sound:
+          two VB-Audio cables (Zoom speaker → Hi-Fi Cable → meeting page mic; meeting page voice → CABLE → Zoom mic;
+          Zoom uses the Windows default devices, which the helper keeps on these cables).
+          To rebuild: deploy/meeting/windows/ (vm/create-vm.sh makes the VM, setup.ps1 installs the body, and
+          host/anima-meeting-windows-tunnel.service is the forward)
   With one meeting running, leave, mic, video, dismiss, audio and shot act on its body. With two, pass the anima's
   name or --body=<body> (e.g. anima-meeting leave bob, anima-meeting mic on --body=ubuntu). status and doctor cover
   all bodies.
@@ -278,13 +291,14 @@ if not os.environ.get("ANIMA_MEETING_BODY"):
         BODIES = {
             k: v
             for k, v in _bodies.items()
-            if k != "mac" and isinstance(v, dict) and v.get("kind") == "ubuntu" and v.get("host")
+            if k != "mac" and isinstance(v, dict) and v.get("kind") in ("ubuntu", "windows") and v.get("host")
         }
     except (OSError, ValueError, AttributeError):
         BODIES = {}
 BODY_NAME = "mac"
-UB: dict = {}  # settings of the current body (bodies.json) when it is an Ubuntu VM
+UB: dict = {}  # settings of the current body (bodies.json) when it is an Ubuntu or Windows VM
 UB_SCRIPT = ".local/bin/anima-meeting-body"  # inside the Ubuntu VM (relative to home)
+WIN_SCRIPT = r".local\bin\anima-meeting-body.cmd"  # inside the Windows VM (relative to home; cmd.exe runs it)
 
 
 def body_names() -> list[str]:
@@ -365,7 +379,7 @@ def token() -> str:
 
 def control(method: str, path: str, timeout: float = 10) -> dict:
     if UB:
-        # Ubuntu body: anima-meeting-body in the VM asks the helper (127.0.0.1:18510) and returns JSON
+        # Ubuntu or Windows body: anima-meeting-body in the VM asks the helper (127.0.0.1:18510) and returns JSON
         try:
             done = vm_run(["ctl", method, path, str(timeout)], capture=True, timeout=timeout + 40)
         except VmDown as e:
@@ -423,8 +437,9 @@ def vm_ip() -> str:
 
 def vm_ssh(extra: list[str] | None = None) -> list[str]:
     if UB:
-        key = os.path.expanduser(UB.get("key") or "~/.config/anima-meeting/ubuntu_vm_ed25519")
-        known = os.path.expanduser(UB.get("known_hosts") or "~/.config/anima-meeting/ubuntu_vm_known_hosts")
+        kind = UB.get("kind", "ubuntu")
+        key = os.path.expanduser(UB.get("key") or f"~/.config/anima-meeting/{kind}_vm_ed25519")
+        known = os.path.expanduser(UB.get("known_hosts") or f"~/.config/anima-meeting/{kind}_vm_known_hosts")
         return [
             "/usr/bin/ssh",
             "-i",
@@ -467,7 +482,12 @@ def vm_run(args: list[str], capture: bool = False, timeout: float = 600) -> subp
     cannot be reached."""
     import shlex
 
-    remote = "ANIMA_MEETING_BODY=1 " + shlex.join([UB_SCRIPT, *args] if UB else [VM_PYTHON, VM_SCRIPT, *args])
+    if UB.get("kind") == "windows":
+        # cmd.exe is the login shell there: pass the arguments as base64url JSON, which needs no quoting
+        packed = base64.urlsafe_b64encode(json.dumps(args).encode()).decode().rstrip("=")
+        remote = f"{WIN_SCRIPT} b64 {packed}"
+    else:
+        remote = "ANIMA_MEETING_BODY=1 " + shlex.join([UB_SCRIPT, *args] if UB else [VM_PYTHON, VM_SCRIPT, *args])
     try:
         done = subprocess.run([*vm_ssh(), remote], capture_output=capture, text=True, timeout=timeout)
     except subprocess.TimeoutExpired as e:
@@ -796,8 +816,8 @@ def face_up(anima: str) -> dict | None:
     url = f"ws://{conf['host']}:{FACE_PORT}/"
     tunnel = None
     if UB:
-        # The Ubuntu body's meeting page connects straight to the GPU machine's address (linux-host NATs the VM's
-        # traffic out). Only the token is copied
+        # An Ubuntu or Windows body's meeting page connects straight to the GPU machine's address (linux-host NATs
+        # the VM's traffic out). Only the token is copied
         try:
             if not vm_copy(FACE_TOKEN, ".config/anima-meeting/face.token"):
                 raise VmDown("could not copy the token to the VM")
@@ -870,6 +890,11 @@ def vm_tunnel_restart() -> None:
 
 def vm_server_reaches(anima: str) -> bool:
     """Whether the VM's 127.0.0.1:18500 reaches the animaworks that has the anima (returns its meeting settings)."""
+    if UB.get("kind") == "windows":
+        try:
+            return vm_run(["reaches", anima], capture=True, timeout=30).stdout.strip() == "200"
+        except VmDown:
+            return False
     probe = (
         f"curl -s -o /dev/null -w '%{{http_code}}' --max-time 5 "
         f"http://127.0.0.1:{LOCAL_SERVER_PORT}/api/voice/meeting-profile/{anima}"
@@ -887,8 +912,9 @@ def server_up(anima: str) -> bool:
     import shlex
 
     if UB:
-        # Ubuntu body: the VM's 18500 always leads to animaworks on the jump host (a systemd --user forward there).
-        # Only check that the anima's meeting settings can be read (= it is an anima there and the forward is up)
+        # Ubuntu or Windows body: the VM's 18500 always leads to animaworks on the jump host (a systemd --user forward
+        # there). Only check that the anima's meeting settings can be read (= it is an anima there and the forward is
+        # up)
         for attempt in range(2):
             if vm_server_reaches(anima):
                 return True
@@ -950,7 +976,7 @@ def server_up(anima: str) -> bool:
 def server_down(quiet: bool = False, restart: bool = True) -> None:
     """Stop the forward to another machine and point the VM meeting page's animaworks back to this Mac."""
     if UB:
-        return  # the Ubuntu body's VM always connects to animaworks on its host (never switched)
+        return  # an Ubuntu or Windows body's VM always connects to animaworks on its host (never switched)
     state = read_json(SERVER_STATE)
     if state.get("pid"):
         try:
@@ -2163,7 +2189,7 @@ def tick_body(items: list[dict], now: datetime) -> None:
         < datetime.fromisoformat(i["start"]) + timedelta(seconds=JOIN_LATE)
     ]
     if UB and not current and not due:
-        return  # do not ssh into an Ubuntu body with no meeting and nothing due
+        return  # do not ssh into an Ubuntu or Windows body with no meeting and nothing due
     state = control("GET", "/state")
     if current and bridge_pid():
         # If Zoom has left the meeting (the host ended it or removed us), close the meeting page too and end it.
@@ -2297,6 +2323,7 @@ def cmd_doctor() -> None:
     face_doctor(row)
     for name in BODIES:
         use_body(name)
+        domain = UB.get("domain") or f"anima-meeting-{UB.get('kind', 'ubuntu')}"
         print(f"{body_label()} (body {name}, animas on this body: {', '.join(UB.get('animas') or []) or 'none'}):")
         try:
             out = vm_run(["doctor"], capture=True, timeout=180).stdout
@@ -2305,7 +2332,7 @@ def cmd_doctor() -> None:
             row(
                 False,
                 str(e),
-                f"ssh {UB.get('jump')} virsh -c qemu:///system start {UB.get('domain', 'anima-meeting-ubuntu')}",
+                f"ssh {UB.get('jump')} virsh -c qemu:///system start {domain}",
             )
             continue
         try:
@@ -2419,7 +2446,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "dismiss":
         print("\n".join(control("POST", "/dismiss").get("pressed") or ["(no dialogs to close)"]))
     elif cmd == "audio":
-        if UB:  # Ubuntu body: check and fix the PulseAudio routing in the VM
+        if UB:  # Ubuntu or Windows body: check and fix the audio routing in the VM
             try:
                 sys.exit(vm_run(["audio"], timeout=120).returncode)
             except VmDown as e:
