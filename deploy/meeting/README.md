@@ -10,15 +10,15 @@ everything that runs *outside* the server:
 - **the controller** `anima-meeting`: a command that starts and stops a body for a meeting, keeps a schedule, joins
   scheduled meetings by itself and tells the Anima when something went wrong.
 
-Status: experimental. Zoom only. Two kinds of body are supported:
+Status: experimental. Zoom only. Three kinds of body are supported:
 
 | Body | Where | Notes |
 |---|---|---|
 | `mac` | this Mac, or a macOS VM run with [tart](https://tart.run) on it (`vm.json`) | Zoom for macOS driven through the Accessibility API. The VM lets the host Mac stay locked (Zoom cannot join while the screen is locked). |
 | `ubuntu` | an Ubuntu VM (libvirt) on a Linux machine (`bodies.json`) | Zoom for Linux on a virtual display, driven through AT-SPI. Needs no screen at all. |
+| `windows` | a Windows 11 VM (libvirt) on a Linux machine (`bodies.json`) | Zoom for Windows in the VM's desktop session (automatic logon), driven through UI Automation. |
 
-Each body runs one meeting at a time; different bodies can be in different meetings at the same time. Windows is not
-supported yet.
+Each body runs one meeting at a time; different bodies can be in different meetings at the same time.
 
 ## How it fits together
 
@@ -92,7 +92,7 @@ All in `~/.config/anima-meeting/` on the controller; examples are in [`config/`]
 |---|---|
 | `config.json` | `label_prefix` of the LaunchAgents (default `animaworks`), `shots_dir` for `shot` |
 | `vm.json` | use a macOS VM as the `mac` body: tart VM name, user, local port of the forwarded helper |
-| `bodies.json` | Ubuntu bodies: VM address, ssh jump host and key, tunnel unit, face port and container, the Animas that use it |
+| `bodies.json` | Ubuntu and Windows bodies (`kind`): VM address, ssh jump host and key, tunnel unit, face port and container, the Animas that use it |
 | `remotes.json` | Animas that live on another machine's AnimaWorks: ssh host and server port (their files are copied for each meeting and notices go through that machine's `animaworks send`) |
 | `face.json` | the GPU machine of the face server (required for the `loop` and `flashhead` faces) |
 | `calendars.json` | Google Calendar private iCal URLs: events whose title or description matches `match` and contain a Zoom URL are scheduled for `anima` up to 24 hours ahead |
@@ -203,6 +203,56 @@ Steps:
 4. On the controller, write `bodies.json` (see `config/bodies.example.json`; `animas` lists who joins with this body)
    and run `anima-meeting doctor`.
 
+## Windows body
+
+The body is a Windows 11 VM under libvirt on a Linux machine (here `linux-host`), reached and forwarded the same way as
+the Ubuntu body (`ssh -J linux-host`, a reverse tunnel for port 18500 run by `linux-host`). The VM's login shell is
+`cmd.exe`, so the controller passes the arguments of `anima-meeting-body` base64-encoded instead of quoting them.
+
+An ssh session on Windows cannot open windows on the desktop, so the helper does everything that needs the desktop:
+it runs in the desktop session of the user `anima` (the scheduled task `AnimaMeetingControl`, started at logon; the
+VM logs in automatically and never locks) and, besides the usual API, starts and stops Zoom, the bridge page's Chrome
+and the camera feed when the ssh commands ask (only for requests without an `Origin`, so the bridge page cannot).
+
+What runs inside the VM (`windows/setup.ps1` installs it; it can be run again at any time):
+
+- Zoom for Windows (MSI, no automatic updates) with policies for computer audio, the system default devices and no
+  video preview; Google Chrome for the bridge page; Python with `uiautomation`, `pycaw`, `pyvirtualcam`,
+  `websockets`, Pillow, numpy and psutil;
+- sound: two [VB-Audio](https://vb-audio.com/Cable/) cables (donationware). Zoom's speaker → "Hi-Fi Cable Input" →
+  the page's microphone "Hi-Fi Cable Output"; the page's voice → "CABLE Input" → Zoom's microphone "CABLE Output".
+  Zoom uses the Windows default devices, which the helper keeps on these two;
+- camera: the bridge page's picture, taken with the Chrome DevTools screencast at 1280x720 (so Zoom covering the
+  page's window does not matter), sent to OBS Studio's virtual camera with `pyvirtualcam` (OBS is installed for its
+  camera driver and never runs);
+- Zoom's buttons: the helper reads the mic and camera state and the participants from the names of the video tiles
+  ("Video content Alice(Me), Computer audio unmuted,Video on") and presses the toolbar's buttons through UI
+  Automation. Zoom hides the toolbar from UI Automation while the pointer rests; if it is missing, the helper presses
+  Alt once in the meeting window (Zoom's "always show meeting controls"). Zoom is started with the meeting's
+  `zoommtg:` link the way Windows' own handler does (`Zoom.exe "--url=…"`);
+- `windows/body.py`, installed in `%USERPROFILE%\.local\share\anima-meeting\` with the command
+  `%USERPROFILE%\.local\bin\anima-meeting-body.cmd`: the helper (`serve`), the camera feed (`camera`) and the
+  commands the controller calls over ssh (`join`, `leave`, `status`, `doctor`, `shot`, `ctl`, …).
+
+Tried with Windows 11 Enterprise LTSC 2024 (evaluation) and Zoom Workplace 7.2.5, with the `frames` face.
+
+Steps:
+
+1. On `linux-host`, create the VM with `windows/vm/create-vm.sh <windows.iso> <public keys>…` (UEFI with Secure Boot,
+   a TPM 2.0, and only devices Windows has drivers for: SATA, e1000e, standard VGA at 1920x1080). It installs Windows
+   unattended (`vm/autounattend.xml`: local administrator `anima` with a generated password kept in
+   `~/.config/anima-meeting/windows_vm_password`, automatic logon, no OOBE) and at first logon `vm/firstboot.ps1`
+   turns on the OpenSSH server with the given keys and turns off the lock screen and sleep. Give it the controller's
+   key and `linux-host`'s key. When ssh answers, remove the answer ISO (it holds the password; the script prints
+   how) and mark the VM to start with the host (`virsh autostart`). Windows needs a licence: the Windows 11
+   Enterprise LTSC evaluation ISO runs for 90 days and is meant for trying this out.
+2. Copy `deploy/meeting/windows/` into the VM (`scp -r`) and run
+   `powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1` there over ssh.
+3. On `linux-host`, install `windows/host/anima-meeting-windows-tunnel.service` as a systemd user unit (set the VM's
+   address in it; it uses the key `~/.config/anima-meeting/windows_vm_ed25519`) and enable it.
+4. On the controller, add the body to `bodies.json` with `"kind": "windows"` (see `config/bodies.example.json`) and
+   run `anima-meeting doctor`.
+
 ## Face server (optional)
 
 `face/face_server.py` is the server side of `server/static/meeting/face-stream.js`: the bridge page sends the Anima's
@@ -229,4 +279,4 @@ never waits for it.
 | 18510 | body | the helper |
 | 18511 | controller | the macOS VM's helper, forwarded |
 | 18520, 18521, … | GPU machine | the face server, one per body |
-| 9337 | body | Chrome's DevTools port for the bridge page (localhost only) |
+| 9337 | body | Chrome's DevTools port for the bridge page (localhost only; on Windows also the camera's source) |
