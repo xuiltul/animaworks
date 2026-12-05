@@ -1,0 +1,13 @@
+[Unit]
+Description=Anima meeting control (Zoom button helper, 127.0.0.1:18510, AT-SPI)
+After=xvfb@99.service openbox.service pulseaudio.service
+
+[Service]
+Environment=DISPLAY=:99
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
+ExecStart=%h/.local/bin/anima-meeting-body serve
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
