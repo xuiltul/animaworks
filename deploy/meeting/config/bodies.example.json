@@ -12,5 +12,19 @@
     "face_port": 18521,
     "face_container": "anima-face-ubuntu",
     "animas": ["bob"]
+  },
+  "windows": {
+    "kind": "windows",
+    "label": "Windows VM on linux-host (libvirt domain anima-meeting-windows)",
+    "jump": "linux-host",
+    "host": "192.168.122.11",
+    "user": "anima",
+    "key": "~/.config/anima-meeting/windows_vm_ed25519",
+    "known_hosts": "~/.config/anima-meeting/windows_vm_known_hosts",
+    "domain": "anima-meeting-windows",
+    "tunnel_unit": "anima-meeting-windows-tunnel.service",
+    "face_port": 18522,
+    "face_container": "anima-face-windows",
+    "animas": ["carol"]
   }
 }
