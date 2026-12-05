@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template for the host Mac: replace @LABEL_PREFIX@ and @HOME@ (see README) and install it as
+     ~/Library/LaunchAgents/<label_prefix>.anima-meeting-vm-tunnel.plist. vm-tunnel.sh is copied to
+     ~/.local/share/anima-meeting/. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>@LABEL_PREFIX@.anima-meeting-vm-tunnel</string>
+  <key>ProgramArguments</key><array><string>@HOME@/.local/share/anima-meeting/vm-tunnel.sh</string></array>
+  <key>KeepAlive</key><true/>
+  <key>RunAtLoad</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardErrorPath</key><string>@HOME@/.cache/anima-meeting/vm-tunnel.err</string>
+</dict>
+</plist>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template for the host Mac: replace @LABEL_PREFIX@ and @HOME@ (see README) and install it as
+     ~/Library/LaunchAgents/<label_prefix>.anima-meeting-calendar.plist. Runs `anima-meeting tick` every minute
+     (calendar import, joining scheduled meetings, leaving ended ones). -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>@LABEL_PREFIX@.anima-meeting-calendar</string>
+  <key>ProgramArguments</key>
+  <array><string>@HOME@/.local/bin/anima-meeting</string><string>tick</string></array>
+  <key>StartInterval</key><integer>60</integer>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>LimitLoadToSessionType</key><string>Aqua</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin</string></dict>
+  <key>StandardErrorPath</key><string>@HOME@/.cache/anima-meeting/tick.err</string>
+  <key>StandardOutPath</key><string>@HOME@/.cache/anima-meeting/tick.out</string>
+</dict>
+</plist>

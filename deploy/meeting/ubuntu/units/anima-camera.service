@@ -1,0 +1,12 @@
+[Unit]
+Description=Anima Camera (meeting page on :98 → /dev/video10)
+After=xvfb@98.service
+Requires=xvfb@98.service
+
+[Service]
+ExecStart=/usr/bin/ffmpeg -nostdin -loglevel error -f x11grab -framerate 25 -video_size 1280x720 -i :98 -vf format=yuv420p -f v4l2 /dev/video10
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

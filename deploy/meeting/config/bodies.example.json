@@ -1,0 +1,16 @@
+{
+  "ubuntu": {
+    "kind": "ubuntu",
+    "label": "Ubuntu VM on linux-host (libvirt domain anima-meeting-ubuntu)",
+    "jump": "linux-host",
+    "host": "192.168.122.10",
+    "user": "anima",
+    "key": "~/.config/anima-meeting/ubuntu_vm_ed25519",
+    "known_hosts": "~/.config/anima-meeting/ubuntu_vm_known_hosts",
+    "domain": "anima-meeting-ubuntu",
+    "tunnel_unit": "anima-meeting-ubuntu-tunnel.service",
+    "face_port": 18521,
+    "face_container": "anima-face-ubuntu",
+    "animas": ["bob"]
+  }
+}
