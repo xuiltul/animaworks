@@ -1,0 +1,11 @@
+[Unit]
+Description=Xvfb :%i (meeting screen)
+
+[Service]
+# :98 shows only the meeting page (the camera picture), :99 shows Zoom
+ExecStart=/bin/sh -c 'if [ %i = 98 ]; then s=1280x720x24; else s=1920x1080x24; fi; exec /usr/bin/Xvfb :%i -screen 0 $s -nolisten tcp -ac'
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

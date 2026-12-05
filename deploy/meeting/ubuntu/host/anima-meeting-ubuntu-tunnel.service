@@ -1,0 +1,21 @@
+# Install on linux-host under systemd --user (~/.config/systemd/user/). Forwarding for the Ubuntu meeting VM
+# (libvirt domain anima-meeting-ubuntu):
+#   VM 127.0.0.1:18500 → animaworks on this machine (127.0.0.1:18500). The meeting page in the VM can use the
+#   microphone only on localhost
+# Connections only go from this machine into the VM (the VM holds no key for this machine).
+# Key: ~/.config/anima-meeting/ubuntu_vm_ed25519
+# Set the VM's address below (virsh -c qemu:///system domifaddr anima-meeting-ubuntu --source lease).
+[Unit]
+Description=Anima meeting Ubuntu VM tunnel (VM 127.0.0.1:18500 → animaworks 127.0.0.1:18500)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -i %h/.config/anima-meeting/ubuntu_vm_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes \
+  -o UserKnownHostsFile=%h/.config/anima-meeting/ubuntu_vm_known_hosts -o StrictHostKeyChecking=accept-new \
+  -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -o ConnectTimeout=15 \
+  -R 127.0.0.1:18500:127.0.0.1:18500 anima@192.168.122.126
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

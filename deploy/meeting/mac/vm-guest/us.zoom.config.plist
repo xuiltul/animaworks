@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- For anima-meeting: join without the confirmation dialogs, with computer audio and video on.
+       Installed as /Library/Preferences/us.zoom.config.plist (Zoom's managed preferences). -->
+  <key>zAutoJoinVoip</key><true/>
+  <key>MuteVoipWhenJoin</key><false/>
+  <key>zDisableVideo</key><false/>
+  <key>AlwaysShowVideoPreviewDialog</key><false/>
+  <key>AutoHideToolBar</key><false/>
+  <key>DisableZoomOnboarding</key><true/>
+  <key>DisableDiscoverWhatsNew</key><true/>
+</dict>
+</plist>
