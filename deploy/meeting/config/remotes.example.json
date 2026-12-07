@@ -1,0 +1,3 @@
+{
+  "bob": {"ssh": "linux-host", "port": 18500, "local_port": 18502}
+}

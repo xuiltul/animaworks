@@ -30,7 +30,6 @@
     "core/platform/process_role.py",
     "core/platform/status_store.py",
     "core/prompt/org_context.py",
-    "core/runtime/scheduler_manager.py",
     "core/tooling/handler.py",
     "core/tooling/handler_delegation.py",
     "core/tooling/handler_org_dashboard.py",

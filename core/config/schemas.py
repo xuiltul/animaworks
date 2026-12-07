@@ -280,9 +280,13 @@ class FactEdgeTypeConfig(BaseModel):
 
 
 class MemoryConfig(BaseModel):
-    """Configuration for fact extraction."""
+    """Configuration for fact extraction and action-rule lookup."""
 
     fact_edge_types: list[FactEdgeTypeConfig] = Field(default_factory=list)
+    action_rules_enabled: bool = Field(
+        default=False,
+        description="Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results.",
+    )
 
 
 class PromptConfig(BaseModel):
@@ -341,9 +345,7 @@ class ConsolidationConfig(BaseModel):
     """Configuration for memory consolidation processes."""
 
     daily_enabled: bool = True
-    weekly_distillation_enabled: bool = True
     synaptic_downscaling_enabled: bool = True
-    skill_autolearn_enabled: bool = True
     curator_auto_apply_enabled: bool = False
     daily_time: str = "02:00"  # Format: HH:MM
     min_episodes_threshold: int = 1
@@ -387,9 +389,6 @@ class ConsolidationConfig(BaseModel):
     weekly_time: str = "sun:03:00"  # Format: day:HH:MM
     indexing_enabled: bool = True  # Daily RAG indexing toggle
     indexing_time: str = "04:00"  # Format: HH:MM
-    knowledge_self_correction_enabled: bool = True
-    knowledge_self_correction_max_reconsolidation_files: int = Field(default=5, ge=0)
-    knowledge_self_correction_timeout_seconds: int = Field(default=300, ge=1)
     fact_extraction_chunk_chars: int = Field(
         default=12000,
         ge=0,
@@ -425,12 +424,21 @@ class HelperModelFallback(BaseModel):
 class HelperModelRole(BaseModel):
     """Model selection and one-shot policy for a single helper role."""
 
-    model: str | None = Field(default=None, description="Primary helper model identifier.")
+    model: str | None = Field(
+        default=None,
+        description=(
+            "Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) "
+            "use the Anima's own model unless this is set on the role."
+        ),
+    )
     credential: str | None = Field(default=None, description="Credential name for the primary model.")
     fallbacks: list[HelperModelFallback] = Field(default_factory=list, description="Ordered explicit fallback models.")
     allow_agent_sdk_fallback: bool = Field(
         default=False,
-        description="Allow one-shot calls for this role to fall back to the Claude Agent SDK.",
+        description=(
+            "Allow one-shot calls for this role to fall back to the Claude Agent SDK. "
+            "On the Anima's own model it is allowed unless the role itself sets false."
+        ),
     )
     max_output_tokens: int | None = Field(
         default=None,
@@ -448,8 +456,6 @@ class HelperModelsConfig(BaseModel):
     weekly_consolidation: HelperModelRole | None = None
     project_consolidation: HelperModelRole | None = None
     conversation_compression: HelperModelRole | None = None
-    distillation: HelperModelRole | None = None
-    reconsolidation: HelperModelRole | None = None
     asset_reconcile: HelperModelRole | None = None
     default: HelperModelRole = Field(default_factory=HelperModelRole)
 
@@ -457,7 +463,7 @@ class HelperModelsConfig(BaseModel):
 class ImageGenConfig(BaseModel):
     """Configuration for image generation and style consistency."""
 
-    backend: Literal["api", "diffusers", "atlascloud"] = "api"
+    backend: Literal["api", "diffusers"] = "api"
     image_style: Literal["anime", "realistic"] = "realistic"
     prefer_codex: bool = True  # codex CLIがあれば画像生成に最優先で使う
     style_reference: str | None = None  # Path to organization-wide style reference image
@@ -480,6 +486,15 @@ class ImageGenConfig(BaseModel):
     diffusers_img2img_strength: float = 0.55
     ip_adapter_model: str = "h94/IP-Adapter"
     ip_adapter_scale: float = 0.6  # IP-Adapter face reference blend weight (0.0-1.0)
+
+    @field_validator("backend", mode="before")
+    @classmethod
+    def _map_removed_backend(cls, v: object) -> object:
+        """Load configs that still name the removed Atlas Cloud backend as the default one."""
+        if v == "atlascloud":
+            logger.warning('image_gen.backend "atlascloud" was removed; using "api". Update config.json.')
+            return "api"
+        return v
 
 
 class NotificationChannelConfig(BaseModel):
@@ -679,6 +694,7 @@ class HubConfig(BaseModel):
     timeline_enabled: bool = False
     company: str = ""
     board: str = "hub"
+    extra_boards: list[str] = Field(default_factory=list)
     public_hosts: list[str] = Field(default_factory=list)
     max_posts_per_hour: int = 20
     max_round_trips: int = 4
@@ -986,9 +1002,9 @@ class HeartbeatConfig(BaseModel):
     )
     soft_timeout_seconds: int = Field(
         default=300,
-        ge=30,
+        ge=0,
         le=3600,
-        description="Seconds before injecting a wrap-up system-reminder into the HB session",
+        description="Seconds before injecting a wrap-up system-reminder into the HB session; 0 = disabled",
     )
     hard_timeout_seconds: int = Field(
         default=0,
@@ -1004,10 +1020,59 @@ class HeartbeatConfig(BaseModel):
             "previous follow-up for this many hours; 0 disables suppression"
         ),
     )
+    min_next_wake_minutes: int = Field(
+        default=20,
+        ge=1,
+        le=1440,
+        description=(
+            "Earliest next heartbeat that heartbeat_done may request; the latest is the "
+            "current effective interval, so a heartbeat can only come sooner"
+        ),
+    )
+    full_profile_hard_timeout_seconds: int = Field(
+        default=900,
+        ge=0,
+        le=7200,
+        description=(
+            "Hard timeout for heartbeat cycles whose effective model has harness_profile=full "
+            "(e.g. a fallback cycle); 0 = use hard_timeout_seconds"
+        ),
+    )
+    human_messages_per_day: int = Field(
+        default=2,
+        ge=0,
+        le=100,
+        description="Self-initiated messages to humans (call_human) per anima per day, shown as remaining",
+    )
+    digest_max_chars: int = Field(
+        default=3000,
+        ge=500,
+        le=20000,
+        description="Size cap of the since-last-heartbeat digest in the heartbeat prompt",
+    )
+    initiative_evaluation_enabled: bool = Field(
+        default=True,
+        description="Run the weekly initiative evaluator (GitHub signals, no-signal -> ignored)",
+    )
+    initiative_evaluation_time: str = Field(
+        default="thu:06:00",
+        description="Weekly initiative evaluation time as dow:HH:MM",
+    )
+
+    @field_validator("soft_timeout_seconds")
+    @classmethod
+    def _validate_soft_timeout_floor(cls, value: int) -> int:
+        if 0 < value < 30:
+            raise ValueError("soft_timeout_seconds must be 0 (disabled) or at least 30")
+        return value
 
     @model_validator(mode="after")
     def _validate_soft_lt_hard(self) -> HeartbeatConfig:
-        if self.hard_timeout_seconds and self.soft_timeout_seconds >= self.hard_timeout_seconds:
+        if (
+            self.hard_timeout_seconds
+            and self.soft_timeout_seconds
+            and self.soft_timeout_seconds >= self.hard_timeout_seconds
+        ):
             raise ValueError(
                 f"soft_timeout_seconds ({self.soft_timeout_seconds}) must be "
                 f"less than hard_timeout_seconds ({self.hard_timeout_seconds})"
@@ -1076,7 +1141,7 @@ class ElevenLabsVoiceConfig(BaseModel):
     """ElevenLabs TTS API settings."""
 
     api_key_env: str = "ELEVENLABS_API_KEY"
-    model_id: str = "eleven_flash_v2_5"
+    model_id: str = "eleven_v4_turbo"
 
 
 class StyleBertVits2Config(BaseModel):

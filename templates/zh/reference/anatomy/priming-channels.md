@@ -11,7 +11,7 @@ Priming 在 compact 的单一流程中运行。获取发送者、任务、常驻
 | A: sender_profile | `shared/users/{sender}/index.md` | medium |
 | B: recent_activity | `activity_log/` + shared channels | trusted |
 | C: related_knowledge | RAG 向量搜索（knowledge + common_knowledge） | medium / untrusted |
-| C0: important_knowledge | `[IMPORTANT]` 带标签的块 | medium |
+| C0: important_knowledge | frontmatter 中带有 `always_prime: true` 的块 | medium |
 | E: pending_tasks | TaskStore + task results | trusted |
 | F: episodes | RAG 向量搜索（episodes/） | medium |
 
@@ -22,7 +22,7 @@ Priming 在 compact 的单一流程中运行。获取发送者、任务、常驻
 | Recent outbound | activity_log（最多3条，`channel_post` / `message_sent`） | trusted |
 | Pending human notifications | `human_notify` 事件 | trusted |
 
-技能与程序的正文不会在 Priming 中注入。通过 `read_memory_file` 读取系统提示词中技能目录所示的路径（例如: `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`, `procedures/baz.md`）。
+技能・程序正文在 Priming 中不会被注入。通过 `read_memory_file` 读取系统提示词的技能目录中所示的路径（例: `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`, `procedures/baz.md`）。
 
 ---
 
@@ -74,11 +74,11 @@ Priming 在 compact 的单一流程中运行。获取发送者、任务、常驻
 
 ## Channel C0: important_knowledge
 
-注入带 `[IMPORTANT]` 标签的块的摘要指针。
+注入 frontmatter 中带有 `always_prime: true` 的块的概要指针。
 
-- **对象**: `knowledge/` 内带 `[IMPORTANT]` 标签的块
-- **注入形式**: 摘要指针。详情通过 `read_memory_file` 获取
-- **用途**: 回忆重要的业务规则与判断标准
+- **对象**: `knowledge/` 和 common_knowledge 中，frontmatter 带有 `always_prime: true` 的块
+- **注入形式**: 概要指针。详情通过 `read_memory_file` 获取
+- **用途**: 回忆重要的业务规则・判断标准
 
 ---
 

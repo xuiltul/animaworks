@@ -8,7 +8,7 @@ import { escapeAttr, escapeHtml } from "../../modules/state.js";
 import { t } from "/shared/i18n.js";
 import { onEvent } from "../../modules/websocket.js";
 import { avatarMarkup } from "./avatar.js";
-import { clockTime, numberText, relativeTime } from "./time.js";
+import { clockTime, dayLabel, localDayKey, numberText, relativeTime } from "./time.js";
 
 const POLL_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,12 +17,32 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const FETCH_LIMIT = 200;
 const DISPLAY_LIMIT = 50;
 const READ_DEBOUNCE_MS = 800;
+const SHOW_ACTIVITY_KEY = "aw.timeline.showActivity";
 
 const KIND_KEYS = {
   notified: "board.timeline_kind_notified",
   done: "board.timeline_kind_done",
   decided: "board.timeline_kind_decided",
+  human: "board.timeline_kind_human",
+  answered: "board.timeline_kind_answered",
+  activity: "board.timeline_kind_activity",
 };
+
+function _readShowActivity() {
+  try {
+    return window.localStorage.getItem(SHOW_ACTIVITY_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function _saveShowActivity(value) {
+  try {
+    window.localStorage.setItem(SHOW_ACTIVITY_KEY, value ? "1" : "0");
+  } catch {
+    // Storage can be unavailable (private mode); the toggle still works this session.
+  }
+}
 
 function _ts(value) {
   const parsed = Date.parse(String(value || ""));
@@ -64,6 +84,7 @@ function _safeRef(ref) {
 }
 
 function _sourceKind(store, item) {
+  if (item.source === "human") return "human";
   if (item.from === "system" || item.source === "system") return "system";
   if (store && store.hasAnima(item.from)) return "anima";
   if (item.from === "human") return "human";
@@ -72,12 +93,15 @@ function _sourceKind(store, item) {
 
 function _fromMarkup(item, store) {
   const name = String(item.from || "");
-  if (_sourceKind(store, item) === "system") {
+  const kind = _sourceKind(store, item);
+  if (kind === "system") {
     return `<span class="board-timeline-system" title="${escapeAttr(t("board.kind_operator"))}">${escapeHtml(t("board.kind_operator"))}</span>`;
   }
-  const kind = store && store.hasAnima(name) ? "anima" : "human";
   const url = store ? store.avatarUrl(name) : null;
-  return `<span class="board-timeline-from">${avatarMarkup({ name, kind, url, size: "xs" })}<span class="board-timeline-from-name">${escapeHtml(name || "?")}</span></span>`;
+  const direction = item.to
+    ? `<span class="board-timeline-to">→ ${escapeHtml(String(item.to))}</span>`
+    : "";
+  return `<span class="board-timeline-from">${avatarMarkup({ name, kind, url, size: "xs" })}<span class="board-timeline-from-name">${escapeHtml(name || "?")}</span>${direction}</span>`;
 }
 
 function _kindMarkup(kind) {
@@ -147,9 +171,12 @@ function _itemMarkup(item, updates, { nested = false, store = null } = {}) {
   </article>`;
 }
 
-export function createTimelineView({ element, store }) {
+export function createTimelineView({ element, store, mode = "recent", scrollRoot = null, onUnreadChange = null }) {
   const state = {
     enabled: false,
+    mode: mode === "all" ? "all" : "recent",
+    filter: "all",
+    showActivity: _readShowActivity(),
     company: "",
     items: [],
     unread: 0,
@@ -209,39 +236,109 @@ export function createTimelineView({ element, store }) {
     return value !== null && Date.now() - value <= DAY_MS;
   }
 
+  function _isVisible(item) {
+    return state.showActivity || item.kind !== "activity";
+  }
+
+  /** Follow `about` to the topmost parent, grouping every descendant under it. */
+  function _threadGroups() {
+    const byId = new Map(state.items.map((item) => [item.id, item]));
+    const groups = new Map();
+    for (const item of state.items) {
+      if (!_isVisible(item)) continue;
+      const chain = [item];
+      const seen = new Set([item.id]);
+      let cursor = item;
+      while (cursor.about && byId.has(String(cursor.about))) {
+        const parent = byId.get(String(cursor.about));
+        if (seen.has(parent.id)) break;
+        seen.add(parent.id);
+        chain.push(parent);
+        cursor = parent;
+      }
+      let root = chain[chain.length - 1];
+      if (!_isVisible(root)) {
+        // The topmost parent is hidden activity. Attach the thread to the
+        // highest visible item below it (a lone human reply becomes a
+        // standalone row) so hiding activity never hides human messages.
+        root = chain.slice(0, -1).reverse().find(_isVisible) || item;
+      }
+      const list = groups.get(root.id) || [];
+      if (!list.some((entry) => entry.id === item.id)) list.push(item);
+      groups.set(root.id, list);
+    }
+    return groups;
+  }
+
+  function _rowsFromGroups(groups, { unreadOnly = false } = {}) {
+    const rows = [];
+    for (const [rootId, group] of groups) {
+      const root = group.find((item) => item.id === rootId);
+      if (!root) continue;
+      const updates = group
+        .filter((item) => item.id !== rootId)
+        .sort((a, b) => _newer(a, b) || String(a.id).localeCompare(String(b.id)));
+      if (unreadOnly && root.read && !updates.some((item) => !item.read)) continue;
+      rows.push({ item: root, updates });
+    }
+    return rows.sort((a, b) => _newer(b.item, a.item) || String(b.item.id).localeCompare(String(a.item.id)));
+  }
+
+  function _recentRows() {
+    const groups = _threadGroups();
+    const rows = [];
+    for (const [rootId, group] of groups) {
+      const root = group.find((item) => item.id === rootId);
+      if (!root) continue;
+      // A newly arrived update keeps its original on screen even when the
+      // original itself is older than 24h and already read.
+      if (!group.some((item) => !item.read || _isRecent(item))) continue;
+      const updates = group
+        .filter((item) => item.id !== rootId)
+        .sort((a, b) => _newer(a, b) || String(a.id).localeCompare(String(b.id)));
+      rows.push({ item: root, updates });
+    }
+    rows.sort((a, b) => _newer(b.item, a.item) || String(b.item.id).localeCompare(String(a.item.id)));
+    return rows.slice(0, DISPLAY_LIMIT);
+  }
+
+  function _allRows() {
+    return _rowsFromGroups(_threadGroups(), { unreadOnly: state.filter === "unread" });
+  }
+
   /** Build the top-level rows plus updates nested under their original. */
   function _displayRows() {
     if (!state.enabled) return [];
-    const byId = new Map(state.items.map((item) => [item.id, item]));
-    const candidates = new Map();
-    for (const item of state.items) {
-      if (!item.read || _isRecent(item)) candidates.set(item.id, item);
+    return state.mode === "all" ? _allRows() : _recentRows();
+  }
+
+  function _rowsMarkup(rows) {
+    if (state.mode !== "all") {
+      return rows.map(({ item, updates }) => _itemMarkup(item, updates, { store })).join("");
     }
-    // A newly arrived update keeps its original on screen even when the
-    // original itself is older than 24h and already read.
-    const updatesByBase = new Map();
-    for (const item of state.items) {
-      if (!item.about || !candidates.has(item.id)) continue;
-      const original = byId.get(String(item.about));
-      if (!original) continue;
-      candidates.set(original.id, original);
+    const parts = [];
+    let previousDay = null;
+    for (const { item, updates } of rows) {
+      const day = localDayKey(item.ts);
+      if (day && day !== previousDay) {
+        parts.push(`<div class="board-timeline-day" data-timeline-day>${escapeHtml(dayLabel(day))}</div>`);
+        previousDay = day;
+      }
+      parts.push(_itemMarkup(item, updates, { store }));
     }
-    for (const item of state.items) {
-      if (!item.about) continue;
-      const base = String(item.about);
-      if (!candidates.has(base) || !byId.has(base)) continue;
-      const list = updatesByBase.get(base) || [];
-      if (!list.some((update) => update.id === item.id)) list.push(item);
-      updatesByBase.set(base, list);
-    }
-    const rows = [...candidates.values()]
-      .filter((item) => !(item.about && candidates.has(String(item.about)) && byId.has(String(item.about))))
-      .sort((a, b) => _newer(b, a) || String(b.id).localeCompare(String(a.id)))
-      .slice(0, DISPLAY_LIMIT);
-    return rows.map((item) => ({
-      item,
-      updates: (updatesByBase.get(item.id) || []).sort((a, b) => _newer(b, a)),
-    }));
+    return parts.join("");
+  }
+
+  function _filtersMarkup() {
+    if (state.mode !== "all") return "";
+    const button = (value, key) => {
+      const active = state.filter === value;
+      return `<button type="button" class="board-timeline-filter${active ? " is-active" : ""}" data-timeline-filter="${value}" aria-pressed="${active ? "true" : "false"}">${escapeHtml(t(key))}</button>`;
+    };
+    return `<div class="board-timeline-filters" role="group">
+      ${button("all", "hub.timeline_filter_all")}
+      ${button("unread", "hub.timeline_filter_unread")}
+    </div>`;
   }
 
   function _visibleItems() {
@@ -251,7 +348,7 @@ export function createTimelineView({ element, store }) {
     const viewportHeight = window.innerHeight || 0;
     // The board home is its own scroll container; clipping by it matters just
     // as much as clipping by the browser viewport.
-    const scroller = element.closest(".board-home") || element;
+    const scroller = scrollRoot || element.closest(".board-home") || element;
     const bounds = scroller.getBoundingClientRect();
     const top = Math.max(bounds.top, 0);
     const bottom = Math.min(bounds.bottom, viewportHeight);
@@ -304,7 +401,9 @@ export function createTimelineView({ element, store }) {
         if (!item.read && _atOrAfter(uptoTs, item.ts)) {
           item.read = true;
           item.changed = false;
-          newlyRead += 1;
+          // Activity is excluded from the server unread count, so it must not
+          // decrement the heading badge either.
+          if (item.kind !== "activity") newlyRead += 1;
         }
       }
       state.unread = Math.max(0, state.unread - newlyRead);
@@ -333,11 +432,21 @@ export function createTimelineView({ element, store }) {
       .catch(() => {});
   }
 
+  function _notifyUnread(unread) {
+    if (typeof onUnreadChange !== "function") return;
+    try {
+      onUnreadChange(unread);
+    } catch {
+      // A badge refresh must never break the timeline column.
+    }
+  }
+
   function render() {
     if (state.destroyed) return;
     if (!state.enabled) {
       element.hidden = true;
       element.innerHTML = "";
+      _notifyUnread(0);
       return;
     }
     element.hidden = false;
@@ -346,14 +455,21 @@ export function createTimelineView({ element, store }) {
     const unreadMarkup = unread > 0
       ? `<span class="board-timeline-unread-count" data-timeline-unread data-timeline-unread-count>${escapeHtml(t("board.timeline_unread_count", { count: numberText(unread) }))}</span>`
       : "";
+    const emptyKey = state.mode === "all" && state.filter === "unread" && state.items.length > 0
+      ? "hub.timeline_no_unread"
+      : "board.timeline_empty";
     const body = rows.length
-      ? rows.map(({ item, updates }) => _itemMarkup(item, updates, { store })).join("")
-      : `<div class="board-timeline-empty" data-timeline-empty>${escapeHtml(t("board.timeline_empty"))}</div>`;
+      ? _rowsMarkup(rows)
+      : `<div class="board-timeline-empty" data-timeline-empty>${escapeHtml(t(emptyKey))}</div>`;
+    const activityToggle = `<button type="button" class="board-timeline-activity-toggle${state.showActivity ? " is-active" : ""}" data-timeline-activity-toggle aria-pressed="${state.showActivity ? "true" : "false"}">${escapeHtml(t("board.timeline_show_activity"))}</button>`;
     element.innerHTML = `<header class="board-timeline-head">
       <h2 class="board-timeline-title" data-timeline-title>${escapeHtml(t("board.timeline_title"))}</h2>
       ${unreadMarkup}
+      ${activityToggle}
+      ${_filtersMarkup()}
     </header>
     <div class="board-timeline-list" data-timeline-list>${body}</div>`;
+    _notifyUnread(unread);
     _scheduleRead();
   }
 
@@ -401,12 +517,32 @@ export function createTimelineView({ element, store }) {
     const added = _upsert(raw, { authoritative: false });
     if (!added) return;
     _sort();
-    if (!raw.read && !_atOrAfter(state.reader.upto_ts, raw.ts)) state.unread += 1;
+    // Activity is informational and hidden by default; it must not advance the
+    // heading badge that people use to spot human notifications.
+    if (raw.kind !== "activity" && !raw.read && !_atOrAfter(state.reader.upto_ts, raw.ts)) {
+      state.unread += 1;
+    }
     render();
     _loadAvatars();
   }
 
   element.addEventListener("click", (event) => {
+    const activityToggle = event.target.closest("[data-timeline-activity-toggle]");
+    if (activityToggle) {
+      state.showActivity = !state.showActivity;
+      _saveShowActivity(state.showActivity);
+      render();
+      return;
+    }
+    const filter = event.target.closest("[data-timeline-filter]");
+    if (filter) {
+      const next = filter.dataset.timelineFilter;
+      if (next && next !== state.filter) {
+        state.filter = next;
+        render();
+      }
+      return;
+    }
     const expand = event.target.closest("[data-timeline-expand]");
     if (!expand) return;
     const wrap = expand.closest(".board-timeline-text-wrap");

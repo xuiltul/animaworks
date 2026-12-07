@@ -266,6 +266,14 @@ def _build_pre_tool_hook(
         violation = _check_a1_file_access(file_path, anima_dir, write=write, **check_kwargs)
         if violation:
             return _deny(violation, block_reason=violation)
+        if write:
+            from core.tooling.truncation_markers import find_truncation_marker, truncation_marker_message
+
+            marker = find_truncation_marker(tool_input.get("content")) or find_truncation_marker(
+                tool_input.get("new_string")
+            )
+            if marker:
+                return _deny(truncation_marker_message(marker), block_reason="truncation marker in content")
         return None
 
     def _guard_bash(_tool_name: str, tool_input: dict[str, Any]) -> _PreToolGuardDecision | None:
@@ -336,7 +344,7 @@ def _build_pre_tool_hook(
         if session_stats is not None and session_stats.get("trigger") == "heartbeat":
             elapsed = time.monotonic() - session_stats["start_time"]
             soft_timeout = session_stats.get("hb_soft_timeout", 300)
-            if elapsed > soft_timeout and not session_stats.get("hb_soft_warned"):
+            if soft_timeout and elapsed > soft_timeout and not session_stats.get("hb_soft_warned"):
                 session_stats["hb_soft_warned"] = True
                 from core.i18n import t as _t
 
@@ -558,8 +566,7 @@ def _log_compaction_event(anima_dir: Path, trigger: str, *, blocked: bool) -> No
 
 
 def _build_post_tool_hook(anima_dir: Path) -> Callable:
-    """Build a PostToolUse hook that attaches ACTION-RULE bodies to side-effect
-    tool results and updates knowledge frontmatter after Write/Edit."""
+    """Build a PostToolUse hook that updates knowledge frontmatter after Write/Edit."""
 
     knowledge_dir_str = str(anima_dir / "knowledge")
 
@@ -571,35 +578,6 @@ def _build_post_tool_hook(anima_dir: Path) -> Callable:
         tool_name = input_data.get("tool_name", "")
         raw_input = input_data.get("tool_input", {})
         tool_input = raw_input if isinstance(raw_input, dict) else {}
-
-        # Attach relevant ACTION-RULE bodies to side-effect tool results.
-        #
-        # MCP aw tools (``mcp__aw__*``) already have their rules attached by
-        # the handler itself (core.tooling.handler._attach_action_rules);
-        # attaching again here would duplicate the rule body in the result.
-        # Attach here only for SDK-native tool names (Bash, Write, ...).
-        if not tool_name.startswith("mcp__aw__"):
-            try:
-                from core.tooling.policy.action_gate import (
-                    action_tool_name_for_sdk,
-                    find_action_rules,
-                    format_action_rules,
-                )
-
-                action_tool = action_tool_name_for_sdk(tool_name)
-                if action_tool is not None:
-                    rules = await asyncio.to_thread(find_action_rules, anima_dir, action_tool, tool_input)
-                    rendered = format_action_rules(rules)
-                    if rendered:
-                        return {
-                            "hookSpecificOutput": {
-                                "hookEventName": "PostToolUse",
-                                "additionalContext": rendered,
-                            }
-                        }
-                    return {}
-            except Exception:
-                logger.debug("Failed to attach action rules in PostToolUse for %s", tool_name, exc_info=True)
 
         if tool_name not in ("Write", "Edit"):
             return {}

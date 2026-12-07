@@ -16,8 +16,17 @@ class FakeRule:
 
 def test_action_gate_attaches_rule_body_and_passes_through(tmp_path: Path, monkeypatch) -> None:
     """ToolHandler attaches the relevant ACTION-RULE body instead of blocking."""
+    import json
+
+    from core.config import invalidate_cache
+    from core.paths import get_data_dir
     from core.tooling.handler import ToolHandler
     from core.tooling.policy import action_gate
+
+    data_dir = get_data_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "config.json").write_text(json.dumps({"memory": {"action_rules_enabled": True}}), encoding="utf-8")
+    invalidate_cache()
 
     anima_dir = tmp_path / "animas" / "mei"
     (anima_dir / "knowledge").mkdir(parents=True)

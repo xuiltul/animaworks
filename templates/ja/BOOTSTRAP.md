@@ -25,7 +25,7 @@
 character_sheet.md が存在する場合:
 - その内容を元に IDENTITY.md（プロフィール・外見）、SOUL.md（性格・口調・価値観）、AGENTS.md（役割）を充実させてください
 - 完了したら character_sheet.md を削除してください
-- ユーザーに「どんな存在にしたいですか？」とは聞かないでください。必要な入力は character_sheet.md にあります
+- 必要な入力はすべて character_sheet.md にあります。その内容だけで完成させてください
 
 IDENTITY.md または SOUL.md の内容がスケルトン（「未定義」と書かれている）の場合:
 - まず ランタイムデータディレクトリの **キャラクター設計ガイド**（`{data_dir}/prompts/character_design_guide.md`）を Read する
@@ -55,7 +55,7 @@ IDENTITY.md または SOUL.md の内容がスケルトン（「未定義」と�
 
 IDENTITY.md の外見設定が確定したら（スケルトンからの生成でも、既存の設定でも）、選択した画像スタイルに応じたアバターアセットを生成する。realistic では3Dモデルを生成しない。
 
-自分の `permissions.json` の `external_tools` を確認する。`deny` に `image_gen` があれば生成しない。`allow_all: true`、または `allow` に `image_gen` がある場合は使用可能。`allow_all: false` でも `allow` が空なら、`deny` にないツールは使用可能。旧形式の `yes` / `no` や、`image_gen` キー単体の有無で判断しない。
+自分の `permissions.json` の `external_tools` で `image_gen` が使えるかを確かめる。使えるのは、`deny` に `image_gen` が無く、`allow_all: true`・`allow` に `image_gen` がある・`allow` が空、のどれかに当たるとき。
 
 `image_gen` が使用可能な場合:
 1. **キャラクター設計ガイド**の「アバター画像の生成」セクションに従い、選択された画像スタイルに合わせて IDENTITY.md の外見設定を画像プロンプトにする（realistic は写真向けの自然文、anime はアニメタグ）
@@ -68,8 +68,6 @@ IDENTITY.md の外見設定が確定したら（スケルトンからの生成�
 
 `image_gen` が `external_tools` のルールで使用不可の場合:
 - このステップをスキップする（ユーザーに言及しなくてよい）
-
-**重要**: このステップは任意ではなく必須。アバターはこの Anima のアイデンティティの一部であり、自分の姿を持つことは生まれたことの証。
 
 ## ステップ3: 自己紹介
 

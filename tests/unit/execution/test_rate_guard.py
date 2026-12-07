@@ -86,6 +86,16 @@ class TestClamp:
         remaining = guard.blocked_remaining("openai:api")
         assert 1700 < remaining <= 1800
 
+    def test_model_unavailable_block_uses_quota_window(self, tmp_path: Path) -> None:
+        guard = _guard(
+            tmp_path,
+            max_block_seconds=600,
+            quota_block_seconds=1800,
+        )
+        guard.report_block("google:agy", 1800, "model_unavailable")
+        remaining = guard.blocked_remaining("google:agy")
+        assert 1700 < remaining <= 1800
+
 
 class TestQuotaEscalation:
     def test_repeated_quota_blocks_double_to_configured_cap(self, tmp_path: Path, monkeypatch) -> None:

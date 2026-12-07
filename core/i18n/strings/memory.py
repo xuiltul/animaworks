@@ -210,14 +210,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "⚠️ 未処理メッセージ {count}件（state/overflow_inbox/、read_memory_file で確認・処理後 archive_memory_file）",
         "en": "⚠️ {count} unprocessed messages (state/overflow_inbox/; review with read_memory_file and archive after processing)",
     },
-    "distillation.none": {
-        "ja": "(なし)",
-        "en": "(none)",
-    },
-    "distillation.pattern_n_repeat": {
-        "ja": "### パターン {i} ({count}回繰り返し)",
-        "en": "### Pattern {i} (repeated {count} times)",
-    },
     "manager.action_log_header": {
         "ja": ("# {date} 行動ログ\n\n"),
         "en": ("# {date} Action log\n\n"),
@@ -236,9 +228,21 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "## 進行タイムライン（直近24時間）",
         "en": "## Company Timeline (last 24h)",
     },
+    "priming.timeline_activity_header": {
+        "ja": "## 他の anima の活動（直近24時間）",
+        "en": "## Other animas' activity (last 24h)",
+    },
     "priming.timeline_line": {
         "ja": "- [{time_str}] {kind} {from_name}: {text}{marks}",
         "en": "- [{time_str}] {kind} {from_name}: {text}{marks}",
+    },
+    "priming.timeline_direction_line": {
+        "ja": "- [{time_str}] {kind} {from_name}→{to_name}: {text}{marks}",
+        "en": "- [{time_str}] {kind} {from_name}->{to_name}: {text}{marks}",
+    },
+    "priming.timeline_labeled_line": {
+        "ja": "- [{time_str}] [{label}] {kind} {from_name}: {text}{marks}",
+        "en": "- [{time_str}] [{label}] {kind} {from_name}: {text}{marks}",
     },
     "priming.timeline_unread_mark": {
         "ja": "（未読）",

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The board an Anima shares in a meeting (opened next to meeting.html; see meeting/board.js). -->
+  <title>Board</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #fbfaf7; color: #1f2328;
+      font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 28px 8px;
+      border-bottom: 3px solid #e7a1b4; background: #fff; font-size: 18px; color: #6b5f66; }
+    #title { font-weight: 700; color: #8a3a55; }
+    #sheet { flex: 1; overflow: hidden; padding: 18px 40px 12px; }
+    #content { line-height: 1.5; }
+    #content h1, #content h2, #content h3 { margin: .3em 0 .4em; line-height: 1.25; color: #3b2a33; }
+    #content h1 { font-size: 1.45em; border-bottom: 2px solid #eee0e5; padding-bottom: .15em; }
+    #content h2 { font-size: 1.25em; }
+    #content h3 { font-size: 1.1em; }
+    #content p, #content ul, #content ol { margin: .35em 0; }
+    #content li { margin: .15em 0; }
+    #content table { border-collapse: collapse; margin: .4em 0; }
+    #content th, #content td { border: 1px solid #d6cbd0; padding: .25em .6em; text-align: left; vertical-align: top; }
+    #content th { background: #f6eef1; }
+    #content code { background: #f1edf0; border-radius: 4px; padding: 0 .25em; font-size: .9em; }
+    #content pre { background: #f4f1f3; padding: .5em .8em; border-radius: 6px; white-space: pre-wrap; }
+    #content pre code { background: none; padding: 0; }
+    #content pre.plain { background: none; padding: 0; font-family: inherit; }
+    #content blockquote { margin: .4em 0; padding: .1em .8em; border-left: 4px solid #e7a1b4; color: #555; }
+    #content .mermaid { text-align: center; margin: .4em 0; }
+    #content .mermaid svg { max-width: 100%; height: auto; }
+    #content strong { color: #8a3a55; }
+    #placeholder { display: none; color: #9a8f95; font-size: 26px; text-align: center; margin-top: 22vh; }
+    body.empty #placeholder { display: block; }
+    #more { display: none; position: fixed; right: 18px; bottom: 8px; font-size: 14px; color: #9a8f95; }
+    body.overflow #more { display: block; }
+  </style>
+</head>
+<body class="empty">
+  <header><span id="title"></span><span id="updated"></span></header>
+  <main id="sheet"><article id="content"></article><p id="placeholder">（まだ何も書かれていません）</p></main>
+  <div id="more">（この下は入りきっていません）</div>
+  <script type="module" src="/meeting/board.js"></script>
+</body>
+</html>

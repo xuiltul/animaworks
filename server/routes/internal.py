@@ -136,6 +136,7 @@ class NotificationMappingRequest(BaseModel):
     anima_name: str
     notification_text: str = ""
     callback_id: str = ""
+    notification_key: str = ""
 
 
 class InteractionCreateRequest(BaseModel):
@@ -268,6 +269,20 @@ class SubmitTasksPersistRequest(BaseModel):
     source: Literal["human", "anima"] = "anima"
     meta: dict[str, Any] = {}
     attempt_identity: dict[str, str] | None = None
+
+
+class MeetingChatRequest(BaseModel):
+    text: str
+    anima: str | None = None  # an operator names the Anima; an Anima is always itself
+
+
+class MeetingBoardRequest(BaseModel):
+    text: str  # Markdown for the whole board; "" takes it down
+    anima: str | None = None  # an operator names the Anima; an Anima is always itself
+
+
+class MeetingLeaveRequest(BaseModel):
+    anima: str | None = None  # an operator names the Anima; an Anima is always itself
 
 
 def create_internal_router() -> APIRouter:
@@ -464,6 +479,62 @@ def create_internal_router() -> APIRouter:
         )
 
     # ── Embedding inference endpoint ────────────────────────────
+
+    @internal.post("/internal/voice/meeting-chat")
+    async def internal_meeting_chat(body: MeetingChatRequest, request: Request):
+        """Write in the chat of the meeting the calling Anima attends (through its meeting bridge page)."""
+        caller = _verified_internal_caller(request)
+        if caller is None:
+            return JSONResponse(status_code=401, content={"detail": "Internal authentication is required"})
+        anima = caller.name if caller.kind == "anima" else (body.anima or "")
+        if not anima:
+            return JSONResponse(status_code=400, content={"detail": "anima is required"})
+        from core.voice.meeting import post_meeting_chat
+
+        result = await post_meeting_chat(anima, body.text)
+        return JSONResponse(status_code=200 if result.get("posted") else 409, content=result)
+
+    @internal.post("/internal/voice/meeting-board")
+    async def internal_meeting_board(request: Request):
+        """Put Markdown on the board the calling Anima's meeting sees through screen sharing ("" takes it down).
+
+        The body is JSON {"text", "anima"} or, with any other content type, the Markdown itself (so an Anima can
+        send a file with one command line: ``--data-binary @board.md``; an operator names the Anima with ?anima=).
+        """
+        caller = _verified_internal_caller(request)
+        if caller is None:
+            return JSONResponse(status_code=401, content={"detail": "Internal authentication is required"})
+        raw = await request.body()
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() == "application/json":
+            try:
+                body = MeetingBoardRequest.model_validate_json(raw)
+            except ValueError:
+                return JSONResponse(status_code=422, content={"detail": 'JSON {"text": "…"} is expected'})
+        else:
+            body = MeetingBoardRequest(
+                text=raw.decode("utf-8", errors="replace"), anima=request.query_params.get("anima")
+            )
+        anima = caller.name if caller.kind == "anima" else (body.anima or "")
+        if not anima:
+            return JSONResponse(status_code=400, content={"detail": "anima is required"})
+        from core.voice.meeting import show_meeting_board
+
+        result = await show_meeting_board(anima, body.text)
+        return JSONResponse(status_code=200 if result.get("ok") else 409, content=result)
+
+    @internal.post("/internal/voice/meeting-leave")
+    async def internal_meeting_leave(request: Request, body: MeetingLeaveRequest | None = None):
+        """Leave the meeting the calling Anima attends, once its voice has finished (through its bridge page)."""
+        caller = _verified_internal_caller(request)
+        if caller is None:
+            return JSONResponse(status_code=401, content={"detail": "Internal authentication is required"})
+        anima = caller.name if caller.kind == "anima" else (body.anima if body else "") or ""
+        if not anima:
+            return JSONResponse(status_code=400, content={"detail": "anima is required"})
+        from core.voice.meeting import leave_meeting
+
+        result = await leave_meeting(anima)
+        return JSONResponse(status_code=200 if result.get("leaving") else 409, content=result)
 
     @internal.post("/internal/embed")
     async def internal_embed(body: EmbedRequest):
@@ -676,6 +747,7 @@ def create_internal_router() -> APIRouter:
             body.anima_name,
             notification_text=body.notification_text,
             callback_id=body.callback_id,
+            notification_key=body.notification_key,
         )
         return {"ok": ok}
 

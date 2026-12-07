@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/api.md -->
-<!-- i18n: source-sha256=eecd5aa839d848fdd180a4e4d5687a779052513399cf6b82e0b3002f9f029f07 generated=2026-11-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=0a467bb53b9fc1ff32fc27f3d0c8519d09720457d3b0bcbd9d1d27ce2bdcb47c generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # API Reference
 
@@ -140,8 +140,9 @@ Generated from FastAPI’s OpenAPI definitions, WebSocket, and handwritten route
 
 ## `server/routes/hub.py`
 
-| GET | `/api/hub/members` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/hub.py:list_hub_members` |
-| GET | `/api/hub/members/{member_id}/avatar` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/hub.py:hub_member_avatar` |
+| GET | `/api/hub/info` | Session required (optional in local_trust mode, or if localhost trust is enabled) | — | `server/routes/hub.py:hub_info` |
+| GET | `/api/hub/members` | Session required (optional in local_trust mode, or if localhost trust is enabled) | — | `server/routes/hub.py:list_hub_members` |
+| GET | `/api/hub/members/{member_id}/avatar` | Session required (optional in local_trust mode, or if localhost trust is enabled) | — | `server/routes/hub.py:hub_member_avatar` |
 
 ## `server/routes/internal.py`
 
@@ -179,6 +180,9 @@ Generated from FastAPI’s OpenAPI definitions, WebSocket, and handwritten route
 | POST | `/api/internal/vector/query` | Internal | Perform vector search for internal services. | `server/routes/internal.py:vector_query` |
 | POST | `/api/internal/vector/update-metadata` | Internal | — | `server/routes/internal.py:vector_update_metadata` |
 | POST | `/api/internal/vector/upsert` | Internal | — | `server/routes/internal.py:vector_upsert` |
+| POST | `/api/internal/voice/meeting-board` | Internal | Put Markdown on the board the calling Anima's meeting sees through screen sharing ("" takes it down). | `server/routes/internal.py:internal_meeting_board` |
+| POST | `/api/internal/voice/meeting-chat` | Internal | Write in the chat of the meeting the calling Anima attends (through its meeting bridge page). | `server/routes/internal.py:internal_meeting_chat` |
+| POST | `/api/internal/voice/meeting-leave` | Internal | Leave the meeting the calling Anima attends, once its voice has finished (through its bridge page). | `server/routes/internal.py:internal_meeting_leave` |
 | POST | `/api/internal/workspace/grant` | Internal | Apply a human-origin workspace grant through root-owned writers. | `server/routes/internal.py:internal_workspace_grant` |
 | GET | `/api/messages/{message_id}` | Session required (may be omitted in local_trust mode or if localhost trust is enabled) | Return the full JSON of a stored message by its ID. | `server/routes/internal.py:get_message` |
 
@@ -295,8 +299,21 @@ Generated from FastAPI’s OpenAPI definitions, WebSocket, and handwritten route
 | PUT | `/api/users/me/password` | Session required (may be omitted in local_trust mode or when localhost trust is enabled) | Change (or initially set) the current user's password. | `server/routes/users.py:change_password` |
 | DELETE | `/api/users/{username}` | Session required (may be omitted in local_trust mode or when localhost trust is enabled) | Delete a user (owner only, cannot delete self). | `server/routes/users.py:delete_user` |
 
+## `server/routes/vault_routes.py`
+
+| POST | `/api/vault/check` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_check` |
+| POST | `/api/vault/hub-members/{member_id}/reissue-token` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_reissue_hub_token` |
+| POST | `/api/vault/migrate-config` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_migrate_config` |
+| GET | `/api/vault/overview` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_overview` |
+| PUT | `/api/vault/shared/{key}` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_set_shared` |
+| POST | `/api/vault/shared/{key}/delete` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_delete_shared` |
+| POST | `/api/vault/shared/{key}/rollback` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_rollback_shared` |
+| POST | `/api/vault/sync/apply` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_sync_apply` |
+| POST | `/api/vault/sync/plan` | Session required (local_trust mode, or optional if localhost trust is enabled) | — | `server/routes/vault_routes.py:vault_sync_plan` |
+
 ## `server/routes/voice.py`
 
+| GET | `/api/voice/meeting-profile/{name}` | Session required (optional in local_trust mode, or if localhost trust is enabled) | What the meeting page needs from the Anima's ``meeting.json``: name, wake words, picture. | `server/routes/voice.py:meeting_profile` |
 | WS | `/ws/voice/{name}` | Session required (may be omitted in local_trust mode or when localhost trust is enabled) | Voice conversation WebSocket for a specific Anima. | `server/routes/voice.py:voice_websocket` |
 
 ## `server/routes/webhooks.py`

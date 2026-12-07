@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/api.md -->
-<!-- i18n: source-sha256=eecd5aa839d848fdd180a4e4d5687a779052513399cf6b82e0b3002f9f029f07 generated=2026-11-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=0a467bb53b9fc1ff32fc27f3d0c8519d09720457d3b0bcbd9d1d27ce2bdcb47c generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # API 참조
 
@@ -140,8 +140,9 @@ FastAPI의 OpenAPI 정의, WebSocket 및 `server/app.py`에 직접 작성된 라
 
 ## `server/routes/hub.py`
 
-| GET | `/api/hub/members` | 세션 필수(local_trust 모드, 또는 localhost 신뢰가 활성화되어 있으면 생략 가능) | — | `server/routes/hub.py:list_hub_members` |
-| GET | `/api/hub/members/{member_id}/avatar` | 세션 필수(local_trust 모드, 또는 localhost 신뢰가 활성화되어 있으면 생략 가능) | — | `server/routes/hub.py:hub_member_avatar` |
+| GET | `/api/hub/info` | 세션 필수(local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/hub.py:hub_info` |
+| GET | `/api/hub/members` | 세션 필수(local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/hub.py:list_hub_members` |
+| GET | `/api/hub/members/{member_id}/avatar` | 세션 필수(local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/hub.py:hub_member_avatar` |
 
 ## `server/routes/internal.py`
 
@@ -179,6 +180,9 @@ FastAPI의 OpenAPI 정의, WebSocket 및 `server/app.py`에 직접 작성된 라
 | POST | `/api/internal/vector/query` | 내부 | 내부 서비스를 위한 벡터 검색을 실행합니다. | `server/routes/internal.py:vector_query` |
 | POST | `/api/internal/vector/update-metadata` | 내부 | — | `server/routes/internal.py:vector_update_metadata` |
 | POST | `/api/internal/vector/upsert` | 내부 | — | `server/routes/internal.py:vector_upsert` |
+| POST | `/api/internal/voice/meeting-board` | 내부 | 호출하는 Anima의 회의가 화면 공유를 통해 보는 보드에 Markdown을 올립니다(""는 내립니다). | `server/routes/internal.py:internal_meeting_board` |
+| POST | `/api/internal/voice/meeting-chat` | 내부 | 호출하는 Anima가 참석하는 회의의 채팅에 작성합니다(회의 브리지 페이지를 통해). | `server/routes/internal.py:internal_meeting_chat` |
+| POST | `/api/internal/voice/meeting-leave` | 내부 | 호출하는 Anima가 참석하는 회의에서 음성이 끝난 후 퇴장합니다(브리지 페이지를 통해). | `server/routes/internal.py:internal_meeting_leave` |
 | POST | `/api/internal/workspace/grant` | 내부 | 루트 소유 기록기를 통해 사람이 시작한 워크스페이스 권한을 적용합니다. | `server/routes/internal.py:internal_workspace_grant` |
 | GET | `/api/messages/{message_id}` | 세션 필수(local_trust 모드이거나 localhost 신뢰가 활성화된 경우 생략 가능) | ID로 저장된 메시지의 전체 JSON을 반환합니다. | `server/routes/internal.py:get_message` |
 
@@ -295,8 +299,21 @@ FastAPI의 OpenAPI 정의, WebSocket 및 `server/app.py`에 직접 작성된 라
 | PUT | `/api/users/me/password` | 세션 필수(local_trust 모드 또는 localhost 신뢰가 활성화된 경우 생략 가능) | 현재 사용자의 비밀번호를 변경하거나 최초 설정합니다. | `server/routes/users.py:change_password` |
 | DELETE | `/api/users/{username}` | 세션 필수(local_trust 모드 또는 localhost 신뢰가 활성화된 경우 생략 가능) | 사용자를 삭제합니다(소유자만 가능하며 본인은 삭제할 수 없음). | `server/routes/users.py:delete_user` |
 
+## `server/routes/vault_routes.py`
+
+| POST | `/api/vault/check` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_check` |
+| POST | `/api/vault/hub-members/{member_id}/reissue-token` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_reissue_hub_token` |
+| POST | `/api/vault/migrate-config` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_migrate_config` |
+| GET | `/api/vault/overview` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_overview` |
+| PUT | `/api/vault/shared/{key}` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_set_shared` |
+| POST | `/api/vault/shared/{key}/delete` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_delete_shared` |
+| POST | `/api/vault/shared/{key}/rollback` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_rollback_shared` |
+| POST | `/api/vault/sync/apply` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_sync_apply` |
+| POST | `/api/vault/sync/plan` | 세션 필수 (local_trust 모드, 또는 localhost 신뢰가 활성화된 경우 생략 가능) | — | `server/routes/vault_routes.py:vault_sync_plan` |
+
 ## `server/routes/voice.py`
 
+| GET | `/api/voice/meeting-profile/{name}` | 세션 필수(local_trust 모드, 또는 localhost 신뢰가 활성화되어 있으면 생략 가능) | 회의 페이지가 Anima의 ``meeting.json``에서 필요한 것: 이름, 웨이크 워드, 사진. | `server/routes/voice.py:meeting_profile` |
 | WS | `/ws/voice/{name}` | 세션 필수(local_trust 모드 또는 localhost 신뢰가 활성화된 경우 생략 가능) | 특정 Anima의 음성 대화 WebSocket입니다. | `server/routes/voice.py:voice_websocket` |
 
 ## `server/routes/webhooks.py`

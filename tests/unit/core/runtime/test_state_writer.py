@@ -107,6 +107,17 @@ async def _exercise_semantic_operations(
         {"budget": 10, "consumed": 10, "trigger": "chat"},
     )
     await writer.mark_cron_rejected_notice("digest-1")
+    await writer.write_heartbeat_next(
+        {
+            "set_at": "2026-10-01T10:05:00+09:00",
+            "due_at": "2026-10-01T10:25:00+09:00",
+            "minutes": 20,
+            "reason": "CI",
+        }
+    )
+    await writer.save_heartbeat_digest_state(
+        {"ts": "2026-10-01T10:00:00+09:00", "tasks": {"t-1": {"status": "pending", "summary": "s", "waiting": ""}}}
+    )
     await writer.write_background_notification("task-2", "background result")
     await writer.write_bootstrap_state({"version": 1, "state": "running"})
     await writer.save_background_task("bg-1", {"task_id": "bg-1", "status": "running"})

@@ -16,6 +16,27 @@ class FakeRule:
     score: float = 0.95
 
 
+def _write_action_rules_flag(enabled: bool) -> None:
+    import json
+
+    from core.config import invalidate_cache
+    from core.paths import get_data_dir
+
+    data_dir = get_data_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "config.json").write_text(
+        json.dumps({"memory": {"action_rules_enabled": enabled}}),
+        encoding="utf-8",
+    )
+    invalidate_cache()
+
+
+@pytest.fixture(autouse=True)
+def _action_rules_on() -> None:
+    """These tests exercise the lookup itself, so turn the opt-in flag on."""
+    _write_action_rules_flag(True)
+
+
 @pytest.fixture
 def anima_dir(tmp_path: Path) -> Path:
     d = tmp_path / "animas" / "mei"
@@ -107,6 +128,41 @@ def test_find_action_rules_empty_tool_name(anima_dir: Path) -> None:
     from core.tooling.policy import action_gate
 
     assert action_gate.find_action_rules(anima_dir, "", {}) == []
+
+
+def test_action_rules_are_off_by_default() -> None:
+    from core.config.schemas import MemoryConfig
+
+    assert MemoryConfig().action_rules_enabled is False
+
+
+def test_find_action_rules_flag_off_skips_retriever(anima_dir: Path, monkeypatch) -> None:
+    from core.tooling.policy import action_gate
+
+    _write_action_rules_flag(False)
+    calls: list = []
+
+    def _record(*args, **kwargs):
+        calls.append(args)
+        return [FakeRule("r-high", "## [ACTION-RULE] high", 0.99)]
+
+    monkeypatch.setattr(action_gate, "_search_action_rules", _record)
+    monkeypatch.setattr(action_gate, "_get_retriever", _record)
+
+    assert action_gate.find_action_rules(anima_dir, "gmail_send", {"to": "a@example.com"}) == []
+    assert calls == []
+
+
+def test_handler_result_unchanged_when_flag_off(anima_dir: Path, handler, monkeypatch) -> None:
+    from core.tooling.policy import action_gate
+
+    _write_action_rules_flag(False)
+    rule = FakeRule("rule-1", "## [ACTION-RULE] check\ntrigger_tools: gmail_draft\n---\nConfirm.", 0.99)
+    monkeypatch.setattr(action_gate, "_search_action_rules", lambda *args, **kwargs: [rule])
+
+    result = handler.handle("gmail_draft", {"to": "a@example.com", "body": "hello"})
+
+    assert result == "draft ok"
 
 
 def test_format_action_rules_contains_tag_and_body() -> None:

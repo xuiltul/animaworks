@@ -13,5 +13,4 @@ Production system crons are owned by ``server.supervisor``.  This package
 retains the shared lifecycle sub-modules used there:
 
 - ``system_consolidation``: daily/weekly consolidation pipeline helpers
-- ``knowledge_correction``: self-correction helpers used by consolidation
 """

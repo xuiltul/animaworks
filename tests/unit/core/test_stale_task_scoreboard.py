@@ -42,7 +42,6 @@ async def test_heartbeat_injects_stale_task_scoreboard(tmp_path: Path) -> None:
     with (
         patch("core.anima.heartbeat.now_local", return_value=current),
         patch("core.anima.heartbeat.load_prompt", side_effect=_prompt),
-        patch("core.anima.heartbeat._build_curator_review_part", return_value=None),
     ):
         parts = await _heartbeat(anima_dir)._build_heartbeat_prompt()
 
@@ -56,7 +55,6 @@ async def test_heartbeat_omits_scoreboard_without_active_tasks(tmp_path: Path) -
 
     with (
         patch("core.anima.heartbeat.load_prompt", side_effect=_prompt),
-        patch("core.anima.heartbeat._build_curator_review_part", return_value=None),
     ):
         parts = await _heartbeat(anima_dir)._build_heartbeat_prompt()
 

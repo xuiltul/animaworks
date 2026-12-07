@@ -8,13 +8,13 @@ description: >-
 
 # AnimaWorks CLI Complete Reference
 
-All AnimaWorks operations are performed using the `animaworks` command.
-This skill is a reference summarizing the formats, arguments, and concrete examples of all subcommands.
+All AnimaWorks operations are performed with the `animaworks` command.
+This skill is a reference that compiles the formats, arguments, and concrete examples of all subcommands.
 
-For operational principles and rules, refer to `common_knowledge/` and `reference/`:
-- Messaging rules → `communication/messaging-guide.md`
-- Task management → `operations/task-management.md`
-- Tool system → `operations/tool-usage-overview.md`
+For operational concepts and rules, refer to `common_knowledge/` and `reference/`:
+- Messaging rules → `reference/communication/messaging-guide.md`
+- Task management → `reference/operations/task-management.md`
+- Tool system → `reference/operations/tool-usage-overview.md`
 - Organization structure → `reference/organization/structure.md`
 - Model selection and configuration → `reference/operations/model-guide.md`
 
@@ -279,7 +279,7 @@ animaworks cost --json                   # JSON出力
 
 ## Task Management (task subcommand)
 
-**Prerequisite**: Before running, set `ANIMAWORKS_ANIMA_DIR` to the target Anima's directory (e.g., `~/.animaworks/animas/{名前}`). An error will occur if it is not set (intended uses include `animaworks-tool task` inside an Anima child process and `animaworks task` with the variable set in the shell).
+**Prerequisite**: Before running, set `ANIMAWORKS_ANIMA_DIR` to the target Anima's directory (e.g., `~/.animaworks/animas/{名前}`). If not set, an error will occur (the intended usage is `animaworks-tool task` within the Anima child process, or `animaworks task` with the variable assigned in the shell).
 
 ```bash
 animaworks task list                     # タスク一覧（JSON）
@@ -288,7 +288,6 @@ animaworks task add --assignee {名前} --instruction "タスク内容"   # 既�
 animaworks task add --assignee {名前} --instruction "内容" --source human
 animaworks task add ... --relay-chain alice,bob   # カンマ区切りリレー鎖（任意）
 animaworks task add ... --summary "1行要約"       # 省略時は instruction の先頭100文字
-# task add は実行可能タスク。追跡専用の backlog_task ツールとは用途が異なる
 animaworks task update --task-id {ID} --status done
 animaworks task update --task-id {ID} --status done --summary "完了サマリー"
 ```

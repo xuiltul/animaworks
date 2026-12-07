@@ -160,68 +160,6 @@ def test_knowledge_lifecycle_report_and_protection(anima_dir):
     assert engine._is_protected({"memory_type": "knowledge", "success_count": 2}) is True
 
 
-# ── Test 2: Knowledge Reconsolidation Target Detection ─────────
-
-
-@pytest.mark.asyncio
-async def test_reconsolidation_targets_e2e(anima_dir):
-    """Files with any failure or confidence < 0.6 become targets."""
-    from core.activity.logger import ActivityLogger
-    from core.memory.maintenance.reconsolidation import ReconsolidationEngine
-    from core.memory.manager import MemoryManager
-
-    # Create files with varying quality signals
-    _write_knowledge(
-        anima_dir,
-        "failing.md",
-        "Bad info.",
-        {
-            "confidence": 0.3,
-            "success_count": 0,
-            "failure_count": 3,
-            "version": 1,
-        },
-    )
-    _write_knowledge(
-        anima_dir,
-        "healthy.md",
-        "Good info.",
-        {
-            "confidence": 0.9,
-            "success_count": 5,
-            "failure_count": 0,
-            "version": 1,
-        },
-    )
-    _write_knowledge(
-        anima_dir,
-        "borderline.md",
-        "Okay info.",
-        {
-            "confidence": 0.55,
-            "success_count": 1,
-            "failure_count": 1,
-            "version": 1,
-        },
-    )
-
-    mm = MemoryManager(anima_dir)
-    al = ActivityLogger(anima_dir)
-    engine = ReconsolidationEngine(
-        anima_dir,
-        "test_anima",
-        memory_manager=mm,
-        activity_logger=al,
-    )
-
-    targets = await engine.find_knowledge_reconsolidation_targets()
-    names = [t.name for t in targets]
-
-    assert "failing.md" in names
-    assert "healthy.md" not in names
-    assert "borderline.md" in names
-
-
 # ── Test 3: Backward Compatibility ─────────────────────────────
 
 

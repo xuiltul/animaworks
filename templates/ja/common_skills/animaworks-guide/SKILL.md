@@ -11,9 +11,9 @@ AnimaWorks の操作は全て `animaworks` コマンドで行う。
 このスキルは全サブコマンドの書式・引数・具体例をまとめたリファレンス。
 
 運用の考え方やルールは `common_knowledge/` および `reference/` を参照:
-- メッセージングのルール → `communication/messaging-guide.md`
-- タスク管理 → `operations/task-management.md`
-- ツール体系 → `operations/tool-usage-overview.md`
+- メッセージングのルール → `reference/communication/messaging-guide.md`
+- タスク管理 → `reference/operations/task-management.md`
+- ツール体系 → `reference/operations/tool-usage-overview.md`
 - 組織構造 → `reference/organization/structure.md`
 - モデル選択・設定 → `reference/operations/model-guide.md`
 
@@ -287,7 +287,6 @@ animaworks task add --assignee {名前} --instruction "タスク内容"   # 既�
 animaworks task add --assignee {名前} --instruction "内容" --source human
 animaworks task add ... --relay-chain alice,bob   # カンマ区切りリレー鎖（任意）
 animaworks task add ... --summary "1行要約"       # 省略時は instruction の先頭100文字
-# task add は実行可能タスク。追跡専用の backlog_task ツールとは用途が異なる
 animaworks task update --task-id {ID} --status done
 animaworks task update --task-id {ID} --status done --summary "完了サマリー"
 ```

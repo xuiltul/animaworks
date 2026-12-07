@@ -64,19 +64,18 @@ search_memory(query="Slack API接続テスト", scope="episodes")
 
 ---
 
-## Semantic Memory (knowledge/）
+## Semantic memory (knowledge/）
 
-**Learned knowledge, know-how, and patterns**. Equivalent to what humans "know".
+**Learned knowledge, know-how, and patterns**. Corresponds to what humans "know".
 
 - Lessons and patterns extracted from episodes
-- Technical notes, response strategies, decision criteria
-- Accumulated automatically through Consolidation, and can also be written actively by you
-- Legacy-format files are migrated to YAML frontmatter format on first access (`knowledge/.migrated` marker)
-- **Reconsolidation**: knowledge with frontmatter `failure_count >= 2` and `confidence < 0.6` can be revised by the LLM, just like procedures (knowledge path `ReconsolidationEngine`)
+- Technical notes, response policies, judgment criteria
+- Automatically accumulated through Consolidation, and can also be actively written by yourself
+- Legacy-format files are migrated to YAML frontmatter on first load (`knowledge/.migrated` marker)
 
 Examples:
-- "Slack API rate limit is 1req/sec」 for Tier 1"
-- "This client tends to contact us frequently on Mondays"
+- "Slack API rate limits are Tier 1 at 1req/sec」
+- "This client tends to contact us on Mondays"
 - "Pre-deployment checklist"
 
 ### Writing Memories
@@ -93,20 +92,18 @@ search_memory(query="Slack API レート制限", scope="knowledge")
 
 ---
 
-## Procedural Memory (procedures/）
+## Procedural memory (procedures/）
 
-**Step-by-step procedure documents for "how to do things"**. Equivalent to "body-learned procedures" in humans.
+**Step-by-step procedure documents for "how to do it"**. Corresponds to procedures humans have "learned by body".
 
-- Problem-solving procedures, routine workflow steps
-- May be automatically generated from events such as `issue_resolved` (with metadata like confidence 0.4)
-- **Not as fully protected as skills**: can be subject to the forgetting pipeline based on metadata (see the procedure-specific rules below)
-- **Reconsolidation**: when frontmatter has **`failure_count >= 2` and `confidence < 0.6`**, the LLM revises the procedure document. After revision, the counter is reset, the version number is updated, and the old version is moved to `archive/` (implementation: `ReconsolidationEngine`)
-- Version history remains in `archive/`, and old versions are pruned once they exceed a certain count (linked to the forgetting engine's procedure archive retention limit)
+- Problem-solving procedures, workflows for routine work
+- **Not as fully protected as skills**: can be subject to the forgetting pipeline based on metadata (procedure-specific rules described later)
+- Version history remains in `archive/`, and old versions are pruned once they exceed a certain count (also linked with the number of procedure archives retained by the forgetting engine)
 
 Examples:
 - "SSL certificate renewal procedure"
-- "New Anima onboarding procedure"
-- "Production incident escalation procedure"
+- "Onboarding procedure for a new Anima"
+- "Escalation procedure during production incidents"
 
 ### Writing Memories
 
@@ -124,12 +121,12 @@ search_memory(query="SSL証明書 更新", scope="procedures")
 
 ## Skills (skills/）
 
-**Executable procedure documents and tool usage guides**. Equivalent to "special talents".
+**Executable procedure documents and tool usage guides**. Corresponds to "special skills".
 
-- Includes personal skills (`skills/`) and common skills (`common_skills/`)
-- Required skills are read via active skill context, Skill Router, Skill Hub, or `read_memory_file(path="...")`
-- You do not need to read the full skill body every time. First look at the name, description, and pointers; read the body only when needed
-- Proven `procedures/` may be promoted as probation skills or quarantine skills
+- There are personal skills (`skills/`) and shared skills (`common_skills/`)
+- Read needed skills via active skill context, Skill Router, Skill Hub, or `read_memory_file(path="...")`
+- You do not need to always read the entire skill body. First look at the name, description, and pointer, and read the body only when needed
+- `procedures/` with a proven track record may be promoted as a quarantine skill
 - **Always exempt from forgetting in the vector store** (`skills` / `shared_users` types are protected)
 
 ### Checking Skills
@@ -146,17 +143,17 @@ create_skill(skill_name="deploy-procedure", description="本番デプロイ手�
 
 ---
 
-## Automatic Memory Processes
+## Automatic memory processes
 
-Automatic recall during compact includes sender information, incomplete tasks, explicitly designated persistent pointers, recent send history, and items awaiting notification to a human. For conversation or task requests and questions, it searches for relevant knowledge; for heartbeat, cron, and inbox, it also retrieves recent activity and episodes within the shared configuration limit. Broad graph expansion is not automatically injected; use explicit search when needed. `priming.max_tokens` defaults to 2,000, while notifications and mandatory persistent rules are maintained separately.
+compact's automatic recall includes sender information, incomplete tasks, explicitly specified resident pointers, recent send history, and unnotified items for humans. For conversation and task requests or questions, it searches related knowledge, and for heartbeat, cron, and inbox, it also retrieves recent activity and episodes within the common configuration limit. Broad graph expansion is not automatically injected; use explicit search when needed. `priming.max_tokens` defaults to 2,000, and notifications and mandatory resident rules are retained separately.
 
-Search when past instructions, customer information, or ongoing work are needed. There is no need to search ritualistically for every response or report success every time you use it. Read the body of a skill or procedure when needed. Only explicitly designated memories are automatically persistent; `[IMPORTANT]` alone does not designate something as persistent.
+Search when past instructions, customer information, or ongoing work is needed. There is no need to ritually search on every response or report success on every use. Read the body of skills and procedures when needed. Only explicitly specified memories are automatically resident; `[IMPORTANT]` alone does not constitute a resident specification.
 
-`[ACTION-RULE]`, permissions, approvals, and duplicate-execution prevention continue to apply to actions with side effects. If stopped, read the specified rules. Untrusted search results are kept separate from trusted context.
+For actions with side effects, permission, approval, and duplicate-execution prevention apply. Untrusted search results are separated from trusted context.
 
-Daily consolidation only generates episodes and does not rewrite knowledge (except for consolidating project archives). Original activity records and memory sources are retained. Weekly/monthly changes, distillation, low-activation, self-correction, automatic skill learning, and automatic generation of facts are also disabled by default. Indexing, repair, and reading existing facts remain enabled. Optional maintenance also preserves customer-specific details, sources, and safety rules. Skipping or making no changes is normal and is not a reason to retry.
+Daily consolidation only generates episodes and does not rewrite knowledge (except for consolidation of project archives). Activity raw records and memory originals are retained. Weekly and monthly changes, low activation, and automatic generation of facts are also disabled by default. Indexing, repair, and reading of existing facts are maintained. Optional maintenance also preserves customer-specific details, sources, and safety rules. Skipping or no changes is normal and is not a reason for retry.
 
-Curator promotion and retirement are suggestions only by default. Safety blocks can be quarantined immediately, and operators can also take explicit action. The number of usage results is diagnostic information and does not prove the quality of the work.
+Curator promotion and retirement are proposal-only by default. Safety blocks can be quarantined immediately, and explicit operator action is also possible. Usage result counts are diagnostic material and do not prove work quality.
 
 ---
 

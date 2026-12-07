@@ -28,6 +28,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from core.memory.importance import is_important_chunk
 from core.memory.io import atomic_write_text
 from core.memory.rag.exclusion import is_archive_path
 from core.platform.locks import locked_path
@@ -1026,7 +1027,7 @@ def _file_metadata(
         "chunk_index": chunk_index,
         "total_chunks": total_chunks,
         "updated_at": datetime_from_timestamp(updated_at),
-        "importance": "important" if "[IMPORTANT]" in content or "[重要]" in content else "normal",
+        "importance": "important" if is_important_chunk(content, frontmatter, memory_type) else "normal",
         "access_count": 0,
         "retrieved_count": 0,
         "used_count": 0,

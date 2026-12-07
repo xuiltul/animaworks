@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -20,6 +20,7 @@ class VoicePlayback {
   pause() { this.paused = true; }
   resume() { this.paused = false; }
   enqueue() {}
+  flush() {}
   setVolume() {}
 }`;
 
@@ -43,16 +44,16 @@ async function acquireVoiceStream() {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true },
     });
-    return { stream, aecAll: false };
+    return { stream, aecAll: false, duplex: Boolean(globalThis.__voiceDuplex) };
   }
   if (stream.getAudioTracks()[0]?.getSettings().echoCancellation === 'all') {
-    return { stream, aecAll: true };
+    return { stream, aecAll: true, duplex: Boolean(globalThis.__voiceDuplex) };
   }
   stream.getTracks().forEach((track) => track.stop());
   stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true },
   });
-  return { stream, aecAll: false };
+  return { stream, aecAll: false, duplex: Boolean(globalThis.__voiceDuplex) };
 }`;
 
 const moduleSource = voiceSource
@@ -162,6 +163,7 @@ function newManager() {
 
 beforeEach(() => {
   setGlobal('__vadStartResult', true);
+  setGlobal('__voiceDuplex', false);
   FakeAudioContext.instances = [];
   setGlobal('AudioContext', FakeAudioContext);
   setGlobal('AudioWorkletNode', FakeAudioWorkletNode);
@@ -404,6 +406,82 @@ describe('VoiceManager native AEC', () => {
     assert.equal(stream.track.stopped, true);
   });
 
+  it('listens again after an automatic reconnect (connect() tore the VAD down)', async () => {
+    class FakeSocket {
+      static OPEN = 1;
+      static last = null;
+      constructor(url) {
+        this.url = url;
+        this.readyState = 0;
+        this.sent = [];
+        FakeSocket.last = this;
+      }
+      send(message) { this.sent.push(message); }
+      close() {}
+    }
+    setGlobal('WebSocket', FakeSocket);
+    setGlobal('location', { protocol: 'http:', host: 'localhost:18500' });
+    const manager = new VoiceManager();
+    managers.push(manager);
+    const open = async () => {
+      const done = manager.connect('sakura', { mode: 'meeting' });
+      FakeSocket.last.readyState = 1;
+      FakeSocket.last.onopen();
+      await done;
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    await open();
+    manager.setMode('vad');
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.ok(manager._vad, 'listening after the first connect');
+    // _tryReconnect() calls connect() again with nobody to call setMode('vad')
+    await open();
+    assert.ok(manager._vad, 'listening again after the reconnect');
+    assert.equal(manager.mode, 'vad');
+  });
+
+  it('keeps trying to reconnect while the server is still down', async () => {
+    class FakeSocket {
+      static OPEN = 1;
+      static last = null;
+      constructor(url) {
+        this.url = url;
+        this.readyState = 0;
+        FakeSocket.last = this;
+      }
+      send() {}
+      close() {}
+    }
+    const timers = [];
+    setGlobal('WebSocket', FakeSocket);
+    setGlobal('location', { protocol: 'http:', host: 'localhost:18500' });
+    setGlobal('setTimeout', (fn) => { timers.push(fn); return timers.length; });
+    setGlobal('clearTimeout', () => {});
+    const manager = new VoiceManager();
+    managers.push(manager);
+    manager._maxReconnectAttempts = Number.POSITIVE_INFINITY;
+    const first = manager.connect('sakura', { mode: 'meeting' });
+    FakeSocket.last.readyState = 1;
+    FakeSocket.last.onopen();
+    await first;
+    const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+    FakeSocket.last.onclose({ code: 1012 }); // the server restarts
+    assert.equal(timers.length, 1);
+    for (let refused = 0; refused < 3; refused++) {
+      timers.shift()();
+      FakeSocket.last.onclose({ code: 1006 }); // not up yet: closed before it opened
+      await settle();
+      assert.equal(timers.length, 1, 'another try is scheduled');
+    }
+    timers.shift()();
+    FakeSocket.last.readyState = 1;
+    FakeSocket.last.onopen();
+    await settle();
+    assert.equal(manager.isConnected, true);
+    assert.equal(manager._reconnectAttempts, 0);
+  });
+
   it('releases the microphone track when push-to-talk recording ends', async () => {
     const stream = new FakeStream({ echoCancellation: 'all' });
     navigator.mediaDevices.getUserMedia = async () => stream;
@@ -415,5 +493,61 @@ describe('VoiceManager native AEC', () => {
     assert.equal(stream.track.stopped, true);
     assert.equal(manager._mediaStream, null);
     assert.deepEqual(manager._ws.sent, [JSON.stringify({ type: 'speech_end' })]);
+  });
+});
+
+describe('VoiceManager duplex input (meeting bridge)', () => {
+  async function duplexManager() {
+    globalThis.__voiceDuplex = true;
+    const manager = newManager();
+    manager._mode = 'vad';
+    await manager._startVAD();
+    return manager;
+  }
+  const pcm = (ms) => new ArrayBuffer(ms * 32);
+
+  it('keeps the capture running and sends the moments before speech start', async () => {
+    const manager = await duplexManager();
+    assert.equal(FakeAudioContext.instances.length, 1);
+    assert.equal(manager.isRecording, false);
+    const [a, b, c] = [pcm(500), pcm(500), pcm(500)];
+    for (const chunk of [a, b, c]) manager._workletNode.port.onmessage({ data: chunk });
+    assert.deepEqual(manager._ws.sent, []);
+
+    manager._vad.options.onSpeechStart();
+    // the last 800 ms or so, at once, from the same capture
+    assert.deepEqual(manager._ws.sent, [b, c]);
+    assert.equal(manager.isRecording, true);
+    const live = pcm(10);
+    manager._workletNode.port.onmessage({ data: live });
+    assert.equal(manager._ws.sent.at(-1), live);
+
+    manager._vad.options.onSpeechEnd();
+    assert.equal(manager._ws.sent.at(-1), JSON.stringify({ type: 'speech_end' }));
+    assert.equal(manager.isRecording, false);
+    assert.equal(FakeAudioContext.instances[0].closed, false);
+    assert.equal(FakeAudioContext.instances.length, 1);
+  });
+
+  it('sends long speech in parts without a gap', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const manager = await duplexManager();
+      manager._vad.options.onSpeechStart();
+      mock.timers.tick(30_000);
+      assert.equal(manager._ws.sent.at(-1), JSON.stringify({ type: 'speech_end' }));
+      assert.equal(manager.isRecording, true);
+      const next = pcm(10);
+      manager._workletNode.port.onmessage({ data: next });
+      assert.equal(manager._ws.sent.at(-1), next);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('closes the capture on disconnect', async () => {
+    const manager = await duplexManager();
+    manager.disconnect();
+    assert.equal(FakeAudioContext.instances[0].closed, true);
   });
 });

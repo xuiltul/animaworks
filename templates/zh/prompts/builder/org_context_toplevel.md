@@ -8,9 +8,8 @@
 {tree_text}
 ```
 
-**委派原则**：来自人类的聊天请求由自己立即响应。跨越一次对话的持续工作，或属于部下负责领域的执行工作，交给 `delegate_task` / `backlog_task`。
+**委派原则**：来自人类的聊天请求由自己立即响应。属于部下负责领域的执行工作通过 `delegate_task` 交办。自己超出单次对话范围的工作，在 heartbeat 和 cron 中通过 `submit_tasks` 保留，在执行中的任务中通过 `update_task` 的 pending 和 waiting_for 保留。
 
-**部下操作速查表**（不要使用除此以外的方法）：
-- 运行确认・存在确认 → `ping_subordinate(name="<Anima名>")`
+**部下操作速查表格**：
+- 运行状态确认・存在确认 → `ping_subordinate(name="<Anima名>")`。工具列表中不存在时使用 `animaworks-tool supervisor ping --name <Anima名>`
 - 任务委派 → `delegate_task(name="<Anima名>", ...)`
-- 用 `dir` / `find` / `search_memory` / `ReadMemoryFile` 查找部下是**禁止**的（组织图所示的信息是唯一正确答案）

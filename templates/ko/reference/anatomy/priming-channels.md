@@ -9,9 +9,9 @@ Priming은 compact 단일 경로로 작동한다. 발신자·작업·상주 지�
 | 채널 | 소스 | trust |
 |---------|--------|-------|
 | A: sender_profile | `shared/users/{sender}/index.md` | medium |
-| B: recent_activity | `activity_log/` + 공유 채널 | trusted |
+| B: recent_activity | `activity_log/` + shared channels | trusted |
 | C: related_knowledge | RAG 벡터 검색(knowledge + common_knowledge) | medium / untrusted |
-| C0: important_knowledge | `[IMPORTANT]` 태그가 붙은 청크 | medium |
+| C0: important_knowledge | frontmatter에 `always_prime: true`를 가진 청크 | medium |
 | E: pending_tasks | TaskStore + task results | trusted |
 | F: episodes | RAG 벡터 검색(episodes/） | medium |
 
@@ -22,7 +22,7 @@ Priming은 compact 단일 경로로 작동한다. 발신자·작업·상주 지�
 | Recent outbound | activity_log(최대 3건, `channel_post` / `message_sent`) | trusted |
 | Pending human notifications | `human_notify` 이벤트 | trusted |
 
-스킬·절차의 본문은 Priming에서 주입되지 않는다. 시스템 프롬프트의 스킬 카탈로그에 표시된 경로(예: `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`, `procedures/baz.md`)를 `read_memory_file`로 읽어들인다.
+스킬·절차의 본문은 Priming에서는 주입되지 않는다. 시스템 프롬프트의 스킬 카탈로그에 표시된 경로(예: `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`, `procedures/baz.md`)를 `read_memory_file`로 읽어 들인다.
 
 ---
 
@@ -74,11 +74,11 @@ RAG 벡터 검색으로 관련 지식을 주입한다.
 
 ## Channel C0: important_knowledge
 
-`[IMPORTANT]` 태그가 붙은 청크의 개요 포인터를 주입한다.
+frontmatter에 `always_prime: true`를 가진 청크의 개요 포인터를 주입한다.
 
-- **대상**: `knowledge/` 내의 `[IMPORTANT]` 태그가 붙은 청크
-- **주입 형식**: 개요 포인터. 상세는 `read_memory_file`로 획득
-- **용도**: 중요한 업무 규칙·판단 기준의 회상
+- **대상**: `knowledge/`과 common_knowledge 중 frontmatter에 `always_prime: true`를 가진 청크
+- **주입 형식**: 개요 포인터. 상세 내용은 `read_memory_file`에서 가져옴
+- **용도**: 중요한 업무 규칙·판단 기준의 상기
 
 ---
 

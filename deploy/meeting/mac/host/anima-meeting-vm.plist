@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template for the host Mac: replace @LABEL_PREFIX@ and @HOME@ (see README) and install it as
+     ~/Library/LaunchAgents/<label_prefix>.anima-meeting-vm.plist. Runs the meeting VM without a window; tart's NAT
+     does not pass TCP, so the VM is bridged to en0. Watch its screen with the vnc:// URL printed to vm.log. -->
+<plist version="1.0">
+<dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>@LABEL_PREFIX@.anima-meeting-vm</string>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@HOME@/.local/bin/tart</string>
+		<string>run</string>
+		<string>anima-meeting-vm</string>
+		<string>--no-graphics</string>
+		<string>--no-audio</string>
+		<string>--net-bridged=en0</string>
+		<string>--vnc-experimental</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>@HOME@/.cache/anima-meeting/vm.log</string>
+	<key>StandardOutPath</key>
+	<string>@HOME@/.cache/anima-meeting/vm.log</string>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>Umask</key>
+	<integer>63</integer>
+</dict>
+</plist>

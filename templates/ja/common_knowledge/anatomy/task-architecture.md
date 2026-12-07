@@ -4,7 +4,7 @@
 
 LLM タスクの正本はホスト管理の TaskStore。タスク ID、完全な実行入力、依存関係、結果、実行試行、委譲エイリアス、永続的な起床通知を必要な単位で一括確定する。別々のファイル実行キューと上司台帳を突き合わせる構成ではない。
 
-確認は `list_tasks` / `task_tracker`、変更は `submit_tasks` / `delegate_task` / `update_task` を使う。DB やタスクファイルを直接編集しない。`backlog_task` は追跡のみの作業を登録し、実行権は取得しない。
+確認は `list_tasks` / `task_tracker`、変更は `submit_tasks` / `delegate_task` / `update_task` を使う。DB やタスクファイルを直接編集しない。
 
 ## 実行契約
 

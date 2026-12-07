@@ -154,3 +154,11 @@ async def test_phone_emergency_alert_synthesis_uses_prepared_spoken_text(tmp_pat
     assert "リンク" in spoken
     assert len(spoken) <= 400
     phone_speech.clear_static_audio_cache()
+
+
+def test_reading_written_the_other_way_round_is_said_and_shown_once() -> None:
+    from core.voice.speech_text import prepare_speech
+
+    speech = prepare_speech("候補はスラック（Slack）に、GitHub（ギットハブ）にも出します", provider="elevenlabs")
+    assert speech.display == "候補はスラックに、GitHubにも出します"
+    assert speech.spoken == "候補はスラックに、ギットハブにも出します"

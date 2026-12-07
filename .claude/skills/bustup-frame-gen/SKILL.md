@@ -122,6 +122,32 @@ agent-browser eval "document.querySelector('.bustup-animator-set.active') ? 'act
 確認項目: 常時の呼吸・揺れ・ランダム瞬き / TTS再生中の音量連動口パク /
 感情タグでの表情クロスフェード / フレーム無しanimaが静的bustupのままであること。
 
+## 実写版（realistic）のフレーム
+
+表示モードが realistic のとき（`body.mode-realistic`・会議ページの `look=realistic`）、
+アニメーターは `_realistic` 付きのフレームセットを探す（無ければ静的な `avatar_bustup_*_realistic.png`）:
+
+```
+avatar_bustup_<expr>_frame_base_realistic.png   # 以下 blink / half / open / blinkhalf も同じ形
+```
+
+実写は grok image_edit の差分3枚どうしでも頭の傾き・フレーミングが変わる（12/2 sakura で確認。
+アニメの手順3の合成では口の範囲が画像全体になり、目を閉じた絵が base になる）。そこで:
+
+1. `src.png` に `avatar_bustup_<expr>_realistic.png`（neutral は `avatar_bustup_realistic.png`）を置き、
+   `scripts/gen_one_realistic.sh <expr_dir>` で差分3枚を作る（1表情 約1分）
+2. `uv run --with "opencv-python-headless<5" --with numpy python scripts/align_frames.py <expr_dir> ...`
+   - 顔を見つけ（Haar）、差分を src に合わせ（ECC アフィン・目と口を除いた顔で合わせてから、目・口の周りで詰める）、
+     **目の帯か口だけを src にぼかして貼る**。base は src そのもの。目・口の外は src とピクセル一致なので切替でぶれない
+   - `regions.jpg`（src に枠）で目・口の枠が合っているか確かめる
+   - image_edit は名前を取り違えて保存することがある（12/2 smile で目閉じと口半開きが逆）。
+     スクリプトは目・口のどちらが変わったかで役を決め直し、`eyes_closed <- mouth_half.png` のように表示する
+   - 手で顔を隠す表情などで顔が見つからないときは、その dir に `face.txt`（`x,y,w,h`）を置く
+   - 元から口が開いている・口元に手がある表情（sakura の laugh）は、口を貼ると手がにじむ。
+     その dir に空のファイル `eyes-only` を置くと、口は元のまま（瞬きだけ）のセットになる
+3. 手順4と同じく目視（髪が目にかかる所・口の継ぎ目）。配置は `frame_<k>.png` を
+   `avatar_bustup_<expr>_frame_<k>_realistic.png` に写す
+
 ## 罠まとめ
 
 | 罠 | 対処 |
@@ -131,3 +157,4 @@ agent-browser eval "document.querySelector('.bustup-animator-set.active') ? 'act
 | nginx経由のE2Eが503 | localhost:18500直結 + `agent-browser eval` |
 | 表情フレームの部分配置 | `_frame_base.png` の存在=5枚全部あるとみなされる。5枚単位で置く |
 | 笑い目表情のbase合成 | rest状態が元表情の見た目になっているか目視必須 |
+| 実写の差分は頭が動く | 差分どうしで合成しない。align_frames.py で src に合わせて目・口だけ貼る |

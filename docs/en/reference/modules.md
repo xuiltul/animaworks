@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=7953e5836bcfe415d767e0fc6cfc3c8489b5edd97092716c8ed30527902e7c61 generated=2026-11-10 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=9f3e0443b82144e572c097f337ea1cf6e287af6d73f73b73449534dfe715cde9 generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Module List
 
@@ -24,7 +24,7 @@ The Python files tracked in `git ls-files core cli server` are listed here. Priv
 
 —
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `cli.commands` | 5 | — |
 | `cli.commands.anima` | 303 | — |
@@ -58,21 +58,21 @@ The Python files tracked in `git ls-files core cli server` are listed here. Priv
 | `cli.commands.task_store_cmd` | 259 | Operator-only, cohort-scoped task migration and current-state export. |
 | `cli.commands.timeline` | 81 | — |
 | `cli.commands.tmp_cmd` | 173 | — |
-| `cli.commands.vault_cmd` | 309 | — |
+| `cli.commands.vault_cmd` | 626 | — |
 
 ## `cli.tui`
 
 —
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `cli.tui` | 207 | — |
 | `cli.tui.app` | 1936 | — |
-| `cli.tui.client` | 394 | — |
+| `cli.tui.client` | 395 | — |
 | `cli.tui.commands` | 251 | — |
 | `cli.tui.keybindings` | 90 | Keybinding configuration for the TUI. |
 | `cli.tui.markdown` | 535 | Markdown → Rich renderables, tuned for a terminal transcript. |
-| `cli.tui.session` | 216 | Session persistence for the TUI. |
+| `cli.tui.session` | 219 | Session persistence for the TUI. |
 | `cli.tui.sse` | 98 | — |
 | `cli.tui.state` | 280 | Pure client-side UI state for the TUI sidebar, activity feed and palette. |
 | `cli.tui.widgets.call_human` | 85 | A call_human notification card rendered in the transcript. |
@@ -97,7 +97,7 @@ The Python files tracked in `git ls-files core cli server` are listed here. Priv
 
 —
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core` | 7 | — |
 | `core.credentials` | 276 | — |
@@ -107,17 +107,17 @@ The Python files tracked in `git ls-files core cli server` are listed here. Priv
 | `core.paths` | 235 | Centralized path resolution for AnimaWorks. |
 | `core.schemas` | 241 | — |
 | `core.time_utils` | 103 | — |
-| `core.trust` | 444 | — |
+| `core.trust` | 446 | — |
 
 ## `core.activity`
 
-Recording, replay, and timeline display of activity logs.
+Activity log recording, replay, and timeline display.
 
 | Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.activity` | 24 | — |
 | `core.activity.audit` | 290 | — |
-| `core.activity.conversation` | 1421 | — |
+| `core.activity.conversation` | 1422 | — |
 | `core.activity.event_export` | 33 | — |
 | `core.activity.format` | 571 | — |
 | `core.activity.logger` | 584 | — |
@@ -132,24 +132,24 @@ Recording, replay, and timeline display of activity logs.
 
 LLM agent execution, conversation control, and engine integration.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.agent` | 23 | — |
 | `core.agent.agent_core` | 325 | — |
-| `core.agent.cycle` | 1524 | — |
+| `core.agent.cycle` | 1533 | — |
 | `core.agent.executor_factory` | 180 | — |
-| `core.agent.priming` | 504 | — |
+| `core.agent.priming` | 510 | — |
 | `core.agent.prompt_log` | 151 | — |
 | `core.agent.session_compactor` | 566 | Per-Anima × per-thread_id idle compaction timer management. |
 
 ## `core.anima`
 
-The lifecycle and runtime objects of Digital Anima.
+Digital Anima lifecycle and runtime objects.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.anima` | 23 | — |
-| `core.anima._mixin_protocols（非公開）` | 130 | Structural host protocols for the compositional mixins. |
+| `core.anima._mixin_protocols（非公開）` | 124 | Structural host protocols for the compositional mixins. |
 | `core.anima.admin` | 144 | — |
 | `core.anima.asset_reconciler` | 787 | — |
 | `core.anima.bootstrap_state` | 592 | — |
@@ -158,13 +158,16 @@ The lifecycle and runtime objects of Digital Anima.
 | `core.anima.emotion_tag` | 84 | Shared emotion-tag extraction for LLM responses. |
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
-| `core.anima.heartbeat` | 1022 | — |
+| `core.anima.heartbeat` | 970 | — |
+| `core.anima.heartbeat_inputs` | 522 | — |
+| `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
-| `core.anima.inbox` | 1089 | — |
+| `core.anima.inbox` | 1130 | — |
 | `core.anima.inbox_overflow` | 100 | — |
-| `core.anima.lifecycle` | 1662 | — |
+| `core.anima.initiatives` | 476 | — |
+| `core.anima.lifecycle` | 1693 | — |
 | `core.anima.messaging` | 1332 | — |
-| `core.anima.response_normalize` | 141 | — |
+| `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
 | `core.anima.settings_store` | 111 | — |
 | `core.anima.skills_check` | 15 | — |
@@ -194,7 +197,7 @@ Shared send clients and token resolution for Slack, Discord, and Chatwork.
 
 ## `core.config`
 
-Application configuration schemas, loading, validation, and migration.
+Application configuration schema, loading, validation, and migration.
 
 | Module | Lines | docstring 1st line |
 |---|---:|---|
@@ -203,19 +206,22 @@ Application configuration schemas, loading, validation, and migration.
 | `core.config.env_slots` | 92 | — |
 | `core.config.file_access_policy` | 608 | — |
 | `core.config.global_permissions` | 259 | — |
-| `core.config.helper_models` | 497 | — |
-| `core.config.io` | 317 | Configuration I/O: singleton cache, load, and save. |
+| `core.config.helper_models` | 619 | — |
+| `core.config.io` | 530 | Configuration I/O: singleton cache, load, and save. |
 | `core.config.local_llm` | 69 | Helpers for local Ollama-backed model defaults and role presets. |
 | `core.config.migrate` | 201 | — |
 | `core.config.model_catalog` | 197 | Static model catalog and per-request model override validation. |
 | `core.config.model_config` | 885 | Model configuration resolution: load_model_config, penalties, max_tokens. |
 | `core.config.model_discovery` | 581 | Dynamic discovery of the "mode + model" catalog from the installed CLIs. |
-| `core.config.model_mode` | 458 | Model execution mode resolution for canonical S/C/D/G/X/Y/A modes. |
+| `core.config.model_mode` | 489 | Model execution mode resolution for canonical S/C/D/G/X/Y/A modes. |
 | `core.config.models` | 101 | Central configuration module — facade re-exporting split modules. |
+| `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
 | `core.config.resolver` | 160 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1578 | Pydantic configuration schemas for AnimaWorks. |
-| `core.config.vault` | 461 | Credential vault with PyNaCl SealedBox encryption. |
+| `core.config.schemas` | 1643 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
+| `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
+| `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
 
 ## `core.enclave`
 
@@ -237,13 +243,13 @@ Configuration models and startup security guards for isolated enclave mode.
 | `core.enclave.egress.stages` | 236 | Stage implementations for the egress pipeline. |
 | `core.enclave.gateway` | 521 | Gateway: the ingress point of an enclave instance. |
 | `core.enclave.gateway_server` | 219 | Lifecycle and Unix-socket wiring for the enclave gateway. |
-| `core.enclave.guards` | 273 | Startup guards for enclave mode. |
+| `core.enclave.guards` | 274 | Startup guards for enclave mode. |
 | `core.enclave.jobs` | 254 | Persistent query jobs for the enclave gateway. |
 | `core.enclave.laravel_crypt` | 115 | Helpers for decrypting Laravel ``Crypt::encryptString`` payloads. |
 | `core.enclave.ops` | 78 | Operational helpers for enclave health checks and audit summaries. |
 | `core.enclave.raw_store` | 150 | Private storage for unmodified results read by enclave tools. |
 | `core.enclave.secrets` | 150 | Read secrets from the enclave credentials store. |
-| `core.enclave.ssm_tunnel` | 371 | SSM Session Manager port-forward tunnels for enclave SQL sources. |
+| `core.enclave.ssm_tunnel` | 615 | SSM Session Manager port-forward tunnels for enclave SQL sources. |
 
 ## `core.enclave.egress`
 
@@ -263,20 +269,20 @@ Configuration models and startup security guards for isolated enclave mode.
 
 ## `core.execution`
 
-Tool execution, command execution, safety control.
+Tool execution, command execution, and safety controls.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.execution` | 60 | — |
 | `core.execution._shortterm_handoff（非公開）` | 145 | — |
 | `core.execution._streaming（非公開）` | 303 | — |
 | `core.execution._tool_summary（非公開）` | 99 | — |
 | `core.execution.base` | 934 | — |
-| `core.execution.busy_probe` | 68 | Congestion probe for self-hosted fallback models (vLLM ``/metrics``). |
+| `core.execution.busy_probe` | 99 | Congestion probe for self-hosted fallback models (vLLM ``/metrics`` or llm-gate). |
 | `core.execution.cli_stream` | 328 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
-| `core.execution.engines.claude._sdk_hooks（非公開）` | 654 | — |
+| `core.execution.engines.claude._sdk_hooks（非公開）` | 632 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
 | `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
@@ -295,7 +301,7 @@ Tool execution, command execution, safety control.
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 1068 | — |
 | `core.execution.events` | 255 | — |
-| `core.execution.fallback_activity` | 290 | Activity-log integration for ephemeral runtime model fallback. |
+| `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
 | `core.execution.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
 | `core.execution.mcp_env` | 39 | — |
@@ -385,55 +391,59 @@ Tool execution, command execution, safety control.
 
 ## `core.hub`
 
-Company timeline storage and read position.
+Company timeline storage and read positions.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.hub` | 41 | — |
-| `core.hub.avatar` | 159 | — |
-| `core.hub.mcp_app` | 468 | — |
-| `core.hub.members` | 279 | — |
-| `core.hub.setup_prompt` | 154 | — |
-| `core.hub.silence` | 107 | — |
-| `core.hub.timeline` | 298 | — |
+| `core.hub.avatar` | 167 | — |
+| `core.hub.boards` | 61 | — |
+| `core.hub.mcp_app` | 722 | — |
+| `core.hub.members` | 328 | — |
+| `core.hub.setup_prompt` | 186 | — |
+| `core.hub.silence` | 123 | — |
+| `core.hub.timeline` | 361 | — |
+| `core.hub.timeline_activity` | 159 | — |
+| `core.hub.timeline_human` | 297 | — |
 | `core.hub.wake` | 378 | — |
 
 ## `core.i18n`
 
-Translation catalog and language selection.
+Translation catalogs and language selection.
 
 | Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.i18n` | 135 | Lightweight i18n support for runtime strings. |
 | `core.i18n.strings.communication` | 46 | Domain-specific i18n strings. |
-| `core.i18n.strings.company` | 14 | Localized strings for company management. |
+| `core.i18n.strings.company` | 18 | Localized strings for company management. |
 | `core.i18n.strings.config` | 840 | Domain-specific i18n strings. |
 | `core.i18n.strings.discord` | 28 | — |
-| `core.i18n.strings.execution` | 221 | Domain-specific i18n strings. |
-| `core.i18n.strings.handler` | 820 | Domain-specific i18n strings (handler part 1). |
-| `core.i18n.strings.handler_ext` | 393 | Domain-specific i18n strings (handler part 2). |
-| `core.i18n.strings.lifecycle` | 104 | Domain-specific i18n strings. |
-| `core.i18n.strings.memory` | 440 | Domain-specific i18n strings. |
+| `core.i18n.strings.execution` | 219 | Domain-specific i18n strings. |
+| `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
+| `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
+| `core.i18n.strings.lifecycle` | 214 | Domain-specific i18n strings. |
+| `core.i18n.strings.memory` | 444 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 542 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 538 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
-| `core.i18n.strings.server` | 405 | Domain-specific i18n strings. |
+| `core.i18n.strings.server` | 411 | Domain-specific i18n strings. |
 | `core.i18n.strings.supervisor` | 140 | Domain-specific i18n strings. |
 | `core.i18n.strings.tmp` | 74 | — |
 | `core.i18n.strings.tooling` | 175 | Domain-specific i18n strings (tool prompts and tooling). |
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
-| `core.i18n.strings.tooling_schema_ext` | 167 | Domain-specific i18n strings (schema.* part 2). |
-| `core.i18n.strings.zoom` | 26 | — |
+| `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
+| `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
+| `core.i18n.strings.zoom` | 221 | — |
 
 ## `core.i18n.strings`
 
 —
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring first line |
 |---|---:|---|
-| `core.i18n.strings` | 63 | Merge all domain string modules into a single dict. |
+| `core.i18n.strings` | 65 | Merge all domain string modules into a single dict. |
 
 ## `core.infra`
 
@@ -456,7 +466,7 @@ Infrastructure functions such as logs, databases, and caches.
 
 Implementation of external service integrations and animaworks-tool.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.integrations` | 79 | Core integration tool discovery and registry. |
 | `core.integrations._anima_icon_url（非公開）` | 322 | Anima icon URL resolution — dashboard, outbound, Slack, notifications, tools, etc. |
@@ -499,7 +509,6 @@ Implementation of external service integrations and animaworks-tool.
 | `core.integrations.google_calendar` | 615 | — |
 | `core.integrations.google_sheets` | 470 | — |
 | `core.integrations.google_tasks` | 445 | AnimaWorks Google Tasks tool -- Google Tasks API access. |
-| `core.integrations.image.atlascloud` | 156 | Optional Atlas Cloud backend for character images and reference edits. |
 | `core.integrations.image.codex` | 370 | Codex CLI image generation client (image_gen tool via local codex). |
 | `core.integrations.image.constants` | 57 | URL constants, timeouts, and execution profiles for image/3D generation. |
 | `core.integrations.image.diffusers_local` | 905 | Local Diffusers-backed image generation helpers. |
@@ -508,8 +517,9 @@ Implementation of external service integrations and animaworks-tool.
 | `core.integrations.image.novelai` | 193 | NovelAI V4.5 API client for anime full-body image generation. |
 | `core.integrations.image.prompts` | 279 | Prompt constants for bustup, chibi, and expression variants. |
 | `core.integrations.image.utils` | 169 | Shared utilities for image/3D generation clients. |
-| `core.integrations.image_gen` | 425 | Character image & 3-D model generation tool for AnimaWorks. |
+| `core.integrations.image_gen` | 420 | Character image & 3-D model generation tool for AnimaWorks. |
 | `core.integrations.local_llm` | 552 | AnimaWorks local LLM tool -- Ollama API client. |
+| `core.integrations.meeting` | 130 | Tools for an Anima attending a meeting through its bridge page: the board, the chat, leaving. |
 | `core.integrations.notion` | 862 | Notion integration for AnimaWorks. |
 | `core.integrations.slack` | 352 | Slack integration for AnimaWorks. |
 | `core.integrations.transcribe` | 429 | AnimaWorks transcribe tool -- Whisper speech-to-text with LLM refinement. |
@@ -526,13 +536,12 @@ Implementation of external service integrations and animaworks-tool.
 
 ## `core.lifecycle`
 
-Lifecycle for Anima startup, shutdown, and initialization.
+Anima startup, shutdown, and initialization lifecycle.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring first line |
 |---|---:|---|
-| `core.lifecycle` | 17 | — |
-| `core.lifecycle.knowledge_correction` | 127 | — |
-| `core.lifecycle.system_consolidation` | 308 | — |
+| `core.lifecycle` | 16 | — |
+| `core.lifecycle.system_consolidation` | 225 | — |
 
 ## `core.llm`
 
@@ -542,10 +551,10 @@ Common functionality for LLM error classification, rate control, and retry.
 |---|---:|---|
 | `core.llm` | 1 | LLM-related core utilities. |
 | `core.llm.guard.backoff` | 42 | Backoff timing helpers for coordinated LLM retry. |
-| `core.llm.guard.error_classifier` | 805 | Centralized LLM API error classification for coordinated recovery. |
+| `core.llm.guard.error_classifier` | 818 | Centralized LLM API error classification for coordinated recovery. |
 | `core.llm.guard.rate_guard` | 341 | Cross-process LLM rate guard (fleet-wide circuit breaker). |
 | `core.llm.helper_completion` | 145 | — |
-| `core.llm.oneshot` | 947 | Shared LLM helper utilities for memory-management modules. |
+| `core.llm.oneshot` | 990 | Shared LLM helper utilities for memory-management modules. |
 
 ## `core.llm.guard`
 
@@ -557,29 +566,29 @@ Common functionality for LLM error classification, rate control, and retry.
 
 ## `core.mcp`
 
-Model Context Protocol servers and clients.
-
-| Module | Lines | First line of docstring |
-|---|---:|---|
-| `core.mcp` | 0 | — |
-| `core.mcp.server` | 736 | — |
-
-## `core.memory`
-
-Storage, search, and organization of conversation and episodic memory.
+Model Context Protocol server and client.
 
 | Module | Lines | docstring 1st line |
 |---|---:|---|
+| `core.mcp` | 0 | — |
+| `core.mcp.server` | 738 | — |
+
+## `core.memory`
+
+Storage, search, and organization of conversation and episode memory.
+
+| Module | Lines | docstring first line |
+|---|---:|---|
 | `core.memory` | 20 | — |
-| `core.memory._llm_parse（非公開）` | 185 | Shared LLM-output parsing helpers for the memory pipeline. |
+| `core.memory._llm_parse（非公開）` | 162 | Shared LLM-output parsing helpers for the memory pipeline. |
 | `core.memory.config_reader` | 31 | — |
-| `core.memory.conversation.compression` | 322 | Compression logic for conversation memory. |
+| `core.memory.conversation.compression` | 324 | Compression logic for conversation memory. |
 | `core.memory.conversation.finalize` | 493 | Session finalization for conversation memory. |
 | `core.memory.conversation.memory` | 349 | Conversation memory (会話記憶 / working memory) management. |
 | `core.memory.conversation.models` | 149 | Data classes and constants for conversation memory. |
 | `core.memory.conversation.prompt` | 270 | Prompt building functions for conversation memory. |
 | `core.memory.conversation.shortterm` | 313 | Short-term memory (短期記憶) management. |
-| `core.memory.conversation.state_update` | 49 | State update functions for conversation memory finalization. |
+| `core.memory.conversation.state_update` | 55 | State update functions for conversation memory finalization. |
 | `core.memory.conversation.streaming_journal` | 473 | — |
 | `core.memory.facts.chunking` | 91 | — |
 | `core.memory.facts.config` | 85 | — |
@@ -596,17 +605,16 @@ Storage, search, and organization of conversation and episodic memory.
 | `core.memory.facts.prompts.ja` | 135 | Japanese prompts for entity / fact extraction. |
 | `core.memory.facts.store` | 460 | — |
 | `core.memory.frontmatter` | 430 | — |
+| `core.memory.importance` | 44 | — |
 | `core.memory.io` | 59 | — |
 | `core.memory.maintenance.activity_compaction` | 479 | — |
 | `core.memory.maintenance.background_review` | 565 | — |
 | `core.memory.maintenance.consolidation` | 1190 | — |
 | `core.memory.maintenance.cron_logger` | 159 | — |
-| `core.memory.maintenance.cron_noop` | 241 | — |
-| `core.memory.maintenance.distillation` | 548 | — |
-| `core.memory.maintenance.forgetting` | 588 | — |
+| `core.memory.maintenance.cron_noop` | 325 | — |
+| `core.memory.maintenance.forgetting` | 587 | — |
 | `core.memory.maintenance.housekeeping` | 1952 | — |
 | `core.memory.maintenance.hygiene` | 75 | — |
-| `core.memory.maintenance.reconsolidation` | 669 | — |
 | `core.memory.maintenance.resolution_tracker` | 60 | — |
 | `core.memory.manager` | 693 | — |
 | `core.memory.peer_profiles` | 37 | — |
@@ -620,7 +628,7 @@ Storage, search, and organization of conversation and episodic memory.
 | `core.memory.priming.engine` | 503 | — |
 | `core.memory.priming.format` | 124 | — |
 | `core.memory.priming.items` | 59 | — |
-| `core.memory.priming.outbound` | 194 | — |
+| `core.memory.priming.outbound` | 245 | — |
 | `core.memory.priming.policy` | 25 | — |
 | `core.memory.priming.result` | 76 | — |
 | `core.memory.priming.utils` | 284 | — |
@@ -633,14 +641,14 @@ Storage, search, and organization of conversation and episodic memory.
 | `core.memory.rag.exclusion` | 38 | — |
 | `core.memory.rag.facts_chunker` | 100 | — |
 | `core.memory.rag.index_signature` | 27 | Compatibility diagnostics for an existing embedding index signature. |
-| `core.memory.rag.indexer` | 1593 | — |
+| `core.memory.rag.indexer` | 1591 | — |
 | `core.memory.rag.indexer_delete` | 135 | — |
 | `core.memory.rag.owner_lock` | 84 | Exclusive ownership lock for an anima's native vector database. |
 | `core.memory.rag.repair.detect` | 744 | — |
 | `core.memory.rag.repair.rebuild` | 401 | — |
 | `core.memory.rag.repair.state` | 191 | Persistent repair-state helpers for RAG auto-repair. |
 | `core.memory.rag.repair.types` | 27 | — |
-| `core.memory.rag.retriever` | 809 | — |
+| `core.memory.rag.retriever` | 802 | — |
 | `core.memory.rag.shared_check_registry` | 140 | — |
 | `core.memory.rag.shared_meta` | 162 | — |
 | `core.memory.rag.sqlite_health` | 359 | — |
@@ -648,7 +656,7 @@ Storage, search, and organization of conversation and episodic memory.
 | `core.memory.rag.vector_client` | 497 | — |
 | `core.memory.rag.vector_ops` | 88 | Conversion between vector API requests and the MemoryService wire format. |
 | `core.memory.rag.vector_registry` | 160 | — |
-| `core.memory.retrieval.bm25` | 1325 | — |
+| `core.memory.retrieval.bm25` | 1326 | — |
 | `core.memory.retrieval.code_index` | 221 | — |
 | `core.memory.retrieval.confidence_gate` | 39 | — |
 | `core.memory.retrieval.entity` | 192 | — |
@@ -730,15 +738,15 @@ Storage, search, and organization of conversation and episodic memory.
 
 ## `core.messaging`
 
-Message delivery between animas and to external parties.
+Message delivery between animas and with the outside world.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.messaging` | 6 | — |
 | `core.messaging.board` | 502 | — |
 | `core.messaging.board_client` | 55 | — |
 | `core.messaging.board_deliveries` | 137 | — |
-| `core.messaging.board_fanout` | 214 | — |
+| `core.messaging.board_fanout` | 228 | — |
 | `core.messaging.board_reads` | 306 | — |
 | `core.messaging.discord_webhooks` | 296 | — |
 | `core.messaging.flows` | 676 | — |
@@ -755,32 +763,32 @@ Message delivery between animas and to external parties.
 
 Gradual migration of runtime data formats.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.migrations` | 1 | Runtime migration framework; import specific modules directly. |
 | `core.migrations.registry` | 149 | — |
 | `core.migrations.standard_files_rollback` | 161 | Rollback support for the standard workspace-file migration (A2). |
 | `core.migrations.steps` | 1562 | Migration step implementations for AnimaWorks runtime data. |
-| `core.migrations.template_sync` | 142 | — |
+| `core.migrations.template_sync` | 144 | — |
 | `core.migrations.tracker` | 157 | — |
 
 ## `core.notification`
 
 Notification generation and delivery.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.notification` | 40 | — |
 | `core.notification.channels.chatwork` | 79 | — |
 | `core.notification.channels.discord` | 251 | — |
 | `core.notification.channels.line` | 86 | — |
 | `core.notification.channels.ntfy` | 87 | — |
-| `core.notification.channels.slack` | 261 | — |
+| `core.notification.channels.slack` | 263 | — |
 | `core.notification.channels.telegram` | 91 | — |
 | `core.notification.channels.web` | 65 | — |
-| `core.notification.interactive` | 613 | — |
-| `core.notification.notifier` | 312 | — |
-| `core.notification.reply_routing` | 535 | — |
+| `core.notification.interactive` | 630 | — |
+| `core.notification.notifier` | 385 | — |
+| `core.notification.reply_routing` | 584 | — |
 | `core.notification.slack_names` | 67 | — |
 
 ## `core.notification.channels`
@@ -822,9 +830,9 @@ Speech synthesis, call status, and Webhook management for the Twilio phone chann
 
 ## `core.platform`
 
-Integration layer that abstracts differences among execution engines and operating systems.
+Integration layer that absorbs differences between execution engines and OSes.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.platform` | 4 | — |
 | `core.platform.agy` | 32 | — |
@@ -842,7 +850,7 @@ Integration layer that abstracts differences among execution engines and operati
 | `core.platform.process_role` | 68 | Low-level environment access for process-role metadata. |
 | `core.platform.processing_lease` | 344 | — |
 | `core.platform.scratch` | 99 | — |
-| `core.platform.state_writer` | 1020 | — |
+| `core.platform.state_writer` | 1038 | — |
 | `core.platform.status_store` | 60 | — |
 | `core.platform.subprocess_entries` | 23 | — |
 | `core.platform.tasks` | 35 | — |
@@ -851,11 +859,11 @@ Integration layer that abstracts differences among execution engines and operati
 
 System prompt and context construction.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 1297 | — |
+| `core.prompt.builder` | 1319 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 379 | — |
@@ -863,7 +871,7 @@ System prompt and context construction.
 
 ## `core.runtime`
 
-Anima main runtime components, inter-process communication, and task execution.
+Runtime components for the anima main, inter-process communication, and task execution.
 
 | Module | Lines | First line of docstring |
 |---|---:|---|
@@ -878,28 +886,26 @@ Anima main runtime components, inter-process communication, and task execution.
 | `core.runtime.process_role` | 25 | Process role metadata shared by AnimaWorks process entry points. |
 | `core.runtime.runner` | 1409 | Child process entry point for Anima subprocess. |
 | `core.runtime.schedule_parser` | 484 | — |
-| `core.runtime.scheduler_manager` | 1059 | APScheduler management for heartbeat and cron tasks. |
+| `core.runtime.scheduler_manager` | 1107 | APScheduler management for heartbeat and cron tasks. |
 | `core.runtime.state_writer` | 27 | — |
 | `core.runtime.streaming_handler` | 445 | Streaming IPC message handler. |
-| `core.runtime.task_runner` | 1054 | Disposable task runner entry point. |
-| `core.runtime.task_runner_supervisor` | 1450 | Anima-main-side lifecycle manager for disposable task runner processes. |
+| `core.runtime.task_runner` | 1121 | Disposable task runner entry point. |
+| `core.runtime.task_runner_supervisor` | 1524 | Anima-main-side lifecycle manager for disposable task runner processes. |
 | `core.runtime.transport` | 240 | Transport helpers for IPC server/client communication. |
 
 ## `core.skills`
 
 Skill discovery, loading, and execution support.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.skills` | 20 | — |
 | `core.skills.activation` | 459 | — |
 | `core.skills.activation_render` | 56 | — |
 | `core.skills.activation_state` | 89 | — |
-| `core.skills.autolearn` | 210 | — |
-| `core.skills.autolearn_lifecycle` | 52 | — |
 | `core.skills.cron_context` | 251 | — |
 | `core.skills.curator` | 555 | — |
-| `core.skills.dense` | 226 | — |
+| `core.skills.dense` | 251 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
@@ -914,8 +920,7 @@ Skill discovery, loading, and execution support.
 | `core.skills.models` | 384 | — |
 | `core.skills.pointer_rewriter` | 221 | — |
 | `core.skills.policy` | 84 | — |
-| `core.skills.probation_promotion` | 163 | — |
-| `core.skills.promotion` | 604 | — |
+| `core.skills.promotion` | 583 | — |
 | `core.skills.promotion_approval` | 85 | — |
 | `core.skills.promotion_utils` | 148 | — |
 | `core.skills.reference_rewriter` | 422 | — |
@@ -948,7 +953,7 @@ Skill discovery, loading, and execution support.
 
 Task registration, status management, and execution control.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.tasks` | 1 | Task queue, task board, delegated/background task execution and external task sources. |
 | `core.tasks.autonomy_report` | 475 | — |
@@ -968,7 +973,7 @@ Task registration, status management, and execution control.
 | `core.tasks.external.sources.gmail` | 124 | Gmail external tasks collector (unread inbox, last 7 days). |
 | `core.tasks.external.sources.slack` | 184 | Slack external tasks collector (unreplied mentions via message cache). |
 | `core.tasks.external.store` | 51 | Atomic JSON snapshot store for external tasks. |
-| `core.tasks.pending_executor` | 1708 | Execute claimed TaskStore work in background lanes. |
+| `core.tasks.pending_executor` | 1719 | Execute claimed TaskStore work in background lanes. |
 | `core.tasks.queue` | 516 | — |
 | `core.tasks.waiting` | 81 | — |
 | `core.tasks.wake` | 70 | Cross-process wake fan-out for the PendingTaskExecutor. |
@@ -1016,15 +1021,16 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling._handler_protocols（非公開）` | 230 | Structural host protocols for the compositional mixins. |
 | `core.tooling.codex_command_hook` | 31 | Core command-policy decision for Codex's PreToolUse hook. |
 | `core.tooling.dispatch` | 256 | — |
-| `core.tooling.handler` | 891 | — |
+| `core.tooling.handler` | 895 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
 | `core.tooling.handler_comms` | 1046 | — |
 | `core.tooling.handler_create_anima` | 101 | — |
 | `core.tooling.handler_delegation` | 310 | — |
 | `core.tooling.handler_exec` | 374 | — |
-| `core.tooling.handler_files` | 899 | — |
-| `core.tooling.handler_memory` | 1514 | — |
+| `core.tooling.handler_files` | 906 | — |
+| `core.tooling.handler_heartbeat` | 197 | — |
+| `core.tooling.handler_memory` | 1572 | — |
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
@@ -1033,29 +1039,30 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.handler_workspace` | 279 | — |
 | `core.tooling.org_helpers` | 158 | — |
 | `core.tooling.permissions` | 344 | — |
-| `core.tooling.policy.action_gate` | 189 | — |
+| `core.tooling.policy.action_gate` | 201 | — |
 | `core.tooling.policy.command_policy` | 496 | — |
 | `core.tooling.policy.registry` | 65 | — |
 | `core.tooling.policy.schemas.admin` | 221 | — |
-| `core.tooling.policy.schemas.builder` | 79 | — |
+| `core.tooling.policy.schemas.builder` | 80 | — |
 | `core.tooling.policy.schemas.channel` | 122 | — |
 | `core.tooling.policy.schemas.chat_files` | 42 | — |
 | `core.tooling.policy.schemas.converters` | 27 | — |
 | `core.tooling.policy.schemas.loader` | 101 | — |
-| `core.tooling.policy.schemas.memory` | 228 | — |
+| `core.tooling.policy.schemas.memory` | 238 | — |
 | `core.tooling.policy.schemas.notification` | 71 | — |
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 204 | — |
+| `core.tooling.policy.schemas.task` | 275 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 91 | — |
-| `core.tooling.policy.surface` | 255 | — |
+| `core.tooling.policy.surface` | 271 | — |
 | `core.tooling.policy.tool_content` | 42 | — |
 | `core.tooling.skill_creator` | 120 | — |
 | `core.tooling.skill_promotion_tool` | 176 | — |
 | `core.tooling.standalone` | 320 | — |
 | `core.tooling.tool_context` | 17 | Shared runtime state passed to ToolHandler mixin delegates. |
+| `core.tooling.truncation_markers` | 71 | — |
 
 ## `core.tooling.policy`
 
@@ -1071,7 +1078,7 @@ Tool schemas, permissions, and execution infrastructure.
 
 | Module | Lines | First line of docstring |
 |---|---:|---|
-| `core.tooling.policy.schemas` | 73 | Canonical tool schema definitions and format converters. |
+| `core.tooling.policy.schemas` | 74 | Canonical tool schema definitions and format converters. |
 
 ## `core.usage`
 
@@ -1087,22 +1094,25 @@ Logging and aggregation of LLM usage and costs.
 
 Voice input/output and voice dialogue.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.voice` | 7 | Voice chat subsystem — STT, TTS, and session orchestration. |
 | `core.voice.audio_codec` | 183 | — |
-| `core.voice.emotion_style` | 114 | — |
+| `core.voice.emotion_style` | 141 | — |
 | `core.voice.front` | 385 | Voice front lane — lightweight speech-first chat path via a local LLM. |
-| `core.voice.front_conversation` | 694 | Transport-agnostic front-lane conversation and delegation handling. |
-| `core.voice.sentence_splitter` | 73 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 1843 | Voice session — STT -> Chat -> TTS orchestration. |
-| `core.voice.session_factory` | 66 | — |
-| `core.voice.speech_text` | 332 | — |
+| `core.voice.front_conversation` | 697 | Transport-agnostic front-lane conversation and delegation handling. |
+| `core.voice.meeting` | 1059 | — |
+| `core.voice.meeting_speakers` | 237 | — |
+| `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
+| `core.voice.session` | 2226 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session_factory` | 68 | — |
+| `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |
+| `core.voice.stt_elevenlabs` | 142 | — |
 | `core.voice.stt_stream` | 300 | Streaming STT — rolling buffer + LocalAgreement-2 prefix commitment. |
 | `core.voice.transport` | 21 | Transport protocol for voice-session output. |
 | `core.voice.tts_base` | 63 | TTS abstract base — provider interface and config. |
-| `core.voice.tts_elevenlabs` | 133 | ElevenLabs TTS provider — REST API streaming. |
+| `core.voice.tts_elevenlabs` | 172 | ElevenLabs TTS provider — REST API streaming. |
 | `core.voice.tts_factory` | 49 | TTS provider factory. |
 | `core.voice.tts_gemini` | 220 | Gemini TTS provider — Gemini API ``streamGenerateContent`` (SSE streaming). |
 | `core.voice.tts_irodori` | 79 | Irodori-TTS provider — HTTP API. |
@@ -1119,7 +1129,7 @@ Voice input/output and voice dialogue.
 | Module | Lines | docstring first line |
 |---|---:|---|
 | `server` | 7 | — |
-| `server.app` | 1605 | — |
+| `server.app` | 1649 | — |
 | `server.board_hooks` | 168 | — |
 | `server.enclave_delivery` | 327 | Collect completed enclave ask jobs and deliver them to host inboxes. |
 | `server.events` | 56 | — |
@@ -1134,59 +1144,60 @@ Voice input/output and voice dialogue.
 
 —
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `server.gateways` | 1 | Inbound chat/meeting gateways (Slack, Discord, Zoom, GitHub) run by the server. |
 | `server.gateways.discord_channel_sync` | 278 | — |
-| `server.gateways.discord_gateway` | 738 | — |
+| `server.gateways.discord_gateway` | 753 | — |
 | `server.gateways.github_gateway` | 534 | — |
 | `server.gateways.slack_channel_sync` | 515 | — |
 | `server.gateways.slack_interactive` | 239 | — |
-| `server.gateways.slack_socket` | 1183 | — |
+| `server.gateways.slack_socket` | 1243 | — |
 | `server.gateways.zoom_gateway` | 700 | — |
 
 ## `server.routes`
 
 —
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
-| `server.routes` | 65 | — |
+| `server.routes` | 67 | — |
 | `server.routes.animas` | 1299 | — |
 | `server.routes.approve` | 89 | — |
 | `server.routes.assets` | 1738 | — |
 | `server.routes.attachment_preview` | 741 | — |
 | `server.routes.auth` | 147 | — |
-| `server.routes.channels` | 914 | — |
-| `server.routes.chat` | 459 | — |
+| `server.routes.channels` | 971 | — |
+| `server.routes.chat` | 496 | — |
 | `server.routes.chat_chunk_handler` | 265 | — |
 | `server.routes.chat_emotion` | 8 | — |
 | `server.routes.chat_files` | 99 | — |
 | `server.routes.chat_images` | 80 | — |
 | `server.routes.chat_models` | 60 | — |
-| `server.routes.chat_producer` | 346 | — |
+| `server.routes.chat_producer` | 364 | — |
 | `server.routes.chat_resume` | 114 | — |
 | `server.routes.chat_ui_state` | 101 | — |
 | `server.routes.chat_ws_effects` | 55 | — |
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
-| `server.routes.hub` | 67 | — |
-| `server.routes.internal` | 1604 | — |
+| `server.routes.hub` | 102 | — |
+| `server.routes.internal` | 1676 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
 | `server.routes.memory_routes` | 532 | — |
 | `server.routes.phone` | 419 | — |
 | `server.routes.phone_stream` | 258 | — |
-| `server.routes.sessions` | 949 | — |
+| `server.routes.sessions` | 951 | — |
 | `server.routes.setup` | 604 | — |
 | `server.routes.skills` | 132 | — |
 | `server.routes.system` | 1217 | — |
 | `server.routes.taskboard` | 237 | — |
-| `server.routes.timeline` | 241 | — |
+| `server.routes.timeline` | 249 | — |
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |
-| `server.routes.voice` | 227 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
-| `server.routes.webhooks` | 503 | — |
+| `server.routes.vault_routes` | 536 | — |
+| `server.routes.voice` | 334 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
+| `server.routes.webhooks` | 518 | — |
 | `server.routes.websocket_route` | 50 | — |
 
 ## `server.services`
@@ -1209,7 +1220,7 @@ Voice input/output and voice dialogue.
 | `server.supervisor._mgr_health（非公開）` | 470 | Health check mixin for ProcessSupervisor. |
 | `server.supervisor._mgr_rag_repair（非公開）` | 278 | Supervised RAG repair mixin for ProcessSupervisor. |
 | `server.supervisor._mgr_reconcile（非公開）` | 335 | Reconciliation mixin for ProcessSupervisor. |
-| `server.supervisor._mgr_scheduler（非公開）` | 1291 | System scheduler mixin for ProcessSupervisor. |
+| `server.supervisor._mgr_scheduler（非公開）` | 1310 | System scheduler mixin for ProcessSupervisor. |
 | `server.supervisor.activity_schedule` | 100 | — |
 | `server.supervisor.auto_updater` | 198 | — |
 | `server.supervisor.manager` | 1308 | Process Supervisor - Manages lifecycle of Anima child processes. |

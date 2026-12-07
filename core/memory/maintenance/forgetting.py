@@ -46,9 +46,8 @@ FORGETTING_MAX_ACCESS_COUNT = 2  # Max access count to still be eligible for del
 PROTECTED_MEMORY_TYPES = frozenset({"skills"})
 
 # [IMPORTANT] safety net: after this many days without access,
-# important chunks lose protection (conceptual integration should
-# have happened by then via weekly consolidation prompts).
-IMPORTANT_SAFETY_NET_DAYS = 365
+# important chunks lose protection and enter normal forgetting.
+IMPORTANT_SAFETY_NET_DAYS = 90
 
 # Procedure-specific forgetting thresholds (more lenient than knowledge)
 PROCEDURE_INACTIVITY_DAYS = 180  # Days since last use (vs 90 for knowledge)
@@ -212,7 +211,7 @@ class ForgettingEngine:
         - ``importance == "important"`` ([IMPORTANT] tag), unless the
           top-level important safety net has expired
         - ``protected is True`` (manual protection flag)
-        - ``version >= 3`` (mature procedure that survived reconsolidation)
+        - ``version >= 3`` (mature procedure revised several times)
         """
         if metadata.get("importance") == "important" and not important_expired:
             return True

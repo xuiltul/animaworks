@@ -316,7 +316,7 @@ class TestBuildSystemPrompt:
         assert prompt.index("IDENTITY_MARKER") < prompt.index("SOUL_MARKER") < prompt.index("AGENTS_MARKER")
 
     def test_skills_not_in_system_prompt(self, tmp_path, data_dir):
-        """Skills are not listed in memory_guide — they appear in skill_catalog section."""
+        """Skills are not listed in memory_guide; own skills appear in the skill_catalog section."""
         anima_dir = tmp_path / "animas" / "alice"
         anima_dir.mkdir(parents=True)
         (anima_dir / "IDENTITY.md").write_text("I am Alice", encoding="utf-8")
@@ -357,7 +357,8 @@ class TestBuildSystemPrompt:
             prompt = result.system_prompt
             assert "スキルと手順書" not in prompt
             assert "skills/coding/SKILL.md: Write code" in prompt
-            assert "common_skills/deploy/SKILL.md" in prompt
+            # Common skills are found with search_memory, not listed.
+            assert "common_skills/deploy/SKILL.md" not in prompt
             assert "<available_skills>" in prompt
 
     def test_memory_guide_only_receives_absolute_root(self, tmp_path, data_dir):

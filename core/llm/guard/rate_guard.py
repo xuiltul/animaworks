@@ -197,7 +197,7 @@ class LlmRateGuard:
         if block_s <= 0:
             block_s = float(cfg.default_block_seconds)
         is_quota = reason == "quota_exhausted"
-        uses_quota_window = is_quota or reason == "auth"
+        uses_quota_window = is_quota or reason in ("auth", "model_unavailable")
         clamp_s = (
             min(cfg.quota_block_seconds, cfg.max_quota_block_seconds) if uses_quota_window else cfg.max_block_seconds
         )

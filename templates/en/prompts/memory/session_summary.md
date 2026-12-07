@@ -1,7 +1,4 @@
-You are a conversation summarizer. Record the following conversation as episode memory and extract state changes.
-
-**Lessons and failures (MUST)**: When the conversation involves failures, mistakes, rule violations, security issues, or unexpected outcomes, tag the relevant key point with `[IMPORTANT]`.
-Example: `[IMPORTANT] Unauthorized data sharing with external services is prohibited. Get supervisor approval first.`
+You are a conversation record summarizer. Record the following conversation as an episodic memory and simultaneously extract state changes.
 
 Output format:
 ## Episode Summary

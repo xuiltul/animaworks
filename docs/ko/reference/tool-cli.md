@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/tool-cli.md -->
-<!-- i18n: source-sha256=658df3f85c8666e262c051000087778fe185fc827a30ab7bc1a82f8131c61935 generated=2026-11-07 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=829415defa08ec0c0717e4674790400d6b8cd237a93d1244544d14f9384e260f generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 도구 CLI 참조: `animaworks-tool`
 
@@ -95,6 +95,31 @@ enclave 작업의 상태, 경과 시간, 진행 상황 및 완료 시 확인된 
 | `spreadsheet_id` | string | 예 | 스프레드시트 ID 또는 전체 docs.google.com URL |
 | `value_input_option` | string | 아니요 | 입력 해석 방식: USER_ENTERED(기본값) 또는 RAW |
 | `values` | array | 예 | 셀 값의 2차원 배열(행 목록) |
+
+## `meeting_board`
+
+참석 중인 회의(회의 브리지)에서 화면 공유 보드에 Markdown을 표시한다. 보드 전체가 교체된다. 빈 text로 공유를 종료한다
+
+| 인수 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `file` | string | 아니요 | Markdown 파일(상대 경로는 자신의 폴더 기준) |
+| `text` | string | 아니요 | 파일 대신 전달하는 Markdown(빈 값이면 공유 종료) |
+
+## `meeting_chat`
+
+참석 중인 회의(회의 브리지)의 채팅에 작성한다
+
+| 인수 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `text` | string | 예 | 작성할 문장 |
+
+## `meeting_leave`
+
+참석 중인 회의(회의 브리지)에서 음성이 끝난 후 퇴장한다
+
+| 인수 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| — | — | — | — |
 
 ## `slack_channel_post`
 

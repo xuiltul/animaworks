@@ -26,6 +26,6 @@
 같은 Anima의 다른 worker가 병렬 실행 중인 태스크(착수 시점의 스냅샷):
 {active_workers}
 
-## 지시
-완료하면 `update_task(task_id="{task_id}", status="done", result="성과와 검증 요약")`을 호출한다. 대기나 중단이 필요하면 `update_task(task_id="{task_id}", status="pending", summary="이유와 다음에 필요한 조건")`으로 기록하고 종료한다. 더 이상 필요 없는 작업은 `status="cancelled"`로 닫는다. 다른 worker와 공유하는 자원을 변경할 때는 충돌을 확인하고 기존 성과를 덮어쓰지 않는다.
-합격·불합격이나 작업을 수행할 수 없는 이유처럼 판단이나 결론을 내렸다면 `done`으로 설정하고 `result`에 판단을 적는다. `pending`은 회신이나 다른 태스크 완료 같은 외부 사건을 기다릴 때만 사용하고, `summary`에 무엇을 기다리는지 적는다. 기다리는 이유는 `waiting_for`에도 적으며, 태스크나 시각 대기는 충족되면 자동으로 재개된다. 범위를 좁히거나 넓히거나 나눌 때는 `scope_note`에 적어 요청자에게 전달한다.
+## 지침
+완료되면 `update_task(task_id="{task_id}", status="done", result="成果と検証の要約")`을 호출한다. 대기나 중단이 필요하면 `update_task(task_id="{task_id}", status="pending", summary="理由と次に必要な条件")`로 기록하고 종료한다. 불필요해진 작업은 `status="cancelled"`로 닫는다. 다른 worker와 공유하는 자원을 변경할 때는 경합을 확인하고, 기존 성과를 덮어쓰지 않는다.
+합격 여부나 실행할 수 없는 이유 등의 판정·결론을 내리면 `done`으로 하고 `result`에 판정을 쓴다. 대기할 때는 `pending`인 채로 유지하고, `waiting_for`에 무엇이 갖춰지면 진행할 수 있는지를 쓴다(작업·시각·회신·GitHub에서 확인할 수 있는 조건). task와 time은 자동으로 재개하고, 회신과 GitHub 조건은 heartbeat로 확인한다. 범위를 좁히거나 넓히거나 나눌 때는 `scope_note`에 쓰고 의뢰한 곳에 전달한다.

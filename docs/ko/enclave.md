@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/enclave.md -->
-<!-- i18n: source-sha256=5701cf72575d7e423814012d8d82a280e5945f54619937c7e9ba7776790cfade generated=2026-11-05 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=43d22463efb9e718e7ba08bafab461149512a1b81bd631a59c84cc9c64e053a0 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 > 확인한 커밋: f448d7b0
 
@@ -46,7 +46,7 @@ id -u "$HOST_USER"
 
 ## 격리 측 설정
 
-격리 사용자의 `~/.animaworks/config.json`에 `enclave`을 설정한다. `datasets.<name>.path`는 data directory 기준 상대 경로이며, `.jsonl` 파일을 지정한다. `searchable_fields`에 없는 항목은 검색 대상이 되지 않는다.
+격리 사용자의 `~/.animaworks/config.json`에 `enclave`을 설정한다. `datasets.<name>.path`는 data directory로부터의 상대 경로이며, `.jsonl` 파일을 지정한다. `searchable_fields`에 없는 항목은 검색 대상이 되지 않는다.
 
 ```json
 {
@@ -80,13 +80,13 @@ id -u "$HOST_USER"
 }
 ```
 
-`allowed_llm_credentials`에는 격리 측의 각 anima가 실제로 사용하는 인증 정보 이름만 나열한다. `external_tasks.enabled`은 초기값이 `true`이므로, 격리 측에서는 `false`으로 설정한다. 새로 만든 anima의 `permissions.json`은 `file_roots`가 `["/"]`으로 되어 있으므로, anima 자체의 디렉터리 등 필요한 범위로 수정한다(그대로 두면 시작 시 가드가 시작을 거부한다). 격리 모드에서는 Slack·Discord·Zoom·GitHub Webhook 게이트웨이를 시작하지 않는다. 다른 시작 시 가드도 충족해야 하므로 이벤트 내보내기나 외부 메시지 연동을 활성화하지 말고, 각 anima의 `permissions.json`에서 파일 접근을 필요한 범위로 제한한다. entry anima의 외부 도구를 제한할 경우 `enclave_records`를 허용한다.
+`allowed_llm_credentials`에는 격리 측의 각 anima가 실제로 사용하는 인증 정보 이름만 열거한다. `external_tasks.enabled`은 초기값이 `true`이므로, 격리 측에서는 `false`으로 한다. 새로 만든 anima의 `permissions.json`은 `file_roots`가 `["/"]`이 되어 있으므로, anima 자체의 디렉터리 등 필요한 범위로 다시 작성한다(그대로 두면 시작 시 가드가 시작을 거부한다). 격리 모드에서는 Slack・Discord・Zoom・GitHub Webhook의 게이트웨이를 시작하지 않는다. `human_notification`(call_human의 발송 대상)는 활성화할 수 있다. 외부 발송 대상으로 나가는 제목과 본문은 게이트웨이의 응답과 같은 egress 스테이지를 거쳐 감사 기록에 남고, 스테이지가 막은 것은 외부로 나가지 않는다(격리 측의 Web UI에는 원래 문면으로 도달한다). 발송 대상과 통신하려면 pf의 외향 제한에서 해당 목적지를 허용해 두어야 한다. 다른 시작 시 가드도 충족해야 하므로, 이벤트 내보내기나 외부 메시지 연동을 활성화하지 않고, 각 anima의 `permissions.json`에서 파일 액세스를 필요한 범위로 제한한다. entry anima의 외부 도구를 제한하는 경우 `enclave_records`을 허용한다.
 
-서로 다른 thread의 ask를 gateway의 `max_concurrency`까지 병렬 실행하려면, entry anima의 `status.json`에 `chat_max_concurrency`(1~10)을 설정하고 gateway의 `max_concurrency` 이상으로 설정한다. SQL 소스의 SSM 터널을 고정 포트(`tunnel.local_port`)로 사용하는 경우에는 `tunnel.local_port_count`을 동시 실행 수에 맞춘다. 각 프로세스는 `local_port`에서 시작하는 연속 포트 중 비어 있는 포트 하나를 예약해 사용한다. egress firewall의 `--loopback-ports`에는 해당 범위를 `33061-33070`와 같이 전달한다.
+서로 다른 thread의 ask를 gateway의 `max_concurrency`까지 병렬 실행하려면, entry anima의 `status.json`에 `chat_max_concurrency`(1〜10)을 설정하고, gateway의 `max_concurrency` 이상으로 한다. SQL 소스의 SSM 터널은 소스마다 1개를 모든 프로세스에서 공유한다(동시에 실행되는 쿼리는 1개의 터널 안에서 다중화된다). 고정 포트(`tunnel.local_port`)로 사용하는 경우, 터널을 다시 연결할 때는 `local_port`부터 시작하는 연속 포트 중 비어 있는 것을 1개 예약한다. 이전 터널이 포트를 놓기 전에 다시 연결하는 경우가 있으므로, `tunnel.local_port_count`은 2 이상으로 한다. egress firewall의 `--loopback-ports`에는 그 범위를 `33061-33070`처럼 전달한다.
 
-masker의 `profile`는 `default`과 `personal_dates` 중에서 선택한다. `default`은 모든 날짜를 `[MASK-DATE]`로 바꾼다. `personal_dates`은 생년월일과 같은 제목이 붙은 날짜, ‘출생’이 뒤따르는 날짜, 일본 연호 날짜, 2015년 이전 날짜만 가리고, 장애 발생 시각과 같은 날짜는 남긴다. 버그 조사 결과를 반환하는 용도라면 `personal_dates`을 사용한다.
+masker의 `profile`은 `default`과 `personal_dates` 중에서 선택한다. `default`는 날짜를 모두 `[MASK-DATE]`으로 한다. `personal_dates`은 생년월일 등 제목이 붙은 날짜・「태어남」이 이어지는 날짜・일본력 날짜・2015년 이전의 날짜만 마스킹하고, 장애 발생 일시 같은 날짜는 남긴다. 버그 조사 결과를 반환하는 용도에서는 `personal_dates`를 사용한다.
 
-인증에는 `auth.json`의 password 모드를 사용하고, localhost를 신뢰하지 않도록 설정한다. 비밀번호의 평문은 저장하지 말고, `password_hash`에는 애플리케이션이 생성한 Argon2id 해시를 설정한다.
+인증에는 `auth.json`의 password 모드를 사용하고, localhost를 신뢰하지 않는 설정으로 한다. 비밀번호 평문은 저장하지 않고, `password_hash`에는 앱이 생성한 Argon2id 해시를 설정한다.
 
 ```json
 {
@@ -104,7 +104,7 @@ masker의 `profile`는 `default`과 `personal_dates` 중에서 선택한다. `de
 }
 ```
 
-`password_hash`의 값은 형식을 나타내는 플레이스홀더이므로 그대로 사용하지 않는다. 인증 사용자를 Web UI의 사용자 설정에서 만들었다면 생성된 해시를 유지한다.
+`password_hash`의 값은 형식을 나타내는 플레이스홀더이며, 그대로 사용하지 않는다. 인증 사용자를 Web UI의 사용자 설정에서 생성한 경우에는 생성된 해시를 보관한다.
 
 ## systemd로 시작하기
 
@@ -119,9 +119,9 @@ systemctl enable --now animaworks-enclave@aw-enclave.service
 
 템플릿은 `User=%i`, 전용 `RuntimeDirectory`, `UMask=0077`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=strict`를 설정한다. 쓰기 대상은 `/home/%i/.animaworks`만 허용하고, `ProtectHome=tmpfs` 및 `BindPaths=/home/%i`를 통해 해당 사용자의 home만 공개한다. 예시의 HTTP 포트는 본체 측과 충돌하지 않는 값으로 설정한다. gateway는 Unix 소켓으로 통신하므로 HTTP bind address는 loopback으로 제한한다.
 
-## macOS에서 시작
+## macOS에서의 시작
 
-macOS에서는 systemd 대신 launchd를 사용한다. 격리용 OS 사용자와 그룹을 만들고, 본체 측 사용자를 그룹에 추가한다(아래는 예시다. uid는 500 미만의 비어 있는 번호를 사용한다).
+macOS에서는 systemd 대신 launchd를 사용한다. 격리용 OS 사용자와 그룹을 만들고, 본체 측 사용자를 그룹에 추가한다(이하는 예시. uid는 500 미만의 빈 번호를 사용한다).
 
 ```bash
 dseditgroup -o create -i 299 animaworks-enclave
@@ -129,15 +129,15 @@ sysadminctl -addUser _awenclave -UID 299 -GID 299 -shell /usr/bin/false -home /U
 dseditgroup -o edit -a "$HOST_USER" -t user animaworks-enclave
 ```
 
-소켓은 재시작해도 사라지지 않는 위치에 두고, 디렉터리를 격리 사용자와 그룹의 `0750`로 설정한다(예: `/usr/local/var/animaworks-enclave`). macOS의 gateway는 접속한 쪽의 uid를 `LOCAL_PEERCRED`으로 확인한다. `allowed_peer_uids`를 지정하는 방법은 Linux와 같다.
+소켓은 재시작으로 사라지지 않는 곳에 두고, 디렉터리를 격리 사용자와 그룹의 `0750`로 한다(예: `/usr/local/var/animaworks-enclave`). macOS의 gateway는 접속 원본 uid를 `LOCAL_PEERCRED`으로 확인한다. `allowed_peer_uids`의 지정 방법은 Linux와 같다.
 
-macOS 업데이트로 소켓 디렉터리가 사라질 수 있다. 상위 디렉터리에 격리 사용자가 쓸 수 없는 배치에서는 격리 인스턴스가 디렉터리를 다시 만들 수 없어 시작에 계속 실패한다. `com.animaworks.enclave-rundir.plist`를 읽어 두면 시작 시 root가 디렉터리를 다시 만든다.
+macOS 업데이트로 소켓 디렉터리가 사라질 수 있다. 상위 디렉터리에 격리 사용자가 쓸 수 없는 배치에서는, 격리 인스턴스가 디렉터리를 다시 만들 수 없어 시작에 계속 실패한다. `com.animaworks.enclave-rundir.plist`를 읽어 두면, 시작 시 root가 디렉터리를 다시 만든다.
 
-`templates/_shared/launchd/com.animaworks.enclave.plist`는 격리 인스턴스의 LaunchDaemon(`UserName`·`Umask=0077`)이고, `com.animaworks.enclave-egress.plist`은 외부 통신 제한을 시작 시와 매시간 적용하는 root의 LaunchDaemon이며, `com.animaworks.enclave-rundir.plist`은 소켓 디렉터리를 시작 시 다시 만드는 root의 LaunchDaemon이다. 사용자 이름·경로·포트를 바꿔 `/Library/LaunchDaemons/`에 두고, `launchctl bootstrap system <plist>`으로 불러온다. 비밀 정보는 `enclave.secrets_dir`에 격리 사용자가 소유한 `0600` 파일로 두고, 디렉터리를 `0700`으로 설정한다.
+`templates/_shared/launchd/com.animaworks.enclave.plist`은 격리 인스턴스의 LaunchDaemon(`UserName`・`Umask=0077`・`ProcessType=Interactive`), `com.animaworks.enclave-egress.plist`은 외향 통신 제한을 시작 시와 매시 적용하는 root의 LaunchDaemon, `com.animaworks.enclave-rundir.plist`은 소켓 디렉터리를 시작 시 다시 만드는 root의 LaunchDaemon이다. 사용자 이름・경로・포트를 치환하여 `/Library/LaunchDaemons/`에 두고, `launchctl bootstrap system <plist>`으로 읽어 들인다. `ProcessType`를 쓰지 않으면 launchd가 CPU와 I/O를 제한한다. 호스트가 혼잡하면 서버 시작에 몇 분이 걸리고, anima의 프로세스가 소켓을 만드는 마감일(15초)에間に合わず, 격리 인스턴스로의 요청이 모두 `Anima not found`로 실패한다. `ProcessType`을 추가하거나 변경했을 때는, `kickstart`이 아니라 `bootout`한 후 `bootstrap`한다(`kickstart`은 plist를 다시 읽지 않는다). 비밀은 `enclave.secrets_dir`에 격리 사용자 소유의 `0600` 파일로 두고, 디렉터리를 `0700`으로 한다.
 
-외부 통신은 `scripts/enclave/egress_firewall.py --backend pf`로 제한한다. 규칙은 pf의 앵커 `com.apple/250.AnimaworksEnclave`에 불러오며, 기본 `/etc/pf.conf`에서 평가되므로 `pf.conf`은 수정하지 않는다. macOS에서는 pf가 `lo0`을 평가 대상에서 제외(skip)하는 경우가 있어, 그대로 두면 격리 측에서 본체의 API 같은 loopback 서비스에 접속할 수 있다. `--apply`는 적용할 때마다 `lo0`의 skip을 해제한다. pf의 `user` 지정은 TCP와 UDP에만 적용된다. 스크립트는 본체 측과 격리 측 어느 쪽 사용자도 수정할 수 없는 root 소유 위치에 복사해 사용한다.
+외향 통신 제한은 `scripts/enclave/egress_firewall.py --backend pf`로 한다. 규칙은 pf의 앵커 `com.apple/250.AnimaworksEnclave`에 읽혀지고, 표준 `/etc/pf.conf`에서 평가되므로 `pf.conf`은 다시 쓰지 않는다. macOS에서는 pf가 `lo0`을 평가 대상 외(skip)로 하고 있는 경우가 있어, 그대로라면 격리 측에서 본체의 API 등 loopback 상의 서비스에 도달한다. `--apply`는 적용할 때마다 `lo0`의 skip을 해제한다. pf의 `user` 지정은 TCP와 UDP에만 효력이 있다. pf는 새 연결의 첫 SYN이나 UDP에서 소켓의 소유자를 찾을 수 없는 경우가 있어(macOS의 실측으로 부하 시 수천 회에 1회), 그 패킷은 어떤 `user` 규칙에도 해당하지 않고 기본으로 통과한다. 따라서 pf의 규칙은, 이 호스트의 주소에서 나가는 소유자 불명의 SYN을 막는다. 이는 호스트의 모든 사용자에게 효력이 있다(SYN은 재전송으로 통과한다. 전송 통신에는 적용하지 않는다). 소유자 불명의 UDP에는 Tailscale의 STUN이나 NAT-PMP가 항상 있으므로 막지 않고, 격리 측의 UDP는 같은 비율로 누출될 수 있다. 스크립트는 본체 측과 격리 측 어느 사용자도 다시 쓸 수 없는 root 소유의 장소로 복사하여 사용한다.
 
-launchd에는 unit 간 의존 관계가 없으므로, 격리 측 config의 `enclave.egress_probe`에 차단되어야 할 대상(`HOST:PORT` 목록)을 지정한다. 시작 시 실행되는 가드는 각 대상에 TCP 접속을 시도하고, 접속에 성공하면 시작을 거부한다. 외부 대상 외에도 본체 측 API 같은 loopback 대상을 포함하면 loopback 제한이 해제된 경우도 감지할 수 있다. 제한이 불러와지기 전에 시작하더라도 제한이 없으면 작동하지 않는다. Linux에서도 같은 설정을 사용할 수 있다.
+launchd에는 unit 간 의존이 없으므로, 격리 측 config의 `enclave.egress_probe`에 차단되어야 할 목적지(`HOST:PORT`의 리스트)를 지정한다. 시작 시 가드는 각 목적지로 TCP 연결을 시도하고, 연결되면 시작을 거부한다. 외부 목적지에 더해, 본체 측의 API 등 loopback 상의 목적지도 넣어 두면, loopback의 제한이 해제되어 있는 것도 검출할 수 있다. 제한이 읽혀지기 전에 시작해도, 제한 없이는 동작하지 않는다. Linux에서도 같은 설정을 사용할 수 있다.
 
 ## 한 대에 여러 개의 격리 인스턴스를 두기
 
@@ -252,9 +252,9 @@ install -m 0600 -o root -g root db-password /etc/credstore/animaworks-enclave/aw
 install -m 0600 -o root -g root aws-creds  /etc/credstore/animaworks-enclave/aw-enclave/aws-creds
 ```
 
-### sql_sources 설정 예시
+### sql_sources 설정 예
 
-`enclave.sql_sources`에 읽기 전용 데이터 소스를 정의한다. `password_secret`는 비밀 정보의 이름이다. `tunnel`을 설정하면 SSM Session Manager의 포트 포워딩(배스천 경유)으로 RDS에 연결한다. `aws_secret`의 내용은 `{"aws_access_key_id": "...", "aws_secret_access_key": "..."}`의 JSON이다.
+`enclave.sql_sources`에 읽기 전용 데이터 소스를 정의합니다. `password_secret`는 비밀의 이름입니다. `tunnel`을 설정하면, SSM Session Manager의 포트 포워딩(배스천 경유)으로 RDS에 접속합니다. `aws_secret`의 내용은 `{"aws_access_key_id": "...", "aws_secret_access_key": "..."}`의 JSON입니다.
 
 ```json
 {
@@ -289,7 +289,9 @@ install -m 0600 -o root -g root aws-creds  /etc/credstore/animaworks-enclave/aw-
 }
 ```
 
-`app_key_secret`은 Laravel의 APP_KEY를 한 줄에 하나씩 저장한 비밀 파일 이름이다. `base64:` 형식과 UTF-8 키를 처리하며, 첫 줄을 현재 키로, 그 다음 줄부터 이전 키로 사용해 복호화를 시도한다. `decrypt_columns`은 결과 열 이름(alias 적용 후)을 `re.search`로 대조하는 정규식이다. 해당 열의 문자열 셀은 Laravel AES-256-CBC 형식으로 복호화를 시도하며, 복호화할 수 없는 값은 그대로 반환한다. SQL 조회 행은 복호화 후, 셀을 자르기 전에 raw 파일에 저장되며 도구 결과의 `raw_path`에서 전체 내용을 Read할 수 있다. SSL은 기본적으로 필수다. RDS CA를 사용하는 경우 `ssl_ca`에 CA 경로를 지정한다. 호스트 이름 검증을 비활성화해야 한다면 `ssl_verify_identity: false`(기본값)을 그대로 두되, 터널을 경유하기 때문에 호스트 이름이 일치하지 않는 점을 고려한다.
+터널(`session-manager-plugin`의 프로세스)은 연결한 프로세스가 종료되어도 남고, 다음 쿼리의 프로세스가 그대로 사용한다. `idle_shutdown_s` 동안 사용되지 않으면, 다음에 사용하는 프로세스나, 연결한 프로세스가 아직 동작 중이면 그 정기 점검이 닫는다. 둘 다 없을 때는 Session Manager의 유휴 타임아웃으로 끊긴다. 터널의 기록은 `<data_dir>/run/ssm-tunnels/<ソース名>.json`(`0600`)에 둔다. `aws_secret`의 키는 플러그인의 환경 변수로 전달한다(명령줄에는 올리지 않는다). 플러그인은 이 키로 `OpenDataChannel`에 SigV4로 서명한다. AWS는 2027-05-28부터, 이 서명과 IAM의 `ssmmessages:OpenDataChannel` 허가를 필수로 한다. 플러그인은 1.2.764.0 이상을 사용하고, IAM 사용자에게는 자신의 세션(`arn:aws:ssm:*:*:session/${aws:username}-*`)에 대한 `ssmmessages:OpenDataChannel`을 허용한다.
+
+`app_key_secret`는 Laravel의 APP_KEY를 1줄 1키로 저장한 비밀 파일명입니다. `base64:` 형식과 UTF-8의 키를 다루며, 첫 줄을 현재 키, 이후 줄을 이전 키로 시도합니다. `decrypt_columns`은 결과 열명(alias 적용 후)에 `re.search`로 대조하는 정규식입니다. 대응하는 열의 문자열 셀은 Laravel AES-256-CBC 형식의 복호를 시도하고, 복호할 수 없는 값은 그대로 반환합니다. SQL의 취득 행은 복호 후・셀 잘림 전에 raw 파일에 저장되고, 도구 결과의 `raw_path`에서 전문을 Read할 수 있습니다. SSL은 기본으로 필수입니다. RDS의 CA를 사용하는 경우에는 `ssl_ca`에 CA의 경로, 호스트명 검증의 무효화가 필요하면 `ssl_verify_identity: false`(기본) 그대로 터널 경유이므로 호스트명이 일치하지 않는 점을 고려해 주세요.
 
 ### doctor 보는 방법
 

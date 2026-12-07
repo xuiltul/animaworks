@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py api -->
-<!-- generator: gen_reference/1  kind: api  source-sha256: 2d88eb76cf5ada3c9b8bbdf355db2c7d3dda05eae677a7821b519990e93cd144 -->
+<!-- generator: gen_reference/1  kind: api  source-sha256: 1a75865375bdd943f49849a253d08c8f62dbba5d64dd2e9232bd635ea09331fa -->
 
 # API リファレンス
 
@@ -140,6 +140,7 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/hub.py`
 
+| GET | `/api/hub/info` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/hub.py:hub_info` |
 | GET | `/api/hub/members` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/hub.py:list_hub_members` |
 | GET | `/api/hub/members/{member_id}/avatar` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/hub.py:hub_member_avatar` |
 
@@ -179,6 +180,9 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 | POST | `/api/internal/vector/query` | 内部 | 内部サービス向けのベクトル検索を実行します。 | `server/routes/internal.py:vector_query` |
 | POST | `/api/internal/vector/update-metadata` | 内部 | — | `server/routes/internal.py:vector_update_metadata` |
 | POST | `/api/internal/vector/upsert` | 内部 | — | `server/routes/internal.py:vector_upsert` |
+| POST | `/api/internal/voice/meeting-board` | 内部 | Put Markdown on the board the calling Anima's meeting sees through screen sharing ("" takes it down). | `server/routes/internal.py:internal_meeting_board` |
+| POST | `/api/internal/voice/meeting-chat` | 内部 | Write in the chat of the meeting the calling Anima attends (through its meeting bridge page). | `server/routes/internal.py:internal_meeting_chat` |
+| POST | `/api/internal/voice/meeting-leave` | 内部 | Leave the meeting the calling Anima attends, once its voice has finished (through its bridge page). | `server/routes/internal.py:internal_meeting_leave` |
 | POST | `/api/internal/workspace/grant` | 内部 | Apply a human-origin workspace grant through root-owned writers. | `server/routes/internal.py:internal_workspace_grant` |
 | GET | `/api/messages/{message_id}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return the full JSON of a stored message by its ID. | `server/routes/internal.py:get_message` |
 
@@ -295,8 +299,21 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 | PUT | `/api/users/me/password` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Change (or initially set) the current user's password. | `server/routes/users.py:change_password` |
 | DELETE | `/api/users/{username}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Delete a user (owner only, cannot delete self). | `server/routes/users.py:delete_user` |
 
+## `server/routes/vault_routes.py`
+
+| POST | `/api/vault/check` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_check` |
+| POST | `/api/vault/hub-members/{member_id}/reissue-token` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_reissue_hub_token` |
+| POST | `/api/vault/migrate-config` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_migrate_config` |
+| GET | `/api/vault/overview` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_overview` |
+| PUT | `/api/vault/shared/{key}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_set_shared` |
+| POST | `/api/vault/shared/{key}/delete` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_delete_shared` |
+| POST | `/api/vault/shared/{key}/rollback` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_rollback_shared` |
+| POST | `/api/vault/sync/apply` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_sync_apply` |
+| POST | `/api/vault/sync/plan` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_sync_plan` |
+
 ## `server/routes/voice.py`
 
+| GET | `/api/voice/meeting-profile/{name}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | What the meeting page needs from the Anima's ``meeting.json``: name, wake words, picture. | `server/routes/voice.py:meeting_profile` |
 | WS | `/ws/voice/{name}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Voice conversation WebSocket for a specific Anima. | `server/routes/voice.py:voice_websocket` |
 
 ## `server/routes/webhooks.py`

@@ -1,23 +1,28 @@
 {
   "claude-opus-5-5": {
     "mode": "S",
-    "context_window": 200000
+    "context_window": 200000,
+    "harness_profile": "lean"
   },
   "claude-sonnet-5-5": {
     "mode": "S",
-    "context_window": 200000
+    "context_window": 200000,
+    "harness_profile": "lean"
   },
   "claude-opus-4-6": {
     "mode": "S",
-    "context_window": 200000
+    "context_window": 200000,
+    "harness_profile": "lean"
   },
   "claude-sonnet-4-6": {
     "mode": "S",
-    "context_window": 200000
+    "context_window": 200000,
+    "harness_profile": "lean"
   },
   "claude-*": {
     "mode": "S",
-    "context_window": 200000
+    "context_window": 200000,
+    "harness_profile": "lean"
   },
   "anthropic/claude-*": {
     "mode": "A",
@@ -26,6 +31,11 @@
   "codex/gpt-5.4": {
     "mode": "C",
     "context_window": 272000
+  },
+  "codex/gpt-6*": {
+    "mode": "C",
+    "context_window": 272000,
+    "harness_profile": "lean"
   },
   "codex/o4-mini": {
     "mode": "C",

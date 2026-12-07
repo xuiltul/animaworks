@@ -60,7 +60,7 @@
 
 ---
 
-### 구체적인 예시
+### 구체 예
 
 ```
 # 名前を間違えていた場合
@@ -76,8 +76,6 @@ send_message(
     reply_to="msg-abc123",     # 任意: 元メッセージのID
     thread_id="thread-xyz789"  # 任意: スレッドID
 )
-
-# 確認・お礼・称賛だけのメッセージには返信しない。全体共有が必要なら `animaworks-tool board post <channel> <text>` を使用
 ```
 
 ---
@@ -384,12 +382,12 @@ send_message(
 
 ### 대처 절차
 
-1. **오류 내용을 확인한다**: `to`의 해결처, intent(`report` / `question`), 채널 ACL, 회사 경계, 외부 API의 응답을 확인한다
-2. **중복 전송을 확인한다**: 동일 run에서 이미 보낸 수신처에는 추가 DM을 보낼 수 없다. 수신처 수를 이유로 기다릴 필요는 없다
-3. **배송 실패를 조사한다**: Slack / Chatwork 등 외부 채널의 경우 반환된 배송 오류와 연결 설정을 확인한다
-4. **Inbox의 Provider 오류의 경우**: `rate_guard`이 지정하는 복구 시간 후에 읽지 않은 메시지가 재처리된다
+1. **오류 내용을 확인한다**: `to` 의 해결 대상, intent(`report` / `question`), 채널 ACL, 회사 경계, 외부 API 의 응답을 확인한다
+2. **중복 전송을 확인한다**: 동일 run 에서 이미 보낸 수신처에는 추가 DM 을 보낼 수 없다. 수신처 수를 이유로 기다릴 필요는 없다
+3. **배송 실패를 조사한다**: Slack / Chatwork 등 외부 채널의 경우에는 반환된 배송 오류와 연결 설정을 확인한다
+4. **Inbox 의 Provider 오류인 경우**: `rate_guard` 이 지정하는 회복 시간 후에 미독 메시지가 재처리된다
 
-자세한 내용은 `communication/sending-limits.md`를 참조한다.
+자세한 내용은 `common_knowledge/communication/sending-limits.md` 를 참조.
 
 ---
 

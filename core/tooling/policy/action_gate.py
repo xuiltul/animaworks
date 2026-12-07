@@ -136,15 +136,27 @@ def _json_query(tool_name: str, args: dict[str, Any] | None) -> str:
     return f"{tool_name} {args_text[:500]}"
 
 
+def action_rules_enabled() -> bool:
+    """Return ``memory.action_rules_enabled`` (off by default and on config errors)."""
+    try:
+        from core.config import load_config
+
+        return load_config().memory.action_rules_enabled is True
+    except Exception:
+        logger.debug("Action rule config lookup failed", exc_info=True)
+        return False
+
+
 def find_action_rules(anima_dir: Path, tool_name: str, args: dict | None) -> list[ActionRule]:
     """Search for ``[ACTION-RULE]`` entries relevant to a side-effect tool call.
 
-    Only rules with ``score >= 0.80`` are returned, in score descending
-    order, up to 3 entries.  Search infrastructure failures are logged at
-    debug level and produce an empty list (the call proceeds anyway).
-    Each matched rule logs one audit line.
+    Returns ``[]`` unless ``memory.action_rules_enabled`` is true.  Only rules
+    with ``score >= 0.80`` are returned, in score descending order, up to 3
+    entries.  Search infrastructure failures are logged at debug level and
+    produce an empty list (the call proceeds anyway).  Each matched rule logs
+    one audit line.
     """
-    if not tool_name:
+    if not tool_name or not action_rules_enabled():
         return []
     try:
         results = _search_action_rules(anima_dir, tool_name, _json_query(tool_name, args))

@@ -26,6 +26,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 from typing import Any
 
+from core.config.helper_models import ONE_SHOT_EXECUTION_MODES
 from core.execution.fallback_activity import run_with_model_fallback
 from core.i18n import t
 from core.paths import load_prompt
@@ -205,10 +206,29 @@ def _helper_model_variants(helper_model: Any) -> list[Any]:
             model=fallback.model,
             credential=fallback.credential,
             fallbacks=[],
+            # A fallback is never the Anima's own model, even after a self primary.
+            source=f"fallback:{helper_model.source}",
         )
         for fallback in helper_model.fallbacks
     )
     return variants
+
+
+def _is_self_helper(helper_model: Any) -> bool:
+    return getattr(helper_model, "is_self", False) is True
+
+
+def _own_model_config(base_model_config: Any, helper_model: Any) -> Any:
+    """Run a self-role agent turn exactly as the Anima runs, minus main-lane fallbacks."""
+    return base_model_config.model_copy(
+        update={
+            "max_tokens": helper_model.max_output_tokens or getattr(base_model_config, "max_tokens", 8192),
+            "fallback_model": None,
+            "fallback_models": [],
+            "background_model": None,
+            "background_credential": None,
+        }
+    )
 
 
 def _consolidation_model_config(
@@ -276,7 +296,9 @@ def _consolidation_model_config(
 
 def _consolidation_model_configs(base_model_config: Any, helper_model: Any, cfg: Any) -> list[Any]:
     return [
-        _consolidation_model_config(base_model_config, candidate, cfg)
+        _own_model_config(base_model_config, candidate)
+        if _is_self_helper(candidate)
+        else _consolidation_model_config(base_model_config, candidate, cfg)
         for candidate in _helper_model_variants(helper_model)
     ]
 
@@ -345,7 +367,7 @@ def _split_episode_prompt_to_limit(
 
 
 # Execution modes that one_shot_completion can serve (LiteLLM, Agent SDK, Codex SDK).
-_ONE_SHOT_MODES = frozenset({"a", "s", "c"})
+_ONE_SHOT_MODES = frozenset(mode.lower() for mode in ONE_SHOT_EXECUTION_MODES)
 
 
 def _episode_summary_model_configs(
@@ -369,7 +391,8 @@ def _episode_summary_model_configs(
             mode = resolve_execution_mode(cfg, candidate.model)
         except Exception:
             mode = "A"
-        if mode.lower() not in _ONE_SHOT_MODES:
+        # The resolver already checked the Anima's own (possibly explicit) mode.
+        if mode.lower() not in _ONE_SHOT_MODES and not _is_self_helper(candidate):
             continue
         key = (candidate.model, candidate.credential)
         if key in seen:
@@ -487,7 +510,7 @@ class LifecycleMixin:
         except asyncio.CancelledError:
             pass
 
-    async def run_heartbeat(self: _LifecycleHost) -> CycleResult:
+    async def run_heartbeat(self: _LifecycleHost, heartbeat_context: dict[str, Any] | None = None) -> CycleResult:
         self._get_interrupt_event("_background").clear()
         # START is logged only after the background lock is held: "START" must mean
         # "running", not "queued behind another background lane".
@@ -502,7 +525,10 @@ class LifecycleMixin:
                 await self._activity.alog("heartbeat_start", summary=t("anima.heartbeat_start"))
 
                 try:
-                    parts = await self._build_heartbeat_prompt()
+                    if heartbeat_context:
+                        parts = await self._build_heartbeat_prompt(heartbeat_context=heartbeat_context)
+                    else:
+                        parts = await self._build_heartbeat_prompt()
                     if self.messenger.has_unread():
                         logger.warning(
                             "[%s] Unread messages found during heartbeat — "
@@ -1133,13 +1159,10 @@ class LifecycleMixin:
                 )
                 raise
 
-        autolearn = self._run_autonomous_skill_learning()
         summary = result.summary or ""
         truncated = _project_consolidation_was_interrupted(result)
         if truncated:
             summary += "\n\n[TRUNCATED] Project consolidation was interrupted; partial outputs were kept."
-        if autolearn is not None and autolearn.report_lines:
-            summary = (summary + "\n\n" if summary else "") + "\n".join(autolearn.report_lines)
 
         elapsed_ms = int((_time.monotonic() - start_mono) * 1000)
         return CycleResult(
@@ -1240,10 +1263,7 @@ class LifecycleMixin:
                 message_intent="request",
             )
 
-        autolearn = self._run_autonomous_skill_learning()
         summary = result.summary or ""
-        if autolearn is not None and autolearn.report_lines:
-            summary = (summary + "\n\n" if summary else "") + "\n".join(autolearn.report_lines)
 
         elapsed_ms = int((_time.monotonic() - start_mono) * 1000)
         return CycleResult(
@@ -1252,16 +1272,6 @@ class LifecycleMixin:
             summary=summary,
             duration_ms=elapsed_ms,
         )
-
-    def _run_autonomous_skill_learning(self: _LifecycleHost):
-        """Run deterministic skill auto-learning after successful consolidation."""
-        from core.config import load_config
-
-        if not load_config().consolidation.skill_autolearn_enabled:
-            return None
-        from core.skills.autolearn_lifecycle import run_autonomous_skill_learning_for
-
-        return run_autonomous_skill_learning_for(self)
 
     async def run_cron_task(
         self: _LifecycleHost,
@@ -1376,7 +1386,7 @@ class LifecycleMixin:
                     )
 
                     # Activity log: cron executed
-                    await self._activity.alog(
+                    cron_entry = await self._activity.alog(
                         "cron_executed",
                         summary=t("anima.cron_task_summary", task=task_name),
                         content=result.summary[:500] if result else "",
@@ -1390,6 +1400,27 @@ class LifecycleMixin:
                             "skill_warnings": warning_dicts,
                         },
                     )
+
+                    # Company timeline: only LLM cron runs that actually did
+                    # something.  The noop decision reads the activity log
+                    # window [ts - duration_ms, ts], so command-cron output
+                    # follow-ups are judged by the same rule.  Command-only
+                    # runs never reach this method and are never recorded.
+                    from core.hub.timeline_activity import record_cron_activity
+
+                    # Reading the activity window is file I/O; keep it off the
+                    # event loop.
+                    await asyncio.to_thread(
+                        record_cron_activity,
+                        self.name,
+                        activity=self._activity,
+                        cron_entry=cron_entry,
+                        task_name=task_name,
+                        text=result.summary,
+                        failed=result.action == "error",
+                        stop_kind=result.stop_kind,
+                    )
+
                     if warning_dicts:
                         await self._activity.alog(
                             "cron_skill_warning",

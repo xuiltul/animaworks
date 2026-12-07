@@ -23,10 +23,10 @@ call_human(
 ### 何时使用
 
 - 紧急度为“高”的问题（数据丢失风险、安全、服务停止）
-- 需要超出自己判断范围的决策时
-- 顶层 Anima 没有上司时的升级
+- 需要做出超出自己判断范围的决策时
+- 在顶级 Anima 中没有上司时的升级
 
-详细判断标准请参阅 `troubleshooting/escalation-flowchart.md`。
+详细判断标准请参阅 `reference/troubleshooting/escalation-flowchart.md`。
 
 ### 区分使用
 

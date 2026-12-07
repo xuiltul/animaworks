@@ -1,0 +1,13 @@
+[Unit]
+Description=openbox on :99 (Zoom window)
+After=xvfb@99.service
+Requires=xvfb@99.service
+
+[Service]
+Environment=DISPLAY=:99
+ExecStart=/usr/bin/openbox
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
