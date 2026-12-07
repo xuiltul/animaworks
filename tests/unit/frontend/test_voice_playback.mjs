@@ -37,7 +37,9 @@ class FakeContext {
 }
 globalThis.AudioContext = FakeContext;
 
-const { VoicePlayback, setVoiceOutputOverride } = await import('../../../server/static/modules/voice-playback.js');
+const { VoicePlayback, setVoiceOutputOverride, setVoicePlaybackGate } = await import(
+  '../../../server/static/modules/voice-playback.js'
+);
 setVoiceOutputOverride({ disableAec: true });
 
 const chunk = (tenths, delayMs) => new Uint8Array([0x52, 0x49, 0x46, 0x46, tenths, delayMs]).buffer; // WAV
@@ -117,4 +119,38 @@ test('MP3 pieces are held until flush() and decoded as one', async () => {
   await sleep(80);
   assert.equal(caption, 'はい、さくらです。');
   assert.equal(playback.queueLength, 0);
+});
+
+test('a closed gate holds the start of a speech until it opens, but never a speech already playing', async () => {
+  started.length = 0;
+  let open = false;
+  let asked = 0;
+  setVoicePlaybackGate(() => { asked++; return open; });
+  try {
+    const playback = new VoicePlayback();
+    await playback.enqueue(chunk(5, 0));
+    assert.deepEqual(started, []);
+    assert.equal(playback.isPlaying, false);
+    assert.equal(playback.queueLength, 1);
+    await sleep(400);
+    assert.ok(asked >= 2, 'asked again while closed');
+    assert.deepEqual(started, []);
+    open = true;
+    await sleep(250);
+    assert.deepEqual(started.map((s) => s.id), [5]);
+    assert.equal(playback.isPlaying, true);
+    // someone starts talking mid-speech: the rest of it is not held
+    open = false;
+    await playback.enqueue(chunk(7, 0));
+    assert.deepEqual(started.map((s) => s.id), [5, 7]);
+    // stop() while held drops the queue and the retry
+    for (const source of [...playback._sources]) source.onended();
+    await playback.enqueue(chunk(9, 0));
+    playback.stop();
+    open = true;
+    await sleep(250);
+    assert.deepEqual(started.map((s) => s.id), [5, 7]);
+  } finally {
+    setVoicePlaybackGate(null);
+  }
 });

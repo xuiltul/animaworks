@@ -29,13 +29,17 @@
 //        ~1.5 s later so their lips are ready. The drawn picture stays underneath and shows
 //        whenever that video is not coming. face_lead, face_pre, face_advance
 //        (seconds) tune its timing. Without face, the page is as before.
+// The Anima does not talk over people: its voice (the greeting, 「はい」, a reply)
+//        starts only after the meeting has been quiet for quiet_ms (default 1000);
+//        once started, a speech is not cut. A stuck speech detector cannot silence
+//        it for good: after quiet_max seconds of waiting (default 60) it speaks.
 
 import { basePath } from '/shared/base-path.js';
 import { createMeetingControl } from './meeting-control.js';
 import { createFaceStream } from './face-stream.js';
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
-import { setVoiceOutputOverride, setVoicePlaybackTap } from '../modules/voice-playback.js';
+import { setVoiceOutputOverride, setVoicePlaybackGate, setVoicePlaybackTap } from '../modules/voice-playback.js';
 import { BustupAnimator } from '../pages/chat/bustup-animator.js';
 import { assetUrl, bustupExpressionCandidates } from '../modules/avatar-resolver.js';
 
@@ -74,6 +78,13 @@ function head(text, max) {
 
 const fold = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 let WAKE = (q.get('wake') || q.get('display_name') || anima).split(',').map(fold).filter(Boolean);
+// words that contain a wake word but are not a call (another person's name: 桜井 for さくら)
+let WAKE_EXCLUDE = [];
+const isCall = (text) => {
+  let folded = fold(text);
+  for (const word of WAKE_EXCLUDE) folded = folded.split(word).join('\0');
+  return WAKE.some((w) => folded.includes(w));
+};
 
 // The Anima's meeting.json, as the server reads it ({} when it cannot be read).
 async function loadProfile() {
@@ -88,6 +99,9 @@ async function loadProfile() {
 function applyProfile(profile) {
   if (!q.get('wake') && !q.get('display_name') && Array.isArray(profile.wake_words) && profile.wake_words.length) {
     WAKE = profile.wake_words.map(fold).filter(Boolean);
+  }
+  if (Array.isArray(profile.wake_exclude)) {
+    WAKE_EXCLUDE = profile.wake_exclude.map(fold).filter(Boolean).sort((a, b) => b.length - a.length);
   }
   // avatar-resolver and the animator pick their files by this body class.
   const look = (q.get('look') || profile.look || '').toLowerCase();
@@ -158,6 +172,26 @@ async function start() {
   if (face) setVoicePlaybackTap(face);
   window.__meetingFace = face;
   const voice = new VoiceManager();
+  // Speak only into a pause (see the top of this file).
+  const quietMs = Math.max(0, Number(q.get('quiet_ms') ?? 1000) || 0);
+  const quietMaxMs = Math.max(1, Number(q.get('quiet_max') ?? 60) || 60) * 1000;
+  let heldSince = 0;
+  setVoicePlaybackGate(() => {
+    if (voice.msSinceSpeech >= quietMs || (heldSince && Date.now() - heldSince > quietMaxMs)) {
+      if (heldSince) {
+        log(`speaking after waiting ${((Date.now() - heldSince) / 1000).toFixed(1)} s for a pause`);
+        setState('speaking', '話しています');
+      }
+      heldSince = 0;
+      return true;
+    }
+    if (!heldSince) {
+      heldSince = Date.now();
+      log('someone is talking: waiting for a pause before speaking');
+      setState('thinking', '話の切れ目を待っています');
+    }
+    return false;
+  });
   // An attendee keeps trying: the server continues the same meeting when the
   // bridge comes back with the same meeting_id (e.g. after a server restart).
   voice._maxReconnectAttempts = Number.POSITIVE_INFINITY;
@@ -202,7 +236,7 @@ async function start() {
   voice.on('transcript', ({ text } = {}) => {
     log('heard:', text);
     lastHeard = text || '';
-    if (WAKE.some((w) => fold(text).includes(w))) lastCalled = lastHeard;
+    if (isCall(text)) lastCalled = lastHeard;
   });
   const backToListening = () => {
     setState('listening', '聞いています');

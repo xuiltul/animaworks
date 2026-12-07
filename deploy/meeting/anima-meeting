@@ -47,11 +47,13 @@ Settings of this command (optional): ~/.config/anima-meeting/config.json
 Each anima's behaviour in meetings is set in ~/.animaworks/animas/<anima>/meeting.json (every key is optional):
   display_name  name in meetings (the Zoom display name is "<display_name>（AI）"). Default: the anima name
   wake_words    names it answers to (e.g. ["Alice", "alice"]; display_name and the anima name are always included)
+  wake_exclude  words that contain a wake word but are not a call, e.g. another person's name (["Alicia"] for
+                "Alice"); they are taken out of what was said before the wake words are looked for
   tts           meeting voice {"provider": "elevenlabs", "voice_id": "…"}. Default: the usual voice (voice in
                 status.json)
   look          meeting picture ("realistic" or "anime"; default anime)
   keyterms      hint words for speech recognition (e.g. ["AnimaWorks", "Issue"])
-  greeting      said on joining ({name} is display_name)
+  greeting      said on joining ({name} is display_name; "" for none: the Zoom name already says "（AI）")
   instructions  instructions added every time it is called (how to handle requests, which skills to use, etc.)
   ack           a short word said right after being called, before thinking (default: the server's; "" for none)
   face          meeting face (default frames):
@@ -625,11 +627,16 @@ def cmd_profile(name: str | None) -> None:
         if tts.get("provider")
         else f"usual voice ({usual.get('tts_provider') or 'config.json default'} / {usual.get('voice_id') or '-'})"
     )
-    greeting = p.get("greeting") or '(default) This is {name}, attending as an AI. Say "{name}" when you need me.'
+    greeting = p.get("greeting")
+    if greeting is None:
+        greeting = '(default) This is {name}, attending as an AI. Say "{name}" when you need me.'
+    elif not greeting:
+        greeting = "(none)"
     print(f"{path}{'' if path.is_file() else ' (missing; all defaults)'}")
     for key, value in [
         ("Zoom name", f"{display}（AI）"),
         ("Wake words", ", ".join(wake)),
+        ("Not a call", ", ".join(p.get("wake_exclude") or []) or "(none)"),
         ("Voice", voice),
         ("Look", p.get("look") or "anime (default)"),
         ("Face", FACE_LABEL[face_mode(name)] + ("" if p.get("face") else ", default")),

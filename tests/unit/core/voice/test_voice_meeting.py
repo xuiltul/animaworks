@@ -77,6 +77,34 @@ def test_is_addressed(text: str, expected: bool) -> None:
     assert meeting.is_addressed(text) is expected
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("桜井さん、どう思いますか", False),
+        ("さくらいさんの資料です", False),
+        ("サクライさんお願いします", False),
+        ("櫻井さんの件", False),
+        ("Sakurai-san, please", False),
+        ("さくら、桜井さんの件を Issue にして", True),
+        ("櫻井さんとさくらで確認して", True),
+        ("さくら、いいですか", True),
+    ],
+)
+def test_wake_exclude_keeps_another_persons_name_from_waking(text: str, expected: bool) -> None:
+    from core.voice.meeting import MeetingProfile
+
+    profile = MeetingProfile.from_dict(
+        {
+            "wake_words": ["さくら", "サクラ", "桜", "sakura"],
+            "wake_exclude": ["桜井", "櫻井", "さくらい", "サクライ", "sakurai"],
+        }
+    )
+    meeting = VoiceMeeting(
+        MeetingSettings.from_query("sakura", {}, profile), inject=MagicMock(), clock=lambda: FIXED_NOW
+    )
+    assert meeting.is_addressed(text) is expected
+
+
 def test_addressed_prompt_contains_recent_lines_and_call() -> None:
     meeting = VoiceMeeting(_settings(), inject=MagicMock(), clock=lambda: FIXED_NOW)
     meeting.add_utterance("ログイン画面が遅い")
@@ -130,6 +158,18 @@ def test_profile_sets_name_wake_words_greeting_and_instructions(tmp_path) -> Non
     assert load_meeting_profile(tmp_path, "nobody") == MeetingProfile()
     (tmp_path / "sora" / "meeting.json").write_text("{broken", encoding="utf-8")
     assert load_meeting_profile(tmp_path, "sora") == MeetingProfile()
+
+
+def test_empty_greeting_means_no_greeting() -> None:
+    from core.voice.meeting import MeetingProfile
+
+    assert MeetingProfile.from_dict({}).greeting is None
+    quiet = VoiceMeeting(
+        MeetingSettings.from_query("sora", {}, MeetingProfile.from_dict({"greeting": ""})),
+        inject=MagicMock(),
+        clock=lambda: FIXED_NOW,
+    )
+    assert quiet.greeting() == ""
 
 
 def test_without_profile_the_name_is_the_anima_name() -> None:
@@ -486,7 +526,8 @@ def test_meeting_profile_endpoint_gives_the_page_name_wake_words_and_look(tmp_pa
 
     (tmp_path / "sora").mkdir()
     (tmp_path / "sora" / "meeting.json").write_text(
-        json.dumps({"display_name": "そら", "wake_words": ["ソラ"], "look": "realistic"}), encoding="utf-8"
+        json.dumps({"display_name": "そら", "wake_words": ["ソラ"], "wake_exclude": ["ソラマメ"], "look": "realistic"}),
+        encoding="utf-8",
     )
     (tmp_path / "nagi").mkdir()
     app = FastAPI()
@@ -498,6 +539,7 @@ def test_meeting_profile_endpoint_gives_the_page_name_wake_words_and_look(tmp_pa
         "anima": "sora",
         "display_name": "そら",
         "wake_words": ["そら", "ソラ", "sora"],
+        "wake_exclude": ["ソラマメ"],
         "look": "realistic",
     }
     assert client.get("/api/voice/meeting-profile/nagi").json()["wake_words"] == ["nagi"]
