@@ -75,6 +75,11 @@ PARTICIPANT_LABEL = "参加者"
 _GAP_NOTICE = "[接続断により一部欠落]"
 # said at once when the Anima is called, before it thinks (meeting.json "ack"; "" turns it off)
 DEFAULT_ACK = "はい"
+# The Anima's whole reply when its name only came up in others' talk: nothing is said.
+SILENT_REPLY = "[silent]"
+# A wake word followed (after one of these) by a pause or the end is a call: 「さくら、」「さくらさん？」.
+_HONORIFICS = ("さん", "ちゃん", "くん", "君", "様", "さま", "san", "chan")
+_CALL_MARKS = frozenset("ー~")
 CHAT_MAX_CHARS = 1000
 CHAT_WAIT_SEC = 15.0
 # The page only says whether it will leave: it leaves once the Anima's voice has finished,
@@ -619,6 +624,29 @@ class VoiceMeeting:
             normalized = normalized.replace(word, "\0")
         return any(word in normalized for word in self._wake)
 
+    def is_called(self, text: str) -> bool:
+        """True when a wake word calls the Anima: followed by a pause mark or the end, not by more words.
+
+        「さくら、自己紹介して」「さくらさん？」 call it; 「サクラちゃんが参加してますね」
+        「サクラに指示して」 only talk about it. The Anima is asked either way (it may stay
+        silent); a call also gets the short acknowledgement at once.
+        """
+        folded = unicodedata.normalize("NFKC", text).casefold().rstrip()
+        for word in self._wake_exclude:
+            folded = folded.replace(word, "\0")
+        for word in self._wake:
+            start = folded.find(word)
+            while start >= 0:
+                rest = folded[start + len(word) :]
+                for honorific in _HONORIFICS:
+                    if rest.startswith(honorific):
+                        rest = rest[len(honorific) :]
+                        break
+                if not rest or rest[0] in _CALL_MARKS or unicodedata.category(rest[0])[0] == "P":
+                    return True
+                start = folded.find(word, start + 1)
+        return False
+
     def recent_lines(self) -> list[str]:
         return list(self._recent)
 
@@ -641,11 +669,12 @@ class VoiceMeeting:
             kept.append(line)
         return list(reversed(kept)), first
 
-    def addressed_prompt(self, text: str, *, screen: bool = False) -> str:
-        """The turn text sent to the Anima when it is called by name.
+    def addressed_prompt(self, text: str, *, screen: bool = False, acked: bool = False) -> str:
+        """The turn text sent to the Anima when its name comes up.
 
         ``screen``: a picture of the meeting client's window, taken when the
-        Anima was called, goes with the turn.
+        Anima was called, goes with the turn. ``acked``: the acknowledgement
+        has been said for it.
         """
         s = self.settings
         lines, first = self._conversation_since_last_call()
@@ -661,7 +690,7 @@ class VoiceMeeting:
             about = t("zoom.bridge_about_none", label=PARTICIPANT_LABEL)
         body = "\n".join(lines) or t("zoom.bridge_no_lines")
         instructions = f"{s.instructions}\n" if s.instructions else ""
-        if s.ack:
+        if acked and s.ack:
             instructions += t("zoom.bridge_ack_given", ack=s.ack) + "\n"
         instructions += t("zoom.bridge_emotion_face") + "\n"
         if self._page is not None:
@@ -678,6 +707,7 @@ class VoiceMeeting:
             title=s.title,
             meeting_id=s.meeting_id,
             name=s.display_name,
+            silent=SILENT_REPLY,
             instructions=instructions,
             since=since,
             about=about,
@@ -971,6 +1001,7 @@ __all__ = [
     "MEETING_PROFILE_FILE",
     "MeetingProfile",
     "MeetingSettings",
+    "SILENT_REPLY",
     "VoiceMeeting",
     "keyterms_for",
     "leave_meeting",

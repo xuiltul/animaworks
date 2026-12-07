@@ -79,6 +79,11 @@ In Zoom the Anima is named `<display_name>（AI）`, so everyone knows an AI is 
 it joins (`"greeting": ""` in its `meeting.json` for no greeting). It does not talk over people: its voice starts only
 after the meeting has been quiet for a second.
 
+Whenever one of its wake words is heard, the Anima gets the conversation so far and decides what to do. Called by name
+(「さくら、…」「さくらさん？」) it says its `ack` at once and answers; when its name only comes up while others talk
+(「さくらちゃんが参加してますね」) it says nothing unless it has something to answer. A call heard while it is still
+answering another is answered next.
+
 ### Per-Anima settings
 
 `~/.animaworks/animas/<anima>/meeting.json` (every key is optional; the server reads it when a meeting starts):

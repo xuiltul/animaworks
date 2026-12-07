@@ -387,10 +387,12 @@ func participants() -> [[String: Any]] {
     }
 }
 
+// The chat box is labelled "全員 にメッセージを送信" in Japanese, "Message Everyone" (Zoom 7: "Message %@",
+// "Message %@ or type '/' to see commands") in English.
 func chatInput() -> AXUIElement? {
     for window in zoomWindows() {
         if let box = elements(role: kAXTextAreaRole as String, in: window).first(where: {
-            matches(text($0, kAXDescriptionAttribute as String), "メッセージを送信|send a message|message to")
+            matches(text($0, kAXDescriptionAttribute as String), "メッセージを送信|^message |send a message|message to")
         }) { return box }
     }
     return nil
