@@ -689,6 +689,11 @@ export class VoiceManager {
           // meeting mode: write in the meeting chat (answer with sendMessage meeting_chat_result)
           this._emit('meetingChat', { id: msg.id, text: msg.text });
           break;
+        case 'meeting_board':
+          // meeting mode: show Markdown on the board shared in the meeting ("" takes it down;
+          // answer with sendMessage meeting_board_result)
+          this._emit('meetingBoard', { id: msg.id, text: msg.text });
+          break;
         case 'meeting_leave':
           // meeting mode: the Anima leaves the meeting (answer with sendMessage meeting_leave_result,
           // then meeting_left once it has left)

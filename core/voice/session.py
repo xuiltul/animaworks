@@ -860,12 +860,15 @@ class VoiceSession:
         if pending is not None and not self._closed:
             self._start_meeting_reply(*pending)
 
-    def enable_meeting_screen(self) -> None:
-        """The bridge page reaches the meeting client: ask it for the screen on each call, and for the chat."""
+    def enable_meeting_screen(self, *, board: bool = False) -> None:
+        """The bridge page reaches the meeting client: ask it for the screen on each call, and for the chat.
+
+        ``board``: the page can also share a board in the meeting.
+        """
         if self._meeting is None:
             return
         self._meeting_screen = True
-        self._meeting.set_page(self._ask_page)
+        self._meeting.set_page(self._ask_page, board=board)
 
     async def _ask_page(self, event: dict[str, Any], wait_sec: float) -> dict[str, Any] | None:
         """Send the bridge page a request and wait for its answer (None when none comes in time)."""

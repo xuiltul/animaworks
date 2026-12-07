@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 6ff82e82696d051eb9cf8d379e7fc83b1ba0966204e836587e29659b03929216 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 4d79e23b3e90fd2e9b9f40606f936f586d9ef909c8aa2f3f65690e33d29a78f3 -->
 
 # モジュール一覧
 
@@ -435,7 +435,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
-| `core.i18n.strings.zoom` | 175 | — |
+| `core.i18n.strings.zoom` | 193 | — |
 
 ## `core.i18n.strings`
 
@@ -1100,10 +1100,10 @@ LLM 利用量とコストの記録・集計。
 | `core.voice.emotion_style` | 141 | — |
 | `core.voice.front` | 385 | Voice front lane — lightweight speech-first chat path via a local LLM. |
 | `core.voice.front_conversation` | 697 | Transport-agnostic front-lane conversation and delegation handling. |
-| `core.voice.meeting` | 1013 | — |
+| `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 2223 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session` | 2226 | Voice session — STT -> Chat -> TTS orchestration. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |
@@ -1180,7 +1180,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
 | `server.routes.hub` | 102 | — |
-| `server.routes.internal` | 1643 | — |
+| `server.routes.internal` | 1662 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
 | `server.routes.memory_routes` | 532 | — |
