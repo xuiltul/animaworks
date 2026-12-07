@@ -11,7 +11,7 @@ Priming operates through a single compact path. It retrieves the sender, task, r
 | A: sender_profile | `shared/users/{sender}/index.md` | medium |
 | B: recent_activity | `activity_log/` + shared channels | trusted |
 | C: related_knowledge | RAG vector search (knowledge + common_knowledge) | medium / untrusted |
-| C0: important_knowledge | `[IMPORTANT]` tagged chunks | medium |
+| C0: important_knowledge | Chunks with `always_prime: true` in frontmatter | medium |
 | E: pending_tasks | TaskStore + task results | trusted |
 | F: episodes | RAG vector search (episodes/） | medium |
 
@@ -22,7 +22,7 @@ Additional injection:
 | Recent outbound | activity_log (up to 3 items, `channel_post` / `message_sent`) | trusted |
 | Pending human notifications | `human_notify` events | trusted |
 
-Skill and procedure bodies are not injected during Priming. Paths shown in the system prompt's skill catalog (e.g., `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`, `procedures/baz.md`) are loaded via `read_memory_file`.
+The body of skills and procedures is not injected during Priming. Load the paths shown in the skill catalog of the system prompt (e.g., `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`, `procedures/baz.md`) with `read_memory_file`.
 
 ---
 
@@ -74,11 +74,11 @@ Search results are separated by trust level based on the chunk's `origin`:
 
 ## Channel C0: important_knowledge
 
-Injects summary pointers for `[IMPORTANT]` tagged chunks.
+Inject summary pointers for chunks that have `always_prime: true` in their frontmatter.
 
-- **Target**: `[IMPORTANT]` tagged chunks within `knowledge/`
-- **Injection format**: Summary pointers. Details are retrieved via `read_memory_file`
-- **Purpose**: Recall of important business rules and decision criteria
+- **Target**: Chunks among `knowledge/` and common_knowledge that have `always_prime: true` in their frontmatter
+- **Injection format**: Summary pointers. Details are retrieved with `read_memory_file`
+- **Purpose**: Recall of important business rules and judgment criteria
 
 ---
 

@@ -561,6 +561,16 @@ class LocalStateWriter:
         path = self.anima_dir / "state" / "cron_rejected_notice.sha256"
         await self._run(str(path), lambda: atomic_write_text(path, digest + "\n"))
 
+    async def write_heartbeat_next(self, record: dict[str, Any]) -> None:
+        """Persist the clamped next-wake due time a heartbeat asked for."""
+        path = self.anima_dir / "state" / "heartbeat_next.json"
+        await self._run(str(path), lambda: atomic_write_json(path, record))
+
+    async def save_heartbeat_digest_state(self, state: dict[str, Any]) -> None:
+        """Persist the task snapshot the next heartbeat digest diffs against."""
+        path = self.anima_dir / "state" / "heartbeat_digest_state.json"
+        await self._run(str(path), lambda: atomic_write_json(path, state, indent=None))
+
     async def archive_heartbeat_md_snapshot(self) -> str | None:
         source = self.anima_dir / HEARTBEAT_FILE
         archive_dir = self.anima_dir / "archive" / "heartbeat"
@@ -688,6 +698,8 @@ class LocalStateWriter:
             "cleanup_inbox_overflow": self.cleanup_inbox_overflow,
             "write_token_budget_notification": self.write_token_budget_notification,
             "mark_cron_rejected_notice": self.mark_cron_rejected_notice,
+            "write_heartbeat_next": self.write_heartbeat_next,
+            "save_heartbeat_digest_state": self.save_heartbeat_digest_state,
             "archive_heartbeat_md_snapshot": self.archive_heartbeat_md_snapshot,
             "consume_background_notifications": self.consume_background_notifications,
             "write_background_notification": self.write_background_notification,
@@ -895,6 +907,12 @@ class IpcStateWriter:
 
     async def mark_cron_rejected_notice(self, digest: str) -> None:
         await self._write("mark_cron_rejected_notice", digest=digest)
+
+    async def write_heartbeat_next(self, record: dict[str, Any]) -> None:
+        await self._write("write_heartbeat_next", record=record)
+
+    async def save_heartbeat_digest_state(self, state: dict[str, Any]) -> None:
+        await self._write("save_heartbeat_digest_state", state=state)
 
     async def archive_heartbeat_md_snapshot(self) -> str | None:
         result = await self._write("archive_heartbeat_md_snapshot")

@@ -9,9 +9,9 @@ import pytest
 TRIGGER_CASES = (
     ("chat", "scoped", "interactive"),
     ("message:user", "message", "interactive"),
-    ("inbox:alice", "scoped", "normal"),
+    ("inbox:alice", "inbox", "inbox"),  # inbox may file the work a message asks for
     ("heartbeat", "heartbeat", "heartbeat"),
-    ("cron:daily", "scoped", "normal"),
+    ("cron:daily", "cron", "cron"),  # cron may file tasks (submit_tasks)
     ("task:task-42", "scoped", "normal"),
     ("background:manual", "background", "background"),
     ("submit_tasks:manual", "background", "background"),
@@ -120,15 +120,15 @@ def _expected_mcp(
     if kind == "consolidation":
         names = set(MCP_CONSOLIDATION)
     elif kind == "heartbeat":
-        names = set(MCP_FULL_WITH_SUBMIT)
+        names = set(MCP_FULL_WITH_SUBMIT) | {"heartbeat_done"}
     else:
         names = set(MCP_SCOPED)
         if kind == "message":
             names.add("attach_file")
-        if kind == "background":
+        if kind in ("background", "cron", "inbox"):
             names.add("submit_tasks")
     if has_subordinates and kind != "consolidation":
-        names.add("delegate_task")
+        names.update({"delegate_task", "review_initiative"})
     if has_newstaff:
         names.add("create_anima")
     if include_notification_tools:
@@ -147,19 +147,19 @@ def _expected_builder(
         names = set(BUILDER_CONSOLIDATION)
     elif kind == "heartbeat":
         names = set(BUILDER_FULL)
-        names.add("submit_tasks")
+        names.update({"submit_tasks", "heartbeat_done"})
     else:
         names = set(_BUILDER_BASE)
         if kind == "interactive":
             names.add("trust_skill")
         if trigger.strip().startswith("message:"):
             names.add("attach_file")
-        if kind == "background":
+        if kind in ("background", "cron", "inbox"):
             names.add("submit_tasks")
     if include_notification_tools:
         names.add("call_human")
     if has_subordinates and kind != "consolidation":
-        names.update({"delegate_task", "ping_subordinate"})
+        names.update({"delegate_task", "ping_subordinate", "review_initiative"})
     return frozenset(names)
 
 

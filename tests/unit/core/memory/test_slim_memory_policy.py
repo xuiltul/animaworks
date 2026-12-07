@@ -245,13 +245,17 @@ async def test_compact_recent_activity_zero_disables_it_and_chat_is_unchanged(tm
     chat_channels["_channel_b_recent_activity"].assert_not_called()
 
 
-def test_defaults_keep_storage_but_reenable_automatic_mutation():
+def test_defaults_keep_storage_without_nightly_rewriters():
     config = ConsolidationConfig()
     assert config.daily_enabled and config.indexing_enabled
     assert not hasattr(config, "knowledge_mutation_enabled")
     assert not config.weekly_enabled
-    assert config.knowledge_self_correction_enabled
-    assert config.weekly_distillation_enabled and config.skill_autolearn_enabled
+    for removed in (
+        "knowledge_self_correction_enabled",
+        "weekly_distillation_enabled",
+        "skill_autolearn_enabled",
+    ):
+        assert not hasattr(config, removed)
     assert RAGConfig().enabled and RAGConfig().repair_enabled
     assert RAGConfig().rerank_enabled and RAGConfig().facts_extraction_enabled
 

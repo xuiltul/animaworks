@@ -1,0 +1,11 @@
+{
+  "host": "192.0.2.20",
+  "ssh": ["gpu-host"],
+  "dir": "work/anima-face",
+  "repo": "work/SoulX-FlashHead",
+  "image": "anima-face:lite",
+  "loop_repo": "work/idle-avatar",
+  "loop_image": "anima-face:loop",
+  "gpu": "nvidia.com/gpu=0",
+  "page": {"lead": 0.85, "pre": 0.35, "advance": 0.12}
+}

@@ -18,7 +18,7 @@ This module retains:
 - Recent episode collection and durable episode write helpers
 - Activity collection and budgeting for daily episode extraction
 - Knowledge merge-candidate discovery for weekly consolidation
-- LLM output sanitisation (shared utility used by reconsolidation.py)
+- LLM output sanitisation (shared utility)
 """
 
 import hashlib

@@ -494,6 +494,36 @@ class TestStreaming:
         assert done["reason"] == "quota_exhausted"
 
     @pytest.mark.asyncio
+    async def test_unknown_model_blocks_agy_so_the_next_fallback_runs(
+        self,
+        executor: AgyCLIExecutor,
+        anima_dir: Path,
+    ) -> None:
+        proc = _FakeProc(
+            [
+                {
+                    "event": "result",
+                    "result": {
+                        "status": "ERROR",
+                        "response": "",
+                        "error": 'invalid model selection (--model "gemini-4-argon" --effort "high"): '
+                        '--effort is not supported for model "gemini-4-argon"',
+                    },
+                }
+            ]
+        )
+        guard = MagicMock()
+        guard.config.quota_block_seconds = 1800
+        with patch("core.execution.engine_base.get_rate_guard", return_value=guard):
+            events, _commands, _bodies = await _stream(executor, [proc])
+
+        done = _event(events, "done")
+        assert done["error"] is True
+        assert done["reason"] == "model_unavailable"
+        assert _event(events, "error")["reason"] == "model_unavailable"
+        guard.report_block.assert_called_once_with("google:agy", 1800, "model_unavailable", reset_in_s=None)
+
+    @pytest.mark.asyncio
     async def test_failed_tool_step_records_error(
         self,
         executor: AgyCLIExecutor,

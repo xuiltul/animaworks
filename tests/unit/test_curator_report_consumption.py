@@ -4,7 +4,7 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Unit tests for Curator report consumption (heartbeat injection loop)."""
+"""Unit tests for Curator report consumption."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -110,53 +110,6 @@ def test_summarize_curator_report_counts_and_breakdown() -> None:
     assert "stale x1" in breakdown
     assert "duplicates x1" in breakdown
     assert top_items.split(", ")[:3] == ["a", "b", "c"]
-
-
-# ── Heartbeat injection (module-level helper, no full DigitalAnima) ──
-
-
-def test_heartbeat_part_injected_when_unreviewed(tmp_path: Path) -> None:
-    from core.anima.heartbeat import _build_curator_review_part
-
-    anima_dir = tmp_path / "alice"
-    _write_report(anima_dir, suggestions=[_SUGGESTION])
-    part = _build_curator_review_part(anima_dir, "alice")
-    assert part is not None
-    assert "curate_skills" in part
-    assert "old-deploy" in part
-
-
-def test_heartbeat_part_absent_after_ack(tmp_path: Path) -> None:
-    from core.anima.heartbeat import _build_curator_review_part
-    from core.tooling.handler_skills import SkillsToolsMixin
-
-    anima_dir = tmp_path / "alice"
-    _write_report(anima_dir, suggestions=[_SUGGESTION])
-
-    # Simulate curate_skills marking the report reviewed.
-    marker_holder = SimpleNamespace(_anima_dir=anima_dir)
-    SkillsToolsMixin._mark_curator_reviewed(marker_holder)
-    marker = json.loads((anima_dir / "state" / "skill_curator" / "last_reviewed.json").read_text())
-    assert "reviewed_at" in marker
-
-    part = _build_curator_review_part(anima_dir, "alice")
-    assert part is None
-
-
-def test_heartbeat_part_absent_with_zero_proposals(tmp_path: Path) -> None:
-    from core.anima.heartbeat import _build_curator_review_part
-
-    anima_dir = tmp_path / "alice"
-    _write_report(anima_dir, suggestions=[])
-    assert _build_curator_review_part(anima_dir, "alice") is None
-
-
-def test_heartbeat_part_absent_on_corrupt_report(tmp_path: Path) -> None:
-    from core.anima.heartbeat import _build_curator_review_part
-
-    anima_dir = tmp_path / "alice"
-    (_report_dir(anima_dir) / "report-2026-07-03.json").write_text("broken", encoding="utf-8")
-    assert _build_curator_review_part(anima_dir, "alice") is None
 
 
 def test_mark_curator_reviewed_writes_iso_timestamp(tmp_path: Path) -> None:

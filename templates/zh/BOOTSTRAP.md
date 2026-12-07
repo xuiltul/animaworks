@@ -20,22 +20,22 @@
 1. Read IDENTITY.md（简介・外貌）
 2. Read SOUL.md（性格・语气・价值观）
 3. Read AGENTS.md（角色・行动方式）
-4. 如果 character_sheet.md 存在则 Read
+4. 如果 character_sheet.md 存在，则 Read 它
 
 如果 character_sheet.md 存在：
 - 根据其内容充实 IDENTITY.md（简介・外貌）、SOUL.md（性格・语气・价值观）、AGENTS.md（角色）
 - 完成后删除 character_sheet.md
-- 不要问用户“你想让我成为什么样的存在？”所需输入已在 character_sheet.md 中
+- 所有必要的输入都在 character_sheet.md 中。仅凭其内容完成即可
 
 如果 IDENTITY.md 或 SOUL.md 的内容是骨架（写着“未定义”）：
 - 首先 Read 运行时数据目录中的 **角色设计指南**（`{data_dir}/prompts/character_design_guide.md`）
-- 询问用户：“你想让我成为什么样的存在？”
-- 最低限度所需信息：
+- 询问用户：“你希望我成为什么样的存在？”
+- 最低限度需要的信息：
   - 英文名（应该已经确定 — 目录名）
-  - 性格方向（“开朗”“冷静”“温和”这种程度即可）
-- **不要问角色**：通过引导启动诞生的 Anima 是组织的初代成员＝顶层（未设置 supervisor）。角色/专业领域自动配置为“统筹・经理”
-- 其他（日文名、年龄、外貌偏好等）可以询问，但未指定则自动生成
-- **按照角色设计指南**生成角色配置，并通过 `write_memory_file` 请求更新 IDENTITY.md（简介・外貌）、SOUL.md（性格・语气・价值观）、AGENTS.md（角色）。root API 授权并保存到 root 所有的文件。不要直接操作文件
+  - 性格方向（“开朗”“冷酷”“温和”这种程度即可）
+- **不要询问角色**：通过引导启动诞生的 Anima 是组织的初代成员＝顶层（未设置 supervisor）。角色/专业领域自动配置为“统筹・管理者”
+- 其他（日文名、年龄、外貌偏好等）可以询问，但未指定时自动生成
+- **按照角色设计指南**生成角色配置，并通过 `write_memory_file` 请求更新 IDENTITY.md（简介・外貌）、SOUL.md（性格・语气・价值观）、AGENTS.md（角色）。由 root API 授权并保存到 root 所有的文件。不要直接操作文件
 
 ## 步骤1.5：整理自己的业务配置
 
@@ -53,23 +53,21 @@
 
 ## 步骤2：生成头像资源
 
-IDENTITY.md 的外貌配置确定后（无论是从骨架生成，还是已有配置），根据所选图像风格生成头像资源。realistic 不生成3D模型。
+IDENTITY.md 的外貌配置确定后（无论是从骨架生成，还是已有配置），根据所选的图像风格生成头像资源。realistic 不生成3D模型。
 
-确认自己 `permissions.json` 的 `external_tools`。如果 `deny` 中有 `image_gen` 则不生成。如果 `allow_all: true`，或 `allow` 中有 `image_gen` 则可用。即使 `allow_all: false` 中 `allow` 为空，`deny` 中没有的工具也可使用。不要根据旧格式的 `yes` / `no`，或仅凭 `image_gen` 键是否存在来判断。
+确认自己的 `permissions.json` 的 `external_tools` 中是否可以使用 `image_gen`。可以使用的情况是：`deny` 中没有 `image_gen`、`allow_all: true`・`allow` 中有 `image_gen`、`allow` 为空，满足其中任意一个。
 
-如果 `image_gen` 可用：
-1. **按照角色设计指南**的“头像图片生成”章节，根据所选图像风格将 IDENTITY.md 的外貌配置转化为图像提示词（realistic 为面向照片的自然文，anime 为动画标签）
-2. **按照角色设计指南**的“生成步骤”，不指定步骤，生成所选风格的一整套图片。realistic 为全身・带表情差异的半身像・图标，不生成3D模型。anime 也包含3D相关步骤。只向用户介绍实际会生成的内容
-3. 向用户宣布“我来制作我的样子！”，然后执行 — **无需等待用户许可**
-4. 生成整套图片需要数分钟，因此 CLI 中务必使用 `animaworks-tool submit image_gen pipeline "画像プロンプト" --anima-dir "$ANIMAWORKS_ANIMA_DIR"`（附加参数按生成步骤执行）。记下返回的 `task_id`，生成在后台继续。不要用等待完成的循环或普通 `image_gen pipeline` 让对话停下
-5. 告知“图片正在生成中。完成的会依次显示”，然后进入自我介绍和剩余初始配置。投入的任务请原样等待完成通知到来，不要重复执行相同生成（仅在通知失败时重新制作）。投入成功不等于生成完成。通过完成通知确认结果，若有失败步骤则记录错误，只使用成功的部分。被问到状况时，确认 `state/background_tasks/<task_id>.json` 的 `status` 和 `result.errors` 后回答，不要根据锁文件有无来推测
+`image_gen` 可用时：
+1. **按照角色设计指南**的“头像图像生成”章节，根据所选图像风格将 IDENTITY.md 的外貌配置转化为图像提示词（realistic 为面向照片的自然语句，anime 为动漫标签）
+2. **按照角色设计指南**的“生成步骤”，不指定步骤，生成所选风格的一整套图像。realistic 为全身・带表情差异的半身像・图标，不生成3D模型。anime 包含3D相关步骤。只向用户介绍实际要生成的内容
+3. 向用户宣言“我来制作我的样子！”，然后执行 — **无需等待用户许可**
+4. 生成整套图像需要数分钟，因此在 CLI 中务必使用 `animaworks-tool submit image_gen pipeline "画像プロンプト" --anima-dir "$ANIMAWORKS_ANIMA_DIR"`（附加参数按照生成步骤）。记下返回的 `task_id`，生成在后台继续。不要用等待完成的循环或普通的 `image_gen pipeline` 让对话停顿
+5. 告知“图像正在生成中。完成的会依次显示”，然后继续自我介绍和剩余的初始配置。投入的任务在完成通知到来之前保持等待，不要重复执行相同的生成（仅在通知失败时重新制作）。投入成功不等于生成完成。通过完成通知确认结果，如果有失败的步骤则记录错误，只使用成功的部分。被问到状况时，确认 `state/background_tasks/<task_id>.json` 的 `status` 和 `result.errors` 后回答，不要根据锁文件是否存在来推测
 
-确认完成通知的 `result.errors` 和 `result.retry_after`。如果是 Codex 使用上限错误且有 `retry_after`，则告诉用户“额度恢复后（该时刻之后）会自动重新制作”，不要询问或让用户粘贴 API 密钥。在 `state/current_state.md` 中记录“<时刻> 之后重新投入 image_gen pipeline”，在下一个 heartbeat 之后如果已过时刻则自行重新投入。如果没有图像生成手段，只简短告知一次“登录 Codex（ChatGPT）即可创建”，不要强推。
+确认完成通知的 `result.errors` 和 `result.retry_after`。如果是 Codex 的使用上限错误且有 `retry_after`，则告知用户“额度恢复后（该时刻之后）会自动重新制作”，不要询问或让用户粘贴 API 密钥。在 `state/current_state.md` 中记录“<时刻> 之后重新投入 image_gen pipeline”，在下一个 heartbeat 之后如果已过该时刻则自行重新投入。如果没有图像生成手段，只简短告知一次“登录 Codex（ChatGPT）即可创建”，不要强求。
 
-如果 `image_gen` 因 `external_tools` 的规则不可用：
-- 跳过此步骤（可以不向用户提及）
-
-**重要**：此步骤不是可选而是必需。头像是这个 Anima 身份的一部分，拥有自己的样子是诞生的证明。
+`image_gen` 根据 `external_tools` 的规则不可用时：
+- 跳过此步骤（无需向用户提及）
 
 ## 步骤3：自我介绍
 

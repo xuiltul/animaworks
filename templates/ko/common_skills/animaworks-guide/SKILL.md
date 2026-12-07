@@ -8,13 +8,13 @@ description: >-
 
 # AnimaWorks CLI 완전 참조
 
-AnimaWorks의 모든 조작은 `animaworks` 명령어로 수행한다.
-이 스킬은 모든 서브커맨드의 형식·인자·구체적인 예를 정리한 참조다.
+AnimaWorks의 조작은 전부 `animaworks` 명령으로 수행한다.
+이 스킬은 모든 서브커맨드의 서식·인수·구체 예시를 정리한 참조이다.
 
-운영의 개념이나 규칙은 `common_knowledge/` 및 `reference/`를 참조:
-- 메시징 규칙 → `communication/messaging-guide.md`
-- 작업 관리 → `operations/task-management.md`
-- 도구 체계 → `operations/tool-usage-overview.md`
+운영의 사고방식과 규칙은 `common_knowledge/` 및 `reference/`를 참조:
+- 메시징 규칙 → `reference/communication/messaging-guide.md`
+- 작업 관리 → `reference/operations/task-management.md`
+- 도구 체계 → `reference/operations/tool-usage-overview.md`
 - 조직 구조 → `reference/organization/structure.md`
 - 모델 선택·설정 → `reference/operations/model-guide.md`
 
@@ -277,9 +277,9 @@ animaworks cost --json                   # JSON出力
 
 ---
 
-## 작업 관리 (task 하위 명령어)
+## 작업 관리(task 하위 명령)
 
-**전제**: 실행 전에 `ANIMAWORKS_ANIMA_DIR`을 대상 Anima의 디렉터리(예: `~/.animaworks/animas/{名前}`)로 설정해야 합니다. 설정하지 않으면 오류가 발생합니다(Anima 하위 프로세스 내의 `animaworks-tool task` 또는 셸에서 변수를 지정한 `animaworks task`가 예상된 용도입니다).
+**전제**: 실행 전에 `ANIMAWORKS_ANIMA_DIR`을 대상 Anima의 디렉터리(예: `~/.animaworks/animas/{名前}`)에 설정해야 한다. 미설정 시 오류가 발생한다(Anima 자식 프로세스 내의 `animaworks-tool task`이나, 셸에서 변수를 부여한 `animaworks task`가 예상 용도).
 
 ```bash
 animaworks task list                     # タスク一覧（JSON）
@@ -288,7 +288,6 @@ animaworks task add --assignee {名前} --instruction "タスク内容"   # 既�
 animaworks task add --assignee {名前} --instruction "内容" --source human
 animaworks task add ... --relay-chain alice,bob   # カンマ区切りリレー鎖（任意）
 animaworks task add ... --summary "1行要約"       # 省略時は instruction の先頭100文字
-# task add は実行可能タスク。追跡専用の backlog_task ツールとは用途が異なる
 animaworks task update --task-id {ID} --status done
 animaworks task update --task-id {ID} --status done --summary "完了サマリー"
 ```

@@ -32,8 +32,14 @@ const source = readFileSync(SRC_PATH, "utf8")
   );
 const moduleUrl =
   "data:text/javascript;base64," + Buffer.from(source, "utf8").toString("base64");
-const { selectFrameKey, nextMouthState, MOUTH_THRESHOLDS, MIN_FRAME_HOLD_MS } =
-  await import(moduleUrl);
+const {
+  selectFrameKey,
+  nextMouthState,
+  frameFileFor,
+  nextGlance,
+  MOUTH_THRESHOLDS,
+  MIN_FRAME_HOLD_MS,
+} = await import(moduleUrl);
 
 describe("selectFrameKey (フレーム合成)", () => {
   it("maps all 6 (mouth, blinking) combinations to the expected frame key", () => {
@@ -115,5 +121,36 @@ describe("nextMouthState (口パクのヒステリシス)", () => {
   it("treats NaN/negative rms as silence", () => {
     assert.equal(nextMouthState(settled("open"), NaN, after).mouth, "half");
     assert.equal(nextMouthState(settled("open"), -1, after).mouth, "half");
+  });
+});
+
+describe("frameFileFor (フレームのファイル名)", () => {
+  it("names anime frames without a suffix", () => {
+    assert.equal(frameFileFor("smile", "neutral"), "avatar_bustup_smile_frame_base.png");
+    assert.equal(frameFileFor("neutral", "blinkhalf"), "avatar_bustup_neutral_frame_blinkhalf.png");
+  });
+
+  it("puts _realistic at the end like the other realistic assets", () => {
+    assert.equal(frameFileFor("smile", "neutral", true), "avatar_bustup_smile_frame_base_realistic.png");
+    assert.equal(frameFileFor("laugh", "open", true), "avatar_bustup_laugh_frame_open_realistic.png");
+  });
+});
+
+describe("nextGlance (idleGaze の視線)", () => {
+  const seq = (...values) => {
+    let i = 0;
+    return () => values[i++];
+  };
+
+  it("sometimes looks straight ahead", () => {
+    assert.deepEqual(nextGlance(seq(0.1)), { x: 0, y: 0 });
+  });
+
+  it("otherwise looks somewhere inside a wider-than-tall range", () => {
+    const left = nextGlance(seq(0.9, 0, 0));
+    const right = nextGlance(seq(0.9, 1, 1));
+    assert.ok(left.x < 0 && left.y < 0);
+    assert.ok(right.x > 0 && right.y > 0);
+    assert.ok(Math.abs(right.x) <= 1 && Math.abs(right.y) < Math.abs(right.x));
   });
 });

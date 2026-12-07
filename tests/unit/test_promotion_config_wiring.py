@@ -9,11 +9,9 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from unittest.mock import patch
 
 from core.config.schemas import AnimaWorksConfig, SkillPromotionConfig
-from core.skills.autolearn import AutonomousSkillLearner
-from core.skills.promotion import PromotionPolicy
+from core.skills.promotion import ProcedureToSkillConverter, PromotionPolicy
 from core.time_utils import now_iso
 
 
@@ -58,38 +56,20 @@ def test_from_config_maps_threshold_fields() -> None:
     assert policy.last_used_within_days == 30
 
 
-def test_config_threshold_reflected_in_autolearner(tmp_path: Path) -> None:
+def test_config_threshold_reflected_in_converter(tmp_path: Path) -> None:
     """A procedure with success_count=4 is eligible at threshold 3 but not 5."""
     anima_dir = tmp_path / "alice"
     _write_procedure(anima_dir, "deploy-flow", success_count=4)
 
-    with patch("core.config.models.load_config", return_value=_config_with_threshold(3)):
-        learner_lenient = AutonomousSkillLearner(anima_dir)
-    candidates_lenient = learner_lenient.converter.find_candidates(eligible_only=True)
-    assert any(c.name == "deploy-flow" for c in candidates_lenient)
+    lenient = ProcedureToSkillConverter(
+        anima_dir, policy=PromotionPolicy.from_config(_config_with_threshold(3).skills.promotion)
+    )
+    assert any(c.name == "deploy-flow" for c in lenient.find_candidates(eligible_only=True))
 
-    with patch("core.config.models.load_config", return_value=_config_with_threshold(5)):
-        learner_strict = AutonomousSkillLearner(anima_dir)
-    candidates_strict = learner_strict.converter.find_candidates(eligible_only=True)
-    assert not any(c.name == "deploy-flow" for c in candidates_strict)
-
-
-def test_autolearner_falls_back_to_default_policy_on_config_error(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "alice"
-    with patch("core.config.models.load_config", side_effect=RuntimeError("boom")):
-        learner = AutonomousSkillLearner(anima_dir)
-    assert learner.converter.policy.success_count_threshold == PromotionPolicy().success_count_threshold
-
-
-def test_explicit_converter_takes_precedence(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "alice"
-    from core.skills.promotion import ProcedureToSkillConverter
-
-    explicit = ProcedureToSkillConverter(anima_dir, policy=PromotionPolicy(success_count_threshold=99))
-    with patch("core.config.models.load_config", return_value=_config_with_threshold(3)):
-        learner = AutonomousSkillLearner(anima_dir, converter=explicit)
-    assert learner.converter is explicit
-    assert learner.converter.policy.success_count_threshold == 99
+    strict = ProcedureToSkillConverter(
+        anima_dir, policy=PromotionPolicy.from_config(_config_with_threshold(5).skills.promotion)
+    )
+    assert not any(c.name == "deploy-flow" for c in strict.find_candidates(eligible_only=True))
 
 
 def test_removed_deprecated_flags_are_ignored(tmp_path: Path, caplog) -> None:

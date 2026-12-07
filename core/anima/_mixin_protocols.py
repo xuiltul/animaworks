@@ -65,24 +65,18 @@ class _InboxHost(Protocol):
 class _HeartbeatHost(Protocol):
     """Structural host members used by HeartbeatMixin."""
 
-    _HEARTBEAT_HISTORY_N: Any
-    _PLAN_OUTCOME_MAX_CHARS: Any
-    _RECENT_REFLECTIONS_N: Any
     _activity: Any
     _agent_for_lane: Any
     _archive_heartbeat_md_before_cleanup: Any
     _build_background_context_parts: Any
     _build_heartbeat_md_cleanup_instruction: Any
-    _build_state_cleanup_instruction: Any
+    _configured_heartbeat_model: Any
     _dialogue_is_recent: Any
     _enforce_state_size_limit: Any
-    _get_current_state_cleanup_chars: Any
     _get_current_state_max_chars: Any
     _get_heartbeat_md_max_bytes: Any
     _get_recent_dialogue_max_age_hours: Any
     _last_activity: Any
-    _load_heartbeat_history: Any
-    _load_recent_reflections: Any
     _resolve_background_config: Any
     agent: Any
     anima_dir: Any

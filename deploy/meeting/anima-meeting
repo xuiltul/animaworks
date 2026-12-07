@@ -1,0 +1,2511 @@
+#!/usr/bin/env python3
+"""anima-meeting — let an AnimaWorks anima attend Zoom meetings (from this Mac)
+
+  anima-meeting join <anima> <zoom-url> [title]  the anima joins the meeting (meeting page → camera → Zoom)
+  anima-meeting leave                            leave the meeting (closes Zoom, the meeting page and the camera →
+                                                 the end of the meeting reaches the anima)
+  anima-meeting status                           which anima is in a meeting, Zoom's mic/video, the meeting page
+  anima-meeting mic [on|off] | video [on|off]    Zoom's mic/video (reads the current state before changing it;
+                                                 with no argument, only shows it)
+  anima-meeting dismiss                          close Zoom's confirmation dialogs (recording/transcription notices)
+  anima-meeting audio                            check Zoom's speaker (BlackHole 16ch) and mic (BlackHole 64ch) and
+                                                 fix them if needed (join also does this right after joining; use
+                                                 it when people's voices do not reach the anima)
+  anima-meeting shot [file]                      capture the meeting page and the camera picture sent to Zoom
+                                                 (into shots_dir)
+  anima-meeting profile <anima>                  the anima's meeting settings (meeting.json) and the values used
+                                                 for keys it does not set
+  anima-meeting face <anima> [loop|flashhead|frames]
+                                                 show or switch the meeting face (face in meeting.json; applies
+                                                 from the next join)
+  anima-meeting doctor                           check that the parts and macOS permissions are in place
+
+Schedule (join at a set time and leave when the meeting ends, automatically):
+  anima-meeting schedule <anima> <zoom-url> <start> [title]
+      Add a meeting. start: "12/3 10:00", "2026-12-03 10:00", "10:00" or "now". Instead of a zoom-url, "current"
+      reuses the URL of the meeting the anima is in now (e.g. for the next session of a regular meeting).
+      Animas may call this themselves.
+  anima-meeting schedule
+      List the schedule (including meetings imported from calendars).
+  anima-meeting unschedule <id>
+      Remove a meeting from the schedule.
+  anima-meeting tick
+      Run every minute by the LaunchAgent <label_prefix>.anima-meeting-calendar: imports calendars, joins 2 minutes
+      before the start, leaves when the Zoom meeting has ended, and leaves when no other participant has been there
+      for 10 minutes. The anima is told about meetings it could not join and about leaving because it was alone.
+An anima asked to leave during a meeting leaves by itself through animaworks' /api/internal/voice/meeting-leave
+  (the meeting page closes Zoom after the spoken reply → the next tick closes the meeting page and the camera too)
+Calendars (optional): list Google Calendar "secret address in iCal format" URLs in
+  ~/.config/anima-meeting/calendars.json, and events in the next 24 hours that have a Zoom URL and mention the anima
+  (match, a regex; default: its wake words) in the title or description are added to the schedule automatically:
+  [{"url": "https://calendar.google.com/calendar/ical/…/basic.ics", "anima": "alice", "match": "Alice|alice"}]
+Settings of this command (optional): ~/.config/anima-meeting/config.json
+  {"label_prefix": "animaworks", "shots_dir": "~/.cache/anima-meeting/shots"}
+  label_prefix  prefix of the LaunchAgent labels (<label_prefix>.anima-meeting-calendar etc.; default animaworks)
+  shots_dir     where shot saves its pictures (default ~/.cache/anima-meeting/shots)
+
+Each anima's behaviour in meetings is set in ~/.animaworks/animas/<anima>/meeting.json (every key is optional):
+  display_name  name in meetings (the Zoom display name is "<display_name>（AI）"). Default: the anima name
+  wake_words    names it answers to (e.g. ["Alice", "alice"]; display_name and the anima name are always included)
+  wake_exclude  words that contain a wake word but are not a call, e.g. another person's name (["Alicia"] for
+                "Alice"); they are taken out of what was said before the wake words are looked for
+  tts           meeting voice {"provider": "elevenlabs", "voice_id": "…"}. Default: the usual voice (voice in
+                status.json)
+  look          meeting picture ("realistic" or "anime"; default anime)
+  keyterms      hint words for speech recognition (e.g. ["AnimaWorks", "Issue"])
+  greeting      said on joining ({name} is display_name; "" for none: the Zoom name already says "（AI）")
+  instructions  instructions added every time it is called (how to handle requests, which skills to use, etc.)
+  ack           a short word said right after being called, before thinking (default: the server's; "" for none)
+  face          meeting face (default frames):
+                  "loop": plays an idle loop (blinking, breathing, head sway) and redraws only the mouth while
+                          speaking (GPU machine)
+                  "flashhead": photorealistic video generated from the voice (GPU machine; stops when silent)
+                  "frames": the usual lip-sync with still pictures
+                To change it for one join only, run join with ANIMA_MEETING_FACE=frames (or loop, flashhead)
+  face_image    source picture for loop and flashhead (path relative to the anima's folder; default: the bust-up
+                picture matching look)
+  face_fit      size and position of the source picture in the square face picture (e.g. {"scale": 1.0, "top": 0.0}
+                = the full picture width, from the top edge. Default: scale 0.8, top 0.107 = 80% of the width,
+                centred, with a margin above. For a tall picture that shows the top of the head, 1.0 and 0.0 make
+                the face larger)
+The animaworks server reads this file when a meeting starts (changes apply from the next meeting). This command
+itself only uses the Zoom display name and the face keys.
+Zoom runs once per body, so each body hosts one anima (one meeting) at a time. Animas on different bodies can be in
+meetings at the same time (see "Meeting bodies" below).
+
+Meeting bodies (where Zoom, the meeting page, the camera and the helper run):
+  mac     this Mac (or a macOS VM if vm.json exists; see "Meeting VM" below). Animas not named in bodies.json
+          join here
+  ubuntu  an Ubuntu VM on linux-host (libvirt domain anima-meeting-ubuntu). ~/.config/anima-meeting/bodies.json:
+          {"ubuntu": {"kind": "ubuntu", "jump": "linux-host", "host": "192.168.122.126", "user": "anima",
+                      "tunnel_unit": "anima-meeting-ubuntu-tunnel.service", "face_port": 18521,
+                      "face_container": "anima-face-ubuntu", "animas": ["bob"]}}
+          The animas listed join on this body. Scheduling, tick and notices to animas stay on this Mac; join, leave,
+          status, shot and doctor call anima-meeting-body in the VM (~/.local/share/anima-meeting/ubuntu/body.py)
+          over ssh -J.
+          In the VM: Zoom (Linux client; its buttons are read and pressed through AT-SPI) on Xvfb :99, and Chrome
+          with the meeting page on :98 (the 1280x720 screen is the camera picture: ffmpeg → v4l2loopback
+          /dev/video10 "Anima Camera"). Two PulseAudio null sinks carry the sound (Zoom speaker → AnimaEars →
+          meeting page mic; meeting page voice → AnimaMouth → Zoom mic).
+          The VM's 127.0.0.1:18500 → animaworks on linux-host (anima-meeting-ubuntu-tunnel, a systemd --user unit
+          on linux-host).
+          For the face, a container per body (face_container, face_port) runs on the GPU machine, and the VM's
+          meeting page connects to it directly.
+          To rebuild: ~/.local/share/anima-meeting/ubuntu/ (setup.sh, units, and the forwarding unit in host/)
+  windows a Windows 11 VM on linux-host (libvirt domain anima-meeting-windows). Same bodies.json entry with
+          "kind": "windows" (e.g. {"windows": {"kind": "windows", "jump": "linux-host", "host": "192.168.122.130",
+          "user": "anima", "tunnel_unit": "anima-meeting-windows-tunnel.service", "face_port": 18522,
+          "face_container": "anima-face-windows", "animas": ["carol"]}}). The controller runs anima-meeting-body
+          in the VM over ssh like for Ubuntu (arguments go base64-encoded, so cmd.exe never has to quote them).
+          In the VM: Zoom (Windows client; its buttons are read and pressed through UI Automation) and Chrome with
+          the meeting page in the desktop session of "anima" (automatic logon, no lock screen). The helper runs
+          there as the scheduled task AnimaMeetingControl and starts Zoom, Chrome and the camera feed for the ssh
+          commands. Camera: the meeting page's picture (Chrome DevTools screencast) → OBS Virtual Camera. Sound:
+          two VB-Audio cables (Zoom speaker → Hi-Fi Cable → meeting page mic; meeting page voice → CABLE → Zoom mic;
+          Zoom uses the Windows default devices, which the helper keeps on these cables).
+          To rebuild: deploy/meeting/windows/ (vm/create-vm.sh makes the VM, setup.ps1 installs the body, and
+          host/anima-meeting-windows-tunnel.service is the forward)
+  With one meeting running, leave, mic, video, dismiss, audio and shot act on its body. With two, pass the anima's
+  name or --body=<body> (e.g. anima-meeting leave bob, anima-meeting mic on --body=ubuntu). status and doctor cover
+  all bodies.
+While the screen is locked, Zoom cannot join meetings (and the camera shows nothing): a scheduled meeting waits until
+the screen is unlocked (up to 30 minutes after the start), and the anima is told.
+
+How it works (all on this Mac):
+  Zoom speaker        → BlackHole 16ch → meeting page mic (transcribed with ElevenLabs)
+  meeting page voice  → BlackHole 64ch → Zoom mic
+  meeting page window → OBS window capture → OBS Virtual Camera → Zoom camera
+  Zoom buttons        → AnimaMeetingControl (127.0.0.1:18510, LaunchAgent <label_prefix>.anima-meeting-control)
+                        reads Zoom's menus and presses them. The meeting page asks it to unmute before speaking
+  meeting page = a dedicated Chrome (~/.local/state/anima-meeting/browser) showing
+                 http://127.0.0.1:18500/meeting.html
+
+Meeting VM (when ~/.config/anima-meeting/vm.json exists):
+  This Mac can stay locked (e.g. headless), while Zoom, the meeting page, OBS and the helper run in a macOS VM
+  (the tart VM anima-meeting-vm; never locks, logs in automatically). This command keeps scheduling, tick and
+  notices to animas on this Mac; join, leave, status, shot and doctor call the same command in the VM
+  (ANIMA_MEETING_BODY=1) over ssh. The VM holds no key that can log in to this Mac.
+  Starting the VM: LaunchAgent <label_prefix>.anima-meeting-vm (tart run --no-graphics --net-bridged=en0
+  --vnc-experimental; bridged to en0 because TCP does not get through tart's NAT; see the screen at the vnc:// URL
+  in vm.log)
+  Forwarding: LaunchAgent <label_prefix>.anima-meeting-vm-tunnel (this Mac's 127.0.0.1:18511 → the VM helper's
+  18510, and the VM's 127.0.0.1:18500 → animaworks on this Mac's 18500; the meeting page can use the mic only on
+  localhost)
+  Animas on other machines (~/.config/anima-meeting/remotes.json, e.g. {"bob": {"ssh": "linux-host", "port": 18500,
+  "local_port": 18502}}): they share this Mac's Zoom body (the VM; one meeting at a time). Only during that anima's
+  meeting, the VM's 127.0.0.1:18500 is pointed at this Mac's 127.0.0.1:<local_port> (ssh -L to animaworks' <port>
+  on that machine; vm-tunnel.sh reads ~/.local/state/anima-meeting/vm-server-port, and it is switched back after
+  the meeting). meeting.json, status.json and the source picture are copied from the machine to
+  ~/.local/state/anima-meeting/remote/<anima> on each use. Notices go to its inbox through animaworks send on that
+  machine. That anima can add meetings to the schedule from its machine with
+  ssh mac-host .local/bin/anima-meeting schedule <anima> …
+  Camera in the VM: OBS window capture receives frames but cannot draw them (the GPU cannot accept the capture
+  surface), so the helper streams the meeting page window as MJPEG (/window.mjpeg) and OBS reads it as a media
+  source. OBS renders with Metal (OpenGL falls back to software rendering). The virtual camera is started over
+  obs-websocket once OBS is up
+  To rebuild: ~/.local/share/anima-meeting/vm-guest/setup.sh (it also lists the permissions that have to be
+  granted by hand once)
+
+Faces generated from the voice ("face": "loop" or "flashhead" in meeting.json):
+  anima-face (SoulX-FlashHead Lite; source ~/.local/share/anima-meeting/face/face_server.py) runs in Docker on a
+  GPU machine (e.g. gpu-host with an RTX 3090). The meeting page sends the voice over WebSocket in 0.96-second
+  windows, receives that window's 24 frames and draws them in time with the voice (the spoken reply comes out
+  about 1.5 seconds late). While no frames arrive, or if they stop, it falls back to the usual pictures (lip-sync)
+  and does not delay the voice.
+  join: copies the server, the source picture and the shared token (~/.config/anima-meeting/face.token) to the
+  machine and runs docker run (about 1 minute until ready; the usual pictures until then). With the meeting VM,
+  the VM's 127.0.0.1:18520 → the machine's 18520 over ssh -R (relayed by this Mac).
+  leave: stops that forward and the container (if that fails, the server exits by itself after 15 minutes without
+  connections).
+  Commands reach the machine through ssh hops, e.g. ssh linux-host → ssh gpu-host (when this Mac's key is not on
+  gpu-host). The machine is set in ~/.config/anima-meeting/face.json ({"host": …, "ssh": [jump host, machine],
+  "dir": …, "repo": …, "image": …, "gpu": …, "page": {"lead": 0.85, "pre": 0.35, "advance": 0.12}}). Preparing the
+  machine (the Docker image anima-face:lite and the models): see deploy/meeting/README.md
+  loop: the same server (--model loop; face_loop.py is sent too) runs with the image anima-face:loop (loop_image)
+  and the machine's ~/work/idle-avatar (loop_repo: LivePortrait, MuseTalk 1.5, taesd). For each source picture, a
+  12-second idle loop and its preprocessing are made once and kept in dir/loops on the machine (about 1.5 minutes
+  until ready the first time, about 30 seconds after that). Silent windows just return loop frames; only windows
+  with voice get the mouth redrawn (about 0.3 seconds per window). The face detection used to build the loop
+  (InsightFace) is licensed for non-commercial use only.
+"""
+
+from __future__ import annotations
+
+import base64
+import configparser
+import hashlib
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+HOME = Path.home()
+DATA = Path(os.environ.get("ANIMAWORKS_DATA_DIR") or HOME / ".animaworks")
+ANIMAS = DATA / "animas"
+SERVER = "http://127.0.0.1:18500"
+CONTROL = "http://127.0.0.1:18510"
+TOKEN_FILE = HOME / ".config/anima-meeting/control.token"
+STATE = HOME / ".local/state/anima-meeting"
+BROWSER_DIR = STATE / "browser"
+CURRENT = STATE / "current.json"
+CHROME_APP = "/Applications/Google Chrome.app"
+CDP_PORT = 9337
+OBS_APP = "/Applications/OBS.app"
+OBS_DIR = HOME / "Library/Application Support/obs-studio"
+OBS_WS_PORT = 4455
+OBS_WS_PASSWORD = HOME / ".config/anima-meeting/obs.password"
+ZOOM_APP = "/Applications/zoom.us.app"
+EARS = "BlackHole 16ch"  # Zoom speaker → meeting page mic
+MOUTH = "BlackHole 64ch"  # meeting page voice → Zoom mic
+# Settings of this command (every key is optional): ~/.config/anima-meeting/config.json
+#   {"label_prefix": "animaworks", "shots_dir": "~/.cache/anima-meeting/shots"}
+#   label_prefix  prefix of the LaunchAgent labels (<label_prefix>.anima-meeting-calendar etc.)
+#   shots_dir     where shot saves its pictures
+CONFIG = HOME / ".config/anima-meeting/config.json"
+try:
+    SETTINGS = json.loads(CONFIG.read_text(encoding="utf-8"))
+    SETTINGS = SETTINGS if isinstance(SETTINGS, dict) else {}
+except (OSError, ValueError):
+    SETTINGS = {}
+LABEL_PREFIX = str(SETTINGS.get("label_prefix") or "animaworks")
+SHOTS_DIR = Path(os.path.expanduser(str(SETTINGS.get("shots_dir") or "~/.cache/anima-meeting/shots")))
+COLLECTION = "AnimaMeeting"
+SCENE = "Anima"
+TITLE_BAR = 28  # the bar at the top of Chrome's --app window (cropped off in the camera picture)
+
+# When the meeting body (Zoom, meeting page, OBS, helper) is a macOS VM: ~/.config/anima-meeting/vm.json
+#   {"name": "anima-meeting-vm", "user": "admin", "control_port": 18511}
+# This Mac can stay locked while Zoom runs in a VM that never locks (on a locked Mac, Zoom cannot join meetings).
+# Scheduling, tick and notices to animas stay on this Mac; Zoom is driven by anima-meeting in the VM over ssh.
+# The helper is reached through an SSH forward (127.0.0.1:<control_port> → the VM's 127.0.0.1:18510, LaunchAgent
+# <label_prefix>.anima-meeting-vm-tunnel), and the VM's meeting page through the reverse forward (the VM's
+# 127.0.0.1:18500 → animaworks on this Mac).
+VM_CONF = HOME / ".config/anima-meeting/vm.json"
+try:
+    VM = json.loads(VM_CONF.read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    VM = {}
+if VM:
+    CONTROL = f"http://127.0.0.1:{VM.get('control_port', 18511)}"
+    TOKEN_FILE = HOME / ".config/anima-meeting/vm-control.token"
+TART = HOME / ".local/bin/tart"
+VM_KEY = HOME / ".config/anima-meeting/vm_ed25519"
+VM_KNOWN = HOME / ".config/anima-meeting/vm_known_hosts"
+VM_PYTHON = ".local/share/anima-meeting/venv/bin/python"  # inside the VM (relative to home)
+VM_SCRIPT = ".local/bin/anima-meeting"
+
+# Animas on other machines. See "Animas on other machines" in the docstring above
+REMOTES_CONF = HOME / ".config/anima-meeting/remotes.json"
+try:
+    REMOTES = json.loads(REMOTES_CONF.read_text(encoding="utf-8"))
+    REMOTES = REMOTES if isinstance(REMOTES, dict) else {}
+except (OSError, ValueError):
+    REMOTES = {}
+REMOTE_DIR = STATE / "remote"
+# Where the VM's 127.0.0.1:18500 leads: a port on this Mac's 127.0.0.1 (18500 if the file is missing)
+SERVER_PORT_FILE = STATE / "vm-server-port"
+SERVER_STATE = STATE / "server.json"
+SERVER_LOG = HOME / ".cache/anima-meeting/server-tunnel.log"
+LOCAL_SERVER_PORT = 18500
+
+# Faces generated from the voice ("face": "loop" or "flashhead"). See "Faces generated from the voice" above
+FACE_CONF = HOME / ".config/anima-meeting/face.json"
+FACE_TOKEN = HOME / ".config/anima-meeting/face.token"
+FACE_SRC = HOME / ".local/share/anima-meeting/face/face_server.py"
+FACE_STATE = STATE / "face.json"
+FACE_LOG = HOME / ".cache/anima-meeting/face-tunnel.log"
+FACE_PORT = 18520
+FACE_CONTAINER = "anima-face"
+FACE_DEFAULTS = {
+    "host": "",
+    "ssh": [],
+    "dir": "work/anima-face",
+    "repo": "work/SoulX-FlashHead",
+    "image": "anima-face:lite",
+    "gpu": "nvidia.com/gpu=0",
+    "page": {},
+    "loop_repo": "work/idle-avatar",
+    "loop_image": "anima-face:loop",
+}
+FACE_MODES = ("loop", "flashhead", "frames")
+FACE_LABEL = {
+    "loop": "loop (idle loop + mouth redrawn while speaking)",
+    "flashhead": "flashhead (video generated from the voice)",
+    "frames": "frames (the usual pictures)",
+}
+
+# Meeting bodies (see "Meeting bodies" above). Each body has its own meeting record (current*.json), face record,
+# face port and face container
+BODIES_CONF = HOME / ".config/anima-meeting/bodies.json"
+BODIES: dict = {}
+if not os.environ.get("ANIMA_MEETING_BODY"):
+    try:
+        _bodies = json.loads(BODIES_CONF.read_text(encoding="utf-8"))
+        BODIES = {
+            k: v
+            for k, v in _bodies.items()
+            if k != "mac" and isinstance(v, dict) and v.get("kind") in ("ubuntu", "windows") and v.get("host")
+        }
+    except (OSError, ValueError, AttributeError):
+        BODIES = {}
+BODY_NAME = "mac"
+UB: dict = {}  # settings of the current body (bodies.json) when it is an Ubuntu or Windows VM
+UB_SCRIPT = ".local/bin/anima-meeting-body"  # inside the Ubuntu VM (relative to home)
+WIN_SCRIPT = r".local\bin\anima-meeting-body.cmd"  # inside the Windows VM (relative to home; cmd.exe runs it)
+
+
+def body_names() -> list[str]:
+    return ["mac", *BODIES]
+
+
+def body_of(anima: str) -> str:
+    """The body the anima joins meetings on: the bodies.json body whose animas lists it, else this Mac."""
+    for name, conf in BODIES.items():
+        if anima in (conf.get("animas") or []):
+            return name
+    return "mac"
+
+
+def use_body(name: str) -> None:
+    """Point the following operations at that body."""
+    global BODY_NAME, UB, CURRENT, FACE_STATE, FACE_PORT, FACE_CONTAINER
+    if name != "mac" and name not in BODIES:
+        die(f"No such body: {name} ({', '.join(body_names())})")
+    BODY_NAME = name
+    UB = BODIES.get(name, {})
+    suffix = "" if name == "mac" else f"-{name}"
+    CURRENT = STATE / f"current{suffix}.json"
+    FACE_STATE = STATE / f"face{suffix}.json"
+    FACE_PORT = int(UB.get("face_port") or 18521) if UB else 18520
+    FACE_CONTAINER = str(UB.get("face_container") or f"anima-face{suffix}") if UB else "anima-face"
+
+
+def body_label() -> str:
+    if UB:
+        return str(UB.get("label") or f"{BODY_NAME} ({UB.get('host')})")
+    return f"the meeting VM ({VM['name']})" if VM else "this Mac"
+
+
+def busy_bodies() -> list[str]:
+    """Bodies that have a meeting record (current*.json)."""
+    return [n for n in body_names() if (STATE / ("current.json" if n == "mac" else f"current-{n}.json")).is_file()]
+
+
+def pick_body(explicit: str | None) -> None:
+    """Which body to operate on: the named body or the named anima's body, else the only body in a meeting, else
+    this Mac. Asks back if two or more bodies are in meetings."""
+    if explicit:
+        if explicit not in body_names() and not ANIMA_NAME.fullmatch(explicit):
+            die(f"Pass a body or anima name: {explicit}")
+        use_body(explicit if explicit in body_names() else body_of(explicit))
+        return
+    busy = busy_bodies()
+    if len(busy) > 1:
+        who = ", ".join(
+            f"{n}={read_json(STATE / ('current.json' if n == 'mac' else f'current-{n}.json')).get('anima')}"
+            for n in busy
+        )
+        die(
+            f"There are {len(busy)} bodies in meetings ({who}). Pass --body=<body or anima> (leave also takes the anima name)"
+        )
+    use_body(busy[0] if busy else "mac")
+
+
+def log(*parts: object) -> None:
+    print(time.strftime("%H:%M:%S"), *parts, file=sys.stderr, flush=True)
+
+
+def die(*parts: object) -> None:
+    log(*parts)
+    sys.exit(1)
+
+
+# ── AnimaMeetingControl (Zoom's buttons) ──────────────────────
+
+
+def token() -> str:
+    try:
+        return TOKEN_FILE.read_text().strip()
+    except OSError:
+        return ""
+
+
+def control(method: str, path: str, timeout: float = 10) -> dict:
+    if UB:
+        # Ubuntu or Windows body: anima-meeting-body in the VM asks the helper (127.0.0.1:18510) and returns JSON
+        try:
+            done = vm_run(["ctl", method, path, str(timeout)], capture=True, timeout=timeout + 40)
+        except VmDown as e:
+            return {"error": str(e), "_status": 0}
+        lines = [line for line in (done.stdout or "").splitlines() if line.startswith("{")]
+        try:
+            return (
+                json.loads(lines[-1])
+                if lines
+                else {"error": (done.stderr or "").strip()[-200:] or "no answer", "_status": 0}
+            )
+        except ValueError:
+            return {"error": "the answer was not JSON", "_status": 0}
+    req = urllib.request.Request(CONTROL + path, method=method, headers={"X-Anima-Meeting-Token": token()})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            return {**json.loads(res.read() or b"{}"), "_status": res.status}
+    except urllib.error.HTTPError as e:
+        try:
+            body = json.loads(e.read() or b"{}")
+        except ValueError:
+            body = {}
+        return {**body, "_status": e.code}
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        return {"error": str(e), "_status": 0}
+
+
+# ── Meeting VM ────────────────────────────────────────────────
+
+
+class VmDown(Exception):
+    pass
+
+
+def vm_ip() -> str:
+    ip = ""
+    # Ask tart's agent in the VM (it sometimes answers nothing with "RPC timed out", so ask a few times)
+    for attempt in range(3):
+        try:
+            ip = subprocess.run(
+                [str(TART), "ip", VM["name"], "--resolver", "agent", "--wait", "5"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            ).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            ip = ""
+        if ip:
+            break
+        time.sleep(2)
+    if not ip:
+        raise VmDown(f"The meeting VM ({VM.get('name')}) is not running")
+    return ip
+
+
+def vm_ssh(extra: list[str] | None = None) -> list[str]:
+    if UB:
+        kind = UB.get("kind", "ubuntu")
+        key = os.path.expanduser(UB.get("key") or f"~/.config/anima-meeting/{kind}_vm_ed25519")
+        known = os.path.expanduser(UB.get("known_hosts") or f"~/.config/anima-meeting/{kind}_vm_known_hosts")
+        return [
+            "/usr/bin/ssh",
+            "-i",
+            key,
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "IdentitiesOnly=yes",
+            "-o",
+            f"UserKnownHostsFile={known}",
+            "-o",
+            "StrictHostKeyChecking=accept-new",
+            "-o",
+            "ConnectTimeout=15",
+            *(["-J", UB["jump"]] if UB.get("jump") else []),
+            *(extra or []),
+            f"{UB.get('user', 'anima')}@{UB['host']}",
+        ]
+    return [
+        "/usr/bin/ssh",
+        "-i",
+        str(VM_KEY),
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        f"UserKnownHostsFile={VM_KNOWN}",
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "-o",
+        "ConnectTimeout=10",
+        *(extra or []),
+        f"{VM.get('user', 'admin')}@{vm_ip()}",
+    ]
+
+
+def vm_run(args: list[str], capture: bool = False, timeout: float = 600) -> subprocess.CompletedProcess:
+    """Run anima-meeting in the VM (output passes through, or is returned with capture). Raises VmDown if the VM
+    cannot be reached."""
+    import shlex
+
+    if UB.get("kind") == "windows":
+        # cmd.exe is the login shell there: pass the arguments as base64url JSON, which needs no quoting
+        packed = base64.urlsafe_b64encode(json.dumps(args).encode()).decode().rstrip("=")
+        remote = f"{WIN_SCRIPT} b64 {packed}"
+    else:
+        remote = "ANIMA_MEETING_BODY=1 " + shlex.join([UB_SCRIPT, *args] if UB else [VM_PYTHON, VM_SCRIPT, *args])
+    try:
+        done = subprocess.run([*vm_ssh(), remote], capture_output=capture, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        raise VmDown(f"The meeting VM does not answer ({' '.join(args)})") from e
+    if done.returncode == 255:
+        raise VmDown(f"Cannot ssh into the meeting VM: {(done.stderr or '').strip()[-200:]}")
+    return done
+
+
+def vm_copy(local: Path, remote: str, back: bool = False) -> bool:
+    ssh = vm_ssh()
+    target = f"{ssh[-1]}:{remote}"
+    cmd = ["/usr/bin/scp", "-q", *ssh[1:-1], *([target, str(local)] if back else [str(local), target])]
+    return subprocess.run(cmd, capture_output=True).returncode == 0
+
+
+def why_cannot_join() -> str | None:
+    """Why Zoom cannot join now (None if it can)."""
+    if not VM and not UB:
+        return LOCKED if screen_locked() else None
+    try:
+        out = vm_run(["locked"], capture=True, timeout=60).stdout.strip()
+    except VmDown as e:
+        return str(e)
+    return "the meeting VM's screen is locked" if out == "1" else None
+
+
+# ── Animas and meeting.json ────────────────────────────────────
+
+
+def check_anima(name: str | None) -> str:
+    if not name:
+        die("Pass an anima name (e.g. anima-meeting join alice <zoom-url>)")
+    if "/" in name or name.startswith(".") or ".." in name:
+        die(f"Invalid anima name: {name}")
+    if os.environ.get("ANIMA_MEETING_BODY"):
+        return name  # inside the meeting VM: the host already checked the anima (only meeting.json was copied)
+    if remote(name) and not sync_remote(name):
+        die(f"{name} is an anima on {remote(name)['ssh']}, which could not be read (check ssh and animaworks there)")
+    if not (anima_dir(name) / "status.json").is_file():
+        die(f"Anima not found: {name} ({anima_dir(name) / 'status.json'} is missing)")
+    return name
+
+
+def remote(anima: str) -> dict | None:
+    """For an anima on another machine, that machine's settings (remotes.json)."""
+    conf = REMOTES.get(anima)
+    return conf if isinstance(conf, dict) and conf.get("ssh") else None
+
+
+def anima_dir(anima: str) -> Path:
+    """The anima's folder (for an anima on another machine, the copy on this Mac)."""
+    return REMOTE_DIR / anima if remote(anima) else ANIMAS / anima
+
+
+def remote_ssh(anima: str, command: str, data: bytes | None = None, timeout: float = 60) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["/usr/bin/ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", remote(anima)["ssh"], command],
+        input=data,
+        capture_output=True,
+        timeout=timeout,
+    )
+
+
+def sync_remote(anima: str, picture: bool = False) -> bool:
+    """Copy status.json and meeting.json (with picture, also the meeting source picture) of an anima on another
+    machine to REMOTE_DIR."""
+    import shlex
+    import shutil
+    import tempfile
+
+    d = REMOTE_DIR / anima
+    d.mkdir(parents=True, exist_ok=True)
+    os.chmod(REMOTE_DIR, 0o700)
+    files = ["status.json", "meeting.json"]
+    if picture:
+        rel = str(face_image(anima).relative_to(d))
+        if ".." not in rel:
+            files.append(rel)
+    command = (
+        f"cd .animaworks/animas/{shlex.quote(anima)} && "
+        f"tar cf - $(ls -d {' '.join(shlex.quote(f) for f in files)} 2>/dev/null)"
+    )
+    try:
+        done = remote_ssh(anima, command, timeout=90)
+    except subprocess.TimeoutExpired:
+        return False
+    if done.returncode != 0 or not done.stdout:
+        return False
+    with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+        if subprocess.run(["tar", "xf", "-", "-C", tmp], input=done.stdout, capture_output=True).returncode != 0:
+            return False
+        for f in files:
+            src, dst = Path(tmp) / f, d / f
+            if src.is_file():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dst)
+            elif f == "meeting.json":
+                dst.unlink(missing_ok=True)
+    return (d / "status.json").is_file()
+
+
+def known_anima(anima: str) -> bool:
+    return (anima_dir(anima) / "status.json").is_file() or bool(remote(anima) and sync_remote(anima))
+
+
+def read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def cmd_profile(name: str | None) -> None:
+    name = check_anima(name)
+    path = anima_dir(name) / "meeting.json"
+    p = read_json(path)
+    if path.is_file() and not p:
+        print(f"{path}: unreadable; everything uses the defaults")
+    where = body_of(name)
+    if where != "mac":
+        print(
+            f"{name} joins on body {where} ({BODIES[where].get('label') or BODIES[where].get('host')})"
+            " (that VM's meeting page always connects to animaworks on that machine)"
+        )
+    elif remote(name):
+        print(f"{name} is an anima on {remote(name)['ssh']} (the VM's meeting page uses it only during meetings)")
+    usual = read_json(anima_dir(name) / "status.json").get("voice") or {}
+    display = p.get("display_name") or name
+    wake = list(dict.fromkeys([display, *(p.get("wake_words") or []), name]))
+    tts = p.get("tts") or {}
+    voice = (
+        f"{tts.get('provider')} / {tts.get('voice_id') or '(engine default)'}"
+        if tts.get("provider")
+        else f"usual voice ({usual.get('tts_provider') or 'config.json default'} / {usual.get('voice_id') or '-'})"
+    )
+    greeting = p.get("greeting")
+    if greeting is None:
+        greeting = '(default) This is {name}, attending as an AI. Say "{name}" when you need me.'
+    elif not greeting:
+        greeting = "(none)"
+    print(f"{path}{'' if path.is_file() else ' (missing; all defaults)'}")
+    for key, value in [
+        ("Zoom name", f"{display}（AI）"),
+        ("Wake words", ", ".join(wake)),
+        ("Not a call", ", ".join(p.get("wake_exclude") or []) or "(none)"),
+        ("Voice", voice),
+        ("Look", p.get("look") or "anime (default)"),
+        ("Face", FACE_LABEL[face_mode(name)] + ("" if p.get("face") else ", default")),
+        ("Speech hints", ", ".join(p.get("keyterms") or []) or "(none)"),
+        ("Greeting", greeting.replace("{name}", display)),
+        ("Instructions when called", p.get("instructions") or "(none)"),
+        ("Said right when called", "(nothing)" if p.get("ack") == "" else (p.get("ack") or "はい (default)")),
+    ]:
+        print(f"  {key}: {value}")
+
+
+# ── Faces generated from the voice (anima-face on the GPU machine) ─────
+
+
+def face_mode(anima: str) -> str:
+    """The anima's meeting face: "loop", "flashhead" or "frames" (ANIMA_MEETING_FACE wins over meeting.json; unknown
+    values mean frames)."""
+    value = os.environ.get("ANIMA_MEETING_FACE") or read_json(anima_dir(anima) / "meeting.json").get("face") or "frames"
+    value = str(value).strip().lower()
+    return value if value in FACE_MODES else "frames"
+
+
+def face_conf() -> dict:
+    return {**FACE_DEFAULTS, **read_json(FACE_CONF)}
+
+
+def face_ssh(command: str, data: bytes | None = None, timeout: float = 60) -> subprocess.CompletedProcess:
+    """Run a shell command on the GPU machine (ssh through the hops in order; data goes to stdin)."""
+    import shlex
+
+    hops = face_conf()["ssh"]
+    for hop in reversed(hops[1:]):
+        command = shlex.join(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", hop, command])
+    try:
+        return subprocess.run(
+            ["/usr/bin/ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", hops[0], command],
+            input=data if data is not None else b"",
+            capture_output=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(command, 124, b"", b"timeout")
+
+
+def face_token() -> str:
+    if not FACE_TOKEN.is_file():
+        import secrets
+
+        FACE_TOKEN.parent.mkdir(parents=True, exist_ok=True)
+        FACE_TOKEN.write_text(secrets.token_hex(24))
+        FACE_TOKEN.chmod(0o600)
+    return FACE_TOKEN.read_text().strip()
+
+
+def face_image(anima: str) -> Path:
+    profile = read_json(anima_dir(anima) / "meeting.json")
+    if profile.get("face_image"):
+        return anima_dir(anima) / str(profile["face_image"])
+    realistic = str(profile.get("look") or "").lower() == "realistic"
+    return anima_dir(anima) / "assets" / ("avatar_bustup_realistic.png" if realistic else "avatar_bustup.png")
+
+
+def face_tunnel_pids() -> list[int]:
+    conf = face_conf()
+    return [pid for pid, command in processes(f"127.0.0.1:{FACE_PORT}:{conf['host']}:{FACE_PORT}") if "ssh" in command]
+
+
+def face_up(anima: str) -> dict | None:
+    """Start anima-face on the GPU machine and return the values for the meeting page (face, face_url, ...). None if
+    it cannot be started (then it joins with the usual pictures)."""
+    import shlex
+
+    mode = face_mode(anima)
+    conf = face_conf()
+    if not conf.get("host") or not conf.get("ssh"):
+        log(f"Voice-driven face: no GPU machine in {FACE_CONF}; joining with the usual pictures")
+        return None
+    if remote(anima):
+        sync_remote(anima, picture=True)
+    image = face_image(anima)
+    if not image.is_file():
+        log(f"Voice-driven face: no source picture ({image}); joining with the usual pictures")
+        return None
+    fit = read_json(anima_dir(anima) / "meeting.json").get("face_fit") or {}
+    fit_args = []
+    for key in ("scale", "top"):
+        if isinstance(fit, dict) and isinstance(fit.get(key), (int, float)):
+            fit_args += [f"--{key}", str(float(fit[key]))]
+    sources = [FACE_SRC] + ([FACE_SRC.with_name("face_loop.py")] if mode == "loop" else [])
+    missing = [str(f) for f in sources if not f.is_file()]
+    if missing:
+        log(f"Voice-driven face: server files missing ({', '.join(missing)}); joining with the usual pictures")
+        return None
+    face_down(quiet=True)
+    d = conf["dir"]
+    if mode == "loop":
+        # Idle loop (LivePortrait) and mouth redrawing (MuseTalk 1.5). Loops and preprocessing stay in dir/loops
+        # per picture
+        run = [
+            "-v",
+            f"$HOME/{conf['loop_repo']}:/w",
+            "-v",
+            f"$HOME/{d}:/af",
+            "-w",
+            "/w/MuseTalk",
+            "--env-file",
+            f"$HOME/{d}/token.env",
+            "-e",
+            "HF_HUB_OFFLINE=1",
+            shlex.quote(conf["loop_image"]),
+            "python",
+            "-u",
+            "/af/face_server.py",
+            "--model",
+            "loop",
+            "--loop-dir",
+            "/af/loops",
+        ]
+    else:
+        run = [
+            "-v",
+            f"$HOME/{conf['repo']}:/fh",
+            "-v",
+            f"$HOME/{d}:/af",
+            "-w",
+            "/fh",
+            "--env-file",
+            f"$HOME/{d}/token.env",
+            "-e",
+            "HF_HUB_OFFLINE=1",
+            "-e",
+            "TORCHINDUCTOR_CACHE_DIR=/fh/.cache/inductor",
+            "-e",
+            "TRITON_CACHE_DIR=/fh/.cache/triton",
+            shlex.quote(conf["image"]),
+            "python",
+            "-u",
+            "/af/face_server.py",
+        ]
+    steps = [
+        (
+            f"mkdir -p {d}/inputs {d}/loops && chmod 755 {d} {d}/inputs && cat > {d}/face_server.py && chmod 644 {d}/face_server.py",
+            FACE_SRC.read_bytes(),
+        ),
+        *(
+            [(f"cat > {d}/face_loop.py && chmod 644 {d}/face_loop.py", sources[1].read_bytes())]
+            if mode == "loop"
+            else []
+        ),
+        (f"cat > {d}/inputs/{anima}.png && chmod 644 {d}/inputs/{anima}.png", image.read_bytes()),
+        (f"umask 077 && cat > {d}/token.env", f"ANIMA_FACE_TOKEN={face_token()}\n".encode()),
+        (
+            " ".join(
+                [
+                    # Remove leftovers of a previous meeting (if stopping it failed) first
+                    f"docker rm -f {FACE_CONTAINER} >/dev/null 2>&1;",
+                    "docker run -d --rm --name",
+                    FACE_CONTAINER,
+                    "--device",
+                    shlex.quote(conf["gpu"]),
+                    "--ipc=host",
+                    "-p",
+                    f"{conf['host']}:{FACE_PORT}:{FACE_PORT}",
+                    *run,
+                    "--image",
+                    f"/af/inputs/{anima}.png",
+                    *fit_args,
+                    "--port",
+                    str(FACE_PORT),
+                ]
+            ),
+            None,
+        ),
+    ]
+    for command, data in steps:
+        done = face_ssh(command, data, timeout=90)
+        if done.returncode != 0:
+            log(
+                "Voice-driven face: could not prepare the GPU machine:",
+                (done.stderr or b"").decode(errors="replace").strip()[-300:],
+                "→ joining with the usual pictures",
+            )
+            return None
+    url = f"ws://{conf['host']}:{FACE_PORT}/"
+    tunnel = None
+    if UB:
+        # An Ubuntu or Windows body's meeting page connects straight to the GPU machine's address (linux-host NATs
+        # the VM's traffic out). Only the token is copied
+        try:
+            if not vm_copy(FACE_TOKEN, ".config/anima-meeting/face.token"):
+                raise VmDown("could not copy the token to the VM")
+        except VmDown as e:
+            log("Voice-driven face:", e, "→ joining with the usual pictures")
+            face_down(quiet=True)
+            return None
+    elif VM:
+        # VM's meeting page → the VM's 127.0.0.1:18520 → (relayed by this Mac over ssh -R) → the GPU machine's address
+        try:
+            FACE_LOG.parent.mkdir(parents=True, exist_ok=True)
+            with FACE_LOG.open("ab") as out:
+                tunnel = subprocess.Popen(
+                    vm_ssh(
+                        [
+                            "-N",
+                            "-o",
+                            "ExitOnForwardFailure=yes",
+                            "-o",
+                            "ServerAliveInterval=15",
+                            "-R",
+                            f"127.0.0.1:{FACE_PORT}:{conf['host']}:{FACE_PORT}",
+                        ]
+                    ),
+                    stdin=subprocess.DEVNULL,
+                    stdout=out,
+                    stderr=out,
+                    start_new_session=True,
+                ).pid
+            if not vm_copy(FACE_TOKEN, ".config/anima-meeting/face.token"):
+                raise VmDown("could not copy the token to the VM")
+        except VmDown as e:
+            log("Voice-driven face: could not set up the forward to the VM:", e, "→ joining with the usual pictures")
+            face_down(quiet=True)
+            return None
+        url = f"ws://127.0.0.1:{FACE_PORT}/"
+    STATE.mkdir(parents=True, exist_ok=True)
+    FACE_STATE.write_text(
+        json.dumps(
+            {
+                "anima": anima,
+                "mode": mode,
+                "started": datetime.now().isoformat(timespec="seconds"),
+                "tunnel_pid": tunnel,
+                "host": conf["host"],
+            }
+        )
+    )
+    log(f"Voice-driven face ({mode}): started on {conf['ssh'][-1]} (ready in ~1 minute; usual pictures until then)")
+    page = {f"face_{k}": str(v) for k, v in (conf.get("page") or {}).items() if k in ("lead", "pre", "advance")}
+    return {"face": mode, "face_url": url, **page}
+
+
+def vm_server_port() -> int:
+    try:
+        return int(SERVER_PORT_FILE.read_text().strip())
+    except (OSError, ValueError):
+        return LOCAL_SERVER_PORT
+
+
+def vm_tunnel_restart() -> None:
+    """Make the VM forward (vm-tunnel.sh's ssh) reconnect (in about 10 seconds, to the target in vm-server-port)."""
+    for pid, command in processes(f"-R 127.0.0.1:{LOCAL_SERVER_PORT}:"):
+        if "ssh" in command and "-N" in command:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+
+
+def vm_server_reaches(anima: str) -> bool:
+    """Whether the VM's 127.0.0.1:18500 reaches the animaworks that has the anima (returns its meeting settings)."""
+    if UB.get("kind") == "windows":
+        try:
+            return vm_run(["reaches", anima], capture=True, timeout=30).stdout.strip() == "200"
+        except VmDown:
+            return False
+    probe = (
+        f"curl -s -o /dev/null -w '%{{http_code}}' --max-time 5 "
+        f"http://127.0.0.1:{LOCAL_SERVER_PORT}/api/voice/meeting-profile/{anima}"
+    )
+    try:
+        done = subprocess.run([*vm_ssh(), probe], capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return False
+    return done.stdout.strip() == "200"
+
+
+def server_up(anima: str) -> bool:
+    """Point the VM meeting page's animaworks at the anima's machine (for an anima on this Mac, just point it back
+    here)."""
+    import shlex
+
+    if UB:
+        # Ubuntu or Windows body: the VM's 18500 always leads to animaworks on the jump host (a systemd --user forward
+        # there). Only check that the anima's meeting settings can be read (= it is an anima there and the forward is
+        # up)
+        for attempt in range(2):
+            if vm_server_reaches(anima):
+                return True
+            if attempt == 0 and UB.get("tunnel_unit") and UB.get("jump"):
+                log(f"{UB['jump']}: restarting the forward ({UB['tunnel_unit']})")
+                try:
+                    subprocess.run(
+                        [
+                            "/usr/bin/ssh",
+                            "-o",
+                            "BatchMode=yes",
+                            "-o",
+                            "ConnectTimeout=15",
+                            UB["jump"],
+                            f"systemctl --user restart {shlex.quote(UB['tunnel_unit'])}",
+                        ],
+                        capture_output=True,
+                        timeout=60,
+                    )
+                except subprocess.TimeoutExpired:
+                    pass
+                time.sleep(8)
+        log(
+            f"{body_label()}: the meeting page cannot read {anima}'s animaworks"
+            f" (is {anima} an anima on {UB.get('jump')}? check {UB.get('jump')}'s {UB.get('tunnel_unit')})"
+        )
+        return False
+    conf = remote(anima)
+    if not conf:
+        if vm_server_port() != LOCAL_SERVER_PORT or SERVER_STATE.is_file():
+            server_down()
+        return True
+    server_down(quiet=True, restart=False)
+    port, local = int(conf.get("port", LOCAL_SERVER_PORT)), int(conf.get("local_port", 18502))
+    # This Mac's 127.0.0.1:<local> → the machine's 127.0.0.1:<port> (localhost as seen there, so no login is needed)
+    loop = (
+        "while true; do /usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 "
+        f"-o ServerAliveCountMax=3 -L 127.0.0.1:{local}:127.0.0.1:{port} {shlex.quote(conf['ssh'])}; sleep 3; done"
+    )
+    SERVER_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with SERVER_LOG.open("ab") as out:
+        pid = subprocess.Popen(
+            ["/bin/sh", "-c", loop], stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True
+        ).pid
+    STATE.mkdir(parents=True, exist_ok=True)
+    SERVER_STATE.write_text(json.dumps({"anima": anima, "pid": pid, "ssh": conf["ssh"], "local_port": local}))
+    SERVER_PORT_FILE.write_text(f"{local}\n")
+    vm_tunnel_restart()
+    for _ in range(30):
+        time.sleep(2)
+        if vm_server_reaches(anima):
+            log(f"Connected the meeting page to animaworks on {conf['ssh']} (only during {anima}'s meeting)")
+            return True
+    log(f"Could not connect the meeting page to animaworks on {conf['ssh']} ({SERVER_LOG})")
+    server_down()
+    return False
+
+
+def server_down(quiet: bool = False, restart: bool = True) -> None:
+    """Stop the forward to another machine and point the VM meeting page's animaworks back to this Mac."""
+    if UB:
+        return  # an Ubuntu or Windows body's VM always connects to animaworks on its host (never switched)
+    state = read_json(SERVER_STATE)
+    if state.get("pid"):
+        try:
+            os.killpg(int(state["pid"]), signal.SIGTERM)
+        except OSError:
+            pass
+    SERVER_STATE.unlink(missing_ok=True)
+    if vm_server_port() != LOCAL_SERVER_PORT:
+        SERVER_PORT_FILE.unlink(missing_ok=True)
+        if restart:
+            vm_tunnel_restart()
+        if not quiet:
+            log("Pointed the meeting page's animaworks back to this Mac")
+
+
+def face_down(quiet: bool = False) -> None:
+    """Stop the face forward and anima-face on the GPU machine (does nothing if it was not started)."""
+    started = FACE_STATE.is_file()
+    for pid in face_tunnel_pids():
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    if started:
+        done = face_ssh(f"docker rm -f {FACE_CONTAINER}", timeout=40)
+        if not quiet:
+            log(
+                "Voice-driven face: stopped the server on the GPU machine"
+                if done.returncode == 0
+                else "Voice-driven face: could not stop the server on the GPU machine (it exits after 15 idle minutes)"
+            )
+        FACE_STATE.unlink(missing_ok=True)
+
+
+def face_page_params(face: dict | None) -> dict:
+    """Values added to the meeting page URL (face=loop|flashhead, face_url, face_token, ...), from this body's token
+    file."""
+    if not face or not face.get("face_url"):
+        return {}
+    try:
+        token = FACE_TOKEN.read_text().strip()
+    except OSError:
+        log("Voice-driven face: no token file, so using the usual pictures")
+        return {}
+    return {"face": "flashhead", **face, "face_token": token}
+
+
+def cmd_face(name: str | None, want: str | None) -> None:
+    name = check_anima(name)
+    path = anima_dir(name) / "meeting.json"
+    if want is None:
+        print(
+            f"{name}'s meeting face: {FACE_LABEL[face_mode(name)]} (face in {path}; "
+            "loop = idle loop + mouth redrawing, flashhead = video from the voice, frames = the usual pictures)"
+        )
+        return
+    if want not in FACE_MODES:
+        die("Pass loop, flashhead or frames")
+    if path.is_file() and not read_json(path):
+        die(f"{path} is unreadable, so it is left unchanged")
+    profile = read_json(path)
+    profile["face"] = want
+    text = json.dumps(profile, ensure_ascii=False, indent=2) + "\n"
+    if remote(name):
+        import shlex
+
+        target = f".animaworks/animas/{shlex.quote(name)}/meeting.json"
+        done = remote_ssh(name, f"cat > {target}.new && mv {target}.new {target}", text.encode())
+        if done.returncode != 0:
+            die(f"{remote(name)['ssh']}: could not rewrite meeting.json:", done.stderr.decode(errors="replace")[-200:])
+    path.write_text(text, encoding="utf-8")
+    print(f"{name}'s meeting face is now {want} (from the next join)")
+
+
+# ── Meeting page (dedicated Chrome) ───────────────────────────────
+
+
+def processes(pattern: str) -> list[tuple[int, str]]:
+    out = subprocess.run(["ps", "-axo", "pid=,command="], capture_output=True, text=True).stdout
+    found = []
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if pattern in command:
+            found.append((int(pid), command))
+    return found
+
+
+def bridge_pid() -> int | None:
+    if VM or UB:
+        try:
+            out = vm_run(["bridge-pid"], capture=True, timeout=60).stdout.strip()
+        except VmDown:
+            return None
+        return int(out) if out.isdigit() else None
+    for pid, command in processes(f"--user-data-dir={BROWSER_DIR}"):
+        if "--type=" not in command and "Google Chrome" in command:
+            return pid
+    return None
+
+
+def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None = None, board: str = "") -> str:
+    q = {
+        "anima": anima,
+        "title": title,
+        "meeting_id": meeting_id,
+        "mic": EARS,
+        "speaker": MOUTH,
+        "control": CONTROL,
+        "control_token": token(),
+        **face_page_params(face),
+        # the title of the board window (open_board), which the page shares in the meeting when the anima writes on it
+        **({"board": board} if board else {}),
+    }
+    return f"{SERVER}/meeting.html?" + urllib.parse.urlencode(q)
+
+
+def board_title(display: str) -> str:
+    return f"{display}のボード"
+
+
+def open_board(title: str) -> None:
+    """Open the board window in the meeting page's Chrome (a second window of the same browser). It stays unshared
+    until the anima writes on it; the meeting page then shares it through Zoom's share picker, found by this title."""
+    url = f"{SERVER}/meeting-board.html?" + urllib.parse.urlencode({"title": title})
+    # --test-type again: each window opened this way shows the warning bar about the bridge's flags without it (seen
+    # in the shared board on 12/07)
+    args = [f"--user-data-dir={BROWSER_DIR}", "--test-type", f"--app={url}"]
+    subprocess.run(["open", "-na", CHROME_APP, "--args", *args], check=False)
+
+
+def bridge_prefs() -> None:
+    # Hide the translate bar: English Chrome offers to translate Japanese pages, and the bar shows in the camera
+    # picture (--disable-features=Translate and --lang did not help). Written while Chrome is closed
+    path = BROWSER_DIR / "Default/Preferences"
+    try:
+        prefs = json.loads(path.read_text())
+    except (OSError, ValueError):
+        prefs = {}
+    prefs.setdefault("translate", {})["enabled"] = False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(prefs))
+
+
+def start_bridge(url: str) -> int:
+    BROWSER_DIR.mkdir(parents=True, exist_ok=True)
+    bridge_prefs()
+    # Launch through open so that the mic permission belongs to Chrome itself, not to this shell
+    subprocess.run(
+        [
+            "open",
+            "-na",
+            CHROME_APP,
+            "--args",
+            f"--user-data-dir={BROWSER_DIR}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--autoplay-policy=no-user-gesture-required",
+            "--use-fake-ui-for-media-stream",
+            # Without this, a warning bar about the flags above appears at the top of the window and in the camera picture
+            "--test-type",
+            f"--remote-debugging-port={CDP_PORT}",
+            # Keep animating while hidden behind Zoom's window (do not throttle drawing or timers of occluded windows)
+            "--disable-backgrounding-occluded-windows",
+            "--disable-renderer-backgrounding",
+            "--disable-background-timer-throttling",
+            "--disable-features=MacWebContentsOcclusion",
+            "--window-position=0,40",
+            f"--window-size=1280,{720 + TITLE_BAR}",
+            f"--app={url}",
+        ],
+        check=True,
+    )
+    for _ in range(60):
+        time.sleep(0.5)
+        pid = bridge_pid()
+        if pid:
+            return pid
+    die("The meeting page browser did not start")
+    return 0
+
+
+def bridge_window(pid: int) -> dict | None:
+    for _ in range(40):
+        windows = control("GET", f"/windows?pid={pid}").get("windows") or []
+        big = [w for w in windows if w["bounds"].get("Width", 0) >= 600]
+        if big:
+            return max(big, key=lambda w: w["bounds"]["Width"] * w["bounds"]["Height"])
+        time.sleep(0.5)
+    return None
+
+
+def _page_ws() -> str:
+    tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json", timeout=5))
+    return next(t for t in tabs if "meeting.html" in t.get("url", ""))["webSocketDebuggerUrl"]
+
+
+def cdp_call(method: str, params: dict) -> dict:
+    import asyncio
+
+    import websockets
+
+    async def run() -> dict:
+        async with websockets.connect(_page_ws(), max_size=2**26) as ws:
+            await ws.send(json.dumps({"id": 1, "method": method, "params": params}))
+            while True:
+                m = json.loads(await asyncio.wait_for(ws.recv(), 30))
+                if m.get("id") == 1:
+                    return m.get("result", {})
+
+    return asyncio.run(run())
+
+
+def cdp_eval(expression: str) -> object:
+    result = cdp_call("Runtime.evaluate", {"expression": expression, "returnByValue": True, "awaitPromise": True})
+    return result.get("result", {}).get("value")
+
+
+# ── Camera (OBS window capture → OBS Virtual Camera) ───────────
+
+
+def obs_password() -> str:
+    if not OBS_WS_PASSWORD.is_file():
+        OBS_WS_PASSWORD.parent.mkdir(parents=True, exist_ok=True)
+        OBS_WS_PASSWORD.write_text(uuid.uuid4().hex)
+        OBS_WS_PASSWORD.chmod(0o600)
+    return OBS_WS_PASSWORD.read_text().strip()
+
+
+def ini_set(path: Path, values: dict[str, dict[str, str]]) -> None:
+    """Rewrite only the given keys of an OBS ini file (keep the other keys OBS wrote)."""
+    cp = configparser.RawConfigParser()
+    cp.optionxform = str  # OBS keys are case-sensitive
+    if path.is_file():
+        cp.read(path, encoding="utf-8-sig")
+    for section, items in values.items():
+        if not cp.has_section(section):
+            cp.add_section(section)
+        for key, value in items.items():
+            cp.set(section, key, value)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        cp.write(f, space_around_delimiters=False)
+
+
+def in_vm() -> bool:
+    try:
+        return (
+            subprocess.run(
+                ["sysctl", "-n", "kern.hv_vmm_present"], capture_output=True, text=True, timeout=5
+            ).stdout.strip()
+            == "1"
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def bridge_source(source_uuid: str, window_id: int, fps: int = 15) -> dict:
+    if not in_vm():
+        # macOS screen capture (ScreenCaptureKit) of a "window": captures only this window
+        return {
+            "id": "screen_capture",
+            "versioned_id": "screen_capture",
+            "name": "Bridge",
+            "uuid": source_uuid,
+            "enabled": True,
+            "settings": {"type": 1, "window": window_id, "show_cursor": False},
+        }
+    # Inside a VM, OBS window capture receives frames but cannot draw them (the GPU cannot accept the capture surface).
+    # The helper app streams this window as MJPEG (encoded on the CPU) and OBS reads it as a media source
+    token = TOKEN_FILE.read_text().strip()
+    url = f"{CONTROL}/window.mjpeg?window={window_id}&fps={fps}&token={token}"
+    return {
+        "id": "ffmpeg_source",
+        "versioned_id": "ffmpeg_source",
+        "name": "Bridge",
+        "uuid": source_uuid,
+        "enabled": True,
+        "settings": {
+            "is_local_file": False,
+            "input": url,
+            "input_format": "mpjpeg",
+            "hw_decode": False,
+            "close_when_inactive": False,
+            "restart_on_activate": False,
+            "clear_on_media_end": False,
+            "reconnect_delay_sec": 1,
+            "buffering_mb": 1,
+            "ffmpeg_options": "fflags=nobuffer",
+        },
+    }
+
+
+def write_obs_config(window_id: int, fps: int = 15) -> None:
+    general = {
+        "General": {"FirstRun": "true", "EnableAutoUpdates": "false", "ConfirmOnExit": "false"},
+        "Basic": {
+            "Profile": COLLECTION,
+            "ProfileDir": COLLECTION,
+            "SceneCollection": COLLECTION,
+            "SceneCollectionFile": COLLECTION,
+        },
+    }
+    if in_vm():
+        # Inside a VM, OpenGL falls back to software rendering and the captured window never reaches the output
+        # (it stays transparent)
+        general["Video"] = {"Renderer": "Metal"}
+    for name in ("user.ini", "global.ini"):
+        ini_set(OBS_DIR / name, general)
+    ini_set(
+        OBS_DIR / f"basic/profiles/{COLLECTION}/basic.ini",
+        {
+            "General": {"Name": COLLECTION},
+            "Video": {
+                "BaseCX": "1280",
+                "BaseCY": "720",
+                "OutputCX": "1280",
+                "OutputCY": "720",
+                "FPSType": "0",
+                "FPSCommon": "24",
+            },
+            "Output": {"Mode": "Simple"},
+        },
+    )
+    source_uuid, scene_uuid = str(uuid.uuid4()), str(uuid.uuid4())
+    scene = {
+        "name": COLLECTION,
+        "current_scene": SCENE,
+        "current_program_scene": SCENE,
+        "scene_order": [{"name": SCENE}],
+        "sources": [
+            {
+                "id": "scene",
+                "versioned_id": "scene",
+                "name": SCENE,
+                "uuid": scene_uuid,
+                "enabled": True,
+                "settings": {
+                    "id_counter": 1,
+                    "custom_size": False,
+                    "items": [
+                        {
+                            "name": "Bridge",
+                            "source_uuid": source_uuid,
+                            "visible": True,
+                            "locked": True,
+                            "rot": 0.0,
+                            "pos": {"x": 0.0, "y": 0.0},
+                            "scale": {"x": 1.0, "y": 1.0},
+                            "align": 5,
+                            "bounds_type": 2,
+                            "bounds_align": 0,
+                            "bounds": {"x": 1280.0, "y": 720.0},
+                            "crop_left": 0,
+                            "crop_top": TITLE_BAR,
+                            "crop_right": 0,
+                            "crop_bottom": 0,
+                            "id": 1,
+                            "group_item_backup": False,
+                        }
+                    ],
+                },
+            },
+            bridge_source(source_uuid, window_id, fps),
+        ],
+        "groups": [],
+        "quick_transitions": [],
+        "transitions": [],
+        "current_transition": "Fade",
+        "transition_duration": 300,
+        "modules": {},
+    }
+    path = OBS_DIR / f"basic/scenes/{COLLECTION}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(scene, ensure_ascii=False, indent=1))
+    ws = OBS_DIR / "plugin_config/obs-websocket/config.json"
+    ws.parent.mkdir(parents=True, exist_ok=True)
+    ws.write_text(
+        json.dumps(
+            {
+                "alerts_enabled": False,
+                "auth_required": True,
+                "first_load": False,
+                "server_enabled": True,
+                "server_password": obs_password(),
+                "server_port": OBS_WS_PORT,
+            }
+        )
+    )
+
+
+def obs_pid() -> int | None:
+    found = processes(f"{OBS_APP}/Contents/MacOS/OBS")
+    return found[0][0] if found else None
+
+
+def start_obs() -> None:
+    if obs_pid():
+        stop_obs()
+    # Remove the marker of a previous OBS crash (e.g. a restart): if left, OBS stops at a "start in safe mode?" dialog
+    import shutil
+
+    shutil.rmtree(OBS_DIR / ".sentinel", ignore_errors=True)
+    subprocess.run(
+        [
+            "open",
+            "-na",
+            OBS_APP,
+            "--args",
+            "--collection",
+            COLLECTION,
+            "--profile",
+            COLLECTION,
+            "--scene",
+            SCENE,
+            "--minimize-to-tray",
+            "--disable-updater",
+            "--disable-shutdown-check",
+            "--disable-missing-files-check",
+        ],
+        check=True,
+    )
+
+
+def stop_obs() -> None:
+    pid = obs_pid()
+    if pid:
+        os.kill(pid, signal.SIGTERM)
+        for _ in range(30):
+            time.sleep(0.2)
+            if not obs_pid():
+                return
+        os.kill(pid, signal.SIGKILL)
+
+
+def obs_request(request: str, data: dict | None = None) -> tuple[dict, dict]:
+    """Send one request to OBS (obs-websocket): (responseData, requestStatus). Raises if it cannot connect"""
+    import asyncio
+
+    import websockets
+
+    async def run() -> tuple[dict, dict]:
+        async with websockets.connect(f"ws://127.0.0.1:{OBS_WS_PORT}", max_size=2**26) as ws:
+            hello = json.loads(await ws.recv())["d"]
+            ident: dict = {"rpcVersion": 1}
+            if "authentication" in hello:
+                a = hello["authentication"]
+                secret = base64.b64encode(hashlib.sha256((obs_password() + a["salt"]).encode()).digest()).decode()
+                ident["authentication"] = base64.b64encode(
+                    hashlib.sha256((secret + a["challenge"]).encode()).digest()
+                ).decode()
+            await ws.send(json.dumps({"op": 1, "d": ident}))
+            await ws.recv()
+            await ws.send(
+                json.dumps({"op": 6, "d": {"requestType": request, "requestId": "1", "requestData": data or {}}})
+            )
+            while True:
+                m = json.loads(await asyncio.wait_for(ws.recv(), 30))
+                if m.get("op") == 7:
+                    return m["d"].get("responseData") or {}, m["d"].get("requestStatus") or {}
+
+    return asyncio.run(run())
+
+
+def start_virtualcam(wait: float = 90) -> bool:
+    """Wait for OBS to start, then start the virtual camera. Starting it with the launch argument (--startvirtualcam)
+    may try before OBS has found the camera extension, show a "virtual camera not installed" dialog and fail (every
+    time in a VM)"""
+    until = time.time() + wait
+    while time.time() < until:
+        try:
+            if obs_request("GetVirtualCamStatus")[0].get("outputActive"):
+                return True
+            obs_request("StartVirtualCam")
+        except Exception:  # noqa: BLE001  not up yet
+            pass
+        time.sleep(2)
+    return False
+
+
+def obs_screenshot(out: Path) -> bool:
+    try:
+        data, status = obs_request("GetSourceScreenshot", {"sourceName": SCENE, "imageFormat": "png"})
+    except Exception as e:  # noqa: BLE001
+        log("Could not capture the camera picture (OBS):", e)
+        return False
+    image = data.get("imageData", "")
+    if not image:
+        log("Could not capture the camera picture:", status)
+        return False
+    out.write_bytes(base64.b64decode(image.split(",", 1)[1]))
+    return True
+
+
+# ── Zoom ─────────────────────────────────────────────────────
+
+
+def zoom_join_url(url: str, name: str) -> tuple[str, str]:
+    u = urllib.parse.urlparse(url)
+    m = re.search(r"/(?:j|w|s|wc/join)/(\d+)", u.path)
+    if not m:
+        die(f"Not a Zoom meeting URL: {u.scheme}://{u.netloc}{u.path}")
+    meeting_id = m.group(1)
+    pwd = urllib.parse.parse_qs(u.query).get("pwd", [""])[0]
+    q = {"action": "join", "confno": meeting_id, "uname": name}
+    if pwd:
+        q["pwd"] = pwd
+    return meeting_id, f"zoommtg://{u.netloc or 'zoom.us'}/join?" + urllib.parse.urlencode(
+        q, quote_via=urllib.parse.quote
+    )
+
+
+def dismiss_notices() -> None:
+    for pressed in control("POST", "/dismiss").get("pressed") or []:
+        log("Closed a Zoom dialog:", pressed)
+
+
+# Audio boxes in Zoom's settings (label prefixes in Japanese and English Zoom) and the device to choose. Speaker first:
+# choosing a device with both input and output as the speaker makes Zoom switch the mic to it too (in a VM, choosing
+# BlackHole 16ch as the speaker also switched the mic to 16ch)
+AUDIO_BOXES = [(("スピーカー", "Speaker"), EARS), (("マイク", "Microphone"), MOUTH)]
+SETTINGS_MENUS = [
+    ("Zoom Workplace", "設定..."),
+    ("Zoom Workplace", "Settings..."),
+    ("zoom.us", "設定..."),
+    ("zoom.us", "Settings..."),
+]
+SETTINGS_TITLES = ("設定", "Settings")
+
+
+def _query(**params: str) -> str:
+    return urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
+
+
+def audio_boxes() -> dict[str, str]:
+    """Labels of the audio boxes in the open Zoom settings, keyed by the first name in AUDIO_BOXES (e.g. the speaker
+    box → "Speaker Current speaker, BlackHole 16ch")."""
+    found: dict[str, str] = {}
+
+    def walk(node: dict) -> None:
+        if node.get("role") in ("AXMenuButton", "AXPopUpButton", "AXComboBox"):
+            label = node.get("desc") or node.get("title") or ""
+            for names, _ in AUDIO_BOXES:
+                if any(label.startswith(n) for n in names):
+                    found[names[0]] = label
+        for child in node.get("children") or []:
+            walk(child)
+
+    for title in SETTINGS_TITLES:
+        for window in (
+            control("GET", "/tree?" + _query(window=title, depth="14", max="3000"), timeout=20).get("windows") or []
+        ):
+            walk(window)
+    return found
+
+
+def ensure_audio() -> bool:
+    """Check that Zoom's speaker is EARS and its mic is MOUTH, and choose them again if not. join relies on the devices
+    Zoom remembers, and Zoom in the meeting VM kept the virtual speaker, so participants' voices never reached the
+    meeting page and the anima neither heard nor answered. Opens the settings window, reads, chooses and closes it."""
+    if not any(control("POST", "/press-menu?" + _query(menu=m, title=t)).get("pressed") for m, t in SETTINGS_MENUS):
+        log("Could not open Zoom's settings to check the speaker and mic (anima-meeting debug)")
+        return False
+    time.sleep(2)
+    for tab in ("オーディオ", "Audio"):
+        if control("POST", "/press-text?" + _query(title=tab)).get("pressed"):
+            break
+    time.sleep(2)
+    ok = False
+    for _ in range(4):
+        boxes = audio_boxes()
+        wrong = [(names, device) for names, device in AUDIO_BOXES if not boxes.get(names[0], "").endswith(device)]
+        if not wrong:
+            ok = True
+            break
+        names, device = wrong[0]  # one at a time, then read again (changing the speaker can change the mic too)
+        dismiss_notices()  # a dialog over the settings window swallows clicks (e.g. an update's "Done")
+        log(f"Setting Zoom's {names[0]} to {device} (now: {boxes.get(names[0]) or 'unreadable'})")
+        for name in names:
+            if control("POST", "/choose?" + _query(box=name, item=device), timeout=40).get("_status") == 200:
+                break
+        time.sleep(1)
+    for title in SETTINGS_TITLES:
+        control("POST", "/close-window?" + _query(title=title))
+    if not ok:
+        log(f"Could not confirm Zoom's speaker ({EARS}) and mic ({MOUTH}); check Zoom's Settings > Audio")
+    return ok
+
+
+def screen_locked() -> bool:
+    """Whether the Mac's screen is locked. While it is locked, Zoom does not proceed with joining, its windows cannot
+    be read and the camera (OBS) shows nothing."""
+    import plistlib
+
+    try:
+        out = subprocess.run(["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True, timeout=10).stdout
+        users = plistlib.loads(out).get("IOConsoleUsers") or []
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+    return any(u.get("kCGSSessionOnConsoleKey") and u.get("CGSSessionScreenIsLocked") for u in users)
+
+
+LOCKED = "the Mac's screen is locked (while it is locked, Zoom cannot join meetings and the camera shows nothing)"
+
+
+# ── Commands ─────────────────────────────────────────────────
+
+
+def cmd_join(anima: str | None, url: str | None, title: str = "Meeting", face: dict | None = None) -> None:
+    """face: inside the meeting VM, the face values the host started (passed to the meeting page)."""
+    anima = check_anima(anima)
+    if not url:
+        die(f"Pass a Zoom URL (e.g. anima-meeting join {anima} https://zoom.us/j/...)")
+    if not os.environ.get("ANIMA_MEETING_BODY"):
+        use_body(body_of(anima))
+    state = control("GET", "/state")
+    if state.get("meeting") or bridge_pid():
+        who = read_json(CURRENT).get("anima") or "someone"
+        die(f"In a meeting ({body_label()}, {who}); run anima-meeting leave {who if who != 'someone' else ''}".rstrip())
+    reason = why_cannot_join()
+    if reason:
+        die(f"Cannot join Zoom: {reason}")
+    if VM or UB:
+        meeting_id, _ = zoom_join_url(url, "check")
+        if not server_up(anima):
+            where = UB.get("jump") if UB else (remote(anima) or {}).get("ssh", "this Mac")
+            die(f"Could not connect the meeting page to {anima}'s animaworks ({where})")
+        profile_path = anima_dir(anima) / "meeting.json"
+        vm_run(["mkdir", anima], capture=True, timeout=60)
+        if profile_path.is_file() and not vm_copy(profile_path, f".animaworks/animas/{anima}/meeting.json"):
+            die(f"Copying meeting.json to {body_label()} failed")
+        STATE.mkdir(parents=True, exist_ok=True)
+        CURRENT.write_text(
+            json.dumps(
+                {
+                    "anima": anima,
+                    "meeting_id": meeting_id,
+                    "title": title,
+                    "url": url,
+                    "joined_at": datetime.now().isoformat(timespec="seconds"),
+                    "vm": True,
+                    "body": BODY_NAME,
+                },
+                ensure_ascii=False,
+            )
+        )
+        face = face_up(anima) if face_mode(anima) != "frames" else None
+        log(f"{body_label()}: joining Zoom")
+        vm_run(["join", anima, url, title, *([f"--face={json.dumps(face)}"] if face else [])], timeout=900)
+        return
+    if state.get("_status") != 200:
+        log(
+            "Zoom button helper (AnimaMeetingControl) unavailable:",
+            state.get("error") or state.get("_status"),
+            "→ unmute and close dialogs by hand (check with anima-meeting doctor)",
+        )
+    if remote(anima) and not os.environ.get("ANIMA_MEETING_BODY"):
+        die(f"{anima} is an anima on {remote(anima)['ssh']}, so it can only join through the meeting VM (vm.json)")
+    profile = read_json(anima_dir(anima) / "meeting.json")
+    if not profile:
+        log(f"{anima} has no meeting.json; joining with the defaults (name = {anima}, usual voice)")
+    display = (profile.get("display_name") or anima).strip()
+    meeting_id, zoom_url = zoom_join_url(url, f"{display}（AI）")
+
+    if not os.environ.get("ANIMA_MEETING_BODY") and face_mode(anima) != "frames":
+        face = face_up(anima)
+    log(f"Meeting page ({anima}'s ears, voice, face{': ' + str(face.get('face', 'flashhead')) if face else ''})")
+    board = board_title(display)
+    pid = start_bridge(bridge_url(anima, meeting_id, title, face, board=board))
+    window = bridge_window(pid)
+    # after the camera has chosen its window (the largest of this Chrome's windows; the board is as large)
+    open_board(board)
+    if window:
+        log("Camera (OBS captures the meeting page window)")
+        write_obs_config(window["id"], 24 if face else 15)
+        start_obs()
+        if not start_virtualcam():
+            log("The OBS virtual camera did not start (joining without a camera; see anima-meeting doctor)")
+    else:
+        log("Meeting page window not found, so joining without a camera")
+    STATE.mkdir(parents=True, exist_ok=True)
+    CURRENT.write_text(
+        json.dumps(
+            {
+                "anima": anima,
+                "meeting_id": meeting_id,
+                "title": title,
+                "url": url,
+                "joined_at": datetime.now().isoformat(timespec="seconds"),
+            },
+            ensure_ascii=False,
+        )
+    )
+    time.sleep(3)
+    log(f"Joining Zoom: meeting {meeting_id} (display name {display}（AI）)")
+    subprocess.run(["open", zoom_url], check=True)
+    # Close confirmation dialogs until joined, then turn on the mic and video (the meeting page starts talking only
+    # after it sees the join)
+    joined = False
+    for _ in range(60):
+        time.sleep(3)
+        dismiss_notices()
+        if control("GET", "/state").get("meeting"):
+            joined = True
+            break
+    if not joined:
+        log("Could not confirm that Zoom joined the meeting (anima-meeting status, doctor)")
+        return
+    dismiss_notices()
+    audio = ensure_audio()
+    mic = control("POST", "/unmute")
+    video = control("POST", "/video-on")
+    # Switch to the view that lists participants with names (so the meeting screen can be passed to the anima when
+    # it is called). If it is already the gallery view, the item is missing and this gets 404 (both Japanese and
+    # English menus are tried; Zoom in the meeting VM is English)
+    for menu, item in (("ミーティング", "ギャラリー ビュー"), ("Meeting", "Gallery view")):
+        if control("POST", "/press-menu?" + _query(menu=menu, title=item)).get("pressed"):
+            break
+    log(
+        f"Joined (mic: {'on' if mic.get('muted') is False else 'off'}, video: {'on' if video.get('video') else 'off'}"
+        f", speaker and mic devices: {'checked' if audio else 'not checked'})"
+    )
+    for _ in range(10):  # notices right after joining (recording, transcription)
+        time.sleep(3)
+        dismiss_notices()
+
+
+def cmd_leave() -> None:
+    who = read_json(CURRENT).get("anima")
+    if VM or UB:
+        try:
+            vm_run(["leave"], timeout=120)
+        except VmDown as e:
+            log(e)
+        face_down()
+        server_down()
+        CURRENT.unlink(missing_ok=True)
+        return
+    # First stop a join that is still trying to get in (in the VM, it survives even if the host's join was stopped)
+    for pid, command in processes(VM_SCRIPT if os.environ.get("ANIMA_MEETING_BODY") else "anima-meeting join"):
+        if pid != os.getpid() and " join " in f"{command} ":
+            os.kill(pid, signal.SIGTERM)
+    control("POST", "/leave")
+    pid = bridge_pid()
+    if pid:
+        os.kill(pid, signal.SIGTERM)
+    stop_obs()
+    if not os.environ.get("ANIMA_MEETING_BODY"):
+        face_down()
+    CURRENT.unlink(missing_ok=True)
+    log(f"Closed Zoom, meeting page and camera (if anyone spoke, {who or 'the anima'} gets the meeting's end in 90 s)")
+
+
+def onoff(value: object) -> str:
+    return "?" if value is None else ("on" if value else "off")
+
+
+def cmd_status() -> None:
+    names = [] if os.environ.get("ANIMA_MEETING_BODY") else body_names()
+    if len(names) > 1:
+        for i, name in enumerate(names):
+            use_body(name)
+            print(("\n" if i else "") + f"── Body {name}: {body_label()}")
+            status_one()
+        return
+    status_one()
+
+
+def status_one() -> None:
+    if VM or UB:
+        current = read_json(CURRENT)
+        print(
+            "In meeting:",
+            f"{current.get('anima')} meeting {current.get('meeting_id')} (since {current.get('joined_at')})"
+            if current
+            else "(none)",
+        )
+        try:
+            if UB:
+                print(f"VM: {UB['host']} (on {UB.get('jump')}), animas: {', '.join(UB.get('animas') or [])}")
+            else:
+                print(f"Meeting VM: {VM['name']} ({vm_ip()})")
+            out = vm_run(["status"], capture=True, timeout=120).stdout
+            print("\n".join(line for line in out.splitlines() if not line.startswith("In meeting:")))
+        except VmDown as e:
+            print(e)
+        face_status()
+        return
+    current = read_json(CURRENT)
+    print(
+        "In meeting:",
+        f"{current.get('anima')} meeting {current.get('meeting_id')} (since {current.get('joined_at')})"
+        if current
+        else "(none)",
+    )
+    s = control("GET", "/state")
+    if s.get("_status") == 200:
+        mic = None if s.get("muted") is None else not s.get("muted")
+        print(
+            f"Zoom: {'in a meeting' if s.get('meeting') else ('running' if s.get('zoom') else 'stopped')}"
+            f", mic {onoff(mic)}, video {onoff(s.get('video'))}"
+        )
+    else:
+        print("Zoom button helper:", s.get("error") or s.get("_status"))
+    face_status()
+    pid = bridge_pid()
+    print("Meeting page:", "running" if pid else "closed", "/ camera (OBS):", "running" if obs_pid() else "stopped")
+    if pid:
+        try:
+            page = cdp_eval(
+                "(() => { const v = window.__meetingVoice; const f = window.__meetingFace;"
+                " return { state: document.getElementById('state').textContent,"
+                " connected: !!(v && v._ws && v._ws.readyState === 1), listening: !!(v && v._vad),"
+                " face: f ? f.state() : 'frames' }; })()"
+            )
+            print("  page:", page)
+        except Exception as e:  # noqa: BLE001
+            print("  cannot read the page:", e)
+
+
+def face_status() -> None:
+    if os.environ.get("ANIMA_MEETING_BODY") or not FACE_STATE.is_file():
+        return
+    state = read_json(FACE_STATE)
+    done = face_ssh(
+        f"docker ps --filter name={FACE_CONTAINER} --format '{{{{.Status}}}}'; "
+        f"docker logs {FACE_CONTAINER} 2>&1 | grep -E '^[0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}} ' | tail -2",
+        timeout=40,
+    )
+    lines = (done.stdout or b"").decode(errors="replace").strip().splitlines()
+    via = "(directly from the VM)" if UB else ("yes" if face_tunnel_pids() else "no")
+    print(
+        f"Voice-driven face ({state.get('mode') or 'flashhead'}): {face_conf()['ssh'][-1]} container {FACE_CONTAINER}"
+        f" (:{FACE_PORT}, since {state.get('started')}):",
+        lines[0] if lines else "not running",
+        "/ forward to the VM:",
+        via,
+    )
+    for line in lines[1:]:
+        print("  ", line)
+
+
+def cmd_toggle(kind: str, want: str | None) -> None:
+    if want not in (None, "on", "off"):
+        die("Pass on or off")
+    if want:
+        path = {"mic": {"on": "/unmute", "off": "/mute"}, "video": {"on": "/video-on", "off": "/video-off"}}[kind][want]
+        s = control("POST", path)
+    else:
+        s = control("GET", "/state")
+    if s.get("_status") != 200:
+        die("Cannot operate Zoom:", s.get("error") or s.get("_status"))
+    value = (None if s.get("muted") is None else not s.get("muted")) if kind == "mic" else s.get("video")
+    print(f"{'Mic' if kind == 'mic' else 'Video'}: {onoff(value)}" + (" (changed)" if s.get("changed") else ""))
+
+
+def cmd_shot(out: str | None) -> None:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    page = Path(out) if out else SHOTS_DIR / f"anima-meeting-{stamp}-page.png"
+    page.parent.mkdir(parents=True, exist_ok=True)
+    if VM or UB:
+        try:
+            shots = vm_run(["shot", f"/tmp/{page.name}"], capture=True, timeout=120).stdout.split()
+            for remote in shots:
+                local = page.parent / Path(remote).name
+                if vm_copy(local, remote, back=True):
+                    print(local)
+                vm_run(["rm-shot", remote], capture=True, timeout=60)
+        except VmDown as e:
+            log(e)
+        return
+    try:
+        page.write_bytes(base64.b64decode(cdp_call("Page.captureScreenshot", {"format": "png"})["data"]))
+        print(page)
+    except Exception as e:  # noqa: BLE001
+        log("Could not capture the meeting page:", e)
+    if obs_pid():
+        camera = page.with_name(page.stem.replace("-page", "") + "-camera.png")
+        if obs_screenshot(camera):
+            print(camera)
+
+
+# ── Schedule (join and leave automatically) ──────────────────────────
+
+SCHEDULE = STATE / "schedule.json"
+CALENDARS = HOME / ".config/anima-meeting/calendars.json"
+JOIN_BEFORE = 120  # how many seconds before the start to join
+JOIN_LATE = 30 * 60  # until how many seconds after the start a late join is still made
+CALENDAR_EVERY = 10 * 60
+CALENDAR_AHEAD = 24 * 3600
+ENDED_AFTER = 2  # ticks in a row without Zoom in the meeting before it counts as ended (at once if Zoom is closed)
+ALONE_AFTER = 10 * 60  # seconds without other participants before leaving (only meetings that had others)
+TICK_JOB = f"{LABEL_PREFIX}.anima-meeting-calendar"
+NOW_WORDS = ("今", "いま", "今すぐ", "すぐ", "now")
+CURRENT_WORDS = ("今の会議", "この会議", "current")
+ANIMA_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,40}")
+ZOOM_URL = re.compile(r"https://[\w.-]*zoom\.us/(?:j|w|s|wc/join)/\d+[^\s<>\"'\\]*")
+
+
+def local_tz():
+    return datetime.now().astimezone().tzinfo
+
+
+def parse_when(text: str) -> datetime:
+    """Parse "2026-12-03 10:00", "12/3 10:00" or "10:00" (today, or tomorrow if already past) in this Mac's time."""
+    from datetime import timedelta
+
+    now = datetime.now().astimezone()
+    text = text.strip().replace("／", "/").replace("：", ":")
+    if text.lower() in NOW_WORDS:
+        return now.replace(second=0, microsecond=0)
+    for fmt in ("%Y-%m-%d %H:%M", "%Y/%m/%d %H:%M", "%Y-%m-%dT%H:%M"):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=local_tz())
+        except ValueError:
+            pass
+    m = re.fullmatch(r"(?:(\d{1,2})/(\d{1,2})\s+)?(\d{1,2}):(\d{2})", text)
+    if not m:
+        die(f"Cannot read the start time: {text} (e.g. 12/3 10:00, 2026-12-03 10:00, 10:00)")
+    month, day, hour, minute = m.groups()
+    when = now.replace(hour=int(hour), minute=int(minute), second=0, microsecond=0)
+    if month:
+        when = when.replace(month=int(month), day=int(day))
+        if when < now - timedelta(days=1):
+            when = when.replace(year=when.year + 1)
+    elif when < now - timedelta(minutes=5):
+        when += timedelta(days=1)
+    return when
+
+
+def load_schedule() -> list[dict]:
+    try:
+        data = json.loads(SCHEDULE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def save_schedule(items: list[dict]) -> None:
+    STATE.mkdir(parents=True, exist_ok=True)
+    tmp = SCHEDULE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.chmod(0o600)
+    tmp.replace(SCHEDULE)
+
+
+def next_id(items: list[dict]) -> int:
+    return max([int(i.get("id", 0)) for i in items] + [0]) + 1
+
+
+def cmd_schedule(args: list[str]) -> None:
+    items = load_schedule()
+    if not args or args[0] == "list":
+        if not items:
+            print("No scheduled meetings")
+        for i in sorted(items, key=lambda i: i["start"]):
+            start = datetime.fromisoformat(i["start"]).astimezone()
+            state = {"joined": "joined", "skipped": "missed"}.get(i.get("state", ""), "upcoming")
+            source = "calendar" if i.get("source") == "calendar" else "manual"
+            print(f"  {i['id']:>3}  {start:%m/%d %H:%M}  {i['anima']}  {i.get('title') or ''}  ({source}, {state})")
+        return
+    if len(args) < 3:
+        die("anima-meeting schedule <anima> <zoom-url> <start> [title]")
+    anima = check_anima(args[0])
+    use_body(body_of(anima))  # "current" and whether its body is in a meeting are judged on this anima's body
+    url = args[1]
+    current = read_json(CURRENT)
+    if url in CURRENT_WORDS:
+        url = current.get("url") or ""
+        if not url:
+            die("Unknown URL for the current meeting (not in one, or joined before URLs were kept). Pass a Zoom URL")
+    zoom_join_url(url, "check")  # make sure it is a Zoom URL
+    start = parse_when(args[2])
+    title = args[3] if len(args) > 3 else (current.get("title") if args[1] in CURRENT_WORDS else "") or "Meeting"
+    item = {
+        "id": next_id(items),
+        "anima": anima,
+        "url": url,
+        "start": start.isoformat(),
+        "title": title,
+        "source": "manual",
+    }
+    items.append(item)
+    save_schedule(items)
+    from datetime import timedelta
+
+    if start - timedelta(seconds=JOIN_BEFORE) <= datetime.now().astimezone():
+        # Already time to join: wake tick without waiting for the next minute (if in a meeting, joins after it ends)
+        subprocess.run(["launchctl", "kickstart", f"gui/{os.getuid()}/{TICK_JOB}"], capture_output=True)
+        busy = bool(current) and bridge_pid() is not None
+        when = "joins when the current meeting ends (if within 30 minutes)" if busy else "joins in about a minute"
+        reason = None if busy else why_cannot_join()
+        if reason:
+            when = f"but cannot join now ({reason}). Joins once that is fixed (within 30 minutes of the start)"
+    else:
+        when = "joins 2 minutes before the start"
+    print(f"Scheduled: {item['id']}  {start:%m/%d %H:%M}  {anima}  {item['title']} ({when})")
+
+
+def cmd_unschedule(ident: str | None) -> None:
+    items = load_schedule()
+    kept = [i for i in items if str(i.get("id")) != str(ident)]
+    if len(kept) == len(items):
+        die(f"No scheduled meeting with that number: {ident}")
+    save_schedule(kept)
+    print(f"Unscheduled: {ident}")
+
+
+def _ics_events(text: str) -> list[dict]:
+    """iCal VEVENTs (including recurrences) in the next 24 hours, as {uid, start, end, summary, text}."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    from dateutil.rrule import rrulestr
+
+    lines: list[str] = []
+    for raw in text.replace("\r\n", "\n").split("\n"):
+        if raw[:1] in (" ", "\t") and lines:
+            lines[-1] += raw[1:]
+        else:
+            lines.append(raw)
+
+    def value_of(line: str) -> tuple[str, dict, str]:
+        head, _, value = line.partition(":")
+        name, *params = head.split(";")
+        return name.upper(), dict(p.split("=", 1) for p in params if "=" in p), value
+
+    def when(params: dict, value: str) -> datetime:
+        value = value.strip()
+        if params.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", value):
+            d = datetime.strptime(value[:8], "%Y%m%d")
+            return datetime.combine(d.date(), datetime.min.time(), local_tz())
+        if value.endswith("Z"):
+            return datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(tzinfo=ZoneInfo("UTC"))
+        tz = ZoneInfo(params["TZID"]) if "TZID" in params else local_tz()
+        return datetime.strptime(value[:15], "%Y%m%dT%H%M%S").replace(tzinfo=tz)
+
+    def unescape(v: str) -> str:
+        return v.replace("\\n", "\n").replace("\\N", "\n").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
+
+    events, current = [], None
+    for line in lines:
+        if line == "BEGIN:VEVENT":
+            current = {"exdates": []}
+        elif line == "END:VEVENT" and current is not None:
+            events.append(current)
+            current = None
+        elif current is not None and ":" in line:
+            name, params, value = value_of(line)
+            if name in ("DTSTART", "DTEND"):
+                current[name] = when(params, value)
+                if name == "DTSTART" and (params.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", value.strip())):
+                    current["allday"] = True
+            elif name == "RECURRENCE-ID":
+                current["recurrence_id"] = when(params, value)
+            elif name == "EXDATE":
+                current["exdates"] += [when(params, v) for v in value.split(",")]
+            elif name in ("UID", "RRULE", "STATUS"):
+                current[name] = value.strip()
+            elif name in ("SUMMARY", "DESCRIPTION", "LOCATION"):
+                current[name] = unescape(value)
+
+    now = datetime.now().astimezone()
+    until = now + timedelta(seconds=CALENDAR_AHEAD)
+    overrides = {(e.get("UID"), e["recurrence_id"]) for e in events if "recurrence_id" in e}
+    found = []
+    for e in events:
+        start = e.get("DTSTART")
+        if start is None or e.get("STATUS") == "CANCELLED" or e.get("allday"):
+            continue
+        length = (e["DTEND"] - start) if "DTEND" in e else timedelta(hours=1)
+        starts = [start]
+        if "RRULE" in e and "recurrence_id" not in e:
+            rule = rrulestr(e["RRULE"], dtstart=start)
+            starts = [
+                s
+                for s in rule.between(now - timedelta(hours=1), until, inc=True)
+                if s not in e["exdates"] and (e.get("UID"), s) not in overrides
+            ]
+        for s in starts:
+            if now - timedelta(hours=1) <= s <= until:
+                text = "\n".join(e.get(k, "") for k in ("SUMMARY", "DESCRIPTION", "LOCATION"))
+                found.append(
+                    {
+                        "uid": f"{e.get('UID', '')}@{s.isoformat()}",
+                        "start": s,
+                        "end": s + length,
+                        "summary": e.get("SUMMARY", ""),
+                        "text": text,
+                    }
+                )
+    return found
+
+
+def sync_calendars(items: list[dict]) -> list[dict]:
+    """Add Zoom events that mention the anima from the calendars (and fix events that were removed or moved)."""
+    try:
+        feeds = json.loads(CALENDARS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return items
+    seen: set[str] = set()
+    for feed in feeds if isinstance(feeds, list) else []:
+        anima, url = feed.get("anima"), feed.get("url")
+        if not anima or not url or not known_anima(anima):
+            continue
+        match = feed.get("match") or "|".join(read_json(anima_dir(anima) / "meeting.json").get("wake_words") or [anima])
+        try:
+            with urllib.request.urlopen(url, timeout=30) as res:
+                events = _ics_events(res.read().decode("utf-8", "replace"))
+        except Exception as e:  # noqa: BLE001
+            log("Could not read the calendar:", type(e).__name__)
+            return items
+        for ev in events:
+            zoom = ZOOM_URL.search(ev["text"])
+            if not zoom or not re.search(match, ev["text"], re.IGNORECASE):
+                continue
+            seen.add(ev["uid"])
+            existing = next((i for i in items if i.get("uid") == ev["uid"]), None)
+            if existing is None:
+                items.append(
+                    {
+                        "id": next_id(items),
+                        "anima": anima,
+                        "url": zoom.group(0),
+                        "start": ev["start"].isoformat(),
+                        "end": ev["end"].isoformat(),
+                        "title": ev["summary"] or "Meeting",
+                        "source": "calendar",
+                        "uid": ev["uid"],
+                    }
+                )
+                log(f"Added from the calendar: {ev['start']:%m/%d %H:%M} {anima} {ev['summary']}")
+            elif not existing.get("state"):
+                existing.update(
+                    {
+                        "url": zoom.group(0),
+                        "start": ev["start"].isoformat(),
+                        "end": ev["end"].isoformat(),
+                        "title": ev["summary"] or "Meeting",
+                    }
+                )
+    # Drop calendar events (not started yet) that have disappeared from the calendar
+    return [i for i in items if i.get("source") != "calendar" or i.get("state") or i.get("uid") in seen]
+
+
+def tell_anima(anima: str, text: str) -> None:
+    """Notify the anima's inbox (so it can tell whoever asked)."""
+    cli = Path(sys.executable).with_name("animaworks")
+    try:
+        if remote(anima):
+            import shlex
+
+            # through animaworks on the machine (~/.local/bin/animaworks), to that machine's anima's inbox
+            done = remote_ssh(
+                anima, f".local/bin/animaworks send anima-meeting {shlex.quote(anima)} {shlex.quote(text)}"
+            )
+            done = subprocess.CompletedProcess(
+                done.args, done.returncode, done.stdout.decode(errors="replace"), done.stderr.decode(errors="replace")
+            )
+        else:
+            done = subprocess.run(
+                [str(cli), "send", "anima-meeting", anima, text], capture_output=True, text=True, timeout=60
+            )
+        if done.returncode != 0:
+            log(f"{anima}: could not send the notice:", done.stderr.strip()[-300:])
+    except (OSError, subprocess.SubprocessError) as e:
+        log(f"{anima}: could not send the notice:", e)
+
+
+def others_in_meeting(anima: str) -> bool | None:
+    """Whether anyone other than itself (<display name>（AI）) is in the meeting. None if Zoom's window is unreadable."""
+    people = control("GET", "/participants")
+    names = [str(p.get("name") or "") for p in people.get("participants") or []]
+    if people.get("_status") != 200 or not names:
+        return None
+    own = f"{(read_json(anima_dir(anima) / 'meeting.json').get('display_name') or anima).strip()}（AI）"
+    return any(not name.startswith(own) for name in names)
+
+
+def cmd_tick() -> None:
+    """Every minute: import calendars, join scheduled meetings, leave Zoom meetings that have ended (for each body)."""
+    from datetime import timedelta
+
+    now = datetime.now().astimezone()
+    items = load_schedule()
+    marker = STATE / "calendar.synced"
+    if CALENDARS.is_file() and (not marker.exists() or time.time() - marker.stat().st_mtime >= CALENDAR_EVERY):
+        items = sync_calendars(items)
+        marker.touch()
+    # Drop past schedule entries after a day
+    items = [i for i in items if datetime.fromisoformat(i["start"]) > now - timedelta(days=1)]
+
+    for name in body_names():
+        use_body(name)
+        tick_body(items, now)
+    for i in items:
+        if not i.get("state") and datetime.fromisoformat(i["start"]) + timedelta(seconds=JOIN_LATE) < now:
+            i["state"] = "skipped"
+            told = i.get("locked_told")
+            if isinstance(told, str):
+                why = f"could not join for 30 minutes after the start ({told})"
+            elif told:
+                why = "the Mac's screen stayed locked for 30 minutes after the start (Zoom cannot join while locked)"
+            else:
+                why = "it was in another meeting for 30 minutes after the start"
+            log(f"Could not join a scheduled meeting: {i['anima']} {i.get('title')} ({why})")
+            start = datetime.fromisoformat(i["start"]).astimezone()
+            tell_anima(
+                i["anima"],
+                f'[anima-meeting] Scheduled Zoom meeting "{i.get("title")}" ({start:%m/%d %H:%M}, #{i["id"]})'
+                f": could not join: {why}.",
+            )
+    save_schedule(items)
+
+
+def tick_body(items: list[dict], now: datetime) -> None:
+    """The tick for the selected body (use_body): leave the meeting if it has ended, and join scheduled meetings of
+    this body's animas."""
+    from datetime import timedelta
+
+    current = read_json(CURRENT)
+    # Scheduled meetings of animas on this body that are due now
+    due = [
+        i
+        for i in items
+        if not i.get("state")
+        and body_of(i.get("anima") or "") == BODY_NAME
+        and datetime.fromisoformat(i["start"]) - timedelta(seconds=JOIN_BEFORE)
+        <= now
+        < datetime.fromisoformat(i["start"]) + timedelta(seconds=JOIN_LATE)
+    ]
+    if UB and not current and not due:
+        return  # do not ssh into an Ubuntu or Windows body with no meeting and nothing due
+    state = control("GET", "/state")
+    if current and bridge_pid():
+        # If Zoom has left the meeting (the host ended it or removed us), close the meeting page too and end it.
+        # If it has never been in (the host has not started, waiting room), wait while a late join is still allowed
+        joined_at = datetime.fromisoformat(current.get("joined_at", now.isoformat()))
+        if joined_at.tzinfo is None:
+            joined_at = joined_at.replace(tzinfo=local_tz())
+        if state.get("_status") == 200 and state.get("meeting"):
+            current.update(seen=True, gone=0)
+            # Everyone else has left but the meeting goes on (the host left without ending it): leave after a while
+            others = others_in_meeting(current.get("anima") or "")
+            if others:
+                current["others_seen"] = True
+                current.pop("alone_since", None)
+            elif others is False and current.get("others_seen"):
+                alone_since = datetime.fromisoformat(current.setdefault("alone_since", now.isoformat()))
+                if now - alone_since >= timedelta(seconds=ALONE_AFTER):
+                    anima = current.get("anima") or ""
+                    log(f"Alone for {ALONE_AFTER // 60} min, leaving ({anima}, meeting {current.get('meeting_id')})")
+                    save_schedule(items)
+                    cmd_leave()
+                    tell_anima(
+                        anima,
+                        f'[anima-meeting] Zoom meeting "{current.get("title")}" ({current.get("meeting_id")}):'
+                        f" left after all other participants had been gone for {ALONE_AFTER // 60} minutes.",
+                    )
+                    return
+        elif state.get("_status") == 200:
+            current["gone"] = int(current.get("gone", 0)) + 1
+            # Leave at once if Zoom is closed (the anima left the meeting by itself, or Zoom crashed), and after 2 ticks
+            # in a row if only the meeting window is missing
+            ended = current.get("seen") and (current["gone"] >= ENDED_AFTER or state.get("zoom") is False)
+            never = not current.get("seen") and now - joined_at > timedelta(seconds=JOIN_LATE)
+            if ended or never:
+                why = "The Zoom meeting had ended" if ended else "The meeting did not start for 30 minutes"
+                log(f"{why}, so leaving ({current.get('anima')}, meeting {current.get('meeting_id')})")
+                save_schedule(items)
+                cmd_leave()
+                if never:
+                    tell_anima(
+                        current.get("anima") or "",
+                        f'[anima-meeting] Zoom meeting "{current.get("title")}"'
+                        f" ({current.get('meeting_id')}): could not join; it did not start within 30 minutes"
+                        " (the host has not started it, the waiting room held it, a wrong passcode, etc.).",
+                    )
+                return
+        CURRENT.write_text(json.dumps(current, ensure_ascii=False))
+    else:
+        reason = why_cannot_join() if due and not state.get("meeting") else None
+        if reason:
+            # Wait every minute until it can join (while a late join is allowed). Tell the anima once, so it can tell
+            # whoever asked
+            for item in due:
+                if not item.get("locked_told"):
+                    item["locked_told"] = reason
+                    log(f"Cannot join a due meeting yet, waiting ({reason}): {item['anima']} {item.get('title')}")
+                    tell_anima(
+                        item["anima"],
+                        f'[anima-meeting] Scheduled Zoom meeting "{item.get("title")}" (#{item["id"]})'
+                        f": cannot join yet: {reason}. Joins once fixed (within 30 minutes of the start).",
+                    )
+            due = []
+        if due and not state.get("meeting"):
+            item = min(due, key=lambda i: i["start"])
+            item["state"] = "joined"
+            save_schedule(items)
+            log(f"Joining a scheduled meeting: {item['anima']} {item.get('title')}")
+            cmd_join(item["anima"], item["url"], item.get("title") or "Meeting")
+            return
+        # If in another meeting, join after it ends (while a late join is allowed)
+
+
+def face_doctor(row) -> None:
+    if os.environ.get("ANIMA_MEETING_BODY"):
+        return
+    users = (
+        {d.name: face_mode(d.name) for d in ANIMAS.iterdir() if (d / "meeting.json").is_file()}
+        if ANIMAS.is_dir()
+        else {}
+    )
+    for name in REMOTES:
+        if remote(name) and sync_remote(name, picture=True):
+            users[name] = face_mode(name)
+    users = {name: mode for name, mode in users.items() if mode != "frames"}
+    if not users:
+        return
+    conf = face_conf()
+    print(f"Voice-driven face ({', '.join(f'{n}={m}' for n, m in users.items())}):")
+    if not conf.get("host") or not conf.get("ssh"):
+        row(
+            False,
+            f"GPU machine settings {FACE_CONF}",
+            'write {"host": <IP the meeting page connects to>, "ssh": [<jump host>…, <machine>]}',
+        )
+        return
+    row(FACE_SRC.is_file(), f"server file {FACE_SRC}")
+    if "loop" in users.values():
+        row(FACE_SRC.with_name("face_loop.py").is_file(), f"loop file {FACE_SRC.with_name('face_loop.py')}")
+    for name in users:
+        row(face_image(name).is_file(), f"{name}'s source picture {face_image(name)}", "fix face_image in meeting.json")
+    checks = []
+    if "flashhead" in users.values():
+        checks.append(
+            (
+                f"docker image inspect {conf['image']} >/dev/null 2>&1 && test -d {conf['repo']}/models",
+                f"flashhead (image {conf['image']}, {conf['repo']}/models)",
+                "see deploy/meeting/README.md",
+            )
+        )
+    if "loop" in users.values():
+        r = conf["loop_repo"]
+        checks.append(
+            (
+                f"docker image inspect {conf['loop_image']} >/dev/null 2>&1 && test -s {r}/MuseTalk/models/musetalkV15/unet.pth"
+                f" && test -s {r}/taesd/diffusion_pytorch_model.safetensors && test -d {r}/LivePortrait/pretrained_weights/liveportrait",
+                f"loop (image {conf['loop_image']}, MuseTalk, taesd and LivePortrait in {r})",
+                "see deploy/meeting/README.md",
+            )
+        )
+    gpu = face_ssh("nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader", timeout=40)
+    out = (gpu.stdout or b"").decode(errors="replace").strip()
+    row(gpu.returncode == 0, f"GPU machine {conf['ssh'][-1]} (GPU {out or '?'})", "check the ssh hops and the machine")
+    for command, what, fix in checks:
+        row(face_ssh(command, timeout=40).returncode == 0, what, fix)
+
+
+def cmd_doctor() -> None:
+    def row(ok: bool, what: str, fix: str = "") -> None:
+        print(f"  {'OK' if ok else 'NG'}  {what}{'' if ok else '  → ' + fix}")
+
+    face_doctor(row)
+    for name in BODIES:
+        use_body(name)
+        domain = UB.get("domain") or f"anima-meeting-{UB.get('kind', 'ubuntu')}"
+        print(f"{body_label()} (body {name}, animas on this body: {', '.join(UB.get('animas') or []) or 'none'}):")
+        try:
+            out = vm_run(["doctor"], capture=True, timeout=180).stdout
+            row(True, f"ssh into the VM (via {UB.get('jump')} to {UB['host']})")
+        except VmDown as e:
+            row(
+                False,
+                str(e),
+                f"ssh {UB.get('jump')} virsh -c qemu:///system start {domain}",
+            )
+            continue
+        try:
+            unit = subprocess.run(
+                [
+                    "/usr/bin/ssh",
+                    "-o",
+                    "BatchMode=yes",
+                    "-o",
+                    "ConnectTimeout=15",
+                    UB["jump"],
+                    f"systemctl --user is-active {UB.get('tunnel_unit', '')}",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            ).stdout.strip()
+        except subprocess.TimeoutExpired:
+            unit = "timeout"
+        row(
+            unit == "active",
+            f"{UB.get('jump')} forward {UB.get('tunnel_unit')} (the VM's 18500 → animaworks)",
+            f"ssh {UB.get('jump')} systemctl --user restart {UB.get('tunnel_unit')}",
+        )
+        print("  Inside the VM:")
+        print("\n".join("  " + line for line in out.rstrip().splitlines()))
+    use_body("mac")
+    if VM:
+        print(f"Meeting VM ({VM['name']}):")
+        try:
+            row(True, f"VM is running ({vm_ip()})")
+            out = vm_run(["doctor"], capture=True, timeout=180).stdout
+        except VmDown as e:
+            row(False, str(e), f"launchctl kickstart gui/$(id -u)/{LABEL_PREFIX}.anima-meeting-vm")
+            return
+        s = control("GET", "/state")
+        row(
+            s.get("_status") == 200,
+            f"forward to the helper ({CONTROL})",
+            f"launchctl kickstart -k gui/$(id -u)/{LABEL_PREFIX}.anima-meeting-vm-tunnel",
+        )
+        print("Inside the VM:")
+        print(out.rstrip())
+        return
+
+    devices = subprocess.run(["system_profiler", "SPAudioDataType"], capture_output=True, text=True).stdout
+    row(Path(ZOOM_APP).is_dir(), "Zoom", "brew install --cask zoom")
+    row(Path(OBS_APP).is_dir(), "OBS", "brew install --cask obs")
+    row(Path(CHROME_APP).is_dir(), "Google Chrome")
+    for device in (EARS, MOUTH):
+        row(f"{device}:" in devices, f"audio loopback {device}", "brew install --cask blackhole-16ch blackhole-64ch")
+    s = control("GET", "/state")
+    row(
+        s.get("_status") in (200, 503),
+        "AnimaMeetingControl (127.0.0.1:18510)",
+        f"launchctl kickstart gui/$(id -u)/{LABEL_PREFIX}.anima-meeting-control",
+    )
+    row(
+        s.get("_status") == 200,
+        "Accessibility permission for AnimaMeetingControl",
+        "System Settings > Privacy & Security > Accessibility: turn on AnimaMeetingControl",
+    )
+    row(not screen_locked(), "screen lock (Zoom cannot join while locked)", "unlock via screen sharing or at the Mac")
+    extensions = subprocess.run(["systemextensionsctl", "list"], capture_output=True, text=True).stdout
+    row(
+        any("mac-camera-extension" in line and "activated enabled" in line for line in extensions.splitlines()),
+        "OBS camera extension (OBS Virtual Camera)",
+        "System Settings > General > Login Items & Extensions > OBS: turn on Media Extension, then restart",
+    )
+    if in_vm():
+        print(
+            "  Grant once on screen: Chrome mic, AnimaMeetingControl screen recording (the helper also streams"
+            " the window for the camera), OBS camera extension, Zoom mic and camera"
+        )
+    else:
+        print("  Grant once on screen: Chrome mic, OBS screen recording and camera extension, Zoom mic and camera")
+    print("  Zoom settings: mic = BlackHole 64ch, speaker = BlackHole 16ch, camera = OBS Virtual Camera")
+
+
+def main(argv: list[str]) -> None:
+    cmd, args = (argv[0] if argv else ""), argv[1:]
+    body = None
+    for arg in [a for a in args if a.startswith("--body=")]:  # which body to operate on (a body or anima name)
+        args.remove(arg)
+        body = arg[len("--body=") :]
+    if not os.environ.get("ANIMA_MEETING_BODY"):
+        if cmd == "leave":
+            pick_body(body or (args[0] if args else None))
+        elif cmd in ("mic", "video", "dismiss", "audio", "shot", "debug"):
+            pick_body(body)
+    if cmd == "join":
+        face = None
+        for arg in [a for a in args if a.startswith("--face=")]:  # inside the meeting VM: the face the host started
+            args.remove(arg)
+            try:
+                face = json.loads(arg[len("--face=") :])
+            except ValueError:
+                log("Cannot read the --face value; using the usual pictures")
+        cmd_join(
+            args[0] if args else None,
+            args[1] if len(args) > 1 else None,
+            args[2] if len(args) > 2 else "Meeting",
+            face=face,
+        )
+    elif cmd == "leave":
+        cmd_leave()
+    elif cmd == "status":
+        cmd_status()
+    elif cmd in ("mic", "video"):
+        cmd_toggle(cmd, args[0] if args else None)
+    elif cmd == "dismiss":
+        print("\n".join(control("POST", "/dismiss").get("pressed") or ["(no dialogs to close)"]))
+    elif cmd == "audio":
+        if UB:  # Ubuntu or Windows body: check and fix the audio routing in the VM
+            try:
+                sys.exit(vm_run(["audio"], timeout=120).returncode)
+            except VmDown as e:
+                die(e)
+        sys.exit(0 if ensure_audio() else 1)
+    elif cmd == "shot":
+        cmd_shot(args[0] if args else None)
+    elif cmd == "profile":
+        cmd_profile(args[0] if args else None)
+    elif cmd == "face":
+        cmd_face(args[0] if args else None, args[1] if len(args) > 1 else None)
+    elif cmd == "doctor":
+        cmd_doctor()
+    elif cmd == "schedule":
+        cmd_schedule(args)
+    elif cmd == "unschedule":
+        cmd_unschedule(args[0] if args else None)
+    elif cmd == "tick":
+        cmd_tick()
+    elif cmd == "bridge-pid":  # used by the host inside the meeting VM
+        print(bridge_pid() or "")
+    elif cmd == "locked":
+        print("1" if screen_locked() else "0")
+    elif cmd == "mkdir" and args and ANIMA_NAME.fullmatch(args[0]):
+        (ANIMAS / args[0]).mkdir(parents=True, exist_ok=True)
+    elif cmd == "rm-shot" and args and re.fullmatch(r"/tmp/anima-meeting-[\w.-]+\.png", args[0]):
+        Path(args[0]).unlink(missing_ok=True)
+    elif cmd == "debug":
+        print(json.dumps(control("GET", "/state?debug=1"), ensure_ascii=False, indent=1))
+    else:
+        print(__doc__.strip())
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
