@@ -57,6 +57,9 @@ export class VoiceManager {
     this._vad = null;
     this._ttsPlaying = false;
     this._lastPlaybackEndMs = 0;
+    // what the microphone hears (VAD): speech now, and when the last speech ended
+    this._hearingSpeech = false;
+    this._lastSpeechEndMs = 0;
     this._listeners = {};
     this._reconnectTimer = null;
     this._reconnectAttempts = 0;
@@ -158,6 +161,7 @@ export class VoiceManager {
     };
     this._playback.onCaption = (text) => this._emit('caption', { text });
     this._pendingCaption = null;
+    this._hearingSpeech = false;
     if (this._vad) {
       this._vad.destroy();
       this._vad = null;
@@ -425,6 +429,7 @@ export class VoiceManager {
       pauseStream: async () => {},
       resumeStream: () => this._ensureMediaStream(),
       onSpeechStart: () => {
+        this._hearingSpeech = true;
         // A duplex input never hears our own output: keep listening while we speak.
         if (this._duplex) {
           this._holdPcm = false;
@@ -453,8 +458,14 @@ export class VoiceManager {
         );
         if (this._bargeCandidateMs >= BARGE_MIN_MS) this._startBargeProbe();
       },
-      onSpeechEnd: () => this._finishVADRecording(),
-      onMisfire: () => this._finishVADRecording(),
+      onSpeechEnd: () => {
+        this._heardSpeechEnd();
+        this._finishVADRecording();
+      },
+      onMisfire: () => {
+        this._heardSpeechEnd();
+        this._finishVADRecording();
+      },
     });
     this._vad = vad;
     let started = false;
@@ -472,6 +483,11 @@ export class VoiceManager {
         if (!this._recording && !this._startingRecording) this._releaseMediaStream();
       }
     }
+  }
+
+  _heardSpeechEnd() {
+    this._hearingSpeech = false;
+    this._lastSpeechEndMs = performance.now();
   }
 
   _finishVADRecording() {
@@ -616,6 +632,10 @@ export class VoiceManager {
   }
   get isTTSPlaying() {
     return this._ttsPlaying;
+  }
+  /** Milliseconds since the microphone last heard speech (VAD mode); 0 while it hears it. */
+  get msSinceSpeech() {
+    return this._hearingSpeech ? 0 : performance.now() - this._lastSpeechEndMs;
   }
   get mode() {
     return this._mode;

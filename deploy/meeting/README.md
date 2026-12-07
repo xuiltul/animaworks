@@ -75,13 +75,14 @@ When two bodies are in meetings, say which one with `--body=<body or anima>` (fo
 An Anima can schedule meetings itself (for example `ssh mac-host anima-meeting schedule …` from a skill) and leave a
 meeting by calling the server's `POST /api/internal/voice/meeting-leave`.
 
-In Zoom the Anima is named `<display_name>（AI）` and greets the meeting when it joins, so everyone knows an AI is
-attending.
+In Zoom the Anima is named `<display_name>（AI）`, so everyone knows an AI is attending, and greets the meeting when
+it joins (`"greeting": ""` in its `meeting.json` for no greeting). It does not talk over people: its voice starts only
+after the meeting has been quiet for a second.
 
 ### Per-Anima settings
 
 `~/.animaworks/animas/<anima>/meeting.json` (every key is optional; the server reads it when a meeting starts):
-`display_name`, `wake_words`, `tts`, `look`, `keyterms`, `greeting`, `instructions`, `ack`, `face`, `face_image`,
+`display_name`, `wake_words`, `wake_exclude`, `tts`, `look`, `keyterms`, `greeting`, `instructions`, `ack`, `face`, `face_image`,
 `face_fit`. `anima-meeting profile <anima>` shows the values in effect; the CLI help explains each key.
 
 ### Configuration files
