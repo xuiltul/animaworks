@@ -21,7 +21,7 @@
     #avatar .bustup-animator-breather { transform-origin: 50% 100%; }
     /* ?face=flashhead: video made from the voice (square, head room above). It replaces the drawn
        picture while it is coming (body.face-live); the picture shows again when it stops. Raised so the
-       head sits near the top and the subtitles stay below the chin (12/7: the head was 18% down); tall enough
+       head sits near the top (12/7: it was 18% down the frame); tall enough
        to reach past the bottom edge (top + height > 100vh), or the backdrop shows as a dark band there. */
     #face { position: absolute; left: 50%; top: -12vh; height: 113vh; aspect-ratio: 1; transform: translateX(-50%);
       display: none;
@@ -48,9 +48,6 @@
     #stage[data-s="thinking"]::after { content: ''; position: absolute; inset: 0; pointer-events: none;
       box-shadow: inset 0 0 0 1.4vh rgba(110, 110, 255, .85); animation: think-frame 1.1s ease-in-out infinite alternate; }
     @keyframes think-frame { from { opacity: .35; } to { opacity: 1; } }
-    #caption { max-width: 100%; padding: 1vh 2.2vw; border-radius: 1.6vh; background: rgba(0, 0, 0, .72); font-size: 5.8vh;
-      line-height: 1.35; text-align: center; font-weight: 600; }
-    #caption:empty { display: none; }
     #debug { position: absolute; left: 1vw; top: 1vh; width: 40vw; max-height: 60vh; overflow: auto; font-size: 12px;
       background: rgba(0, 0, 0, .7); padding: 6px; white-space: pre-wrap; display: none; }
     body.debug #debug { display: block; }
@@ -67,7 +64,6 @@
     <div id="state" data-s="offline">接続中</div>
     <div id="talk">
       <div id="thinking"><span>考えています</span><i></i><i></i><i></i></div>
-      <div id="caption"></div>
     </div>
     <div id="debug"></div>
     <div id="start">クリックして開始</div>

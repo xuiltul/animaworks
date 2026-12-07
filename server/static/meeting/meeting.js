@@ -65,12 +65,6 @@ function setState(state, label) {
   $('stage').dataset.s = state;
 }
 
-// A caption is the sentence being spoken; a very long one shows its beginning.
-function head(text, max) {
-  const value = String(text || '').trim();
-  return value.length > max ? `${value.slice(0, max)}…` : value;
-}
-
 // The Anima's meeting.json, as the server reads it ({} when it cannot be read).
 async function loadProfile() {
   try {
@@ -85,13 +79,6 @@ function applyProfile(profile) {
   // avatar-resolver and the animator pick their files by this body class.
   const look = (q.get('look') || profile.look || '').toLowerCase();
   document.body.classList.toggle('mode-realistic', look === 'realistic');
-}
-
-function cleanText(text) {
-  return String(text || '')
-    .replace(/\[[a-z_]+\]/gi, '')
-    .replace(/<[^>]+>/g, '')
-    .trim();
 }
 
 async function pickDevice(kind, part) {
@@ -188,7 +175,6 @@ async function start() {
     animator.setExpression(emotion);
     if (!voice.isTTSPlaying) rest();
   };
-  let clearTimer = 0;
   let thinkingSince = 0;
   // from her 「はい」 (or the reply's start) until the reply's own voice: she is thinking
   let awaitingReply = false;
@@ -213,16 +199,8 @@ async function start() {
   voice.on('transcript', ({ text } = {}) => {
     log('heard:', text);
   });
-  const backToListening = () => {
-    setState('listening', '聞いています');
-    clearTimeout(clearTimer);
-    clearTimer = setTimeout(() => {
-      if (voice.isTTSPlaying) return;
-      $('caption').textContent = '';
-    }, 6000);
-  };
+  const backToListening = () => setState('listening', '聞いています');
   const called = () => {
-    clearTimeout(clearTimer);
     clearTimeout(restTimer);
     if (!thinkingSince) thinkingSince = Date.now();
     awaitingReply = true;
@@ -230,13 +208,7 @@ async function start() {
   };
   voice.on('responseStart', () => {
     called();
-    $('caption').textContent = '';
     if (!voice.isTTSPlaying) showThinking();
-  });
-  // Subtitles follow the voice: each sentence appears when its audio starts
-  // (the reply text arrives much faster than it is spoken).
-  voice.on('caption', ({ text } = {}) => {
-    if (text) $('caption').textContent = head(cleanText(text), 80);
   });
   voice.on('ttsStart', ({ ack } = {}) => {
     if (ack) {
