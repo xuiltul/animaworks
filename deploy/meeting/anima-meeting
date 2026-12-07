@@ -1108,7 +1108,10 @@ def open_board(title: str) -> None:
     """Open the board window in the meeting page's Chrome (a second window of the same browser). It stays unshared
     until the anima writes on it; the meeting page then shares it through Zoom's share picker, found by this title."""
     url = f"{SERVER}/meeting-board.html?" + urllib.parse.urlencode({"title": title})
-    subprocess.run(["open", "-na", CHROME_APP, "--args", f"--user-data-dir={BROWSER_DIR}", f"--app={url}"], check=False)
+    # --test-type again: each window opened this way shows the warning bar about the bridge's flags without it (seen
+    # in the shared board on 12/07)
+    args = [f"--user-data-dir={BROWSER_DIR}", "--test-type", f"--app={url}"]
+    subprocess.run(["open", "-na", CHROME_APP, "--args", *args], check=False)
 
 
 def bridge_prefs() -> None:
