@@ -82,6 +82,10 @@ _HONORIFICS = ("さん", "ちゃん", "くん", "君", "様", "さま", "san", "
 _CALL_MARKS = frozenset("ー~")
 CHAT_MAX_CHARS = 1000
 CHAT_WAIT_SEC = 15.0
+# The board: Markdown the meeting sees through screen sharing (opening the share takes some seconds).
+BOARD_MAX_CHARS = 8000
+BOARD_WAIT_SEC = 40.0
+BOARD_LOG_CHARS = 1000  # how much of a board goes into the meeting's record (and the prompts that quote it)
 # The page only says whether it will leave: it leaves once the Anima's voice has finished,
 # which is after the turn that asked (and is waiting for this answer) has ended.
 LEAVE_WAIT_SEC = 5.0
@@ -310,6 +314,8 @@ class VoiceMeeting:
         self._name_votes: dict[str, dict[str, float]] = {}
         # asks the bridge page something (meeting chat); set by the voice session
         self._page: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None = None
+        # the bridge page has a board it can share in the meeting (set_page(..., board=True))
+        self._board = False
         self._state_dir = Path(state_dir) if state_dir is not None else None
         self._save_handle: asyncio.TimerHandle | None = None
         self._speakers_saved = -1
@@ -428,13 +434,15 @@ class VoiceMeeting:
         self._mark_dirty()
         return line
 
-    def add_own(self, text: str, *, chat: bool = False) -> None:
-        """Record what the Anima itself said in the meeting (``chat``: wrote in the meeting chat)."""
+    def add_own(self, text: str, *, chat: bool = False, board: bool = False) -> None:
+        """Record what the Anima itself said in the meeting (``chat``: wrote in the meeting chat, ``board``: on the board)."""
         text = " ".join(text.split())
         if not text:
             return
         if chat:
             text = f"[チャットに書き込み] {text}"
+        elif board:
+            text = f"[ボードに記載] {text}"
         self._lines.append(SpeakerLine(self._clock(), self.settings.display_name, text))
         if self._append(self._line(self.settings.display_name, text)):
             self._schedule_flush()
@@ -516,9 +524,35 @@ class VoiceMeeting:
 
     # ── Meeting chat ─────────────────────────────────────────
 
-    def set_page(self, ask: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None) -> None:
-        """How to ask the bridge page something (None: the page cannot reach the meeting client)."""
+    def set_page(
+        self, ask: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None, *, board: bool = False
+    ) -> None:
+        """How to ask the bridge page something (None: the page cannot reach the meeting client).
+
+        ``board``: the page can also show a board in the meeting by screen sharing.
+        """
         self._page = ask
+        self._board = board and ask is not None
+
+    async def show_board(self, text: str) -> dict[str, Any]:
+        """Put ``text`` (Markdown) on the board everyone in the meeting sees; "" takes the board down.
+
+        ``ok``: the board shows it and is shared (or, for "", is cleared); ``shared``: the screen share is on.
+        """
+        text = text.strip()
+        if len(text) > BOARD_MAX_CHARS:
+            return {"ok": False, "shared": False, "error": f"too long (at most {BOARD_MAX_CHARS} characters)"}
+        if self._page is None or not self._board:
+            return {"ok": False, "shared": False, "error": "this meeting has no board"}
+        answer = await self._page({"type": "meeting_board", "text": text}, BOARD_WAIT_SEC)
+        if answer is None:
+            return {"ok": False, "shared": False, "error": "no answer from the meeting page"}
+        result: dict[str, Any] = {"ok": answer.get("ok") is True, "shared": answer.get("shared") is True}
+        if answer.get("error"):
+            result["error"] = str(answer["error"])
+        if result["ok"] and text:
+            self.add_own(text if len(text) <= BOARD_LOG_CHARS else text[:BOARD_LOG_CHARS] + "…", board=True)
+        return result
 
     async def post_chat(self, text: str) -> dict[str, Any]:
         """Write ``text`` in the meeting chat through the bridge page."""
@@ -697,6 +731,8 @@ class VoiceMeeting:
             from core.platform.env import server_url
 
             instructions += t("zoom.bridge_chat_and_leave", server=server_url()) + "\n"
+            if self._board:
+                instructions += t("zoom.bridge_board", server=server_url(), max=BOARD_MAX_CHARS) + "\n"
         if screen:
             instructions += t("zoom.bridge_screen") + "\n"
         attendees = self._attendee_note()
@@ -976,6 +1012,15 @@ async def post_meeting_chat(anima_name: str, text: str) -> dict[str, Any]:
     return await (reachable or attending)[-1].post_chat(text)
 
 
+async def show_meeting_board(anima_name: str, text: str) -> dict[str, Any]:
+    """Put ``text`` on the board of the meeting the Anima is attending through a bridge ("" takes it down)."""
+    attending = [m for (anima, _), m in _OPEN_MEETINGS.items() if anima == anima_name and not m._closed]
+    if not attending:
+        return {"ok": False, "shared": False, "error": "not in a meeting"}
+    reachable = [m for m in attending if m._page is not None]
+    return await (reachable or attending)[-1].show_board(text)
+
+
 async def leave_meeting(anima_name: str) -> dict[str, Any]:
     """Leave the meeting the Anima is attending through a bridge (after its voice has finished)."""
     attending = [m for (anima, _), m in _OPEN_MEETINGS.items() if anima == anima_name and not m._closed]
@@ -1008,6 +1053,7 @@ __all__ = [
     "load_meeting_profile",
     "parse_attendees",
     "post_meeting_chat",
+    "show_meeting_board",
     "suspend_open_meetings",
     "PARTICIPANT_LABEL",
 ]

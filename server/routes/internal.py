@@ -276,6 +276,11 @@ class MeetingChatRequest(BaseModel):
     anima: str | None = None  # an operator names the Anima; an Anima is always itself
 
 
+class MeetingBoardRequest(BaseModel):
+    text: str  # Markdown for the whole board; "" takes it down
+    anima: str | None = None  # an operator names the Anima; an Anima is always itself
+
+
 class MeetingLeaveRequest(BaseModel):
     anima: str | None = None  # an operator names the Anima; an Anima is always itself
 
@@ -488,6 +493,20 @@ def create_internal_router() -> APIRouter:
 
         result = await post_meeting_chat(anima, body.text)
         return JSONResponse(status_code=200 if result.get("posted") else 409, content=result)
+
+    @internal.post("/internal/voice/meeting-board")
+    async def internal_meeting_board(body: MeetingBoardRequest, request: Request):
+        """Put Markdown on the board the calling Anima's meeting sees through screen sharing ("" takes it down)."""
+        caller = _verified_internal_caller(request)
+        if caller is None:
+            return JSONResponse(status_code=401, content={"detail": "Internal authentication is required"})
+        anima = caller.name if caller.kind == "anima" else (body.anima or "")
+        if not anima:
+            return JSONResponse(status_code=400, content={"detail": "anima is required"})
+        from core.voice.meeting import show_meeting_board
+
+        result = await show_meeting_board(anima, body.text)
+        return JSONResponse(status_code=200 if result.get("ok") else 409, content=result)
 
     @internal.post("/internal/voice/meeting-leave")
     async def internal_meeting_leave(request: Request, body: MeetingLeaveRequest | None = None):

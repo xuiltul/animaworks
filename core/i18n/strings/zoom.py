@@ -116,6 +116,24 @@ STRINGS: dict[str, dict[str, str]] = {
             "You leave once your voice has finished, and the end of the meeting arrives in your inbox."
         ),
     },
+    "zoom.bridge_board": {
+        "ja": (
+            "表・手順・要点・図など、見せた方が伝わるものは、会議の画面共有のボードに Markdown で書けます"
+            '（`POST {server}/api/internal/voice/meeting-board` に JSON {{"text": "…"}}・同じヘッダ・{max} 字まで）。'
+            "書くたびにボード全体が置き換わり、参加者全員の画面に映ります。"
+            "「ボードに書いて」「画面に出して」と頼まれたときも、これに書きます。"
+            "図は ```mermaid のコードブロックで描けます。"
+            'もう見せなくてよくなったら {{"text": ""}} で共有を終えてください。'
+        ),
+        "en": (
+            "Tables, steps, key points and diagrams that are clearer when seen can be written in Markdown on a board "
+            'shared on the meeting screen (`POST {server}/api/internal/voice/meeting-board` with JSON {{"text": "…"}}, '
+            "same header, up to {max} characters). Each write replaces the whole board, and everyone in the meeting "
+            "sees it. When asked to write something up or put it on the screen, write it here too. "
+            "Draw diagrams in ```mermaid code blocks. "
+            'When it no longer needs to be shown, end the share with {{"text": ""}}.'
+        ),
+    },
     "zoom.bridge_screen": {
         "ja": (
             "呼ばれた時点の会議の画面（参加者の名前と映像・共有中の画面）を画像で添えています。"

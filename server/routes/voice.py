@@ -240,7 +240,7 @@ def create_voice_router() -> APIRouter:
             )
             if meeting is not None and ws.query_params.get("screen") == "1":
                 # the bridge page can send a picture of the meeting client when the Anima is called
-                session.enable_meeting_screen()
+                session.enable_meeting_screen(board=ws.query_params.get("board") == "1")
             tts_config = session._tts_config
             logger.info(
                 "Voice session created: anima=%s provider=%s voice_id=%s speed=%.1f",
@@ -292,7 +292,12 @@ def create_voice_router() -> APIRouter:
                                 await session.handle_barge_probe()
                             elif msg_type == "discard_audio":
                                 await session.handle_discard_audio()
-                            elif msg_type in ("meeting_screen", "meeting_chat_result", "meeting_leave_result"):
+                            elif msg_type in (
+                                "meeting_screen",
+                                "meeting_chat_result",
+                                "meeting_board_result",
+                                "meeting_leave_result",
+                            ):
                                 await session.handle_page_answer(data)
                             elif msg_type == "meeting_left":
                                 await session.handle_meeting_left()

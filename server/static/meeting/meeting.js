@@ -37,6 +37,7 @@
 import { basePath } from '/shared/base-path.js';
 import { createMeetingControl } from './meeting-control.js';
 import { createFaceStream } from './face-stream.js';
+import { createBoardLink } from './board-link.js';
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
 import { setVoiceOutputOverride, setVoicePlaybackGate, setVoicePlaybackTap } from '../modules/voice-playback.js';
@@ -328,6 +329,26 @@ async function start() {
     voice.sendMessage({ type: 'meeting_chat_result', id, ...result });
     log(result.posted ? `wrote in the meeting chat (${String(text || '').length} chars)` : `meeting chat failed: ${result.error}`);
   });
+  // The Anima writes on its board (Markdown): the board window (opened by the controller, titled
+  // ?board=…) shows it, and the control shares that window in the meeting; "" stops sharing.
+  const boardTitle = q.get('board') || '';
+  const board = boardTitle && control.enabled ? createBoardLink() : null;
+  voice.on('meetingBoard', async ({ id, text } = {}) => {
+    const result = await showBoard(String(text ?? ''));
+    voice.sendMessage({ type: 'meeting_board_result', id, ...result });
+    log(result.ok ? `board ${text ? 'shown' : 'taken down'}` : `board failed: ${result.error}`);
+  });
+  async function showBoard(text) {
+    if (!board) return { ok: false, shared: false, error: 'no board' };
+    const shown = await board.show(text);
+    if (!text.trim()) {
+      const stopped = await control.stopShare();
+      return stopped.stopped ? { ok: true, shared: false } : { ok: false, shared: true, error: stopped.error };
+    }
+    if (!shown) return { ok: false, shared: false, error: 'the board window does not answer' };
+    const shared = await control.share(boardTitle);
+    return shared.shared ? { ok: true, shared: true } : { ok: false, shared: false, error: shared.error };
+  }
   // The Anima was asked to leave: leave once its reply has ended and its voice has been heard,
   // then tell the server (it ends the meeting now instead of waiting for a reconnect).
   let replying = false;
@@ -387,6 +408,7 @@ async function start() {
 
   const params = { mode: 'meeting' };
   if (control.enabled) params.screen = '1';
+  if (board) params.board = '1';
   for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds', 'tts', 'voice']) {
     if (q.get(key)) params[key] = q.get(key);
   }
