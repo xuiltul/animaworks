@@ -142,6 +142,7 @@ def create_voice_router() -> APIRouter:
             "anima": name,
             "display_name": settings.display_name,
             "wake_words": list(settings.wake_words),
+            "wake_exclude": list(settings.wake_exclude),
             "look": profile.look,
         }
 
@@ -262,8 +263,9 @@ def create_voice_router() -> APIRouter:
                     meeting.settings.meeting_id,
                     meeting.meeting_uuid,
                 )
-                # A reconnect continues the same meeting: no second greeting.
-                greet_task = None if meeting_resumed else asyncio.create_task(session.speak_text(meeting.greeting()))
+                # A reconnect continues the same meeting: no second greeting (nor any, when meeting.json says "").
+                greeting = "" if meeting_resumed else meeting.greeting()
+                greet_task = asyncio.create_task(session.speak_text(greeting)) if greeting else None
             else:
                 greet_task = asyncio.create_task(session.greet_and_speak())
             if greet_task is not None:

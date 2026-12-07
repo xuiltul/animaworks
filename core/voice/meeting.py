@@ -107,22 +107,25 @@ class MeetingProfile:
 
     ``display_name``: the name shown in the meeting and used in prompts.
     ``wake_words``: what it answers to (its name always counts too).
+    ``wake_exclude``: words that contain a wake word but are not a call, such as
+    another person's name (桜井 for さくら / 桜); they are taken out before matching.
     ``tts``: ``{"provider": …, "voice_id": …}`` for the meeting (the bridge may
     not reach the Anima's usual local TTS engine).
     ``look``: the meeting picture (``realistic`` / ``anime``), for the bridge page.
     ``keyterms``: vocabulary hints for speech recognition.
-    ``greeting``: said once on joining (``{name}`` is the display name).
+    ``greeting``: said once on joining (``{name}`` is the display name; "" for none).
     ``instructions``: added to every call (how to handle requests in meetings).
     ``ack``: said at once when called, before the Anima thinks (default はい; "" for none).
     """
 
     display_name: str = ""
     wake_words: tuple[str, ...] = ()
+    wake_exclude: tuple[str, ...] = ()
     tts_provider: str = ""
     tts_voice_id: str = ""
     look: str = ""
     keyterms: tuple[str, ...] = ()
-    greeting: str = ""
+    greeting: str | None = None
     instructions: str = ""
     ack: str | None = None
 
@@ -134,11 +137,12 @@ class MeetingProfile:
         return cls(
             display_name=str(data.get("display_name") or "").strip(),
             wake_words=_strings(data.get("wake_words")),
+            wake_exclude=_strings(data.get("wake_exclude")),
             tts_provider=str(tts.get("provider") or "").strip(),
             tts_voice_id=str(tts.get("voice_id") or "").strip(),
             look=str(data.get("look") or "").strip(),
             keyterms=_strings(data.get("keyterms")),
-            greeting=str(data.get("greeting") or "").strip(),
+            greeting=data["greeting"].strip() if isinstance(data.get("greeting"), str) else None,
             instructions=str(data.get("instructions") or "").strip(),
             ack=data["ack"].strip() if isinstance(data.get("ack"), str) else None,
         )
@@ -174,7 +178,9 @@ class MeetingSettings:
     speaker_batch_seconds: float = 90.0
     # the conversation given to the Anima on a call (the newest part, when longer)
     context_max_chars: int = 24000
-    greeting: str = ""
+    # None: the plain introduction; "": no greeting
+    greeting: str | None = None
+    wake_exclude: tuple[str, ...] = ()
     instructions: str = ""
     ack: str = DEFAULT_ACK
 
@@ -210,6 +216,7 @@ class MeetingSettings:
             chunk_interval_seconds=min(max(interval, 10.0), 600.0),
             resume_grace_seconds=min(max(grace, 0.0), 600.0),
             greeting=profile.greeting,
+            wake_exclude=profile.wake_exclude,
             instructions=profile.instructions,
             ack=DEFAULT_ACK if profile.ack is None else profile.ack,
         )
@@ -267,6 +274,10 @@ class VoiceMeeting:
         self.meeting_uuid = f"bridge-{uuid.uuid4().hex[:12]}"
         self._started = clock()
         self._wake = tuple(w for w in (_normalize(x) for x in settings.wake_words) if w)
+        # longest first, so a longer excluded word is taken out before a shorter one inside it
+        self._wake_exclude = tuple(
+            sorted({w for w in (_normalize(x) for x in settings.wake_exclude) if w}, key=len, reverse=True)
+        )
         self._buffer: list[str] = []
         self._buffer_chars = 0
         self._recent: deque[str] = deque(maxlen=max(1, settings.context_lines))
@@ -602,8 +613,10 @@ class VoiceMeeting:
         return sorted(self._lines + waiting, key=lambda line: line.at)
 
     def is_addressed(self, text: str) -> bool:
-        """True when the utterance contains one of the wake words."""
+        """True when the utterance contains one of the wake words (outside the excluded words)."""
         normalized = _normalize(text)
+        for word in self._wake_exclude:
+            normalized = normalized.replace(word, "\0")
         return any(word in normalized for word in self._wake)
 
     def recent_lines(self) -> list[str]:
@@ -673,9 +686,9 @@ class VoiceMeeting:
         )
 
     def greeting(self) -> str:
-        """Said once on joining: the profile's greeting, or a plain introduction."""
+        """Said once on joining: the profile's greeting, a plain introduction when it sets none, "" for none."""
         name = self.settings.display_name
-        if self.settings.greeting:
+        if self.settings.greeting is not None:
             return self.settings.greeting.replace("{name}", name)
         return t("zoom.bridge_greeting", name=name)
 
