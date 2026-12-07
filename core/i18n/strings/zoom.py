@@ -101,38 +101,66 @@ STRINGS: dict[str, dict[str, str]] = {
     "zoom.bridge_chat_and_leave": {
         "ja": (
             "番号・URL・数字など、耳では聞き取りにくいものは、会議のチャットにも書けます"
-            '（`POST {server}/api/internal/voice/meeting-chat` に JSON {{"text": "…"}}・'
-            "ヘッダ X-AnimaWorks-Internal-Auth: $ANIMAWORKS_INTERNAL_AUTH）。\n"
+            '（`animaworks-tool meeting meeting_chat --text "…"`）。\n'
             "会議から抜けるように頼まれたら、ひとことあいさつして"
-            "`POST {server}/api/internal/voice/meeting-leave`（同じヘッダ・本文なし）を呼んでください。"
+            "`animaworks-tool meeting meeting_leave` を実行してください。"
             "あなたの声が終わってから退出し、会議の終わりが受信箱に届きます。"
         ),
         "en": (
             "Numbers, URLs and other things hard to catch by ear can also be written in the meeting chat "
-            '(`POST {server}/api/internal/voice/meeting-chat` with JSON {{"text": "…"}}, '
-            "header X-AnimaWorks-Internal-Auth: $ANIMAWORKS_INTERNAL_AUTH).\n"
-            "If you are asked to leave the meeting, say a short goodbye and call "
-            "`POST {server}/api/internal/voice/meeting-leave` (same header, no body). "
+            '(`animaworks-tool meeting meeting_chat --text "…"`).\n'
+            "If you are asked to leave the meeting, say a short goodbye and run "
+            "`animaworks-tool meeting meeting_leave`. "
             "You leave once your voice has finished, and the end of the meeting arrives in your inbox."
         ),
     },
     "zoom.bridge_board": {
         "ja": (
-            "表・手順・要点・図など、見せた方が伝わるものは、会議の画面共有のボードに Markdown で書けます"
-            '（`POST {server}/api/internal/voice/meeting-board` に JSON {{"text": "…"}}・同じヘッダ・{max} 字まで）。'
+            "表・手順・要点・図など、見せた方が伝わるものは、会議の画面共有のボードに Markdown で書けます（{max} 字まで）。"
+            "Markdown をファイル（例: scratch/meeting-board.md）に書いてから、"
+            "`animaworks-tool meeting meeting_board --file scratch/meeting-board.md` を実行します。"
+            '返ってくる JSON の "ok" が true なら映っています。'
             "書くたびにボード全体が置き換わり、参加者全員の画面に映ります。"
             "「ボードに書いて」「画面に出して」と頼まれたときも、これに書きます。"
             "図は ```mermaid のコードブロックで描けます。"
-            'もう見せなくてよくなったら {{"text": ""}} で共有を終えてください。'
+            'もう見せなくてよくなったら `animaworks-tool meeting meeting_board --text ""` で共有を終えてください。'
         ),
         "en": (
             "Tables, steps, key points and diagrams that are clearer when seen can be written in Markdown on a board "
-            'shared on the meeting screen (`POST {server}/api/internal/voice/meeting-board` with JSON {{"text": "…"}}, '
-            "same header, up to {max} characters). Each write replaces the whole board, and everyone in the meeting "
-            "sees it. When asked to write something up or put it on the screen, write it here too. "
-            "Draw diagrams in ```mermaid code blocks. "
-            'When it no longer needs to be shown, end the share with {{"text": ""}}.'
+            "shared on the meeting screen (up to {max} characters). Write the Markdown to a file (e.g. "
+            "scratch/meeting-board.md), then run `animaworks-tool meeting meeting_board --file scratch/meeting-board.md`. "
+            'If the JSON answer has "ok": true, it is on the screen. '
+            "Each write replaces the whole board, and everyone in the meeting sees it. When asked to write something "
+            "up or put it on the screen, write it here too. Draw diagrams in ```mermaid code blocks. "
+            'When it no longer needs to be shown, end the share with `animaworks-tool meeting meeting_board --text ""`.'
         ),
+    },
+    "meeting_tool.board": {
+        "ja": (
+            "出席中の会議（会議ブリッジ）で、画面共有のボードに Markdown を映す。ボード全体が置き換わる。"
+            "空の text で共有を終える"
+        ),
+        "en": (
+            "Show Markdown on the board shared on the screen of the meeting you attend (meeting bridge). "
+            "Replaces the whole board; an empty text ends the share"
+        ),
+    },
+    "meeting_tool.board_file": {
+        "ja": "Markdown のファイル（相対パスは自分のフォルダから）",
+        "en": "A Markdown file (a relative path starts at your own directory)",
+    },
+    "meeting_tool.board_text": {
+        "ja": "ファイルの代わりに渡す Markdown（空で共有を終える）",
+        "en": "Markdown given instead of a file (empty ends the share)",
+    },
+    "meeting_tool.chat": {
+        "ja": "出席中の会議（会議ブリッジ）のチャットに書く",
+        "en": "Write in the chat of the meeting you attend (meeting bridge)",
+    },
+    "meeting_tool.chat_text": {"ja": "書く文", "en": "The text to write"},
+    "meeting_tool.leave": {
+        "ja": "出席中の会議（会議ブリッジ）から、声が終わってから退出する",
+        "en": "Leave the meeting you attend (meeting bridge) once your voice has finished",
     },
     "zoom.bridge_screen": {
         "ja": (

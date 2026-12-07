@@ -41,8 +41,8 @@ Each body runs one meeting at a time; different bodies can be in different meeti
 - The bridge page asks the helper to unmute before the Anima speaks, reads the participants and Zoom's screen through
   it, and writes to the chat through it. The helper token is passed to the page in its URL.
 - The board (`mac` body only): the controller opens a second window of the bridge's browser,
-  `/meeting-board.html?title=<name>のボード`. When the Anima posts Markdown to `/api/internal/voice/meeting-board`, the
-  bridge page passes it to that window (a BroadcastChannel) and asks the helper to share the window in Zoom
+  `/meeting-board.html?title=<name>のボード`. When the Anima runs `animaworks-tool meeting meeting_board --file <md>`
+  (which posts to `/api/internal/voice/meeting-board`), the bridge page passes it to that window (a BroadcastChannel) and asks the helper to share the window in Zoom
   (`POST /share?title=…`: Zoom's share picker, the window with that title, Share). Each post replaces the whole board;
   an empty text stops sharing. Tables, lists and ```` ```mermaid ```` diagrams are drawn as large as fits. Zoom needs
   the Screen Recording permission (`vm-guest/tcc.sh`), and the meeting must let participants share their screen.
