@@ -65,27 +65,11 @@ function setState(state, label) {
   $('stage').dataset.s = state;
 }
 
-// The tile is small: show the end of long text.
-function tail(text, max) {
-  const value = String(text || '').trim();
-  return value.length > max ? `…${value.slice(-max)}` : value;
-}
-
 // A caption is the sentence being spoken; a very long one shows its beginning.
 function head(text, max) {
   const value = String(text || '').trim();
   return value.length > max ? `${value.slice(0, max)}…` : value;
 }
-
-const fold = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
-let WAKE = (q.get('wake') || q.get('display_name') || anima).split(',').map(fold).filter(Boolean);
-// words that contain a wake word but are not a call (another person's name: 桜井 for さくら)
-let WAKE_EXCLUDE = [];
-const isCall = (text) => {
-  let folded = fold(text);
-  for (const word of WAKE_EXCLUDE) folded = folded.split(word).join('\0');
-  return WAKE.some((w) => folded.includes(w));
-};
 
 // The Anima's meeting.json, as the server reads it ({} when it cannot be read).
 async function loadProfile() {
@@ -98,12 +82,6 @@ async function loadProfile() {
 }
 
 function applyProfile(profile) {
-  if (!q.get('wake') && !q.get('display_name') && Array.isArray(profile.wake_words) && profile.wake_words.length) {
-    WAKE = profile.wake_words.map(fold).filter(Boolean);
-  }
-  if (Array.isArray(profile.wake_exclude)) {
-    WAKE_EXCLUDE = profile.wake_exclude.map(fold).filter(Boolean).sort((a, b) => b.length - a.length);
-  }
   // avatar-resolver and the animator pick their files by this body class.
   const look = (q.get('look') || profile.look || '').toLowerCase();
   document.body.classList.toggle('mode-realistic', look === 'realistic');
@@ -210,8 +188,6 @@ async function start() {
     animator.setExpression(emotion);
     if (!voice.isTTSPlaying) rest();
   };
-  let lastHeard = '';
-  let lastCalled = '';
   let clearTimer = 0;
   let thinkingSince = 0;
   // from her 「はい」 (or the reply's start) until the reply's own voice: she is thinking
@@ -236,8 +212,6 @@ async function start() {
   voice.on('status', ({ state } = {}) => log('status:', state));
   voice.on('transcript', ({ text } = {}) => {
     log('heard:', text);
-    lastHeard = text || '';
-    if (isCall(text)) lastCalled = lastHeard;
   });
   const backToListening = () => {
     setState('listening', '聞いています');
@@ -245,7 +219,6 @@ async function start() {
     clearTimer = setTimeout(() => {
       if (voice.isTTSPlaying) return;
       $('caption').textContent = '';
-      $('heard').textContent = '';
     }, 6000);
   };
   const called = () => {
@@ -253,9 +226,6 @@ async function start() {
     clearTimeout(restTimer);
     if (!thinkingSince) thinkingSince = Date.now();
     awaitingReply = true;
-    const asked = lastCalled || lastHeard;
-    lastCalled = '';
-    if (asked) $('heard').textContent = `「${tail(asked, 34)}」`;
     control.ensureUnmuted();
   };
   voice.on('responseStart', () => {
