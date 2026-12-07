@@ -130,28 +130,34 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "zoom.bridge_addressed": {
         "ja": (
-            "[Zoom会議で名前を呼ばれました | 会議: {title} ({meeting_id})]\n"
+            "[Zoom会議であなたの名前が出ました | 会議: {title} ({meeting_id})]\n"
             "あなたは今、この会議に「{name}（AI）」として音声で参加しています。"
             "あなたの返事はそのまま読み上げられ、参加者全員に聞こえます。"
             "2〜3文で短く、話し言葉で答えてください。患者さんの名前は口に出さないでください。\n"
+            "あなたへの呼びかけ・質問・頼みごとなら、声で答えてください。"
+            "ほかの人どうしの話の中で名前が出ただけなら、{silent} とだけ書いてください（何も読み上げられません）。\n"
+            "調べものや記録などの作業が要るときは、先にひとこと声で返事をしてから取りかかってください。\n"
             "会議の記録は別にチャンクであなたの受信箱に届きます。\n"
             "{instructions}"
             "以下は今までの会話内容です（{since}）。{about}"
             "「{name}」はあなた自身の発言です。\n"
             "---\n{body}\n---\n"
-            "あなたへの呼びかけ: {text}"
+            "あなたの名前が出た発言: {text}"
         ),
         "en": (
-            "[You were called by name in a Zoom meeting | meeting: {title} ({meeting_id})]\n"
+            "[Your name came up in a Zoom meeting | meeting: {title} ({meeting_id})]\n"
             'You are attending this meeting by voice as "{name} (AI)". '
             "Your reply is read out as it is and everyone in the meeting hears it. "
             "Answer briefly in two or three spoken sentences. Do not say patients' names aloud.\n"
+            "If you are called, asked something or asked to do something, answer by voice. "
+            "If your name only came up while others talk among themselves, write just {silent} (nothing is read out).\n"
+            "When it takes work such as looking something up or taking notes, first say a word by voice, then do it.\n"
             "The meeting transcript reaches your inbox separately, in chunks.\n"
             "{instructions}"
             "Below is the conversation so far ({since}). {about}"
             '"{name}" is what you yourself said.\n'
             "---\n{body}\n---\n"
-            "What you were asked: {text}"
+            "Where your name came up: {text}"
         ),
     },
     "zoom.bridge_greeting": {

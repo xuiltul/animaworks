@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -44,16 +44,16 @@ async function acquireVoiceStream() {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true },
     });
-    return { stream, aecAll: false };
+    return { stream, aecAll: false, duplex: Boolean(globalThis.__voiceDuplex) };
   }
   if (stream.getAudioTracks()[0]?.getSettings().echoCancellation === 'all') {
-    return { stream, aecAll: true };
+    return { stream, aecAll: true, duplex: Boolean(globalThis.__voiceDuplex) };
   }
   stream.getTracks().forEach((track) => track.stop());
   stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true },
   });
-  return { stream, aecAll: false };
+  return { stream, aecAll: false, duplex: Boolean(globalThis.__voiceDuplex) };
 }`;
 
 const moduleSource = voiceSource
@@ -163,6 +163,7 @@ function newManager() {
 
 beforeEach(() => {
   setGlobal('__vadStartResult', true);
+  setGlobal('__voiceDuplex', false);
   FakeAudioContext.instances = [];
   setGlobal('AudioContext', FakeAudioContext);
   setGlobal('AudioWorkletNode', FakeAudioWorkletNode);
@@ -492,5 +493,61 @@ describe('VoiceManager native AEC', () => {
     assert.equal(stream.track.stopped, true);
     assert.equal(manager._mediaStream, null);
     assert.deepEqual(manager._ws.sent, [JSON.stringify({ type: 'speech_end' })]);
+  });
+});
+
+describe('VoiceManager duplex input (meeting bridge)', () => {
+  async function duplexManager() {
+    globalThis.__voiceDuplex = true;
+    const manager = newManager();
+    manager._mode = 'vad';
+    await manager._startVAD();
+    return manager;
+  }
+  const pcm = (ms) => new ArrayBuffer(ms * 32);
+
+  it('keeps the capture running and sends the moments before speech start', async () => {
+    const manager = await duplexManager();
+    assert.equal(FakeAudioContext.instances.length, 1);
+    assert.equal(manager.isRecording, false);
+    const [a, b, c] = [pcm(500), pcm(500), pcm(500)];
+    for (const chunk of [a, b, c]) manager._workletNode.port.onmessage({ data: chunk });
+    assert.deepEqual(manager._ws.sent, []);
+
+    manager._vad.options.onSpeechStart();
+    // the last 800 ms or so, at once, from the same capture
+    assert.deepEqual(manager._ws.sent, [b, c]);
+    assert.equal(manager.isRecording, true);
+    const live = pcm(10);
+    manager._workletNode.port.onmessage({ data: live });
+    assert.equal(manager._ws.sent.at(-1), live);
+
+    manager._vad.options.onSpeechEnd();
+    assert.equal(manager._ws.sent.at(-1), JSON.stringify({ type: 'speech_end' }));
+    assert.equal(manager.isRecording, false);
+    assert.equal(FakeAudioContext.instances[0].closed, false);
+    assert.equal(FakeAudioContext.instances.length, 1);
+  });
+
+  it('sends long speech in parts without a gap', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const manager = await duplexManager();
+      manager._vad.options.onSpeechStart();
+      mock.timers.tick(30_000);
+      assert.equal(manager._ws.sent.at(-1), JSON.stringify({ type: 'speech_end' }));
+      assert.equal(manager.isRecording, true);
+      const next = pcm(10);
+      manager._workletNode.port.onmessage({ data: next });
+      assert.equal(manager._ws.sent.at(-1), next);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('closes the capture on disconnect', async () => {
+    const manager = await duplexManager();
+    manager.disconnect();
+    assert.equal(FakeAudioContext.instances[0].closed, true);
   });
 });

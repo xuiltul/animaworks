@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py all -->
-<!-- generator: gen_reference/1  kind: all  source-sha256: f9aacb65675651255ecf85be8f38a31e79e4ef876d33d544c7069ae1f65bd89f -->
+<!-- generator: gen_reference/1  kind: all  source-sha256: 20a70832d50dfc4cff438e0671acd2d1a00c92cd7fa78db777165ea35dfd9135 -->
 
 # リファレンス
 
