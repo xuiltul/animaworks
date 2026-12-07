@@ -10,6 +10,88 @@
 from __future__ import annotations
 
 STRINGS: dict[str, dict[str, str]] = {
+    "schema.heartbeat_done.desc": {
+        "ja": (
+            "ハートビートの最後に1回呼ぶ。この回の成果・自発案件の一歩・出し方・次に起きたい時刻を記録する。"
+            "新しい自発案件は initiative_id を空にして objective を書くと台帳に登録される。"
+        ),
+        "en": (
+            "Call once at the end of a heartbeat. Records this run's outcome, the initiative step, the output kind, "
+            "and when you want to wake next. Leave initiative_id empty and give objective to register a new initiative."
+        ),
+    },
+    "schema.heartbeat_done.outcome": {
+        "ja": "この回の成果（initiative=自発案件を進めた, followup=変化への対応, prep=下ごしらえ, none=何もなし）",
+        "en": "This run's outcome (initiative, followup on a change, prep for upcoming work, none)",
+    },
+    "schema.heartbeat_done.step": {
+        "ja": "この回にした一歩（1〜2文）",
+        "en": "The step taken in this run (one or two sentences)",
+    },
+    "schema.heartbeat_done.artifacts": {
+        "ja": "残した成果物のパスやURL（PR・Issue・ファイル・下書き）",
+        "en": "Paths or URLs of what you left (PR, Issue, file, draft)",
+    },
+    "schema.heartbeat_done.output_kind": {
+        "ja": "出し方（silent=黙ってやる, draft=下書き, notify=知らせる, ask=聞く）。既定は draft",
+        "en": "Output kind (silent, draft, notify, ask). Default: draft",
+    },
+    "schema.heartbeat_done.empty_steps": {
+        "ja": "この回で空だった段の番号（1〜5）",
+        "en": "Numbers of the steps (1-5) that had nothing to do this run",
+    },
+    "schema.heartbeat_done.initiative_id": {
+        "ja": "進めた自発案件の id",
+        "en": "ID of the initiative you advanced",
+    },
+    "schema.heartbeat_done.objective": {
+        "ja": "新しい自発案件の目標（initiative_id が空のとき登録する）",
+        "en": "Objective of a new initiative (registered when initiative_id is empty)",
+    },
+    "schema.heartbeat_done.evidence": {
+        "ja": "新しい自発案件の根拠のリンク",
+        "en": "Evidence link for a new initiative",
+    },
+    "schema.heartbeat_done.trigger": {
+        "ja": "次に動くきっかけ（そろったら進める条件）",
+        "en": "What triggers the next step (the condition that lets it move)",
+    },
+    "schema.heartbeat_done.next_step": {
+        "ja": "次の一歩",
+        "en": "The next step",
+    },
+    "schema.heartbeat_done.initiative_state": {
+        "ja": "自発案件の状態（open, waiting, done=済んだ, dropped=要らなくなった）",
+        "en": "Initiative state (open, waiting, done, dropped)",
+    },
+    "schema.heartbeat_done.next_wake_minutes": {
+        "ja": "次に起きたい分数。20分から今の間隔までに丸められる",
+        "en": "Minutes until you want to wake next; clamped to 20 minutes up to the current interval",
+    },
+    "schema.heartbeat_done.wake_reason": {
+        "ja": "その時刻に起きたい理由（次回の「起きた理由」に出る）",
+        "en": "Why you want to wake then (shown as the next run's wake reason)",
+    },
+    "schema.review_initiative.desc": {
+        "ja": "部下の自発案件を評価する（accepted=受け入れた, ignored=使われなかった, rejected=要らなかった）。評価は次の heartbeat の受け入れの割合に出る。",
+        "en": "Evaluate a subordinate's initiative (accepted, ignored, rejected). The verdict feeds the acceptance rate shown in its next heartbeat.",
+    },
+    "schema.review_initiative.anima": {
+        "ja": "評価する部下の名前",
+        "en": "Name of the subordinate",
+    },
+    "schema.review_initiative.initiative_id": {
+        "ja": "自発案件の id",
+        "en": "Initiative ID",
+    },
+    "schema.review_initiative.verdict": {
+        "ja": "評価",
+        "en": "Verdict",
+    },
+    "schema.review_initiative.note": {
+        "ja": "ひとこと（理由）",
+        "en": "Short note (reason)",
+    },
     "schema.task_tracker.desc": {
         "ja": (
             "delegate_task で委譲したタスクの進捗を追跡する。自分のタスクキューから delegated ステータスのエントリを取得し、部下側の最新ステータスと突き合わせて返す。"
@@ -25,29 +107,29 @@ STRINGS: dict[str, dict[str, str]] = {
     "schema.update_task.desc": {
         "ja": (
             "タスクのステータスを更新する。完了時は status='done'、中断時は status='cancelled' に設定する。委譲したタスクには status='cancelled'（取り下げ）だけ指定できる。"
-            "pending で終える時は何を待っているかを waiting_for に書くと、それが起きた時に自動で再開される。"
+            "待ちは pending のまま持ち、waiting_for に、何がそろえば進むかを書く（タスク・時刻・返事・GitHub で確かめられる条件）。task と time は自動で再開し、返事と GitHub の条件は heartbeat で確かめる。"
             "範囲を狭める・広げる・分ける時は scope_note に書くと依頼元に伝わる。"
         ),
         "en": (
             "Update a task's status. Set status='done' on completion, status='cancelled' on abort. For a task you delegated, only status='cancelled' (withdraw the request) is allowed. "
-            "When ending as pending, put what you are waiting for in waiting_for so the task resumes automatically when it happens. "
+            "Keep a wait as pending and write in waiting_for what must be true for it to move (a task, a time, a reply, or a condition you can check on GitHub). Task and time waits resume automatically; reply and GitHub conditions are checked in the heartbeat. "
             "When narrowing, widening, or splitting the scope, write it in scope_note to inform the requester."
         ),
         "ko": (
             "작업 상태를 업데이트한다. 완료 시 status='done', 중단 시 status='cancelled'로 설정한다. 위임한 작업에는 status='cancelled'(요청 철회)만 지정할 수 있다. "
-            "pending으로 끝낼 때 무엇을 기다리는지 waiting_for에 적으면 해당 사건이 발생했을 때 자동으로 재개된다. "
+            "대기는 pending으로 유지하고 waiting_for에 무엇이 갖춰지면 진행되는지 적는다(태스크·시각·회신·GitHub에서 확인할 수 있는 조건). task와 time은 자동으로 재개되고, 회신과 GitHub 조건은 heartbeat에서 확인한다. "
             "범위를 좁히거나 넓히거나 나눌 때는 scope_note에 적으면 요청자에게 전달된다."
         ),
     },
     "schema.update_task.waiting_for": {
-        "ja": "pending で終える時に何を待っているか（kind=task/time/message/external）。task/time は満たされると自動で再開される。",
-        "en": "What the task is waiting for when ending as pending (kind=task/time/message/external). task/time waits resume automatically when satisfied.",
-        "ko": "pending으로 끝낼 때 기다리는 대상(kind=task/time/message/external). task/time 대기는 충족되면 자동 재개된다.",
+        "ja": "何がそろえば進むか（kind=task/time/message/external）。task と time は自動で再開し、message と external は heartbeat で確かめる。",
+        "en": "What must be true for the task to move (kind=task/time/message/external). Task and time waits resume automatically; message and external conditions are checked in the heartbeat.",
+        "ko": "무엇이 갖춰지면 진행되는지(kind=task/time/message/external). task와 time은 자동으로 재개되고, message와 external은 heartbeat에서 확인한다.",
     },
     "schema.update_task.waiting_for_kind": {
-        "ja": "待ちの種類（task=タスク完了, time=時刻, message=返事, external=外部の出来事）",
-        "en": "Wait kind (task=task finished, time=timestamp, message=reply, external=external event)",
-        "ko": "대기 종류(task=태스크 완료, time=시각, message=회신, external=외부 사건)",
+        "ja": "待ちの種類（task=タスク完了, time=時刻, message=返事, external=GitHub などで確かめられる条件）",
+        "en": "Wait kind (task=task finished, time=timestamp, message=reply, external=a condition you can check, e.g. on GitHub)",
+        "ko": "대기 종류(task=태스크 완료, time=시각, message=회신, external=GitHub 등에서 확인할 수 있는 조건)",
     },
     "schema.update_task.waiting_for_ref": {
         "ja": "待つ対象（task はタスクID、message は相手、external は自由文字列）",
@@ -83,8 +165,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "ko": "완료 결과 요약(선택 사항)",
     },
     "schema.update_task.task_id": {
-        "ja": "タスクID（backlog_task時に返されたID）",
-        "en": "Task ID (the ID returned by backlog_task)",
+        "ja": "タスクID（submit_tasks で付けたID、または list_tasks に出るID）",
+        "en": "Task ID (the ID you gave in submit_tasks, or one shown by list_tasks)",
     },
     "schema.vault_get.desc": {
         "ja": (

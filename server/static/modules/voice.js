@@ -4,6 +4,14 @@ import { acquireVoiceStream } from './voice-mic.js';
 import { basePath } from '/shared/base-path.js';
 
 const MAX_RECORD_MS = 60_000;
+// A duplex input (the meeting bridge) keeps its capture running between
+// utterances: each one starts with the audio from just before the VAD heard it
+// begin (starting the capture at speech start cut off the first syllables).
+const DUPLEX_PRE_ROLL_MS = 800;
+// Duplex: continuous speech goes to the server in parts this long, with no gap
+// (the server keeps 60 s of audio at most, and a call is heard sooner).
+const DUPLEX_SPLIT_MS = 30_000;
+const PCM_BYTES_PER_MS = 32; // 16 kHz 16-bit mono
 const ECHO_TAIL_MS = 1200;
 // vad-web v5 uses 32 ms frames and is more accurate than the legacy model.
 const VAD_MODEL = 'v5';
@@ -36,6 +44,7 @@ export class VoiceManager {
     this._mediaStream = null;
     this._mediaStreamPromise = null;
     this._aecAll = false;
+    this._duplex = false;
     this._heldPcm = [];
     this._holdPcm = false;
     this._bargeCandidateMs = 0;
@@ -43,6 +52,10 @@ export class VoiceManager {
     this._bargeProbeTimer = null;
     this._streamGeneration = 0;
     this._maxRecordTimer = null;
+    // duplex: the capture is running while not recording, keeping the last moments
+    this._standby = false;
+    this._preRoll = [];
+    this._preRollBytes = 0;
     this._playback = new VoicePlayback();
     this._playback.onPlaybackEnd = () => {
       this._lastPlaybackEndMs = performance.now();
@@ -56,6 +69,9 @@ export class VoiceManager {
     this._vad = null;
     this._ttsPlaying = false;
     this._lastPlaybackEndMs = 0;
+    // what the microphone hears (VAD): speech now, and when the last speech ended
+    this._hearingSpeech = false;
+    this._lastSpeechEndMs = 0;
     this._listeners = {};
     this._reconnectTimer = null;
     this._reconnectAttempts = 0;
@@ -77,13 +93,20 @@ export class VoiceManager {
     (this._listeners[event] || []).forEach((f) => f(data));
   }
 
-  connect(animaName) {
+  /**
+   * @param {string} animaName
+   * @param {Record<string, string> | null} [params] extra query parameters
+   *   (e.g. `{mode: 'meeting', ...}` for the meeting bridge)
+   */
+  connect(animaName, params = null) {
     this.disconnect();
     this._animaName = animaName;
+    this._connectParams = params;
     const gen = ++this._connGen;
 
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${location.host}${basePath}/ws/voice/${encodeURIComponent(animaName)}`;
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+    const url = `${protocol}//${location.host}${basePath}/ws/voice/${encodeURIComponent(animaName)}${query}`;
 
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -96,6 +119,9 @@ export class VoiceManager {
         this._connected = true;
         this._reconnectAttempts = 0;
         this._emit('connected');
+        // connect() tore the VAD and microphone down; an automatic reconnect has no
+        // caller to call setMode('vad') again, so listening would silently stop.
+        if (this._mode === 'vad' && !this._vad) this._startVAD();
         resolve();
       };
       this._ws.onclose = (e) => {
@@ -147,6 +173,7 @@ export class VoiceManager {
     };
     this._playback.onCaption = (text) => this._emit('caption', { text });
     this._pendingCaption = null;
+    this._hearingSpeech = false;
     if (this._vad) {
       this._vad.destroy();
       this._vad = null;
@@ -163,12 +190,13 @@ export class VoiceManager {
     }
     const streamPromise = this._mediaStreamPromise;
     try {
-      const { stream, aecAll } = await streamPromise;
+      const { stream, aecAll, duplex } = await streamPromise;
       if (generation !== this._streamGeneration || !this._connected) {
         stream.getTracks().forEach((t) => t.stop());
         throw new Error('Voice disconnected');
       }
       this._aecAll = aecAll;
+      this._duplex = Boolean(duplex);
       this._mediaStream = stream;
       return stream;
     } finally {
@@ -177,11 +205,13 @@ export class VoiceManager {
   }
 
   _releaseMediaStream() {
+    if (this._standby) this._stopRecordingInternal();
     if (this._mediaStream) {
       this._mediaStream.getTracks().forEach((t) => t.stop());
       this._mediaStream = null;
     }
     this._aecAll = false;
+    this._duplex = false;
   }
 
   _clearHeldPcm() {
@@ -198,10 +228,18 @@ export class VoiceManager {
     this._holdPcm = false;
   }
 
-  async startRecording() {
+  /**
+   * @param {{standby?: boolean}} [options] standby: only open the capture (duplex),
+   *   so that the next recording starts at once and with its first moments.
+   */
+  async startRecording({ standby = false } = {}) {
     if (this._recording || this._startingRecording || !this._connected) return;
+    if (this._standby && this._audioContext) {
+      if (!standby) this._recordFromStandby();
+      return;
+    }
 
-    if (this._ttsPlaying && !this._holdPcm) {
+    if (this._ttsPlaying && !this._holdPcm && !this._duplex) {
       this.interrupt();
     }
 
@@ -241,7 +279,8 @@ export class VoiceManager {
       });
 
       this._workletNode.port.onmessage = (e) => {
-        if (this._holdPcm) this._heldPcm.push(e.data);
+        if (this._standby && !this._recording) this._keepPreRoll(e.data);
+        else if (this._holdPcm) this._heldPcm.push(e.data);
         else if (this._ws && this._ws.readyState === WebSocket.OPEN) this._ws.send(e.data);
       };
 
@@ -251,9 +290,13 @@ export class VoiceManager {
       this._workletNode.connect(silentGain);
       silentGain.connect(this._audioContext.destination);
 
-      this._recording = true;
       this._startingRecording = false;
-      this._maxRecordTimer = setTimeout(() => this.stopRecording(), MAX_RECORD_MS);
+      if (standby) {
+        this._standby = true;
+        return;
+      }
+      this._recording = true;
+      this._armRecordTimer();
       this._emit('recordingStart');
     } catch (err) {
       this._startingRecording = false;
@@ -276,8 +319,7 @@ export class VoiceManager {
       this._clearHeldPcm();
       return;
     }
-    this._stopRecordingInternal();
-    if (this._mode !== 'vad') this._releaseMediaStream();
+    this._endRecording();
     if (this._ws && this._ws.readyState === WebSocket.OPEN) {
       this._ws.send(JSON.stringify({ type: 'speech_end' }));
     }
@@ -296,20 +338,77 @@ export class VoiceManager {
       this._clearHeldPcm();
       return;
     }
-    this._stopRecordingInternal();
-    if (this._mode !== 'vad') this._releaseMediaStream();
+    this._endRecording();
     if (this._ws && this._ws.readyState === WebSocket.OPEN) {
       this._ws.send(JSON.stringify({ type: 'discard_audio' }));
     }
     this._emit('recordingStop');
   }
 
-  _stopRecordingInternal() {
-    this._recording = false;
+  // A recording ends: a duplex VAD input goes back to standby, anything else closes its capture.
+  _endRecording() {
+    if (this._duplex && this._mode === 'vad' && this._connected) {
+      this._recording = false;
+      this._clearRecordTimer();
+      this._clearHeldPcm();
+      this._standby = true;
+      return;
+    }
+    this._stopRecordingInternal();
+    if (this._mode !== 'vad') this._releaseMediaStream();
+  }
+
+  _recordFromStandby() {
+    const chunks = this._preRoll;
+    this._preRoll = [];
+    this._preRollBytes = 0;
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      chunks.forEach((chunk) => this._ws.send(chunk));
+    }
+    this._recording = true;
+    this._armRecordTimer();
+    this._emit('recordingStart');
+  }
+
+  _keepPreRoll(chunk) {
+    this._preRoll.push(chunk);
+    this._preRollBytes += chunk.byteLength;
+    const max = DUPLEX_PRE_ROLL_MS * PCM_BYTES_PER_MS;
+    while (this._preRoll.length > 1 && this._preRollBytes - this._preRoll[0].byteLength >= max) {
+      this._preRollBytes -= this._preRoll.shift().byteLength;
+    }
+  }
+
+  _armRecordTimer() {
+    this._clearRecordTimer();
+    this._maxRecordTimer = this._duplex
+      ? setTimeout(() => this._splitRecording(), DUPLEX_SPLIT_MS)
+      : setTimeout(() => this.stopRecording(), MAX_RECORD_MS);
+  }
+
+  _clearRecordTimer() {
     if (this._maxRecordTimer) {
       clearTimeout(this._maxRecordTimer);
       this._maxRecordTimer = null;
     }
+  }
+
+  // Duplex: a long stretch of speech is sent in parts, the capture never pausing between them.
+  _splitRecording() {
+    this._maxRecordTimer = null;
+    if (!this._recording) return;
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      this._ws.send(JSON.stringify({ type: 'speech_end' }));
+    }
+    this._armRecordTimer();
+  }
+
+  _stopRecordingInternal() {
+    this._recording = false;
+    this._standby = false;
+    this._preRoll = [];
+    this._preRollBytes = 0;
+    this._clearRecordTimer();
     if (this._workletNode) {
       this._workletNode.disconnect();
       this._workletNode = null;
@@ -327,6 +426,15 @@ export class VoiceManager {
 
   _playbackActive() {
     return this._ttsPlaying || this._playback.isPlaying || this._playback.queueLength > 0;
+  }
+
+  /** Send one JSON message to the server (dropped while not connected). */
+  sendMessage(message) {
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      this._ws.send(JSON.stringify(message));
+      return true;
+    }
+    return false;
   }
 
   interrupt() {
@@ -394,6 +502,14 @@ export class VoiceManager {
       if (!this._recording && !this._startingRecording) this._releaseMediaStream();
       return;
     }
+    if (this._duplex) {
+      // the capture runs from now on, so even the first utterance keeps its start
+      await this.startRecording({ standby: true });
+      if (this._mode !== 'vad' || !this._connected || this._vad) {
+        if (this._mode !== 'vad' && !this._recording && !this._startingRecording) this._releaseMediaStream();
+        return;
+      }
+    }
     const vad = new VoiceVAD({
       model: VAD_MODEL,
       positiveSpeechThreshold: VAD_POSITIVE_THRESHOLD,
@@ -403,6 +519,14 @@ export class VoiceManager {
       pauseStream: async () => {},
       resumeStream: () => this._ensureMediaStream(),
       onSpeechStart: () => {
+        this._hearingSpeech = true;
+        // A duplex input never hears our own output: keep listening while we speak.
+        if (this._duplex) {
+          this._holdPcm = false;
+          this._heldPcm = [];
+          this.startRecording();
+          return;
+        }
         if (this._outputActive() && (!this._aecAll || !this._playback.aecActive)) return;
         this._holdPcm = this._playbackActive();
         this._heldPcm = [];
@@ -424,8 +548,14 @@ export class VoiceManager {
         );
         if (this._bargeCandidateMs >= BARGE_MIN_MS) this._startBargeProbe();
       },
-      onSpeechEnd: () => this._finishVADRecording(),
-      onMisfire: () => this._finishVADRecording(),
+      onSpeechEnd: () => {
+        this._heardSpeechEnd();
+        this._finishVADRecording();
+      },
+      onMisfire: () => {
+        this._heardSpeechEnd();
+        this._finishVADRecording();
+      },
     });
     this._vad = vad;
     let started = false;
@@ -443,6 +573,11 @@ export class VoiceManager {
         if (!this._recording && !this._startingRecording) this._releaseMediaStream();
       }
     }
+  }
+
+  _heardSpeechEnd() {
+    this._hearingSpeech = false;
+    this._lastSpeechEndMs = performance.now();
   }
 
   _finishVADRecording() {
@@ -523,9 +658,12 @@ export class VoiceManager {
         case 'tts_start':
           this._ttsPlaying = true;
           this._pendingCaption = msg.text || null;
-          this._emit('ttsStart');
+          // ack: the meeting's 「はい」 said at once, before the reply is thought out
+          this._emit('ttsStart', { ack: Boolean(msg.ack) });
           break;
         case 'tts_done':
+          // a compressed (MP3) sentence is held until here, then decoded whole
+          this._playback.flush();
           if (this._playback.queueLength === 0 && !this._playback.isPlaying) {
             this._ttsPlaying = false;
           }
@@ -543,6 +681,24 @@ export class VoiceManager {
         case 'status':
           this._emit('status', { state: msg.state });
           break;
+        case 'meeting_screen_request':
+          // meeting mode: the server wants a picture of the meeting client (answer with sendMessage)
+          this._emit('meetingScreenRequest', { id: msg.id });
+          break;
+        case 'meeting_chat':
+          // meeting mode: write in the meeting chat (answer with sendMessage meeting_chat_result)
+          this._emit('meetingChat', { id: msg.id, text: msg.text });
+          break;
+        case 'meeting_board':
+          // meeting mode: show Markdown on the board shared in the meeting ("" takes it down;
+          // answer with sendMessage meeting_board_result)
+          this._emit('meetingBoard', { id: msg.id, text: msg.text });
+          break;
+        case 'meeting_leave':
+          // meeting mode: the Anima leaves the meeting (answer with sendMessage meeting_leave_result,
+          // then meeting_left once it has left)
+          this._emit('meetingLeave', { id: msg.id });
+          break;
       }
     } catch {
       // Ignore parse errors
@@ -553,7 +709,10 @@ export class VoiceManager {
     if (this._reconnectAttempts >= this._maxReconnectAttempts || !this._animaName) return;
     const delay = Math.min(1000 * Math.pow(2, this._reconnectAttempts), 30000);
     this._reconnectAttempts++;
-    this._reconnectTimer = setTimeout(() => this.connect(this._animaName), delay);
+    // A try that fails before it opens (the server is still restarting) schedules the next one.
+    this._reconnectTimer = setTimeout(() => {
+      this.connect(this._animaName, this._connectParams).catch(() => this._tryReconnect());
+    }, delay);
   }
 
   setVolume(v) {
@@ -568,6 +727,10 @@ export class VoiceManager {
   }
   get isTTSPlaying() {
     return this._ttsPlaying;
+  }
+  /** Milliseconds since the microphone last heard speech (VAD mode); 0 while it hears it. */
+  get msSinceSpeech() {
+    return this._hearingSpeech ? 0 : performance.now() - this._lastSpeechEndMs;
   }
   get mode() {
     return this._mode;

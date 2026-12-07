@@ -404,10 +404,6 @@ async def test_daily_consolidation_timeout_logs_once_and_continues(
         _RecentEpisodesEngine,
     )
     monkeypatch.setattr("core.memory.maintenance.forgetting.ForgettingEngine", lambda *_args: mock_forgetter)
-    monkeypatch.setattr(
-        "core.lifecycle.system_consolidation.run_knowledge_self_correction_if_enabled",
-        AsyncMock(),
-    )
     monkeypatch.setattr("core.lifecycle.system_consolidation.should_skip_inactive_consolidation", lambda *_args: False)
 
     with caplog.at_level(logging.WARNING, logger="server.supervisor._mgr_scheduler"):
@@ -432,8 +428,6 @@ async def test_weekly_consolidation_timeout_logs_once_and_continues(
     _create_anima_dir(sup.animas_dir, "mio")
     handle = _TimeoutHandle()
     sup.processes["mio"] = handle
-    postprocess = AsyncMock()
-    monkeypatch.setattr("core.lifecycle.system_consolidation.run_weekly_integration_post_processing", postprocess)
     monkeypatch.setattr("core.lifecycle.system_consolidation.should_skip_inactive_consolidation", lambda *_args: False)
 
     with caplog.at_level(logging.WARNING, logger="server.supervisor._mgr_scheduler"):
@@ -442,7 +436,6 @@ async def test_weekly_consolidation_timeout_logs_once_and_continues(
     assert handle.calls == ["run_consolidation", "cancel_consolidation", "interrupt"]
     assert "consolidation_timeout anima=mio phase=phase_b type=weekly" in caplog.text
     assert "Weekly integration failed for mio" not in caplog.text
-    postprocess.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -503,7 +496,7 @@ def _prepare_consolidation_scheduler(
     monkeypatch: pytest.MonkeyPatch,
     *,
     concurrency: int,
-) -> tuple[AsyncMock, AsyncMock]:
+) -> AsyncMock:
     from core.lifecycle import system_consolidation
 
     monkeypatch.setattr(
@@ -527,12 +520,10 @@ def _prepare_consolidation_scheduler(
         ),
     )
     daily_postprocess = AsyncMock()
-    weekly_postprocess = AsyncMock()
     monkeypatch.setattr(system_consolidation, "run_daily_consolidation_post_processing", daily_postprocess)
-    monkeypatch.setattr(system_consolidation, "run_weekly_integration_post_processing", weekly_postprocess)
     monkeypatch.setattr(sup, "_broadcast_event", AsyncMock())
     monkeypatch.setattr(sup, "_run_project_archive_consolidations", AsyncMock())
-    return daily_postprocess, weekly_postprocess
+    return daily_postprocess
 
 
 def _install_running_handles(sup: ProcessSupervisor, names: list[str], request):  # noqa: ANN001
@@ -611,7 +602,7 @@ async def test_consolidation_failures_are_isolated_and_summarized(
     label: str,
 ) -> None:
     sup = _make_supervisor(tmp_path)
-    daily_postprocess, weekly_postprocess = _prepare_consolidation_scheduler(sup, monkeypatch, concurrency=3)
+    daily_postprocess = _prepare_consolidation_scheduler(sup, monkeypatch, concurrency=3)
     names = ["alpha", "bravo", "charlie", "delta", "echo"]
     for name in names:
         _create_anima_dir(sup.animas_dir, name)
@@ -638,9 +629,11 @@ async def test_consolidation_failures_are_isolated_and_summarized(
     with caplog.at_level(logging.INFO, logger="server.supervisor._mgr_scheduler"):
         await getattr(sup, method_name)()
 
-    postprocess = daily_postprocess if consolidation_type == "daily" else weekly_postprocess
-    postprocessed_names = {call.args[0] for call in postprocess.await_args_list}
-    assert postprocessed_names == {"alpha", "charlie", "delta", "echo"}
+    if consolidation_type == "daily":
+        finished_names = {call.args[0] for call in daily_postprocess.await_args_list}
+    else:
+        finished_names = {call.args[1]["anima"] for call in sup._broadcast_event.await_args_list}
+    assert finished_names == {"alpha", "charlie", "delta", "echo"}
     assert calls["bravo"] == []
     assert calls["charlie"] == ["run_consolidation"]
     assert calls["delta"] == ["run_consolidation", "cancel_consolidation", "interrupt"]

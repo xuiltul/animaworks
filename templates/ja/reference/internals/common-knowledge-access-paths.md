@@ -30,7 +30,7 @@ Anima が common_knowledge にアクセスする5つの経路と、バックグ�
 `PrimingEngine` がメッセージのキーワードから自動的にベクトル検索を行い、個人 knowledge と共有 common_knowledge を統合してシステムプロンプトに注入する。
 
 - **Channel C バジェット**: 1200トークン
-- **Channel C0 バジェット**: 300トークン（`[IMPORTANT]` タグ付きチャンクの概要ポインタ専用）
+- **Channel C0 バジェット**: 300トークン（frontmatter に `always_prime: true` を持つチャンクの概要ポインタ専用）
 - **検索対象**: `shared_common_knowledge` コレクション（ChromaDB）
 - **マージ方法**: 個人 knowledge の検索結果とスコアでマージ・ソート
 - **信頼度分離**: Channel C の結果は trust レベルで分離される（medium / untrusted）。外部プラットフォーム由来のチャンクは untrusted として扱われる
@@ -39,7 +39,7 @@ Anima が common_knowledge にアクセスする5つの経路と、バックグ�
 ### 注意点
 - 1200トークンの制約があるため、全文ではなく関連断片のみ
 - common_knowledge のドキュメント数が増えると個人 knowledge のチャンクが押し出されるリスクがある
-- `[IMPORTANT]` チャンクは Channel C0 で常時注入されるため、重要な業務ルールの確実な想起に有効
+- frontmatter に `always_prime: true` を持つチャンクは Channel C0 で常時注入されるため、重要な業務ルールの確実な想起に有効
 
 ## 経路3: `search_memory` ツール
 

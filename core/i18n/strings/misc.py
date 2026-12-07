@@ -143,9 +143,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "ko": "(이전 버전. {latest} 에 통합)",
     },
     "builder.skill_catalog_instruction": {
-        "ja": "使う前に表示パスを `read_memory_file` で読み、手順・制約を確認する。\n新規作成時は `common_skills/skill-creator/SKILL.md` を読む。`external/...` はホスト側スキル。",
-        "en": "Before use, read the shown path with `read_memory_file` and verify its instructions and constraints.\nBefore creating a skill, read `common_skills/skill-creator/SKILL.md`; `external/...` are host-side skills.",
-        "ko": "사용 전에 표시된 경로를 `read_memory_file`로 읽고 절차와 제약을 확인하세요.\n새 스킬 작성 전 `common_skills/skill-creator/SKILL.md`를 읽으세요. `external/...`은 호스트측 스킬입니다.",
+        "ja": '使う前に表示パスを `read_memory_file` で読み、手順・制約を確認する。\nほかのスキルは `search_memory(scope="skills")`、手順書は `scope="procedures"` で探す。\n新規作成時は `common_skills/skill-creator/SKILL.md` を読む。`external/...` はホスト側スキル。',
+        "en": 'Before use, read the shown path with `read_memory_file` and verify its instructions and constraints.\nFind other skills with `search_memory(scope="skills")` and procedures with `scope="procedures"`.\nBefore creating a skill, read `common_skills/skill-creator/SKILL.md`; `external/...` are host-side skills.',
+        "ko": '사용 전에 표시된 경로를 `read_memory_file`로 읽고 절차와 제약을 확인하세요.\n다른 스킬은 `search_memory(scope="skills")`, 절차서는 `scope="procedures"`로 찾으세요.\n새 스킬 작성 전 `common_skills/skill-creator/SKILL.md`를 읽으세요. `external/...`은 호스트측 스킬입니다.',
     },
     "builder.board_channels_none": {
         "ja": "（なし）",
@@ -361,18 +361,18 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "reminder.hb_hard_timeout_recovery": {
         "ja": (
-            "前回のHeartbeatが制限時間（{timeout}秒）を超過したため強制終了されました。中断時点の作業内容を確認し、必要であれば backlog_task でタスク登録してください。"
+            "前回のHeartbeatは制限時間（{timeout}秒）を超えたため強制終了されました。中断した時点の作業を確かめ、続きが要るものは submit_tasks でタスクに入れてください。"
         ),
         "en": (
-            "Previous heartbeat was terminated due to exceeding the time limit ({timeout}s). Review the work in progress and use backlog_task to register tasks if needed."
+            "The previous heartbeat was stopped because it exceeded the time limit ({timeout}s). Check the work in progress at that point and put whatever still needs doing into a task with submit_tasks."
         ),
     },
     "reminder.hb_time_limit": {
         "ja": (
-            "⏰ Heartbeatの制限時間が近づいています。今すぐ以下を実行して終了してください:\n1. 未完了の作業があれば backlog_task ツールでタスクキューに登録する\n2. 観察結果・計画を current_state.md に update_task または write_memory_file で記録する\n3. [REFLECTION] ブロックを出力してHeartbeatを終了する"
+            "⏰ Heartbeatの制限時間が近づいています。次の2つを済ませて終了してください:\n1. 未完了の作業は submit_tasks でタスクに入れる\n2. 観察と計画は write_memory_file で state/current_state.md に書く"
         ),
         "en": (
-            "⏰ Heartbeat time limit approaching. Execute the following immediately and finish:\n1. Use backlog_task tool to register any remaining work in the task queue\n2. Record observations/plans in current_state.md via update_task or write_memory_file\n3. Output a [REFLECTION] block and end the heartbeat"
+            "⏰ Heartbeat time limit approaching. Finish these two steps and end:\n1. Put any unfinished work into a task with submit_tasks\n2. Write observations and plans to state/current_state.md with write_memory_file"
         ),
     },
     "reminder.output_truncated": {
@@ -450,10 +450,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "skill_creator.invalid_name": {
         "ja": "無効なスキル名: '{skill_name}'（パス区切り文字は使用不可）",
         "en": "Invalid skill name: '{skill_name}' (path separators are not allowed)",
-    },
-    "skill_auto.created": {
-        "ja": "スキル化しました: {skill_name} ({path})",
-        "en": "スキル化しました: {skill_name} ({path})",
     },
     "task_queue.auto_taskexec": {
         "ja": "(auto: TaskExec)",

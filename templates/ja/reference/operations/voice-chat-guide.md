@@ -62,7 +62,7 @@ TTSは外部サービスとして別途起動が必要:
     "stt_refine_enabled": false,
     "default_tts_provider": "voicevox",
     "voicevox": { "base_url": "http://localhost:50021" },
-    "elevenlabs": { "api_key_env": "ELEVENLABS_API_KEY", "model_id": "eleven_flash_v2_5" },
+    "elevenlabs": { "api_key_env": "ELEVENLABS_API_KEY", "model_id": "eleven_v4_turbo" },
     "style_bert_vits2": { "base_url": "http://localhost:5000" }
   }
 }

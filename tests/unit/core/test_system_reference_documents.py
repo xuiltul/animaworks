@@ -915,8 +915,6 @@ _EXPECTED_FILES = [
     "communication/call-human-guide.md",
     "communication/message-quality-protocol.md",
     "communication/sending-limits.md",
-    "operations/action-rule-memory-write-destination.md",
-    "operations/action-rules-guide.md",
     "operations/background-tasks.md",
     "operations/report-formats.md",
     "operations/scratch-and-worktrees.md",
@@ -1129,7 +1127,9 @@ class TestIndexFileReferences:
         content = index_path.read_text(encoding="utf-8")
         assert "キーワード索引" in content
 
-    def test_index_has_document_list_section(self):
+    def test_index_has_no_stale_document_list(self):
+        """The quick guide and keyword index are the index; the old file list is gone."""
         index_path = _TEMPLATES_CK_DIR / "00_index.md"
         content = index_path.read_text(encoding="utf-8")
-        assert "ドキュメント一覧" in content
+        assert "ドキュメント一覧" not in content
+        assert "に移動。" not in content

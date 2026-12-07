@@ -54,10 +54,6 @@ def _load_skill_document_cached(path: Path):
 # log1p(19) ≈ 3.0, so access_count < 19 behaves identically to before.
 FREQUENCY_LOG_CAP = 3.0
 
-# Importance boost for [IMPORTANT]-tagged chunks (amygdala model:
-# lowers activation threshold for emotionally significant memories)
-WEIGHT_IMPORTANCE = 0.20
-
 _ACCESS_WEIGHT_BY_KIND: dict[str, float] = {
     "retrieved": 0.2,
     "used": 1.0,
@@ -625,14 +621,16 @@ class MemoryRetriever:
         results: list[RetrievalResult],
         anima_name: str | None = None,
     ) -> list[RetrievalResult]:
-        """Apply temporal decay, frequency boost, and importance boost.
+        """Apply temporal decay and frequency boost.
 
         - Temporal decay: exponential decay based on document age
         - Frequency boost: log-scaled boost based on access count (Hebbian LTP),
           capped at ``WEIGHT_FREQUENCY * FREQUENCY_LOG_CAP``.
           For shared chunks, per-anima access count (``ac_{anima_name}``) is
           used instead of the global ``access_count``.
-        - Importance boost: flat boost for [IMPORTANT]-tagged chunks (amygdala model)
+
+        ``[IMPORTANT]`` tags do not change the score; they only matter to the
+        forgetting safety net.
         """
         now = now_local()
         cap = WEIGHT_FREQUENCY * FREQUENCY_LOG_CAP
@@ -669,11 +667,6 @@ class MemoryRetriever:
             frequency_boost = min(WEIGHT_FREQUENCY * math.log1p(access_count), cap)
             result.score += frequency_boost
             result.source_scores["frequency"] = frequency_boost
-
-            # --- Importance boost (amygdala model) ---
-            if result.metadata.get("importance") == "important":
-                result.score += WEIGHT_IMPORTANCE
-                result.source_scores["importance"] = WEIGHT_IMPORTANCE
 
         return results
 

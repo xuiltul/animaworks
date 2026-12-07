@@ -121,13 +121,6 @@ def load_json(text: str | None, *, context: str = "LLM output") -> Any:
 
 # ── Locale-aware heading / field tables (single source of truth) ──────
 
-# Alternative regex fragments for the same logical section, covering the
-# ja template headings and the en (and ko) template headings.
-_SECTION_ALTERNATIVES = {
-    "knowledge": ("knowledge抽出", r"knowledge\s*extraction"),
-    "procedure": ("procedure抽出", r"procedure\s*extraction"),
-}
-
 # "nothing here" markers across locales.
 NONE_MARKERS = (
     "(なし)",
@@ -146,22 +139,6 @@ NONE_MARKERS = (
 def _alt(parts: tuple[str, ...]) -> str:
     return "(?:" + "|".join(parts) + ")"
 
-
-def _section_pattern(key: str) -> str:
-    return _alt(_SECTION_ALTERNATIVES[key])
-
-
-# Item field labels used by classification / procedure_from_resolved.
-KNOWLEDGE_FIELDS = {
-    "filename": _alt(("ファイル名", "Filename")),
-    "content": _alt(("内容", "Content")),
-}
-PROCEDURE_FIELDS = {
-    "filename": _alt(("ファイル名", "Filename")),
-    "description": "description",
-    "tags": "tags",
-    "content": _alt(("内容", "Content")),
-}
 
 # Section / sub-section headings used by the session summary template.
 SESSION_HEADINGS = {

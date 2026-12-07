@@ -9,7 +9,7 @@
 
 Covers the acceptance criteria for ``20260820_memory-llm-parse-hardening``:
   * `` ```json `` fences are stripped on every path
-  * en template headings are accepted (procedure_from_resolved / session_summary)
+  * en template headings are accepted (session_summary)
   * broken-looking JSON is rescued by json_repair
   * parse failures log a warning (never silent drop)
   * local-model (no schema) path keeps working
@@ -21,13 +21,10 @@ import asyncio
 import json
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from core.llm.oneshot import supports_structured_output
 from core.memory._llm_parse import is_none_marker, load_json, strip_code_fence
 from core.memory.facts.extractor import FactExtractor
 from core.memory.facts.observability import reset_warning_rate_limits
-from core.memory.maintenance.distillation import ProceduralDistiller
 
 
 def _cfg(model: str = "test-model"):
@@ -62,11 +59,6 @@ def _run_extractor(ext: FactExtractor, content: str) -> tuple[dict, list]:
         entities = _run(ext.extract_entities("テスト"))
 
     return captured, entities
-
-
-@pytest.fixture
-def distiller(tmp_path) -> ProceduralDistiller:
-    return ProceduralDistiller(anima_dir=tmp_path, anima_name="test-anima")
 
 
 # ── Code-fence stripping ──────────────────────────────────────────────
@@ -122,33 +114,6 @@ class TestLoadJson:
             assert load_json("garbage", context="test") is None
         assert _rep.called
         assert "Failed to parse test as JSON" in caplog.text
-
-
-# ── en template support (procedure_from_resolved) ────
-
-
-class TestEnglishProcedureParsing:
-    def test_parse_procedure_items_accepts_en_headings(self, distiller) -> None:
-        text = (
-            "## knowledge extraction\n(none)\n\n"
-            "## procedure extraction\n"
-            "- Filename: procedures/deploy.md\n"
-            "  description: Deploy to production\n"
-            "  tags: deploy, ops\n"
-            "  Content: # Deploy\n\n1. Build\n2. Deploy"
-        )
-        items = distiller._parse_procedure_items(text)
-        assert len(items) == 1
-        assert items[0]["filename"] == "procedures/deploy.md"
-        assert items[0]["description"] == "Deploy to production"
-        assert items[0]["tags"] == ["deploy", "ops"]
-        assert "Deploy" in items[0]["content"]
-
-    def test_json_repair_in_weekly_pattern(self, distiller) -> None:
-        broken = '```json\n[{"title": "t", "content": "# T",}]\n```'
-        result = distiller._parse_procedures(broken)
-        assert len(result) == 1
-        assert result[0]["title"] == "t"
 
 
 # ── en session summary parsing ───────────────────────────────────────

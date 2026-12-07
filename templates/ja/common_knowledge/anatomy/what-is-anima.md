@@ -98,4 +98,4 @@ Chat と Heartbeat（および cron / TaskExec などのバックグラウンド
 | **作業状態** | 正規タスクストア、state/current_state.md、task_results/、background_tasks/ | 永続タスク・試行、現在の焦点、成果とコマンド型ツールの記録 |
 
 各ファイルの詳細な役割と変更ルールは `reference/anatomy/anima-anatomy.md` を参照。
-記憶システムの仕組みは `anatomy/memory-system.md` を参照。
+記憶システムの仕組みは `reference/anatomy/memory-system.md` を参照。

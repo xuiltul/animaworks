@@ -6,10 +6,13 @@
  * まばたき・呼吸・視線追従・TTS音量(RMS)連動の口パクでキャラクターを動かす。
  *
  * フレームが見つからないanima・表情では、既存の静的 bustup 画像へフォールバックする。
+ * realistic表示モードでは `_realistic` 付きのフレームセットを使う（無ければ静的 bustup）。
  *
  * 純関数（DOM非依存・テスト対象）:
  *   - selectFrameKey(mouth, blinking): 表示フレーム選択
  *   - nextMouthState(state, rms, now): 口パクのヒステリシス+最短保持
+ *   - frameFileFor(expr, key, realistic): フレームのファイル名
+ *   - nextGlance(rand): 視線を動かす先（マウスが無い画面の idleGaze 用）
  */
 
 import { api } from "../../modules/api.js";
@@ -40,6 +43,11 @@ const TRANS_X = 5;                  // 平行移動 max (px)
 const TRANS_Y = 3;                  // 平行移動 max (px)
 const PERSPECTIVE_PX = 900;         // 視点距離 (px)
 const XFADE_MS = 300;               // 表情切替のクロスフェード時間
+const GLANCE_MIN_MS = 1800;         // idleGaze: 視線を動かす最小間隔
+const GLANCE_RANGE_MS = 3400;       // idleGaze: 間隔ランダム幅
+const GLANCE_CENTER_PROB = 0.4;     // idleGaze: 正面に戻る確率
+const GLANCE_X = 0.7;               // idleGaze: 横の振れ幅（-1..1 の視線座標）
+const GLANCE_Y = 0.4;               // idleGaze: 縦の振れ幅
 
 // ---- 口パク純関数用定数 ----
 export const MOUTH_THRESHOLDS = {
@@ -94,12 +102,33 @@ export function nextMouthState(state, rms, now) {
   return { mouth: next, changedAt: now };
 }
 
-function frameFileFor(expr, key) {
-  return `avatar_bustup_${expr}_frame_${KEY_SUFFIX[key]}.png`;
+/**
+ * フレームのファイル名。realistic は他の実写アセットと同じく末尾に `_realistic`。
+ * @param {string} expr
+ * @param {string} key FRAME_KEYS の1つ
+ * @param {boolean} [realistic=false]
+ * @returns {string}
+ */
+export function frameFileFor(expr, key, realistic = false) {
+  const stem = `avatar_bustup_${expr}_frame_${KEY_SUFFIX[key]}`;
+  return realistic ? `${stem}_realistic.png` : `${stem}.png`;
 }
 
-function frameSetCacheKey(animaName, expr, size) {
-  return `${animaName}::${expr}::${size}`;
+/**
+ * idleGaze の次の視線（-1..1）。正面に戻るか、横長の範囲のどこかを見る。
+ * @param {() => number} rand 0..1 の乱数
+ * @returns {{x:number, y:number}}
+ */
+export function nextGlance(rand) {
+  if (rand() < GLANCE_CENTER_PROB) return { x: 0, y: 0 };
+  return {
+    x: (rand() * 2 - 1) * GLANCE_X,
+    y: (rand() * 2 - 1) * GLANCE_Y,
+  };
+}
+
+function frameSetCacheKey(animaName, expr, size, realistic) {
+  return `${animaName}::${expr}::${size}::${realistic ? "realistic" : "anime"}`;
 }
 
 /**
@@ -110,13 +139,11 @@ function frameSetCacheKey(animaName, expr, size) {
  * @param {string} size
  * @returns {Promise<boolean>}
  */
-async function hasFrameSet(animaName, expr, size) {
-  // フレームはアニメ調のみ。realistic表示モードでは静的bustupに任せる
-  if (isRealisticMode()) return false;
-  const key = frameSetCacheKey(animaName, expr, size);
+async function hasFrameSet(animaName, expr, size, realistic) {
+  const key = frameSetCacheKey(animaName, expr, size, realistic);
   if (_frameSetCache.has(key)) return _frameSetCache.get(key);
 
-  const url = assetUrl(animaName, frameFileFor(expr, "neutral"), size);
+  const url = assetUrl(animaName, frameFileFor(expr, "neutral", realistic), size);
   let exists = false;
   try {
     const resp = await api(url, {
@@ -162,11 +189,14 @@ export class BustupAnimator {
    * @param {HTMLElement} container アニメーションを注入するコンテナ要素
    * @param {string} animaName 対象anima名
    * @param {"P"|"C"|"L"} [size="L"] 配信するWebP縮小サイズ
+   * @param {{idleGaze?: boolean}} [opts] idleGaze: マウスが来ない画面（会議のカメラ）で、
+   *   ときどき視線と顔の向きを自分で動かす
    */
-  constructor(container, animaName, size = "L") {
+  constructor(container, animaName, size = "L", opts = {}) {
     this._container = container;
     this._animaName = animaName;
     this._size = size;
+    this._idleGaze = Boolean(opts.idleGaze);
     this._reduceMotion =
       typeof window !== "undefined" &&
       !!window.matchMedia &&
@@ -208,11 +238,13 @@ export class BustupAnimator {
     window.addEventListener("pointermove", this._onPointerMove);
 
     this._blinkTimer = null;
+    this._glanceTimer = null;
     this._xfadeTimer = null;
     this._raf = null;
 
     this._raf = requestAnimationFrame(this._loop);
     this._scheduleBlink();
+    this._scheduleGlance();
   }
 
   _createLayer() {
@@ -257,6 +289,11 @@ export class BustupAnimator {
     layer.el.classList.toggle("static", mode === "static");
   }
 
+  /** 今の表情（setExpression で最後に指定したもの） */
+  get expression() {
+    return this._expression;
+  }
+
   /**
    * 表情のフレームセットをプリロードし、揃ったら約300msのクロスフェードで切替。
    * フレームセットが無い表情は静的フォールバック画像1枚へ。
@@ -269,8 +306,9 @@ export class BustupAnimator {
     this._expression = expr;
 
     const gen = ++this._gen;
+    const realistic = isRealisticMode();
 
-    const hasFrames = await hasFrameSet(this._animaName, expr, this._size);
+    const hasFrames = await hasFrameSet(this._animaName, expr, this._size, realistic);
     if (this._destroyed || gen !== this._gen) return;
 
     const target = this._flipLayer;
@@ -280,7 +318,7 @@ export class BustupAnimator {
     let ok;
     if (hasFrames) {
       mode = "frames";
-      ok = await this._preloadFrames(target, expr);
+      ok = await this._preloadFrames(target, expr, realistic);
     } else {
       mode = "static";
       ok = await this._preloadStatic(target, expr);
@@ -301,10 +339,10 @@ export class BustupAnimator {
     this._activateLayer(target);
   }
 
-  async _preloadFrames(layer, expr) {
+  async _preloadFrames(layer, expr, realistic) {
     const results = await Promise.all(
       FRAME_KEYS.map((key) =>
-        loadImage(layer.frames[key], assetUrl(this._animaName, frameFileFor(expr, key), this._size)),
+        loadImage(layer.frames[key], assetUrl(this._animaName, frameFileFor(expr, key, realistic), this._size)),
       ),
     );
     return results.every(Boolean);
@@ -388,6 +426,19 @@ export class BustupAnimator {
     }, BLINK_CLOSED_MS);
   }
 
+  // ---- 視線を自分で動かす（idleGaze） ----
+  _scheduleGlance() {
+    if (!this._idleGaze || this._destroyed || this._paused || this._reduceMotion) return;
+    clearTimeout(this._glanceTimer);
+    this._glanceTimer = setTimeout(() => {
+      if (this._destroyed || this._paused) return;
+      const { x, y } = nextGlance(Math.random);
+      this._tx = x;
+      this._ty = y;
+      this._scheduleGlance();
+    }, GLANCE_MIN_MS + Math.random() * GLANCE_RANGE_MS);
+  }
+
   // ---- 視線追従 ----
   _onPointerMove(e) {
     if (this._destroyed || this._reduceMotion) {
@@ -426,6 +477,7 @@ export class BustupAnimator {
     if (this._destroyed || this._paused) return;
     this._paused = true;
     clearTimeout(this._blinkTimer);
+    clearTimeout(this._glanceTimer);
     if (this._blinking) {
       this._blinking = false;
       this._render();
@@ -438,6 +490,7 @@ export class BustupAnimator {
     if (this._destroyed || !this._paused) return;
     this._paused = false;
     this._scheduleBlink();
+    this._scheduleGlance();
     this._raf = requestAnimationFrame(this._loop);
   }
 
@@ -473,6 +526,7 @@ export class BustupAnimator {
     this._lipsyncOn = false;
     this._getRMS = null;
     clearTimeout(this._blinkTimer);
+    clearTimeout(this._glanceTimer);
     clearTimeout(this._xfadeTimer);
     if (this._raf) cancelAnimationFrame(this._raf);
     window.removeEventListener("pointermove", this._onPointerMove);

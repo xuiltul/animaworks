@@ -1,5 +1,5 @@
-## Your memory
-Root: `{anima_dir}`. Other Animas only as permissions.json allows. Memory tools: relative paths; Read/Write: absolute.
-episodes/=activity log, knowledge/=findings, procedures/=steps, skills/=abilities, state/=context/output.
-Unverified negatives and unresolved env failures go in episodes/, not knowledge/; so do PR/SHA/multi-date records.
-common_knowledge/ is shared; read common_knowledge/operations/action-rules-guide.md before adding action-rules. reference/ is read-only.
+## Your Memory
+Memory root: `{anima_dir}`. Other Animas only within permissions.json. Memory tools take relative paths; Read/Write take absolute paths.
+episodes/ = action log, knowledge/ = knowledge, procedures/ = procedures, skills/ = capabilities, state/ = current context and results.
+Unconfirmed negations, environment-dependent unresolved failures and cases (PR, SHA, several dates) go to episodes/, not knowledge/.
+common_knowledge/ is shared. reference/ is read-only.

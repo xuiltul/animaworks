@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -13,6 +15,9 @@ from core.config.models import (
     HumanNotificationConfig,
     NotificationChannelConfig,
 )
+from core.hub.timeline import list_items
+from core.notification import notification_key_for
+from core.notification.interactive import InteractionRequest
 from core.notification.notifier import (
     _CHANNEL_REGISTRY,
     PRIORITY_LEVELS,
@@ -127,6 +132,40 @@ class TestHumanNotifier:
         notifier = HumanNotifier([])
         results = await notifier.notify("Test", "Body")
         assert results == ["No notification channels configured"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("with_channel", [False, True])
+    async def test_notify_records_timeline_key_and_callback(
+        self, tmp_path, monkeypatch: pytest.MonkeyPatch, with_channel: bool
+    ):
+        shared = tmp_path / "shared"
+        shared.mkdir()
+        monkeypatch.setattr(
+            "core.config.models.load_config",
+            lambda: SimpleNamespace(hub=SimpleNamespace(timeline_enabled=True, company="a")),
+        )
+        monkeypatch.setattr("core.notification.notifier._shared_dir", lambda: shared)
+        interaction = InteractionRequest(
+            callback_id="cb-1",
+            anima_name="alice",
+            category="approval",
+            options=["yes", "no"],
+            created_at=datetime.now(timezone.utc),
+            approval_token="token",
+        )
+        notifier = HumanNotifier([MockChannel({})] if with_channel else [])
+
+        await notifier.notify("Subject", "Body", interaction=interaction)
+
+        items = list_items(shared, company="a")
+        assert len(items) == 1
+        item = items[0]
+        assert item["kind"] == "notified"
+        assert item["source"] == "system"
+        assert item["from"] == "system"
+        assert item["key"] == notification_key_for("Subject", "Body")
+        assert item["callback_id"] == "cb-1"
+        assert item["delivered"] is with_channel
 
     @pytest.mark.asyncio
     async def test_notify_handles_channel_failure(self):
@@ -258,3 +297,53 @@ def test_has_external_channels_reflects_configured_channels():
         )
     )
     assert with_ntfy.has_external_channels is True
+
+
+# ── Enclave egress for external notifications ───────────────
+
+
+class _WebMock(MockChannel):
+    @property
+    def channel_type(self) -> str:
+        return "web"
+
+
+def _enclave_config(stages: list[dict[str, Any]]) -> SimpleNamespace:
+    return SimpleNamespace(enclave=SimpleNamespace(enabled=True, egress={"stages": stages}))
+
+
+class TestEnclaveEgress:
+    @pytest.fixture(autouse=True)
+    def _data_dir(self, tmp_path, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr("core.paths.get_data_dir", lambda: tmp_path)
+        monkeypatch.setattr("core.notification.notifier._record_timeline_notification", lambda *a, **k: None)
+        return tmp_path
+
+    @pytest.mark.asyncio
+    async def test_external_text_is_masked_but_web_keeps_the_original(self, monkeypatch: pytest.MonkeyPatch):
+        stages = [{"type": "regex_denylist", "patterns": [{"regex": "PATIENT-[0-9]+", "action": "redact"}]}]
+        monkeypatch.setattr("core.config.models.load_config", lambda: _enclave_config(stages))
+        web, ext = _WebMock({}), MockChannel({})
+        status = await HumanNotifier([web, ext]).notify("about PATIENT-12", "see PATIENT-34 now")
+        assert web.sent[0]["body"] == "see PATIENT-34 now"
+        assert "PATIENT-34" not in ext.sent[0]["body"] and "PATIENT-12" not in ext.sent[0]["subject"]
+        assert all("ERROR" not in s for s in status)
+
+    @pytest.mark.asyncio
+    async def test_blocked_text_never_reaches_external_channels(self, monkeypatch: pytest.MonkeyPatch):
+        stages = [{"type": "regex_denylist", "patterns": [{"regex": "sk-ant-[A-Za-z0-9_-]{20,}", "action": "block"}]}]
+        monkeypatch.setattr("core.config.models.load_config", lambda: _enclave_config(stages))
+        web, ext = _WebMock({}), MockChannel({})
+        status = await HumanNotifier([web, ext]).notify("key", "sk-ant-" + "a" * 30)
+        assert ext.sent == []
+        assert len(web.sent) == 1
+        assert any("blocked by the enclave egress stages" in s for s in status)
+
+    @pytest.mark.asyncio
+    async def test_outside_an_enclave_text_is_unchanged(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(
+            "core.config.models.load_config", lambda: SimpleNamespace(enclave=SimpleNamespace(enabled=False))
+        )
+        ext = MockChannel({})
+        await HumanNotifier([ext]).notify("s", "PATIENT-1")
+        assert ext.sent[0]["body"] == "PATIENT-1"

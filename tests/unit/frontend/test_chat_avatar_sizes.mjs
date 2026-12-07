@@ -35,8 +35,8 @@ describe("chat bustup image sizes", () => {
     );
     assert.match(presenceSource, /bustUrl\(name, emotion, "P"\)/);
     assert.match(presenceSource, /new BustupAnimator\(stage, name, "P"\)/);
-    assert.match(animatorSource, /assetUrl\(animaName, frameFileFor\(expr, "neutral"\), size\)/);
-    assert.match(animatorSource, /assetUrl\(this\._animaName, frameFileFor\(expr, key\), this\._size\)/);
+    assert.match(animatorSource, /assetUrl\(animaName, frameFileFor\(expr, "neutral", realistic\), size\)/);
+    assert.match(animatorSource, /assetUrl\(this\._animaName, frameFileFor\(expr, key, realistic\), this\._size\)/);
     assert.match(animatorSource, /assetUrl\(this\._animaName, filename, this\._size\)/);
   });
 
