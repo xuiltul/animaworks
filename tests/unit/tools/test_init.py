@@ -46,6 +46,7 @@ class TestToolModules:
             "google_calendar",
             "google_tasks",
             "google_sheets",
+            "meeting",
             "notion",
             "discord",
             "enclave",
