@@ -20,6 +20,9 @@
 //                                       needs the Screen Recording permission (503 until granted)
 //   GET  /participants                  who is in the meeting, from the gallery's tiles: [{name, muted}]
 //   POST /chat?text=…                   write in the meeting chat (opens the chat panel when it is closed)
+//   POST /share?title=…                 share the window with that title (the Anima's board) through Zoom's
+//                                       share picker; {shared} (already sharing: {shared, already})
+//   POST /share-stop                    stop sharing
 //   GET  /tree?window=…&depth=…         the accessibility tree of Zoom's windows (for finding controls)
 //   GET  /window.mjpeg?window=N&fps=F   one window (CGWindowID) as an MJPEG stream (multipart/x-mixed-replace),
 //                                       for OBS's media source in a virtual machine: there OBS's own window
@@ -444,6 +447,114 @@ func postChat(_ message: String) -> (Int, [String: Any]) {
         : (500, ["posted": false, "error": "the message stayed in the chat box"])
 }
 
+// MARK: - Screen sharing (the Anima's board window)
+
+// Zoom's words, Japanese and English (the meeting VM's Zoom is English).
+let shareStartPattern = "^画面共有$|^画面を共有|^share screen"
+let shareStopPattern = "^共有の停止$|^共有を停止$|^stop share$|^stop sharing$"
+let sharingPattern = "画面共有中|あなたが.*共有しています|you are screen sharing|you're sharing|you are sharing your screen"
+let pickerPattern = "共有するウィンドウ|^\\[画面共有\\] ウィンドウ|select a window or an application|share screen window"
+let shareButtonPattern = "^共有$|^share$"
+let shareRefusedPattern = "参加者の画面共有を無効|許可されていません|他の参加者が共有している間|他のユーザーが共有しているとき|"
+    + "画面共有の開始に失敗|host disabled participant screen sharing|restricted from screen sharing|"
+    + "while the other participant is sharing|when others are sharing|screen sharing has failed"
+
+// An element (any role) whose title, value or description contains `needle`.
+func element(containing needle: String, in root: AXUIElement, depth: Int = 0) -> AXUIElement? {
+    if depth > 14 { return nil }
+    for child in children(root) {
+        let names = [kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute].map { text(child, $0 as String) }
+        if names.contains(where: { $0.contains(needle) }) { return child }
+        if let found = element(containing: needle, in: child, depth: depth + 1) { return found }
+    }
+    return nil
+}
+
+func zoomTexts() -> [String] {
+    zoomWindows().flatMap { [text($0, kAXTitleAttribute as String)] + texts(in: $0) + buttons(in: $0).map(buttonTitle) }
+        .filter { !$0.isEmpty }
+}
+
+func isSharing() -> Bool {
+    if readState().items.contains(where: { matches($0.title, shareStopPattern) }) { return true }
+    return zoomTexts().contains { matches($0, sharingPattern) || matches($0, shareStopPattern) }
+}
+
+func sharePicker() -> AXUIElement? {
+    zoomWindows().first { window in
+        matches(text(window, kAXTitleAttribute as String), pickerPattern) || texts(in: window).contains { matches($0, pickerPattern) }
+    }
+}
+
+func refusal() -> String? { zoomTexts().first { matches($0, shareRefusedPattern) } }
+
+// Share the window titled `title` (another app's window, such as the Anima's board in Chrome) in the meeting:
+// open Zoom's share picker (its menu item, else ⌘⇧S), choose the window, press 共有 / Share.
+func shareWindow(titled title: String) -> (Int, [String: Any]) {
+    guard !title.isEmpty else { return (400, ["shared": false, "error": "title=<window title>"]) }
+    guard readState().meeting else { return (409, ["shared": false, "error": "not in a meeting"]) }
+    if isSharing() { return (200, ["shared": true, "already": true]) }
+    var picker = sharePicker()
+    if picker == nil {
+        if let item = readState().items.first(where: { matches($0.title, shareStartPattern) && $0.enabled }) {
+            _ = press(item)
+        } else {
+            zoomApp()?.activate()
+            Thread.sleep(forTimeInterval: 0.3)
+            for down in [true, false] {  // ⌘⇧S
+                let key = CGEvent(keyboardEventSource: nil, virtualKey: 1, keyDown: down)
+                key?.flags = [.maskCommand, .maskShift]
+                key?.post(tap: .cghidEventTap)
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+        }
+        for _ in 0..<50 where picker == nil {  // the picker draws its window thumbnails slowly in the VM
+            Thread.sleep(forTimeInterval: 0.1)
+            if let refused = refusal() { return (409, ["shared": false, "error": refused]) }
+            picker = sharePicker()
+        }
+    }
+    guard let picker else {
+        return (500, ["shared": false, "error": "the share picker did not open", "seen": Array(zoomTexts().prefix(40))])
+    }
+    var target: AXUIElement?
+    for _ in 0..<30 where target == nil {  // thumbnails of other apps' windows come in after the picker opens
+        target = element(containing: title, in: picker)
+        if target == nil { Thread.sleep(forTimeInterval: 0.1) }
+    }
+    guard let target else {
+        return (404, ["shared": false, "error": "no window \(title) in the share picker",
+                      "seen": Array(texts(in: picker).prefix(40))])
+    }
+    if !pressOrSelect(target) { _ = click(target) }
+    Thread.sleep(forTimeInterval: 0.3)
+    guard let share = buttons(in: picker).first(where: { matches(buttonTitle($0), shareButtonPattern) }) else {
+        return (500, ["shared": false, "error": "no Share button in the picker", "buttons": buttons(in: picker).map(buttonTitle)])
+    }
+    if AXUIElementPerformAction(share, kAXPressAction as CFString) != .success { _ = click(share) }
+    for _ in 0..<60 {
+        Thread.sleep(forTimeInterval: 0.1)
+        if isSharing() { return (200, ["shared": true]) }
+        if let refused = refusal() { return (409, ["shared": false, "error": refused]) }
+    }
+    return (500, ["shared": false, "error": "the share did not start", "seen": Array(zoomTexts().prefix(40))])
+}
+
+func stopSharing() -> (Int, [String: Any]) {
+    guard zoomApp() != nil else { return (200, ["stopped": true, "zoom": false]) }
+    if !isSharing() { return (200, ["stopped": true, "already": true]) }
+    if let item = readState().items.first(where: { matches($0.title, shareStopPattern) }) {
+        _ = press(item)
+    } else if let button = zoomWindows().lazy.flatMap({ buttons(in: $0) }).first(where: { matches(buttonTitle($0), shareStopPattern) }) {
+        if AXUIElementPerformAction(button, kAXPressAction as CFString) != .success { _ = click(button) }
+    }
+    for _ in 0..<30 {
+        Thread.sleep(forTimeInterval: 0.1)
+        if !isSharing() { return (200, ["stopped": true]) }
+    }
+    return (500, ["stopped": false, "error": "the share did not stop"])
+}
+
 // MARK: - Requests
 
 func stateJSON(_ state: ZoomState, debug: Bool) -> [String: Any] {
@@ -487,6 +598,10 @@ func handle(method: String, path: String, query: [String: String]) -> (Int, [Str
         return (200, ["participants": participants()])
     case ("POST", "/chat"):
         return postChat(query["text"] ?? "")
+    case ("POST", "/share"):
+        return shareWindow(titled: query["title"] ?? "")
+    case ("POST", "/share-stop"):
+        return stopSharing()
     case ("GET", "/tree"):
         let depth = Int(query["depth"] ?? "") ?? 14
         var budget = Int(query["max"] ?? "") ?? 4000

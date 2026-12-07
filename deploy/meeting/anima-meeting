@@ -1084,7 +1084,7 @@ def bridge_pid() -> int | None:
     return None
 
 
-def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None = None) -> str:
+def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None = None, board: str = "") -> str:
     q = {
         "anima": anima,
         "title": title,
@@ -1094,8 +1094,21 @@ def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None = None
         "control": CONTROL,
         "control_token": token(),
         **face_page_params(face),
+        # the title of the board window (open_board), which the page shares in the meeting when the anima writes on it
+        **({"board": board} if board else {}),
     }
     return f"{SERVER}/meeting.html?" + urllib.parse.urlencode(q)
+
+
+def board_title(display: str) -> str:
+    return f"{display}のボード"
+
+
+def open_board(title: str) -> None:
+    """Open the board window in the meeting page's Chrome (a second window of the same browser). It stays unshared
+    until the anima writes on it; the meeting page then shares it through Zoom's share picker, found by this title."""
+    url = f"{SERVER}/meeting-board.html?" + urllib.parse.urlencode({"title": title})
+    subprocess.run(["open", "-na", CHROME_APP, "--args", f"--user-data-dir={BROWSER_DIR}", f"--app={url}"], check=False)
 
 
 def bridge_prefs() -> None:
@@ -1634,8 +1647,11 @@ def cmd_join(anima: str | None, url: str | None, title: str = "Meeting", face: d
     if not os.environ.get("ANIMA_MEETING_BODY") and face_mode(anima) != "frames":
         face = face_up(anima)
     log(f"Meeting page ({anima}'s ears, voice, face{': ' + str(face.get('face', 'flashhead')) if face else ''})")
-    pid = start_bridge(bridge_url(anima, meeting_id, title, face))
+    board = board_title(display)
+    pid = start_bridge(bridge_url(anima, meeting_id, title, face, board=board))
     window = bridge_window(pid)
+    # after the camera has chosen its window (the largest of this Chrome's windows; the board is as large)
+    open_board(board)
     if window:
         log("Camera (OBS captures the meeting page window)")
         write_obs_config(window["id"], 24 if face else 15)
