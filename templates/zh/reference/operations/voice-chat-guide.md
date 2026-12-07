@@ -50,7 +50,7 @@ TTS 需要作为外部服务单独启动:
 
 ### 全局配置（config.json 的 `voice` 部分）
 
-所有 Anima 共用的默认配置:
+所有 Anima 通用的默认配置：
 
 ```json
 {
@@ -70,12 +70,12 @@ TTS 需要作为外部服务单独启动:
 
 | 字段 | 默认值 | 说明 |
 |-----------|-----------|------|
-| `stt_model` | `large-v3-turbo` | Whisper 模型名称。选项: `tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo` |
+| `stt_model` | `large-v3-turbo` | Whisper 模型名称。可选值：`tiny`、`base`、`small`、`medium`、`large-v3`、`large-v3-turbo` |
 | `stt_device` | `auto` | `auto`（优先 GPU）/ `cpu` / `cuda` |
-| `stt_compute_type` | `default` | CTranslate2 量化类型: `default`, `int8`, `float16` |
-| `stt_language` | `null` | 语言代码（`ja`, `en` 等）。`null` 为自动检测 |
+| `stt_compute_type` | `default` | CTranslate2 量化类型：`default`、`int8`、`float16` |
+| `stt_language` | `null` | 语言代码（`ja`、`en` 等）。通过 `null` 自动检测 |
 | `stt_refine_enabled` | `false` | STT 结果的 LLM 后处理（启用后增加 1-3 秒延迟） |
-| `default_tts_provider` | `voicevox` | 默认 TTS 提供商: `voicevox` / `style_bert_vits2` / `elevenlabs` |
+| `default_tts_provider` | `voicevox` | 默认 TTS 提供方：`voicevox` / `style_bert_vits2` / `elevenlabs` |
 
 ### Per-Anima 语音配置（status.json 的 `voice` 部分）
 

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/api.md -->
-<!-- i18n: source-sha256=326ecb533f7b68687bf6ccd4c1082eaa68d6eac7bf0162c4d52d9cb86bc93ebb generated=2026-11-14 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=0a467bb53b9fc1ff32fc27f3d0c8519d09720457d3b0bcbd9d1d27ce2bdcb47c generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # API Reference
 
@@ -180,6 +180,9 @@ Generated from FastAPI’s OpenAPI definitions, WebSocket, and handwritten route
 | POST | `/api/internal/vector/query` | Internal | Perform vector search for internal services. | `server/routes/internal.py:vector_query` |
 | POST | `/api/internal/vector/update-metadata` | Internal | — | `server/routes/internal.py:vector_update_metadata` |
 | POST | `/api/internal/vector/upsert` | Internal | — | `server/routes/internal.py:vector_upsert` |
+| POST | `/api/internal/voice/meeting-board` | Internal | Put Markdown on the board the calling Anima's meeting sees through screen sharing ("" takes it down). | `server/routes/internal.py:internal_meeting_board` |
+| POST | `/api/internal/voice/meeting-chat` | Internal | Write in the chat of the meeting the calling Anima attends (through its meeting bridge page). | `server/routes/internal.py:internal_meeting_chat` |
+| POST | `/api/internal/voice/meeting-leave` | Internal | Leave the meeting the calling Anima attends, once its voice has finished (through its bridge page). | `server/routes/internal.py:internal_meeting_leave` |
 | POST | `/api/internal/workspace/grant` | Internal | Apply a human-origin workspace grant through root-owned writers. | `server/routes/internal.py:internal_workspace_grant` |
 | GET | `/api/messages/{message_id}` | Session required (may be omitted in local_trust mode or if localhost trust is enabled) | Return the full JSON of a stored message by its ID. | `server/routes/internal.py:get_message` |
 
@@ -310,6 +313,7 @@ Generated from FastAPI’s OpenAPI definitions, WebSocket, and handwritten route
 
 ## `server/routes/voice.py`
 
+| GET | `/api/voice/meeting-profile/{name}` | Session required (optional in local_trust mode, or if localhost trust is enabled) | What the meeting page needs from the Anima's ``meeting.json``: name, wake words, picture. | `server/routes/voice.py:meeting_profile` |
 | WS | `/ws/voice/{name}` | Session required (may be omitted in local_trust mode or when localhost trust is enabled) | Voice conversation WebSocket for a specific Anima. | `server/routes/voice.py:voice_websocket` |
 
 ## `server/routes/webhooks.py`
