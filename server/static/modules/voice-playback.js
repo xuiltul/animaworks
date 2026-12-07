@@ -33,6 +33,19 @@ export function setVoicePlaybackTap(tap) {
   _tap = tap || null;
 }
 
+// Meeting bridge: speech starts only when the gate says so (nobody else is talking). It is
+// asked when playback would start from silence; while it says no, the chunks wait in the
+// queue and it is asked again every GATE_RETRY_MS. A speech that has started is not held.
+let _gate = null;
+const GATE_RETRY_MS = 150;
+
+/**
+ * @param {(() => boolean) | null} gate true when speech may start now
+ */
+export function setVoicePlaybackGate(gate) {
+  _gate = gate || null;
+}
+
 // Head room when playback (re)starts, so the first chunk is not scheduled in the past.
 const START_LEAD_SEC = 0.05;
 
@@ -56,6 +69,7 @@ export class VoicePlayback {
     this._pendingParts = [];
     this._pendingCaption = null;
     this._captionTimers = new Set();
+    this._gateTimer = 0;
     this._gainNode = null;
     this._volume = 1.0;
     this._onPlaybackStart = null;
@@ -262,6 +276,15 @@ export class VoicePlayback {
   _scheduleQueued() {
     const ctx = this._ctx;
     if (!ctx) return;
+    if (!this._playing && this._queue.length > 0 && _gate && !_gate()) {
+      if (!this._gateTimer) {
+        this._gateTimer = setTimeout(() => {
+          this._gateTimer = 0;
+          if (!this._paused) this._scheduleQueued();
+        }, GATE_RETRY_MS);
+      }
+      return;
+    }
     while (this._queue.length > 0) {
       const { buffer, caption } = this._queue.shift();
       let startAt = Math.max(this._nextStartTime, ctx.currentTime + START_LEAD_SEC);
@@ -321,6 +344,8 @@ export class VoicePlayback {
     this._decoding = 0;
     this._pendingParts = [];
     this._pendingCaption = null;
+    clearTimeout(this._gateTimer);
+    this._gateTimer = 0;
     this._clearCaptionTimers();
     if (this._onCaption) this._onCaption(null);
     const sources = [...this._sources];

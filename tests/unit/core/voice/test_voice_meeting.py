@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import struct
 import wave
 from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
@@ -77,6 +79,61 @@ def test_is_addressed(text: str, expected: bool) -> None:
     assert meeting.is_addressed(text) is expected
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("桜井さん、どう思いますか", False),
+        ("さくらいさんの資料です", False),
+        ("サクライさんお願いします", False),
+        ("櫻井さんの件", False),
+        ("Sakurai-san, please", False),
+        ("さくら、桜井さんの件を Issue にして", True),
+        ("櫻井さんとさくらで確認して", True),
+        ("さくら、いいですか", True),
+    ],
+)
+def test_wake_exclude_keeps_another_persons_name_from_waking(text: str, expected: bool) -> None:
+    from core.voice.meeting import MeetingProfile
+
+    profile = MeetingProfile.from_dict(
+        {
+            "wake_words": ["さくら", "サクラ", "桜", "sakura"],
+            "wake_exclude": ["桜井", "櫻井", "さくらい", "サクライ", "sakurai"],
+        }
+    )
+    meeting = VoiceMeeting(
+        MeetingSettings.from_query("sakura", {}, profile), inject=MagicMock(), clock=lambda: FIXED_NOW
+    )
+    assert meeting.is_addressed(text) is expected
+
+
+@pytest.mark.parametrize(
+    ("text", "called"),
+    [
+        ("さくら、自己紹介して", True),
+        ("さくらさん？", True),
+        ("ねえ、さくら", True),
+        ("さくらー", True),
+        ("Sakura, are you there?", True),
+        ("サクラちゃんが参加してますね", False),
+        ("じゃあ、サクラに指示してください", False),
+        ("さくらちゃん眠たそうですね", False),
+        ("sakura is here", False),
+        ("桜井さん、どうですか", False),
+    ],
+)
+def test_a_call_is_told_from_a_mention(text: str, called: bool) -> None:
+    from core.voice.meeting import MeetingProfile
+
+    profile = MeetingProfile.from_dict(
+        {"wake_words": ["さくら", "サクラ", "桜", "sakura"], "wake_exclude": ["桜井", "櫻井"]}
+    )
+    meeting = VoiceMeeting(
+        MeetingSettings.from_query("sakura", {}, profile), inject=MagicMock(), clock=lambda: FIXED_NOW
+    )
+    assert meeting.is_called(text) is called
+
+
 def test_addressed_prompt_contains_recent_lines_and_call() -> None:
     meeting = VoiceMeeting(_settings(), inject=MagicMock(), clock=lambda: FIXED_NOW)
     meeting.add_utterance("ログイン画面が遅い")
@@ -84,7 +141,9 @@ def test_addressed_prompt_contains_recent_lines_and_call() -> None:
     prompt = meeting.addressed_prompt("さくら、Issue にして")
     assert "参加者(10:05:07): ログイン画面が遅い" in prompt
     assert "さくら(10:05:07): 確認します" in prompt
-    assert prompt.rstrip().endswith("あなたへの呼びかけ: さくら、Issue にして")
+    assert prompt.rstrip().endswith("あなたの名前が出た発言: さくら、Issue にして")
+    # the Anima may stay silent when its name only came up
+    assert "[silent] とだけ書いてください" in prompt
     # nothing Anima-specific unless its meeting.json says so
     assert "zoom-meeting-live" not in prompt and "Slack" not in meeting.greeting()
 
@@ -130,6 +189,18 @@ def test_profile_sets_name_wake_words_greeting_and_instructions(tmp_path) -> Non
     assert load_meeting_profile(tmp_path, "nobody") == MeetingProfile()
     (tmp_path / "sora" / "meeting.json").write_text("{broken", encoding="utf-8")
     assert load_meeting_profile(tmp_path, "sora") == MeetingProfile()
+
+
+def test_empty_greeting_means_no_greeting() -> None:
+    from core.voice.meeting import MeetingProfile
+
+    assert MeetingProfile.from_dict({}).greeting is None
+    quiet = VoiceMeeting(
+        MeetingSettings.from_query("sora", {}, MeetingProfile.from_dict({"greeting": ""})),
+        inject=MagicMock(),
+        clock=lambda: FIXED_NOW,
+    )
+    assert quiet.greeting() == ""
 
 
 def test_without_profile_the_name_is_the_anima_name() -> None:
@@ -316,7 +387,7 @@ async def test_meeting_mode_logs_without_replying_unless_called() -> None:
     sess._respond_to_text.assert_awaited_once()
     prompt = sess._respond_to_text.call_args.args[0]
     assert "参加者(10:05:07): 次の議題です" in prompt
-    assert sess._respond_to_text.call_args.kwargs == {"send_transcript": False, "images": []}
+    assert sess._respond_to_text.call_args.kwargs == {"send_transcript": False, "images": [], "may_stay_silent": True}
 
     sent = [c.args[0] for c in ws.send_json.call_args_list]
     assert {"type": "transcript", "text": "次の議題です"} in sent
@@ -347,6 +418,121 @@ async def test_meeting_mode_keeps_logging_while_processing() -> None:
     gate.set()
     await _drain(sess)
     assert sess._processing is False
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_a_call_gets_the_ack_and_a_mention_does_not() -> None:
+    sess, _, _ = _make_session(["さくらちゃんが来てますね", "さくら、まとめて"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    sess._send_meeting_ack = AsyncMock()  # type: ignore[method-assign]
+
+    await _speak(sess)
+    await _drain(sess)
+    sess._send_meeting_ack.assert_not_awaited()
+    assert sess._respond_to_text.call_args.kwargs["may_stay_silent"] is True
+    assert "で始めないで" not in sess._respond_to_text.call_args.args[0]
+
+    await _speak(sess)
+    await _drain(sess)
+    sess._send_meeting_ack.assert_awaited_once()
+    assert "「はい」で始めないで" in sess._respond_to_text.call_args.args[0]
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_a_call_while_busy_is_answered_after_the_reply(monkeypatch: pytest.MonkeyPatch) -> None:
+    import core.voice.session as session_mod
+
+    monkeypatch.setattr(session_mod, "MEETING_BUSY_POLL_SEC", 0.001)
+    sess, _, _ = _make_session(["さくら、まとめて", "さくら、自己紹介して"])
+    gate = asyncio.Event()
+
+    async def _slow_reply(*_: object, **__: object) -> None:
+        await gate.wait()
+
+    sess._respond_to_text = AsyncMock(side_effect=_slow_reply)  # type: ignore[method-assign]
+    sess._send_meeting_ack = AsyncMock()  # type: ignore[method-assign]
+    await _speak(sess)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert sess._respond_to_text.await_count == 1
+
+    await _speak(sess)  # heard while the first reply is being thought
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert sess._respond_to_text.await_count == 1
+
+    gate.set()
+    await _drain(sess)
+    assert sess._meeting_pending_task is not None
+    await sess._meeting_pending_task
+    await _drain(sess)
+    assert sess._respond_to_text.await_count == 2
+    assert sess._respond_to_text.call_args.args[0].rstrip().endswith("あなたの名前が出た発言: さくら、自己紹介して")
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_a_call_heard_before_the_reply_is_asked_joins_it() -> None:
+    sess, _, _ = _make_session(["さくら、まとめて", "さくら、あと日程も"])
+    sess._respond_to_text = AsyncMock()  # type: ignore[method-assign]
+    sess._send_meeting_ack = AsyncMock()  # type: ignore[method-assign]
+    assert sess._meeting is not None
+    labels = asyncio.Event()
+
+    async def _slow_labels() -> None:
+        await labels.wait()
+
+    sess._meeting.label_pending = _slow_labels  # type: ignore[method-assign]
+    await _speak(sess)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    await _speak(sess)  # heard while the first call still waits for its speakers
+    for _ in range(20):
+        await asyncio.sleep(0)
+    labels.set()
+    await _drain(sess)
+    if sess._meeting_pending_task is not None:
+        await sess._meeting_pending_task
+    sess._respond_to_text.assert_awaited_once()
+    assert sess._respond_to_text.call_args.args[0].rstrip().endswith("さくら、まとめて\nさくら、あと日程も")
+    await sess.close()
+
+
+def _agent_stream(*deltas: str):
+    async def stream_full_agent(text, *, from_person, extra_params=None, ipc_timeout=None):
+        for delta in deltas:
+            yield SimpleNamespace(done=False, chunk=json.dumps({"type": "text_delta", "text": delta}), result=None)
+        yield SimpleNamespace(done=True, chunk=None, result={"cycle_result": {"emotion": "neutral"}})
+
+    return stream_full_agent
+
+
+@pytest.mark.asyncio
+async def test_a_silent_reply_is_neither_shown_spoken_nor_logged() -> None:
+    sess, ws, _ = _make_session([])
+    sess._front_conversation.stream_full_agent = _agent_stream("[sil", "ent]", "\n<!-- emotion: {}-->")  # type: ignore[method-assign]
+    sess._enqueue_tts = AsyncMock()  # type: ignore[method-assign]
+    await sess._respond_to_text("サクラちゃんが", "human", send_transcript=False, may_stay_silent=True)
+    sent = [c.args[0] for c in ws.send_json.call_args_list]
+    assert not [e for e in sent if e.get("type") == "response_text"]
+    assert {"type": "response_done", "emotion": "neutral"} in sent
+    sess._enqueue_tts.assert_not_awaited()
+    assert sess._meeting is not None and sess._meeting.recent_lines() == []
+    await sess.close()
+
+
+@pytest.mark.asyncio
+async def test_a_spoken_reply_passes_the_silence_check_whole() -> None:
+    sess, ws, _ = _make_session([])
+    sess._front_conversation.stream_full_agent = _agent_stream("[", "資料は", "Slack に出しました。")  # type: ignore[method-assign]
+    await sess._respond_to_text("さくら、資料は？", "human", send_transcript=False, may_stay_silent=True)
+    text = "".join(c.args[0]["text"] for c in ws.send_json.call_args_list if c.args[0].get("type") == "response_text")
+    assert text == "[資料はSlack に出しました。"
+    assert sess._meeting is not None and sess._meeting.recent_lines() == [
+        "さくら(10:05:07): [資料はSlack に出しました。"
+    ]
     await sess.close()
 
 
@@ -486,7 +672,8 @@ def test_meeting_profile_endpoint_gives_the_page_name_wake_words_and_look(tmp_pa
 
     (tmp_path / "sora").mkdir()
     (tmp_path / "sora" / "meeting.json").write_text(
-        json.dumps({"display_name": "そら", "wake_words": ["ソラ"], "look": "realistic"}), encoding="utf-8"
+        json.dumps({"display_name": "そら", "wake_words": ["ソラ"], "wake_exclude": ["ソラマメ"], "look": "realistic"}),
+        encoding="utf-8",
     )
     (tmp_path / "nagi").mkdir()
     app = FastAPI()
@@ -498,6 +685,7 @@ def test_meeting_profile_endpoint_gives_the_page_name_wake_words_and_look(tmp_pa
         "anima": "sora",
         "display_name": "そら",
         "wake_words": ["そら", "ソラ", "sora"],
+        "wake_exclude": ["ソラマメ"],
         "look": "realistic",
     }
     assert client.get("/api/voice/meeting-profile/nagi").json()["wake_words"] == ["nagi"]

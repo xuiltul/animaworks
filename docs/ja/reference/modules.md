@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 811ab39ad062a5779a249b0d82a979b0580316eb6605aed737552ac5d286c7d0 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: d6c3f83d678fa6b9abe213cf07eed35d6f1555fec890facacde1c658e9f80cf2 -->
 
 # モジュール一覧
 
@@ -435,7 +435,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
-| `core.i18n.strings.zoom` | 169 | — |
+| `core.i18n.strings.zoom` | 221 | — |
 
 ## `core.i18n.strings`
 
@@ -519,6 +519,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.integrations.image.utils` | 169 | Shared utilities for image/3D generation clients. |
 | `core.integrations.image_gen` | 420 | Character image & 3-D model generation tool for AnimaWorks. |
 | `core.integrations.local_llm` | 552 | AnimaWorks local LLM tool -- Ollama API client. |
+| `core.integrations.meeting` | 130 | Tools for an Anima attending a meeting through its bridge page: the board, the chat, leaving. |
 | `core.integrations.notion` | 862 | Notion integration for AnimaWorks. |
 | `core.integrations.slack` | 352 | Slack integration for AnimaWorks. |
 | `core.integrations.transcribe` | 429 | AnimaWorks transcribe tool -- Whisper speech-to-text with LLM refinement. |
@@ -1100,10 +1101,10 @@ LLM 利用量とコストの記録・集計。
 | `core.voice.emotion_style` | 141 | — |
 | `core.voice.front` | 385 | Voice front lane — lightweight speech-first chat path via a local LLM. |
 | `core.voice.front_conversation` | 697 | Transport-agnostic front-lane conversation and delegation handling. |
-| `core.voice.meeting` | 969 | — |
+| `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 2126 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session` | 2226 | Voice session — STT -> Chat -> TTS orchestration. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |
@@ -1180,7 +1181,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
 | `server.routes.hub` | 102 | — |
-| `server.routes.internal` | 1643 | — |
+| `server.routes.internal` | 1676 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
 | `server.routes.memory_routes` | 532 | — |
@@ -1195,7 +1196,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
-| `server.routes.voice` | 327 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
+| `server.routes.voice` | 334 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
 | `server.routes.webhooks` | 518 | — |
 | `server.routes.websocket_route` | 50 | — |
 

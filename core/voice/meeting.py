@@ -75,8 +75,17 @@ PARTICIPANT_LABEL = "参加者"
 _GAP_NOTICE = "[接続断により一部欠落]"
 # said at once when the Anima is called, before it thinks (meeting.json "ack"; "" turns it off)
 DEFAULT_ACK = "はい"
+# The Anima's whole reply when its name only came up in others' talk: nothing is said.
+SILENT_REPLY = "[silent]"
+# A wake word followed (after one of these) by a pause or the end is a call: 「さくら、」「さくらさん？」.
+_HONORIFICS = ("さん", "ちゃん", "くん", "君", "様", "さま", "san", "chan")
+_CALL_MARKS = frozenset("ー~")
 CHAT_MAX_CHARS = 1000
 CHAT_WAIT_SEC = 15.0
+# The board: Markdown the meeting sees through screen sharing (opening the share takes some seconds).
+BOARD_MAX_CHARS = 8000
+BOARD_WAIT_SEC = 40.0
+BOARD_LOG_CHARS = 1000  # how much of a board goes into the meeting's record (and the prompts that quote it)
 # The page only says whether it will leave: it leaves once the Anima's voice has finished,
 # which is after the turn that asked (and is waiting for this answer) has ended.
 LEAVE_WAIT_SEC = 5.0
@@ -107,22 +116,25 @@ class MeetingProfile:
 
     ``display_name``: the name shown in the meeting and used in prompts.
     ``wake_words``: what it answers to (its name always counts too).
+    ``wake_exclude``: words that contain a wake word but are not a call, such as
+    another person's name (桜井 for さくら / 桜); they are taken out before matching.
     ``tts``: ``{"provider": …, "voice_id": …}`` for the meeting (the bridge may
     not reach the Anima's usual local TTS engine).
     ``look``: the meeting picture (``realistic`` / ``anime``), for the bridge page.
     ``keyterms``: vocabulary hints for speech recognition.
-    ``greeting``: said once on joining (``{name}`` is the display name).
+    ``greeting``: said once on joining (``{name}`` is the display name; "" for none).
     ``instructions``: added to every call (how to handle requests in meetings).
     ``ack``: said at once when called, before the Anima thinks (default はい; "" for none).
     """
 
     display_name: str = ""
     wake_words: tuple[str, ...] = ()
+    wake_exclude: tuple[str, ...] = ()
     tts_provider: str = ""
     tts_voice_id: str = ""
     look: str = ""
     keyterms: tuple[str, ...] = ()
-    greeting: str = ""
+    greeting: str | None = None
     instructions: str = ""
     ack: str | None = None
 
@@ -134,11 +146,12 @@ class MeetingProfile:
         return cls(
             display_name=str(data.get("display_name") or "").strip(),
             wake_words=_strings(data.get("wake_words")),
+            wake_exclude=_strings(data.get("wake_exclude")),
             tts_provider=str(tts.get("provider") or "").strip(),
             tts_voice_id=str(tts.get("voice_id") or "").strip(),
             look=str(data.get("look") or "").strip(),
             keyterms=_strings(data.get("keyterms")),
-            greeting=str(data.get("greeting") or "").strip(),
+            greeting=data["greeting"].strip() if isinstance(data.get("greeting"), str) else None,
             instructions=str(data.get("instructions") or "").strip(),
             ack=data["ack"].strip() if isinstance(data.get("ack"), str) else None,
         )
@@ -174,7 +187,9 @@ class MeetingSettings:
     speaker_batch_seconds: float = 90.0
     # the conversation given to the Anima on a call (the newest part, when longer)
     context_max_chars: int = 24000
-    greeting: str = ""
+    # None: the plain introduction; "": no greeting
+    greeting: str | None = None
+    wake_exclude: tuple[str, ...] = ()
     instructions: str = ""
     ack: str = DEFAULT_ACK
 
@@ -210,6 +225,7 @@ class MeetingSettings:
             chunk_interval_seconds=min(max(interval, 10.0), 600.0),
             resume_grace_seconds=min(max(grace, 0.0), 600.0),
             greeting=profile.greeting,
+            wake_exclude=profile.wake_exclude,
             instructions=profile.instructions,
             ack=DEFAULT_ACK if profile.ack is None else profile.ack,
         )
@@ -267,6 +283,10 @@ class VoiceMeeting:
         self.meeting_uuid = f"bridge-{uuid.uuid4().hex[:12]}"
         self._started = clock()
         self._wake = tuple(w for w in (_normalize(x) for x in settings.wake_words) if w)
+        # longest first, so a longer excluded word is taken out before a shorter one inside it
+        self._wake_exclude = tuple(
+            sorted({w for w in (_normalize(x) for x in settings.wake_exclude) if w}, key=len, reverse=True)
+        )
         self._buffer: list[str] = []
         self._buffer_chars = 0
         self._recent: deque[str] = deque(maxlen=max(1, settings.context_lines))
@@ -294,6 +314,8 @@ class VoiceMeeting:
         self._name_votes: dict[str, dict[str, float]] = {}
         # asks the bridge page something (meeting chat); set by the voice session
         self._page: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None = None
+        # the bridge page has a board it can share in the meeting (set_page(..., board=True))
+        self._board = False
         self._state_dir = Path(state_dir) if state_dir is not None else None
         self._save_handle: asyncio.TimerHandle | None = None
         self._speakers_saved = -1
@@ -412,13 +434,15 @@ class VoiceMeeting:
         self._mark_dirty()
         return line
 
-    def add_own(self, text: str, *, chat: bool = False) -> None:
-        """Record what the Anima itself said in the meeting (``chat``: wrote in the meeting chat)."""
+    def add_own(self, text: str, *, chat: bool = False, board: bool = False) -> None:
+        """Record what the Anima itself said in the meeting (``chat``: wrote in the meeting chat, ``board``: on the board)."""
         text = " ".join(text.split())
         if not text:
             return
         if chat:
             text = f"[チャットに書き込み] {text}"
+        elif board:
+            text = f"[ボードに記載] {text}"
         self._lines.append(SpeakerLine(self._clock(), self.settings.display_name, text))
         if self._append(self._line(self.settings.display_name, text)):
             self._schedule_flush()
@@ -500,9 +524,35 @@ class VoiceMeeting:
 
     # ── Meeting chat ─────────────────────────────────────────
 
-    def set_page(self, ask: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None) -> None:
-        """How to ask the bridge page something (None: the page cannot reach the meeting client)."""
+    def set_page(
+        self, ask: Callable[[dict[str, Any], float], Awaitable[dict[str, Any] | None]] | None, *, board: bool = False
+    ) -> None:
+        """How to ask the bridge page something (None: the page cannot reach the meeting client).
+
+        ``board``: the page can also show a board in the meeting by screen sharing.
+        """
         self._page = ask
+        self._board = board and ask is not None
+
+    async def show_board(self, text: str) -> dict[str, Any]:
+        """Put ``text`` (Markdown) on the board everyone in the meeting sees; "" takes the board down.
+
+        ``ok``: the board shows it and is shared (or, for "", is cleared); ``shared``: the screen share is on.
+        """
+        text = text.strip()
+        if len(text) > BOARD_MAX_CHARS:
+            return {"ok": False, "shared": False, "error": f"too long (at most {BOARD_MAX_CHARS} characters)"}
+        if self._page is None or not self._board:
+            return {"ok": False, "shared": False, "error": "this meeting has no board"}
+        answer = await self._page({"type": "meeting_board", "text": text}, BOARD_WAIT_SEC)
+        if answer is None:
+            return {"ok": False, "shared": False, "error": "no answer from the meeting page"}
+        result: dict[str, Any] = {"ok": answer.get("ok") is True, "shared": answer.get("shared") is True}
+        if answer.get("error"):
+            result["error"] = str(answer["error"])
+        if result["ok"] and text:
+            self.add_own(text if len(text) <= BOARD_LOG_CHARS else text[:BOARD_LOG_CHARS] + "…", board=True)
+        return result
 
     async def post_chat(self, text: str) -> dict[str, Any]:
         """Write ``text`` in the meeting chat through the bridge page."""
@@ -602,9 +652,34 @@ class VoiceMeeting:
         return sorted(self._lines + waiting, key=lambda line: line.at)
 
     def is_addressed(self, text: str) -> bool:
-        """True when the utterance contains one of the wake words."""
+        """True when the utterance contains one of the wake words (outside the excluded words)."""
         normalized = _normalize(text)
+        for word in self._wake_exclude:
+            normalized = normalized.replace(word, "\0")
         return any(word in normalized for word in self._wake)
+
+    def is_called(self, text: str) -> bool:
+        """True when a wake word calls the Anima: followed by a pause mark or the end, not by more words.
+
+        「さくら、自己紹介して」「さくらさん？」 call it; 「サクラちゃんが参加してますね」
+        「サクラに指示して」 only talk about it. The Anima is asked either way (it may stay
+        silent); a call also gets the short acknowledgement at once.
+        """
+        folded = unicodedata.normalize("NFKC", text).casefold().rstrip()
+        for word in self._wake_exclude:
+            folded = folded.replace(word, "\0")
+        for word in self._wake:
+            start = folded.find(word)
+            while start >= 0:
+                rest = folded[start + len(word) :]
+                for honorific in _HONORIFICS:
+                    if rest.startswith(honorific):
+                        rest = rest[len(honorific) :]
+                        break
+                if not rest or rest[0] in _CALL_MARKS or unicodedata.category(rest[0])[0] == "P":
+                    return True
+                start = folded.find(word, start + 1)
+        return False
 
     def recent_lines(self) -> list[str]:
         return list(self._recent)
@@ -628,11 +703,12 @@ class VoiceMeeting:
             kept.append(line)
         return list(reversed(kept)), first
 
-    def addressed_prompt(self, text: str, *, screen: bool = False) -> str:
-        """The turn text sent to the Anima when it is called by name.
+    def addressed_prompt(self, text: str, *, screen: bool = False, acked: bool = False) -> str:
+        """The turn text sent to the Anima when its name comes up.
 
         ``screen``: a picture of the meeting client's window, taken when the
-        Anima was called, goes with the turn.
+        Anima was called, goes with the turn. ``acked``: the acknowledgement
+        has been said for it.
         """
         s = self.settings
         lines, first = self._conversation_since_last_call()
@@ -648,13 +724,15 @@ class VoiceMeeting:
             about = t("zoom.bridge_about_none", label=PARTICIPANT_LABEL)
         body = "\n".join(lines) or t("zoom.bridge_no_lines")
         instructions = f"{s.instructions}\n" if s.instructions else ""
-        if s.ack:
+        if acked and s.ack:
             instructions += t("zoom.bridge_ack_given", ack=s.ack) + "\n"
         instructions += t("zoom.bridge_emotion_face") + "\n"
         if self._page is not None:
             from core.platform.env import server_url
 
             instructions += t("zoom.bridge_chat_and_leave", server=server_url()) + "\n"
+            if self._board:
+                instructions += t("zoom.bridge_board", server=server_url(), max=BOARD_MAX_CHARS) + "\n"
         if screen:
             instructions += t("zoom.bridge_screen") + "\n"
         attendees = self._attendee_note()
@@ -665,6 +743,7 @@ class VoiceMeeting:
             title=s.title,
             meeting_id=s.meeting_id,
             name=s.display_name,
+            silent=SILENT_REPLY,
             instructions=instructions,
             since=since,
             about=about,
@@ -673,9 +752,9 @@ class VoiceMeeting:
         )
 
     def greeting(self) -> str:
-        """Said once on joining: the profile's greeting, or a plain introduction."""
+        """Said once on joining: the profile's greeting, a plain introduction when it sets none, "" for none."""
         name = self.settings.display_name
-        if self.settings.greeting:
+        if self.settings.greeting is not None:
             return self.settings.greeting.replace("{name}", name)
         return t("zoom.bridge_greeting", name=name)
 
@@ -933,6 +1012,15 @@ async def post_meeting_chat(anima_name: str, text: str) -> dict[str, Any]:
     return await (reachable or attending)[-1].post_chat(text)
 
 
+async def show_meeting_board(anima_name: str, text: str) -> dict[str, Any]:
+    """Put ``text`` on the board of the meeting the Anima is attending through a bridge ("" takes it down)."""
+    attending = [m for (anima, _), m in _OPEN_MEETINGS.items() if anima == anima_name and not m._closed]
+    if not attending:
+        return {"ok": False, "shared": False, "error": "not in a meeting"}
+    reachable = [m for m in attending if m._page is not None]
+    return await (reachable or attending)[-1].show_board(text)
+
+
 async def leave_meeting(anima_name: str) -> dict[str, Any]:
     """Leave the meeting the Anima is attending through a bridge (after its voice has finished)."""
     attending = [m for (anima, _), m in _OPEN_MEETINGS.items() if anima == anima_name and not m._closed]
@@ -958,12 +1046,14 @@ __all__ = [
     "MEETING_PROFILE_FILE",
     "MeetingProfile",
     "MeetingSettings",
+    "SILENT_REPLY",
     "VoiceMeeting",
     "keyterms_for",
     "leave_meeting",
     "load_meeting_profile",
     "parse_attendees",
     "post_meeting_chat",
+    "show_meeting_board",
     "suspend_open_meetings",
     "PARTICIPANT_LABEL",
 ]

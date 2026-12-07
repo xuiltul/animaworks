@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/api.md -->
-<!-- i18n: source-sha256=326ecb533f7b68687bf6ccd4c1082eaa68d6eac7bf0162c4d52d9cb86bc93ebb generated=2026-11-14 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=0a467bb53b9fc1ff32fc27f3d0c8519d09720457d3b0bcbd9d1d27ce2bdcb47c generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # API 참조
 
@@ -180,6 +180,9 @@ FastAPI의 OpenAPI 정의, WebSocket 및 `server/app.py`에 직접 작성된 라
 | POST | `/api/internal/vector/query` | 내부 | 내부 서비스를 위한 벡터 검색을 실행합니다. | `server/routes/internal.py:vector_query` |
 | POST | `/api/internal/vector/update-metadata` | 내부 | — | `server/routes/internal.py:vector_update_metadata` |
 | POST | `/api/internal/vector/upsert` | 내부 | — | `server/routes/internal.py:vector_upsert` |
+| POST | `/api/internal/voice/meeting-board` | 내부 | 호출하는 Anima의 회의가 화면 공유를 통해 보는 보드에 Markdown을 올립니다(""는 내립니다). | `server/routes/internal.py:internal_meeting_board` |
+| POST | `/api/internal/voice/meeting-chat` | 내부 | 호출하는 Anima가 참석하는 회의의 채팅에 작성합니다(회의 브리지 페이지를 통해). | `server/routes/internal.py:internal_meeting_chat` |
+| POST | `/api/internal/voice/meeting-leave` | 내부 | 호출하는 Anima가 참석하는 회의에서 음성이 끝난 후 퇴장합니다(브리지 페이지를 통해). | `server/routes/internal.py:internal_meeting_leave` |
 | POST | `/api/internal/workspace/grant` | 내부 | 루트 소유 기록기를 통해 사람이 시작한 워크스페이스 권한을 적용합니다. | `server/routes/internal.py:internal_workspace_grant` |
 | GET | `/api/messages/{message_id}` | 세션 필수(local_trust 모드이거나 localhost 신뢰가 활성화된 경우 생략 가능) | ID로 저장된 메시지의 전체 JSON을 반환합니다. | `server/routes/internal.py:get_message` |
 
@@ -310,6 +313,7 @@ FastAPI의 OpenAPI 정의, WebSocket 및 `server/app.py`에 직접 작성된 라
 
 ## `server/routes/voice.py`
 
+| GET | `/api/voice/meeting-profile/{name}` | 세션 필수(local_trust 모드, 또는 localhost 신뢰가 활성화되어 있으면 생략 가능) | 회의 페이지가 Anima의 ``meeting.json``에서 필요한 것: 이름, 웨이크 워드, 사진. | `server/routes/voice.py:meeting_profile` |
 | WS | `/ws/voice/{name}` | 세션 필수(local_trust 모드 또는 localhost 신뢰가 활성화된 경우 생략 가능) | 특정 Anima의 음성 대화 WebSocket입니다. | `server/routes/voice.py:voice_websocket` |
 
 ## `server/routes/webhooks.py`

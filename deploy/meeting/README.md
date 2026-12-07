@@ -40,6 +40,12 @@ Each body runs one meeting at a time; different bodies can be in different meeti
   localhost or HTTPS), so the server's port is forwarded into the body with ssh.
 - The bridge page asks the helper to unmute before the Anima speaks, reads the participants and Zoom's screen through
   it, and writes to the chat through it. The helper token is passed to the page in its URL.
+- The board (`mac` body only): the controller opens a second window of the bridge's browser,
+  `/meeting-board.html?title=<name>のボード`. When the Anima runs `animaworks-tool meeting meeting_board --file <md>`
+  (which posts to `/api/internal/voice/meeting-board`), the bridge page passes it to that window (a BroadcastChannel) and asks the helper to share the window in Zoom
+  (`POST /share?title=…`: Zoom's share picker, the window with that title, Share). Each post replaces the whole board;
+  an empty text stops sharing. Tables, lists and ```` ```mermaid ```` diagrams are drawn as large as fits. Zoom needs
+  the Screen Recording permission (`vm-guest/tcc.sh`), and the meeting must let participants share their screen.
 - Optional: a GPU "face server" turns the Anima's voice into a talking face for the camera (see
   [Face server](#face-server-optional)). Without it the camera shows the Anima's usual picture with a moving mouth.
 
@@ -75,13 +81,19 @@ When two bodies are in meetings, say which one with `--body=<body or anima>` (fo
 An Anima can schedule meetings itself (for example `ssh mac-host anima-meeting schedule …` from a skill) and leave a
 meeting by calling the server's `POST /api/internal/voice/meeting-leave`.
 
-In Zoom the Anima is named `<display_name>（AI）` and greets the meeting when it joins, so everyone knows an AI is
-attending.
+In Zoom the Anima is named `<display_name>（AI）`, so everyone knows an AI is attending, and greets the meeting when
+it joins (`"greeting": ""` in its `meeting.json` for no greeting). It does not talk over people: its voice starts only
+after the meeting has been quiet for a second.
+
+Whenever one of its wake words is heard, the Anima gets the conversation so far and decides what to do. Called by name
+(「さくら、…」「さくらさん？」) it says its `ack` at once and answers; when its name only comes up while others talk
+(「さくらちゃんが参加してますね」) it says nothing unless it has something to answer. A call heard while it is still
+answering another is answered next.
 
 ### Per-Anima settings
 
 `~/.animaworks/animas/<anima>/meeting.json` (every key is optional; the server reads it when a meeting starts):
-`display_name`, `wake_words`, `tts`, `look`, `keyterms`, `greeting`, `instructions`, `ack`, `face`, `face_image`,
+`display_name`, `wake_words`, `wake_exclude`, `tts`, `look`, `keyterms`, `greeting`, `instructions`, `ack`, `face`, `face_image`,
 `face_fit`. `anima-meeting profile <anima>` shows the values in effect; the CLI help explains each key.
 
 ### Configuration files

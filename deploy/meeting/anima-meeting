@@ -47,11 +47,13 @@ Settings of this command (optional): ~/.config/anima-meeting/config.json
 Each anima's behaviour in meetings is set in ~/.animaworks/animas/<anima>/meeting.json (every key is optional):
   display_name  name in meetings (the Zoom display name is "<display_name>（AI）"). Default: the anima name
   wake_words    names it answers to (e.g. ["Alice", "alice"]; display_name and the anima name are always included)
+  wake_exclude  words that contain a wake word but are not a call, e.g. another person's name (["Alicia"] for
+                "Alice"); they are taken out of what was said before the wake words are looked for
   tts           meeting voice {"provider": "elevenlabs", "voice_id": "…"}. Default: the usual voice (voice in
                 status.json)
   look          meeting picture ("realistic" or "anime"; default anime)
   keyterms      hint words for speech recognition (e.g. ["AnimaWorks", "Issue"])
-  greeting      said on joining ({name} is display_name)
+  greeting      said on joining ({name} is display_name; "" for none: the Zoom name already says "（AI）")
   instructions  instructions added every time it is called (how to handle requests, which skills to use, etc.)
   ack           a short word said right after being called, before thinking (default: the server's; "" for none)
   face          meeting face (default frames):
@@ -625,11 +627,16 @@ def cmd_profile(name: str | None) -> None:
         if tts.get("provider")
         else f"usual voice ({usual.get('tts_provider') or 'config.json default'} / {usual.get('voice_id') or '-'})"
     )
-    greeting = p.get("greeting") or '(default) This is {name}, attending as an AI. Say "{name}" when you need me.'
+    greeting = p.get("greeting")
+    if greeting is None:
+        greeting = '(default) This is {name}, attending as an AI. Say "{name}" when you need me.'
+    elif not greeting:
+        greeting = "(none)"
     print(f"{path}{'' if path.is_file() else ' (missing; all defaults)'}")
     for key, value in [
         ("Zoom name", f"{display}（AI）"),
         ("Wake words", ", ".join(wake)),
+        ("Not a call", ", ".join(p.get("wake_exclude") or []) or "(none)"),
         ("Voice", voice),
         ("Look", p.get("look") or "anime (default)"),
         ("Face", FACE_LABEL[face_mode(name)] + ("" if p.get("face") else ", default")),
@@ -1077,7 +1084,7 @@ def bridge_pid() -> int | None:
     return None
 
 
-def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None = None) -> str:
+def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None = None, board: str = "") -> str:
     q = {
         "anima": anima,
         "title": title,
@@ -1087,8 +1094,24 @@ def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None = None
         "control": CONTROL,
         "control_token": token(),
         **face_page_params(face),
+        # the title of the board window (open_board), which the page shares in the meeting when the anima writes on it
+        **({"board": board} if board else {}),
     }
     return f"{SERVER}/meeting.html?" + urllib.parse.urlencode(q)
+
+
+def board_title(display: str) -> str:
+    return f"{display}のボード"
+
+
+def open_board(title: str) -> None:
+    """Open the board window in the meeting page's Chrome (a second window of the same browser). It stays unshared
+    until the anima writes on it; the meeting page then shares it through Zoom's share picker, found by this title."""
+    url = f"{SERVER}/meeting-board.html?" + urllib.parse.urlencode({"title": title})
+    # --test-type again: each window opened this way shows the warning bar about the bridge's flags without it (seen
+    # in the shared board on 12/07)
+    args = [f"--user-data-dir={BROWSER_DIR}", "--test-type", f"--app={url}"]
+    subprocess.run(["open", "-na", CHROME_APP, "--args", *args], check=False)
 
 
 def bridge_prefs() -> None:
@@ -1627,8 +1650,11 @@ def cmd_join(anima: str | None, url: str | None, title: str = "Meeting", face: d
     if not os.environ.get("ANIMA_MEETING_BODY") and face_mode(anima) != "frames":
         face = face_up(anima)
     log(f"Meeting page ({anima}'s ears, voice, face{': ' + str(face.get('face', 'flashhead')) if face else ''})")
-    pid = start_bridge(bridge_url(anima, meeting_id, title, face))
+    board = board_title(display)
+    pid = start_bridge(bridge_url(anima, meeting_id, title, face, board=board))
     window = bridge_window(pid)
+    # after the camera has chosen its window (the largest of this Chrome's windows; the board is as large)
+    open_board(board)
     if window:
         log("Camera (OBS captures the meeting page window)")
         write_obs_config(window["id"], 24 if face else 15)
