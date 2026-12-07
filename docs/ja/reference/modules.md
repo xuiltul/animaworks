@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: d6c3f83d678fa6b9abe213cf07eed35d6f1555fec890facacde1c658e9f80cf2 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 1a927bfc9996a102a21f3d78f5f830d9746144c7bcfd8dd9313e9d11685a1a87 -->
 
 # モジュール一覧
 
@@ -278,7 +278,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution._streaming（非公開）` | 303 | — |
 | `core.execution._tool_summary（非公開）` | 99 | — |
 | `core.execution.base` | 934 | — |
-| `core.execution.busy_probe` | 68 | Congestion probe for self-hosted fallback models (vLLM ``/metrics``). |
+| `core.execution.busy_probe` | 99 | Congestion probe for self-hosted fallback models (vLLM ``/metrics`` or llm-gate). |
 | `core.execution.cli_stream` | 328 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
