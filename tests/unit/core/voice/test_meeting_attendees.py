@@ -146,9 +146,11 @@ def test_ack_comes_from_the_profile_and_can_be_turned_off() -> None:
     assert MeetingSettings.from_query("sakura", {}, MeetingProfile.from_dict({"ack": "はーい"})).ack == "はーい"
     off = MeetingSettings.from_query("sakura", {}, MeetingProfile.from_dict({"ack": ""}))
     assert off.ack == ""
-    prompt = VoiceMeeting(off, inject=MagicMock(), clock=Clock()).addressed_prompt("さくら")
+    prompt = VoiceMeeting(off, inject=MagicMock(), clock=Clock()).addressed_prompt("さくら", acked=True)
     assert "で始めないで" not in prompt
-    assert "「はい」で始めないで" in _meeting(Clock()).addressed_prompt("さくら")
+    assert "「はい」で始めないで" in _meeting(Clock()).addressed_prompt("さくら", acked=True)
+    # a mere mention gets no 「はい」, so the prompt does not say it was given
+    assert "で始めないで" not in _meeting(Clock()).addressed_prompt("サクラちゃんが来てますね")
 
 
 def test_chat_is_offered_only_when_the_page_can_reach_it() -> None:

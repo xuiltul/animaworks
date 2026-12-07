@@ -4,6 +4,14 @@ import { acquireVoiceStream } from './voice-mic.js';
 import { basePath } from '/shared/base-path.js';
 
 const MAX_RECORD_MS = 60_000;
+// A duplex input (the meeting bridge) keeps its capture running between
+// utterances: each one starts with the audio from just before the VAD heard it
+// begin (starting the capture at speech start cut off the first syllables).
+const DUPLEX_PRE_ROLL_MS = 800;
+// Duplex: continuous speech goes to the server in parts this long, with no gap
+// (the server keeps 60 s of audio at most, and a call is heard sooner).
+const DUPLEX_SPLIT_MS = 30_000;
+const PCM_BYTES_PER_MS = 32; // 16 kHz 16-bit mono
 const ECHO_TAIL_MS = 1200;
 // vad-web v5 uses 32 ms frames and is more accurate than the legacy model.
 const VAD_MODEL = 'v5';
@@ -44,6 +52,10 @@ export class VoiceManager {
     this._bargeProbeTimer = null;
     this._streamGeneration = 0;
     this._maxRecordTimer = null;
+    // duplex: the capture is running while not recording, keeping the last moments
+    this._standby = false;
+    this._preRoll = [];
+    this._preRollBytes = 0;
     this._playback = new VoicePlayback();
     this._playback.onPlaybackEnd = () => {
       this._lastPlaybackEndMs = performance.now();
@@ -193,6 +205,7 @@ export class VoiceManager {
   }
 
   _releaseMediaStream() {
+    if (this._standby) this._stopRecordingInternal();
     if (this._mediaStream) {
       this._mediaStream.getTracks().forEach((t) => t.stop());
       this._mediaStream = null;
@@ -215,8 +228,16 @@ export class VoiceManager {
     this._holdPcm = false;
   }
 
-  async startRecording() {
+  /**
+   * @param {{standby?: boolean}} [options] standby: only open the capture (duplex),
+   *   so that the next recording starts at once and with its first moments.
+   */
+  async startRecording({ standby = false } = {}) {
     if (this._recording || this._startingRecording || !this._connected) return;
+    if (this._standby && this._audioContext) {
+      if (!standby) this._recordFromStandby();
+      return;
+    }
 
     if (this._ttsPlaying && !this._holdPcm && !this._duplex) {
       this.interrupt();
@@ -258,7 +279,8 @@ export class VoiceManager {
       });
 
       this._workletNode.port.onmessage = (e) => {
-        if (this._holdPcm) this._heldPcm.push(e.data);
+        if (this._standby && !this._recording) this._keepPreRoll(e.data);
+        else if (this._holdPcm) this._heldPcm.push(e.data);
         else if (this._ws && this._ws.readyState === WebSocket.OPEN) this._ws.send(e.data);
       };
 
@@ -268,9 +290,13 @@ export class VoiceManager {
       this._workletNode.connect(silentGain);
       silentGain.connect(this._audioContext.destination);
 
-      this._recording = true;
       this._startingRecording = false;
-      this._maxRecordTimer = setTimeout(() => this.stopRecording(), MAX_RECORD_MS);
+      if (standby) {
+        this._standby = true;
+        return;
+      }
+      this._recording = true;
+      this._armRecordTimer();
       this._emit('recordingStart');
     } catch (err) {
       this._startingRecording = false;
@@ -293,8 +319,7 @@ export class VoiceManager {
       this._clearHeldPcm();
       return;
     }
-    this._stopRecordingInternal();
-    if (this._mode !== 'vad') this._releaseMediaStream();
+    this._endRecording();
     if (this._ws && this._ws.readyState === WebSocket.OPEN) {
       this._ws.send(JSON.stringify({ type: 'speech_end' }));
     }
@@ -313,20 +338,77 @@ export class VoiceManager {
       this._clearHeldPcm();
       return;
     }
-    this._stopRecordingInternal();
-    if (this._mode !== 'vad') this._releaseMediaStream();
+    this._endRecording();
     if (this._ws && this._ws.readyState === WebSocket.OPEN) {
       this._ws.send(JSON.stringify({ type: 'discard_audio' }));
     }
     this._emit('recordingStop');
   }
 
-  _stopRecordingInternal() {
-    this._recording = false;
+  // A recording ends: a duplex VAD input goes back to standby, anything else closes its capture.
+  _endRecording() {
+    if (this._duplex && this._mode === 'vad' && this._connected) {
+      this._recording = false;
+      this._clearRecordTimer();
+      this._clearHeldPcm();
+      this._standby = true;
+      return;
+    }
+    this._stopRecordingInternal();
+    if (this._mode !== 'vad') this._releaseMediaStream();
+  }
+
+  _recordFromStandby() {
+    const chunks = this._preRoll;
+    this._preRoll = [];
+    this._preRollBytes = 0;
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      chunks.forEach((chunk) => this._ws.send(chunk));
+    }
+    this._recording = true;
+    this._armRecordTimer();
+    this._emit('recordingStart');
+  }
+
+  _keepPreRoll(chunk) {
+    this._preRoll.push(chunk);
+    this._preRollBytes += chunk.byteLength;
+    const max = DUPLEX_PRE_ROLL_MS * PCM_BYTES_PER_MS;
+    while (this._preRoll.length > 1 && this._preRollBytes - this._preRoll[0].byteLength >= max) {
+      this._preRollBytes -= this._preRoll.shift().byteLength;
+    }
+  }
+
+  _armRecordTimer() {
+    this._clearRecordTimer();
+    this._maxRecordTimer = this._duplex
+      ? setTimeout(() => this._splitRecording(), DUPLEX_SPLIT_MS)
+      : setTimeout(() => this.stopRecording(), MAX_RECORD_MS);
+  }
+
+  _clearRecordTimer() {
     if (this._maxRecordTimer) {
       clearTimeout(this._maxRecordTimer);
       this._maxRecordTimer = null;
     }
+  }
+
+  // Duplex: a long stretch of speech is sent in parts, the capture never pausing between them.
+  _splitRecording() {
+    this._maxRecordTimer = null;
+    if (!this._recording) return;
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      this._ws.send(JSON.stringify({ type: 'speech_end' }));
+    }
+    this._armRecordTimer();
+  }
+
+  _stopRecordingInternal() {
+    this._recording = false;
+    this._standby = false;
+    this._preRoll = [];
+    this._preRollBytes = 0;
+    this._clearRecordTimer();
     if (this._workletNode) {
       this._workletNode.disconnect();
       this._workletNode = null;
@@ -419,6 +501,14 @@ export class VoiceManager {
     if (this._mode !== 'vad') {
       if (!this._recording && !this._startingRecording) this._releaseMediaStream();
       return;
+    }
+    if (this._duplex) {
+      // the capture runs from now on, so even the first utterance keeps its start
+      await this.startRecording({ standby: true });
+      if (this._mode !== 'vad' || !this._connected || this._vad) {
+        if (this._mode !== 'vad' && !this._recording && !this._startingRecording) this._releaseMediaStream();
+        return;
+      }
     }
     const vad = new VoiceVAD({
       model: VAD_MODEL,
