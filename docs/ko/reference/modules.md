@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=221a3f005319df5a823fc884665307f0460d7e1ece0591c624ce2b95b779db0d generated=2026-12-02 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=c2314d4f5329f4d5bab0e3dcd10f4a30c5c6a317e2535fdee55edc79002ae015 generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 모듈 목록
 
@@ -411,7 +411,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 번역 카탈로그와 언어 선택.
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.i18n` | 135 | Lightweight i18n support for runtime strings. |
 | `core.i18n.strings.communication` | 46 | Domain-specific i18n strings. |
@@ -435,7 +435,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
-| `core.i18n.strings.zoom` | 26 | — |
+| `core.i18n.strings.zoom` | 221 | — |
 
 ## `core.i18n.strings`
 
@@ -466,7 +466,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 외부 서비스 연동 및 animaworks-tool 구현.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.integrations` | 79 | 핵심 통합 도구의 검색 및 레지스트리. |
 | `core.integrations._anima_icon_url（非公開）` | 322 | Anima 아이콘 URL 확인 — 대시보드, 아웃바운드, Slack, 알림, 도구 등. |
@@ -519,6 +519,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.integrations.image.utils` | 169 | image/3D 생성 클라이언트를 위한 공유 유틸리티. |
 | `core.integrations.image_gen` | 420 | AnimaWorks용 캐릭터 이미지 및 3D 모델 생성 도구. |
 | `core.integrations.local_llm` | 552 | AnimaWorks 로컬 LLM 도구 -- Ollama API 클라이언트. |
+| `core.integrations.meeting` | 130 | Tools for an Anima attending a meeting through its bridge page: the board, the chat, leaving. |
 | `core.integrations.notion` | 862 | AnimaWorks용 Notion 통합. |
 | `core.integrations.slack` | 352 | AnimaWorks용 Slack 통합. |
 | `core.integrations.transcribe` | 429 | AnimaWorks 음성 전사 도구 -- LLM 보정을 지원하는 Whisper 음성-텍스트 변환. |
@@ -1093,22 +1094,25 @@ LLM 사용량 및 비용 기록·집계.
 
 음성 입출력과 음성 대화.
 
-| 모듈 | 행 수 | docstring 첫 줄 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.voice` | 7 | 음성 채팅 서브시스템 — STT, TTS, 세션 오케스트레이션. |
 | `core.voice.audio_codec` | 183 | — |
-| `core.voice.emotion_style` | 114 | — |
+| `core.voice.emotion_style` | 141 | — |
 | `core.voice.front` | 385 | 음성 프론트 레인 — 로컬 LLM을 통한 경량 음성 우선 채팅 경로. |
-| `core.voice.front_conversation` | 694 | 전송 방식에 독립적인 프론트 레인 대화 및 위임 처리. |
-| `core.voice.sentence_splitter` | 73 | 스트리밍 TTS를 위한 일본어 인식 문장 분할. |
-| `core.voice.session` | 1843 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
-| `core.voice.session_factory` | 66 | — |
-| `core.voice.speech_text` | 332 | — |
+| `core.voice.front_conversation` | 697 | 전송 방식에 독립적인 프론트 레인 대화 및 위임 처리. |
+| `core.voice.meeting` | 1059 | — |
+| `core.voice.meeting_speakers` | 237 | — |
+| `core.voice.sentence_splitter` | 92 | 스트리밍 TTS를 위한 일본어 인식 문장 분할. |
+| `core.voice.session` | 2226 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
+| `core.voice.session_factory` | 68 | — |
+| `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | 음성 STT — faster-whisper를 통한 인메모리 PCM 전사. |
+| `core.voice.stt_elevenlabs` | 142 | — |
 | `core.voice.stt_stream` | 300 | 스트리밍 STT — 롤링 버퍼 + LocalAgreement-2 접두사 커밋. |
 | `core.voice.transport` | 21 | 음성 세션 출력을 위한 전송 프로토콜. |
 | `core.voice.tts_base` | 63 | TTS 추상 기반 — 프로바이더 인터페이스 및 설정. |
-| `core.voice.tts_elevenlabs` | 133 | ElevenLabs TTS 프로바이더 — REST API 스트리밍. |
+| `core.voice.tts_elevenlabs` | 172 | ElevenLabs TTS 프로바이더 — REST API 스트리밍. |
 | `core.voice.tts_factory` | 49 | TTS 프로바이더 팩토리. |
 | `core.voice.tts_gemini` | 220 | Gemini TTS 프로바이더 — Gemini API ``streamGenerateContent`` (SSE 스트리밍). |
 | `core.voice.tts_irodori` | 79 | Irodori-TTS 프로바이더 — HTTP API. |
@@ -1122,10 +1126,10 @@ LLM 사용량 및 비용 기록·집계.
 
 —
 
-| 모듈 | 행 수 | docstring 1행째 |
+| 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `server` | 7 | — |
-| `server.app` | 1641 | — |
+| `server.app` | 1649 | — |
 | `server.board_hooks` | 168 | — |
 | `server.enclave_delivery` | 327 | Collect completed enclave ask jobs and deliver them to host inboxes. |
 | `server.events` | 56 | — |
@@ -1177,7 +1181,7 @@ LLM 사용량 및 비용 기록·집계.
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
 | `server.routes.hub` | 102 | — |
-| `server.routes.internal` | 1606 | — |
+| `server.routes.internal` | 1676 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
 | `server.routes.memory_routes` | 532 | — |
@@ -1192,7 +1196,7 @@ LLM 사용량 및 비용 기록·집계.
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
-| `server.routes.voice` | 227 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
+| `server.routes.voice` | 334 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
 | `server.routes.webhooks` | 518 | — |
 | `server.routes.websocket_route` | 50 | — |
 

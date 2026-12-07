@@ -29,13 +29,18 @@
 //        ~1.5 s later so their lips are ready. The drawn picture stays underneath and shows
 //        whenever that video is not coming. face_lead, face_pre, face_advance
 //        (seconds) tune its timing. Without face, the page is as before.
+// The Anima does not talk over people: its voice (the greeting, 「はい」, a reply)
+//        starts only after the meeting has been quiet for quiet_ms (default 1000);
+//        once started, a speech is not cut. A stuck speech detector cannot silence
+//        it for good: after quiet_max seconds of waiting (default 60) it speaks.
 
 import { basePath } from '/shared/base-path.js';
 import { createMeetingControl } from './meeting-control.js';
 import { createFaceStream } from './face-stream.js';
+import { createBoardLink } from './board-link.js';
 import { VoiceManager } from '../modules/voice.js';
 import { setVoiceInputOverride } from '../modules/voice-mic.js';
-import { setVoiceOutputOverride, setVoicePlaybackTap } from '../modules/voice-playback.js';
+import { setVoiceOutputOverride, setVoicePlaybackGate, setVoicePlaybackTap } from '../modules/voice-playback.js';
 import { BustupAnimator } from '../pages/chat/bustup-animator.js';
 import { assetUrl, bustupExpressionCandidates } from '../modules/avatar-resolver.js';
 
@@ -60,21 +65,6 @@ function setState(state, label) {
   $('stage').dataset.s = state;
 }
 
-// The tile is small: show the end of long text.
-function tail(text, max) {
-  const value = String(text || '').trim();
-  return value.length > max ? `…${value.slice(-max)}` : value;
-}
-
-// A caption is the sentence being spoken; a very long one shows its beginning.
-function head(text, max) {
-  const value = String(text || '').trim();
-  return value.length > max ? `${value.slice(0, max)}…` : value;
-}
-
-const fold = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
-let WAKE = (q.get('wake') || q.get('display_name') || anima).split(',').map(fold).filter(Boolean);
-
 // The Anima's meeting.json, as the server reads it ({} when it cannot be read).
 async function loadProfile() {
   try {
@@ -86,19 +76,9 @@ async function loadProfile() {
 }
 
 function applyProfile(profile) {
-  if (!q.get('wake') && !q.get('display_name') && Array.isArray(profile.wake_words) && profile.wake_words.length) {
-    WAKE = profile.wake_words.map(fold).filter(Boolean);
-  }
   // avatar-resolver and the animator pick their files by this body class.
   const look = (q.get('look') || profile.look || '').toLowerCase();
   document.body.classList.toggle('mode-realistic', look === 'realistic');
-}
-
-function cleanText(text) {
-  return String(text || '')
-    .replace(/\[[a-z_]+\]/gi, '')
-    .replace(/<[^>]+>/g, '')
-    .trim();
 }
 
 async function pickDevice(kind, part) {
@@ -158,6 +138,26 @@ async function start() {
   if (face) setVoicePlaybackTap(face);
   window.__meetingFace = face;
   const voice = new VoiceManager();
+  // Speak only into a pause (see the top of this file).
+  const quietMs = Math.max(0, Number(q.get('quiet_ms') ?? 1000) || 0);
+  const quietMaxMs = Math.max(1, Number(q.get('quiet_max') ?? 60) || 60) * 1000;
+  let heldSince = 0;
+  setVoicePlaybackGate(() => {
+    if (voice.msSinceSpeech >= quietMs || (heldSince && Date.now() - heldSince > quietMaxMs)) {
+      if (heldSince) {
+        log(`speaking after waiting ${((Date.now() - heldSince) / 1000).toFixed(1)} s for a pause`);
+        setState('speaking', '話しています');
+      }
+      heldSince = 0;
+      return true;
+    }
+    if (!heldSince) {
+      heldSince = Date.now();
+      log('someone is talking: waiting for a pause before speaking');
+      setState('thinking', '話の切れ目を待っています');
+    }
+    return false;
+  });
   // An attendee keeps trying: the server continues the same meeting when the
   // bridge comes back with the same meeting_id (e.g. after a server restart).
   voice._maxReconnectAttempts = Number.POSITIVE_INFINITY;
@@ -175,9 +175,6 @@ async function start() {
     animator.setExpression(emotion);
     if (!voice.isTTSPlaying) rest();
   };
-  let lastHeard = '';
-  let lastCalled = '';
-  let clearTimer = 0;
   let thinkingSince = 0;
   // from her 「はい」 (or the reply's start) until the reply's own voice: she is thinking
   let awaitingReply = false;
@@ -201,37 +198,17 @@ async function start() {
   voice.on('status', ({ state } = {}) => log('status:', state));
   voice.on('transcript', ({ text } = {}) => {
     log('heard:', text);
-    lastHeard = text || '';
-    if (WAKE.some((w) => fold(text).includes(w))) lastCalled = lastHeard;
   });
-  const backToListening = () => {
-    setState('listening', '聞いています');
-    clearTimeout(clearTimer);
-    clearTimer = setTimeout(() => {
-      if (voice.isTTSPlaying) return;
-      $('caption').textContent = '';
-      $('heard').textContent = '';
-    }, 6000);
-  };
+  const backToListening = () => setState('listening', '聞いています');
   const called = () => {
-    clearTimeout(clearTimer);
     clearTimeout(restTimer);
     if (!thinkingSince) thinkingSince = Date.now();
     awaitingReply = true;
-    const asked = lastCalled || lastHeard;
-    lastCalled = '';
-    if (asked) $('heard').textContent = `「${tail(asked, 34)}」`;
     control.ensureUnmuted();
   };
   voice.on('responseStart', () => {
     called();
-    $('caption').textContent = '';
     if (!voice.isTTSPlaying) showThinking();
-  });
-  // Subtitles follow the voice: each sentence appears when its audio starts
-  // (the reply text arrives much faster than it is spoken).
-  voice.on('caption', ({ text } = {}) => {
-    if (text) $('caption').textContent = head(cleanText(text), 80);
   });
   voice.on('ttsStart', ({ ack } = {}) => {
     if (ack) {
@@ -294,6 +271,26 @@ async function start() {
     voice.sendMessage({ type: 'meeting_chat_result', id, ...result });
     log(result.posted ? `wrote in the meeting chat (${String(text || '').length} chars)` : `meeting chat failed: ${result.error}`);
   });
+  // The Anima writes on its board (Markdown): the board window (opened by the controller, titled
+  // ?board=…) shows it, and the control shares that window in the meeting; "" stops sharing.
+  const boardTitle = q.get('board') || '';
+  const board = boardTitle && control.enabled ? createBoardLink() : null;
+  voice.on('meetingBoard', async ({ id, text } = {}) => {
+    const result = await showBoard(String(text ?? ''));
+    voice.sendMessage({ type: 'meeting_board_result', id, ...result });
+    log(result.ok ? `board ${text ? 'shown' : 'taken down'}` : `board failed: ${result.error}`);
+  });
+  async function showBoard(text) {
+    if (!board) return { ok: false, shared: false, error: 'no board' };
+    const shown = await board.show(text);
+    if (!text.trim()) {
+      const stopped = await control.stopShare();
+      return stopped.stopped ? { ok: true, shared: false } : { ok: false, shared: true, error: stopped.error };
+    }
+    if (!shown) return { ok: false, shared: false, error: 'the board window does not answer' };
+    const shared = await control.share(boardTitle);
+    return shared.shared ? { ok: true, shared: true } : { ok: false, shared: false, error: shared.error };
+  }
   // The Anima was asked to leave: leave once its reply has ended and its voice has been heard,
   // then tell the server (it ends the meeting now instead of waiting for a reconnect).
   let replying = false;
@@ -353,6 +350,7 @@ async function start() {
 
   const params = { mode: 'meeting' };
   if (control.enabled) params.screen = '1';
+  if (board) params.board = '1';
   for (const key of ['display_name', 'wake', 'title', 'meeting_id', 'keyterms', 'chunk_seconds', 'tts', 'voice']) {
     if (q.get(key)) params[key] = q.get(key);
   }

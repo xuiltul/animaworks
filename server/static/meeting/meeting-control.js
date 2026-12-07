@@ -12,6 +12,8 @@
 //   GET  <control>/participants -> { participants: [{ name, muted }] } as the meeting window shows them
 //   POST <control>/chat?text=…  -> { posted } writes in the meeting chat
 //   POST <control>/leave        -> { left } leaves the meeting (the helper quits the meeting client)
+//   POST <control>/share?title=… -> { shared } shares the window with that title (the board)
+//   POST <control>/share-stop   -> { stopped } stops sharing
 //
 // Without a control endpoint every call is a no-op: the attendee's microphone
 // is then left to the people in the meeting.
@@ -87,6 +89,22 @@ export function createMeetingControl({
       const result = await call('POST', `/chat?text=${encodeURIComponent(String(text || ''))}`);
       if (result.ok && result.posted) return { posted: true };
       return { posted: false, error: result.error || `chat: ${result.status}` };
+    },
+
+    // Share the window with this title in the meeting: { shared: true } or { shared: false, error }.
+    async share(title) {
+      if (!base) return { shared: false, error: 'no meeting control' };
+      const result = await call('POST', `/share?title=${encodeURIComponent(String(title || ''))}`);
+      if (result.ok && result.shared) return { shared: true };
+      return { shared: false, error: result.error || `share: ${result.status}` };
+    },
+
+    // Stop sharing: { stopped: true } or { stopped: false, error }.
+    async stopShare() {
+      if (!base) return { stopped: false, error: 'no meeting control' };
+      const result = await call('POST', '/share-stop');
+      if (result.ok && result.stopped) return { stopped: true };
+      return { stopped: false, error: result.error || `share-stop: ${result.status}` };
     },
 
     // Leave the meeting: { left: true } (also when the client is not running) or { left: false, error }.
