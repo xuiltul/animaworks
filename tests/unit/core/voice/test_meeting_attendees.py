@@ -158,19 +158,19 @@ def test_ack_comes_from_the_profile_and_can_be_turned_off() -> None:
 
 def test_chat_is_offered_only_when_the_page_can_reach_it() -> None:
     meeting = _meeting(Clock())
-    assert "meeting-chat" not in meeting.addressed_prompt("さくら")
+    assert "meeting_chat" not in meeting.addressed_prompt("さくら")
     meeting.set_page(AsyncMock())
-    assert "/api/internal/voice/meeting-chat" in meeting.addressed_prompt("さくら")
+    assert "animaworks-tool meeting meeting_chat" in meeting.addressed_prompt("さくら")
 
 
 def test_the_board_is_offered_only_when_the_page_has_one() -> None:
     meeting = _meeting(Clock())
     meeting.set_page(AsyncMock())
-    assert "meeting-board" not in meeting.addressed_prompt("さくら")
+    assert "meeting_board" not in meeting.addressed_prompt("さくら")
     meeting.set_page(AsyncMock(), board=True)
-    assert "/api/internal/voice/meeting-board" in meeting.addressed_prompt("さくら")
+    assert "animaworks-tool meeting meeting_board --file" in meeting.addressed_prompt("さくら")
     meeting.set_page(None, board=True)  # the page went away
-    assert "meeting-board" not in meeting.addressed_prompt("さくら")
+    assert "meeting_board" not in meeting.addressed_prompt("さくら")
 
 
 # ── The meeting chat ─────────────────────────────────────────
@@ -494,6 +494,25 @@ def test_meeting_board_route_shows_for_the_calling_anima() -> None:
     )
     assert ok.status_code == 200 and ok.json() == {"ok": True, "shared": True}  # an Anima always writes its own
     assert page.await_args.args[0] == {"type": "meeting_board", "text": "| 案 | 費用 |"}
+    # the Markdown itself as the body: an Anima sends a file with one command line (curl --data-binary @board.md)
+    board = "# 予定\n\n| 月 | 内容 |\n|---|---|\n| 1月 | 説明会 |\n"
+    raw = client.post(
+        url,
+        content=board.encode(),
+        headers={"X-AnimaWorks-Internal-Auth": "anima-token", "Content-Type": "text/markdown"},
+    )
+    assert raw.status_code == 200
+    assert page.await_args.args[0] == {"type": "meeting_board", "text": board.strip()}
+    named = client.post(
+        url + "?anima=sakura",
+        content=b"",
+        headers={"X-AnimaWorks-Internal-Auth": "operator-token", "Content-Type": "text/markdown"},
+    )
+    assert named.status_code == 200 and page.await_args.args[0] == {"type": "meeting_board", "text": ""}
+    bad = client.post(
+        url, content=b"{", headers={"X-AnimaWorks-Internal-Auth": "anima-token", "Content-Type": "application/json"}
+    )
+    assert bad.status_code == 422
     assert client.post(url, json={"text": "x"}).status_code == 401
     operator = {"X-AnimaWorks-Internal-Auth": "operator-token"}
     assert client.post(url, json={"text": "x"}, headers=operator).status_code == 400
@@ -535,9 +554,9 @@ async def test_shutdown_without_a_state_dir_ends_the_meeting() -> None:
 
 def test_leaving_is_offered_only_when_the_page_can_reach_the_meeting_client() -> None:
     meeting = _meeting(Clock())
-    assert "meeting-leave" not in meeting.addressed_prompt("さくら")
+    assert "meeting_leave" not in meeting.addressed_prompt("さくら")
     meeting.set_page(AsyncMock())
-    assert "/api/internal/voice/meeting-leave" in meeting.addressed_prompt("さくら")
+    assert "animaworks-tool meeting meeting_leave" in meeting.addressed_prompt("さくら")
 
 
 @pytest.mark.asyncio
