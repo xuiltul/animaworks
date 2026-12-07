@@ -111,6 +111,28 @@ test('chat posts the text, and says why when it could not', async () => {
   assert.deepEqual(await createMeetingControl({}).chat('x'), { posted: false, error: 'no meeting control' });
 });
 
+test('share names the board window, and stopShare ends the share; both say why when they could not', async () => {
+  const { calls, fetchImpl } = fakeClient([
+    { status: 200, body: { shared: true } },
+    { status: 409, body: { shared: false, error: 'Host disabled participant screen sharing.' } },
+    { status: 200, body: { stopped: true } },
+    { status: 404, body: { error: 'not found' } },
+  ]);
+  const control = createMeetingControl({ url: 'http://c', token: 'tk', fetchImpl });
+  assert.deepEqual(await control.share('さくらのボード'), { shared: true });
+  assert.deepEqual(calls[0], {
+    url: `http://c/share?title=${encodeURIComponent('さくらのボード')}`, method: 'POST', token: 'tk',
+  });
+  assert.deepEqual(await control.share('さくらのボード'), {
+    shared: false, error: 'Host disabled participant screen sharing.',
+  });
+  assert.deepEqual(await control.stopShare(), { stopped: true });
+  assert.deepEqual(calls[2], { url: 'http://c/share-stop', method: 'POST', token: 'tk' });
+  // a body without screen sharing (an older helper) answers 404
+  assert.deepEqual(await control.stopShare(), { stopped: false, error: 'not found' });
+  assert.deepEqual(await createMeetingControl({}).share('x'), { shared: false, error: 'no meeting control' });
+});
+
 test('leave quits the meeting client, and counts a client that is not running as left', async () => {
   const { calls, fetchImpl } = fakeClient([
     { status: 200, body: { left: true } },

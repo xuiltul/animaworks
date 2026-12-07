@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=221a3f005319df5a823fc884665307f0460d7e1ece0591c624ce2b95b779db0d generated=2026-12-02 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=c2314d4f5329f4d5bab0e3dcd10f4a30c5c6a317e2535fdee55edc79002ae015 generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Module List
 
@@ -435,7 +435,7 @@ Translation catalogs and language selection.
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
-| `core.i18n.strings.zoom` | 26 | — |
+| `core.i18n.strings.zoom` | 221 | — |
 
 ## `core.i18n.strings`
 
@@ -466,7 +466,7 @@ Infrastructure functions such as logs, databases, and caches.
 
 Implementation of external service integrations and animaworks-tool.
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.integrations` | 79 | Core integration tool discovery and registry. |
 | `core.integrations._anima_icon_url（非公開）` | 322 | Anima icon URL resolution — dashboard, outbound, Slack, notifications, tools, etc. |
@@ -519,6 +519,7 @@ Implementation of external service integrations and animaworks-tool.
 | `core.integrations.image.utils` | 169 | Shared utilities for image/3D generation clients. |
 | `core.integrations.image_gen` | 420 | Character image & 3-D model generation tool for AnimaWorks. |
 | `core.integrations.local_llm` | 552 | AnimaWorks local LLM tool -- Ollama API client. |
+| `core.integrations.meeting` | 130 | Tools for an Anima attending a meeting through its bridge page: the board, the chat, leaving. |
 | `core.integrations.notion` | 862 | Notion integration for AnimaWorks. |
 | `core.integrations.slack` | 352 | Slack integration for AnimaWorks. |
 | `core.integrations.transcribe` | 429 | AnimaWorks transcribe tool -- Whisper speech-to-text with LLM refinement. |
@@ -1093,22 +1094,25 @@ Logging and aggregation of LLM usage and costs.
 
 Voice input/output and voice dialogue.
 
-| Module | Lines | docstring 1st line |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `core.voice` | 7 | Voice chat subsystem — STT, TTS, and session orchestration. |
 | `core.voice.audio_codec` | 183 | — |
-| `core.voice.emotion_style` | 114 | — |
+| `core.voice.emotion_style` | 141 | — |
 | `core.voice.front` | 385 | Voice front lane — lightweight speech-first chat path via a local LLM. |
-| `core.voice.front_conversation` | 694 | Transport-agnostic front-lane conversation and delegation handling. |
-| `core.voice.sentence_splitter` | 73 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 1843 | Voice session — STT -> Chat -> TTS orchestration. |
-| `core.voice.session_factory` | 66 | — |
-| `core.voice.speech_text` | 332 | — |
+| `core.voice.front_conversation` | 697 | Transport-agnostic front-lane conversation and delegation handling. |
+| `core.voice.meeting` | 1059 | — |
+| `core.voice.meeting_speakers` | 237 | — |
+| `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
+| `core.voice.session` | 2226 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session_factory` | 68 | — |
+| `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |
+| `core.voice.stt_elevenlabs` | 142 | — |
 | `core.voice.stt_stream` | 300 | Streaming STT — rolling buffer + LocalAgreement-2 prefix commitment. |
 | `core.voice.transport` | 21 | Transport protocol for voice-session output. |
 | `core.voice.tts_base` | 63 | TTS abstract base — provider interface and config. |
-| `core.voice.tts_elevenlabs` | 133 | ElevenLabs TTS provider — REST API streaming. |
+| `core.voice.tts_elevenlabs` | 172 | ElevenLabs TTS provider — REST API streaming. |
 | `core.voice.tts_factory` | 49 | TTS provider factory. |
 | `core.voice.tts_gemini` | 220 | Gemini TTS provider — Gemini API ``streamGenerateContent`` (SSE streaming). |
 | `core.voice.tts_irodori` | 79 | Irodori-TTS provider — HTTP API. |
@@ -1125,7 +1129,7 @@ Voice input/output and voice dialogue.
 | Module | Lines | docstring first line |
 |---|---:|---|
 | `server` | 7 | — |
-| `server.app` | 1641 | — |
+| `server.app` | 1649 | — |
 | `server.board_hooks` | 168 | — |
 | `server.enclave_delivery` | 327 | Collect completed enclave ask jobs and deliver them to host inboxes. |
 | `server.events` | 56 | — |
@@ -1155,7 +1159,7 @@ Voice input/output and voice dialogue.
 
 —
 
-| Module | Lines | First line of docstring |
+| Module | Lines | docstring first line |
 |---|---:|---|
 | `server.routes` | 67 | — |
 | `server.routes.animas` | 1299 | — |
@@ -1177,7 +1181,7 @@ Voice input/output and voice dialogue.
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
 | `server.routes.hub` | 102 | — |
-| `server.routes.internal` | 1606 | — |
+| `server.routes.internal` | 1676 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
 | `server.routes.memory_routes` | 532 | — |
@@ -1192,7 +1196,7 @@ Voice input/output and voice dialogue.
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
-| `server.routes.voice` | 227 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
+| `server.routes.voice` | 334 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
 | `server.routes.webhooks` | 518 | — |
 | `server.routes.websocket_route` | 50 | — |
 

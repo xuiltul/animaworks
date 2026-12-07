@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py tool-cli -->
-<!-- generator: gen_reference/1  kind: tool-cli  source-sha256: 056031c3ac6cb0c294aafccb8a0aabf3e101f57cd44ef5a0052366d3db02c275 -->
+<!-- generator: gen_reference/1  kind: tool-cli  source-sha256: acf7d0f81149df734e732d5a94206072ebca5f48282ef8d4e6bef3c2c4149f34 -->
 
 # ツール CLI リファレンス: `animaworks-tool`
 
@@ -95,6 +95,31 @@ Overwrite cell values in a spreadsheet range (write_values). 上書きに注意�
 | `spreadsheet_id` | string | はい | Spreadsheet ID or full docs.google.com URL |
 | `value_input_option` | string | いいえ | How input is interpreted: USER_ENTERED (default) or RAW |
 | `values` | array | はい | 2D array of cell values (list of rows) |
+
+## `meeting_board`
+
+出席中の会議（会議ブリッジ）で、画面共有のボードに Markdown を映す。ボード全体が置き換わる。空の text で共有を終える
+
+| 引数 | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `file` | string | いいえ | Markdown のファイル（相対パスは自分のフォルダから） |
+| `text` | string | いいえ | ファイルの代わりに渡す Markdown（空で共有を終える） |
+
+## `meeting_chat`
+
+出席中の会議（会議ブリッジ）のチャットに書く
+
+| 引数 | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `text` | string | はい | 書く文 |
+
+## `meeting_leave`
+
+出席中の会議（会議ブリッジ）から、声が終わってから退出する
+
+| 引数 | 型 | 必須 | 説明 |
+|---|---|---|---|
+| — | — | — | — |
 
 ## `slack_channel_post`
 

@@ -142,6 +142,7 @@ def create_voice_router() -> APIRouter:
             "anima": name,
             "display_name": settings.display_name,
             "wake_words": list(settings.wake_words),
+            "wake_exclude": list(settings.wake_exclude),
             "look": profile.look,
         }
 
@@ -239,7 +240,7 @@ def create_voice_router() -> APIRouter:
             )
             if meeting is not None and ws.query_params.get("screen") == "1":
                 # the bridge page can send a picture of the meeting client when the Anima is called
-                session.enable_meeting_screen()
+                session.enable_meeting_screen(board=ws.query_params.get("board") == "1")
             tts_config = session._tts_config
             logger.info(
                 "Voice session created: anima=%s provider=%s voice_id=%s speed=%.1f",
@@ -262,8 +263,9 @@ def create_voice_router() -> APIRouter:
                     meeting.settings.meeting_id,
                     meeting.meeting_uuid,
                 )
-                # A reconnect continues the same meeting: no second greeting.
-                greet_task = None if meeting_resumed else asyncio.create_task(session.speak_text(meeting.greeting()))
+                # A reconnect continues the same meeting: no second greeting (nor any, when meeting.json says "").
+                greeting = "" if meeting_resumed else meeting.greeting()
+                greet_task = asyncio.create_task(session.speak_text(greeting)) if greeting else None
             else:
                 greet_task = asyncio.create_task(session.greet_and_speak())
             if greet_task is not None:
@@ -290,7 +292,12 @@ def create_voice_router() -> APIRouter:
                                 await session.handle_barge_probe()
                             elif msg_type == "discard_audio":
                                 await session.handle_discard_audio()
-                            elif msg_type in ("meeting_screen", "meeting_chat_result", "meeting_leave_result"):
+                            elif msg_type in (
+                                "meeting_screen",
+                                "meeting_chat_result",
+                                "meeting_board_result",
+                                "meeting_leave_result",
+                            ):
                                 await session.handle_page_answer(data)
                             elif msg_type == "meeting_left":
                                 await session.handle_meeting_left()

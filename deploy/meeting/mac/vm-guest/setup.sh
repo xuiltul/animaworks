@@ -55,7 +55,7 @@ if [ -f "$P" ]; then
 import datetime, pathlib, plistlib, sys
 p = pathlib.Path(sys.argv[1]); d = plistlib.loads(p.read_bytes())
 for k, v in d.items():
-    if "obs-studio" in k or "AnimaMeetingControl" in k:
+    if "obs-studio" in k or "AnimaMeetingControl" in k or "zoom.us" in k:
         v["kScreenCapturePrivacyHintDate"] = datetime.datetime(2099, 12, 31)
 p.write_bytes(plistlib.dumps(d, fmt=plistlib.FMT_BINARY))
 PY

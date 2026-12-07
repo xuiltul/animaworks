@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py api -->
-<!-- generator: gen_reference/1  kind: api  source-sha256: 309cff28b300b616620046ec93b520172dc50564fda78e822fe291ccda36d983 -->
+<!-- generator: gen_reference/1  kind: api  source-sha256: 1a75865375bdd943f49849a253d08c8f62dbba5d64dd2e9232bd635ea09331fa -->
 
 # API リファレンス
 
@@ -180,6 +180,7 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 | POST | `/api/internal/vector/query` | 内部 | 内部サービス向けのベクトル検索を実行します。 | `server/routes/internal.py:vector_query` |
 | POST | `/api/internal/vector/update-metadata` | 内部 | — | `server/routes/internal.py:vector_update_metadata` |
 | POST | `/api/internal/vector/upsert` | 内部 | — | `server/routes/internal.py:vector_upsert` |
+| POST | `/api/internal/voice/meeting-board` | 内部 | Put Markdown on the board the calling Anima's meeting sees through screen sharing ("" takes it down). | `server/routes/internal.py:internal_meeting_board` |
 | POST | `/api/internal/voice/meeting-chat` | 内部 | Write in the chat of the meeting the calling Anima attends (through its meeting bridge page). | `server/routes/internal.py:internal_meeting_chat` |
 | POST | `/api/internal/voice/meeting-leave` | 内部 | Leave the meeting the calling Anima attends, once its voice has finished (through its bridge page). | `server/routes/internal.py:internal_meeting_leave` |
 | POST | `/api/internal/workspace/grant` | 内部 | Apply a human-origin workspace grant through root-owned writers. | `server/routes/internal.py:internal_workspace_grant` |

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/tool-cli.md -->
-<!-- i18n: source-sha256=658df3f85c8666e262c051000087778fe185fc827a30ab7bc1a82f8131c61935 generated=2026-11-10 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=829415defa08ec0c0717e4674790400d6b8cd237a93d1244544d14f9384e260f generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Tool CLI Reference: `animaworks-tool`
 
@@ -95,6 +95,31 @@ Overwrite cell values in a spreadsheet range (write_values). Be careful about ov
 | `spreadsheet_id` | string | Yes | Spreadsheet ID or full docs.google.com URL |
 | `value_input_option` | string | No | How input is interpreted: USER_ENTERED (default) or RAW |
 | `values` | array | Yes | 2D array of cell values (list of rows) |
+
+## `meeting_board`
+
+In the meeting you are attending (meeting bridge), display Markdown on the screen-sharing board. The entire board is replaced. End sharing with empty text
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `file` | string | No | Markdown file (relative path from your own folder) |
+| `text` | string | No | Markdown passed instead of a file (end sharing with empty) |
+
+## `meeting_chat`
+
+Write in the chat of the meeting you are attending (meeting bridge)
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `text` | string | Yes | Text to write |
+
+## `meeting_leave`
+
+Leave the meeting you are attending (meeting bridge) after the voice ends
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| — | — | — | — |
 
 ## `slack_channel_post`
 

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=59a8048ec8270455f5777733af31f84fef1d6d564c90376b55e119c525175f8d generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=2155be575efc6c327b84c9d1e553a4f948e19768e619006b2670b468af7fe0b1 generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 설정 참조
 
@@ -646,7 +646,7 @@
 
 | 키 | 유형 | 기본값 | 설명 |
 |---|---|---|---|
-| `voice` | `VoiceConfig` | `{VoiceConfig}` | 음성 입출력 및 음성 공급자. |
+| `voice` | `VoiceConfig` | `{VoiceConfig}` | 음성 입출력 및 음성 프로바이더. |
 | `voice.stt_model` | `str` | `"large-v3-turbo"` | — |
 | `voice.stt_device` | `str` | `"auto"` | — |
 | `voice.stt_compute_type` | `str` | `"default"` | — |
