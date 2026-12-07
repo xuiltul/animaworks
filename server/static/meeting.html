@@ -21,8 +21,9 @@
     #avatar .bustup-animator-breather { transform-origin: 50% 100%; }
     /* ?face=flashhead: video made from the voice (square, head room above). It replaces the drawn
        picture while it is coming (body.face-live); the picture shows again when it stops. Raised so the
-       head sits near the top and the subtitles stay below the chin (12/7: the head was 18% down). */
-    #face { position: absolute; left: 50%; top: -12vh; height: 110vh; aspect-ratio: 1; transform: translateX(-50%);
+       head sits near the top and the subtitles stay below the chin (12/7: the head was 18% down); tall enough
+       to reach past the bottom edge (top + height > 100vh), or the backdrop shows as a dark band there. */
+    #face { position: absolute; left: 50%; top: -12vh; height: 113vh; aspect-ratio: 1; transform: translateX(-50%);
       display: none;
       -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%);
       mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%); }
