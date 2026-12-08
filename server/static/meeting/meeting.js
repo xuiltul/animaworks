@@ -274,7 +274,13 @@ async function start() {
   // The Anima writes on its board (Markdown): the board window (opened by the controller, titled
   // ?board=…) shows it, and the control shares that window in the meeting; "" stops sharing.
   const boardTitle = q.get('board') || '';
-  const board = boardTitle && control.enabled ? createBoardLink() : null;
+  // ?board_via=control: the board window is in another browser, so its text goes through the control
+  const boardVia = q.get('board_via') || '';
+  const board = !(boardTitle && control.enabled)
+    ? null
+    : boardVia === 'control'
+      ? { show: (text) => control.board(text) }
+      : createBoardLink();
   voice.on('meetingBoard', async ({ id, text } = {}) => {
     const result = await showBoard(String(text ?? ''));
     voice.sendMessage({ type: 'meeting_board_result', id, ...result });
