@@ -329,3 +329,34 @@ async def test_record_conversation_uses_running_anima_ipc() -> None:
             "turns": [{"role": "assistant", "content": "hi"}],
         },
     )
+
+
+@pytest.mark.asyncio
+async def test_added_tool_is_offered_with_the_usual_ones_and_runs_its_executor():
+    """A meeting gives the front lane meeting_leave: leaving does not wait for the full agent."""
+    from core.voice.front import meeting_leave_tool
+
+    seen: dict = {}
+    lane = MagicMock()
+    lane.reset_turn = MagicMock()
+
+    async def stream(_text: str, **kwargs):
+        seen.update(kwargs)
+        run = kwargs["tool_executors"].get("meeting_leave")
+        yield run({}) if run else "hello"
+
+    lane.stream = stream
+    conversation = _make_conversation()
+    conversation.set_lane(lane)
+    conversation.add_tool(meeting_leave_tool(), lambda _args: "leaving")
+
+    deltas = [d async for d in conversation.stream_turn("もう出ていいよ", from_person="voice", record=False)]
+
+    assert deltas == ["leaving"]
+    assert [tool["function"]["name"] for tool in seen["tools"]] == ["ask_anima", "read_memory", "meeting_leave"]
+
+    conversation.remove_tool("meeting_leave")
+    seen.clear()
+    async for _ in conversation.stream_turn("こんにちは", from_person="voice", record=False):
+        pass
+    assert [tool["function"]["name"] for tool in seen["tools"]] == ["ask_anima", "read_memory"]
