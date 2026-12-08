@@ -29,8 +29,10 @@ How it works (everything inside this VM):
            QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1)
   Board    a second Chrome on :99 (Zoom shares windows of its own screen only) shows /meeting-board.html. The
            meeting page hands the Anima's Markdown to the helper (POST /board), which puts it in that window, and
-           then asks for the window to be shared (POST /share: Zoom's share picker, the window, Share). Zoom blacks
-           out whatever of its own lies over a shared window, so the board sits below Zoom's sharing toolbar
+           then asks for the window to be shared (POST /share: Zoom's share picker, the window, Share). Zoom for
+           Linux sends the whole screen with everything but the shared window masked, and blacks out its own windows
+           where they lie over it: while shared the board fills the screen, and Zoom's sharing toolbar, preview,
+           video strip and annotation button are moved off the screen or hidden
   Meeting page  http://127.0.0.1:18500/meeting.html (port 18500 in the VM is forwarded with ssh -R to animaworks
                 on linux-host, by anima-meeting-ubuntu-tunnel.service under systemd --user on linux-host)
 Rebuild: copy deploy/meeting/ubuntu/ (setup.sh, units/, this body.py) into the VM and run setup.sh
@@ -69,11 +71,18 @@ CURRENT = STATE / "current.json"
 CDP_PORT = 9337
 BOARD_DIR = STATE / "board"  # the board window's own Chrome profile (it runs on Zoom's screen)
 BOARD_CDP_PORT = 9338
-# x, y, w, h on :99: clear of what Zoom shows while sharing (toolbar and preview at the top, annotation button at the
-# bottom left, video strip at the right)
-BOARD_RECT = (160, 380, 1280, 700)
+BOARD_RECT = (
+    0,
+    0,
+    1280,
+    720,
+)  # x, y, w, h on :99 while not shared (under the meeting window); full screen while shared
+# Zoom's windows over the shared screen: the first is moved off the screen (its Stop share button is still needed, and
+# the preview follows it), the others are hidden (Zoom shows them again at the next share)
+SHARE_MOVE, SHARE_HIDE = ("as_toolbar",), ("annotate_toolbar", "zoom_linux_float_video_window")
 SHARE_PICKER = "Select a window or an application that you want to share"
 SHARE_STOP = ("stop share", "stop sharing")
+SHARE_BAR = "as_toolbar"  # the frame of Zoom's toolbar while sharing
 ZOOM_DISPLAY, PAGE_DISPLAY = ":99", ":98"
 PAGE_SIZE = (1280, 720)
 EARS_SINK, EARS_MIC = "anima_ears", "anima_ears_mic"  # Zoom speaker → meeting-page mic
@@ -299,6 +308,19 @@ class Zoom:
                 return f
         return None
 
+    def sharing_bar(self):
+        """Zoom's toolbar while it shares a window. The meeting window is hidden then, and this bar has its mic and
+        video buttons (but no Leave)."""
+        for f in self.frames():
+            if self.name(f) == SHARE_BAR and self.showing(f):
+                return f
+        return None
+
+    def controls(self):
+        """Where the mic and video buttons are now: the meeting window, or the sharing toolbar while sharing."""
+        m = self.meeting()
+        return m if m is not None else self.sharing_bar()
+
     def toolbar(self, m) -> dict:
         """Buttons in the meeting window's bottom toolbar: mic (Mute/Unmute), video, leave, chat, view, join_audio."""
         found: dict = {}
@@ -329,10 +351,11 @@ class Zoom:
         out: dict = {"ax": True, "zoom": zoom_running(), "meeting": False, "muted": None, "video": None, "audio": None}
         if not out["zoom"]:
             return out
-        m = self.meeting()
+        m = self.controls()
         tb = self.toolbar(m) if m is not None else {}
-        if "leave" in tb:
+        if "leave" in tb or (m is not None and self.name(m) == SHARE_BAR):
             out["meeting"] = True
+            out["sharing"] = "leave" not in tb
             if "mic" in tb:
                 out["audio"] = True
                 out["muted"] = self.name(tb["mic"]) == "Unmute"
@@ -424,7 +447,7 @@ class Zoom:
         s = self.state()
         if not s["meeting"]:
             return 409, {**s, "error": "not in a meeting"}
-        tb = self.toolbar(self.meeting())
+        tb = self.toolbar(self.controls())
         changed = False
         if want_on and s["audio"] is False and tb.get("join_audio"):
             # Audio not connected: "Join Audio" → "Join with Computer Audio"
@@ -432,7 +455,7 @@ class Zoom:
                 time.sleep(1.5)
                 self.dismiss()
                 s = self.settle(lambda st: st["audio"])
-                tb = self.toolbar(self.meeting()) if s["meeting"] else {}
+                tb = self.toolbar(self.controls()) if s["meeting"] else {}
         if want_on and s["muted"] is True:
             changed = self.press(tb.get("mic"))
         elif not want_on and s["muted"] is False:
@@ -445,7 +468,7 @@ class Zoom:
         s = self.state()
         if not s["meeting"]:
             return 409, {**s, "error": "not in a meeting"}
-        tb = self.toolbar(self.meeting())
+        tb = self.toolbar(self.controls())
         changed = False
         if want_on and s["video"] is False or not want_on and s["video"] is True:
             changed = self.press(tb.get("video"))
@@ -525,6 +548,8 @@ class Zoom:
     def leave(self) -> dict:
         was = zoom_running()
         left = False
+        if self.meeting() is None and self.sharing_bar() is not None:
+            self.share_stop()  # the Leave button is in the meeting window, which is hidden while sharing
         m = self.meeting()
         if m is not None and self.press(self.toolbar(m).get("leave")):
             for _ in range(20):
@@ -638,6 +663,7 @@ class Zoom:
             if self.stop_share_button() is not None:
                 board_layer(title, front=True)
                 run(["xdotool", "mousemove", "1919", "1079"])
+                clear_shared_screen()
                 return 200, {"shared": True}
         return 500, {"shared": False, "error": "the share did not start"}
 
@@ -991,11 +1017,33 @@ def stop_board() -> None:
 
 
 def board_layer(title: str, front: bool) -> None:
-    """While shared the board lies over Zoom's other windows (Zoom blacks out what covers it); otherwise under
-    them, so that it never hides the meeting window the anima looks at."""
-    run(["wmctrl", "-F", "-r", title, "-b", "remove,below" if front else "add,below"])
+    """While shared the board fills the screen, over Zoom's other windows; otherwise it lies under them, so that it
+    never hides the meeting window the anima looks at."""
     if front:
+        run(["wmctrl", "-F", "-r", title, "-b", "remove,below"])
+        run(["wmctrl", "-F", "-r", title, "-b", "add,fullscreen"])
         run(["wmctrl", "-F", "-a", title])
+    else:
+        run(["wmctrl", "-F", "-r", title, "-b", "remove,fullscreen"])
+        run(["wmctrl", "-F", "-r", title, "-b", "add,below"])
+
+
+def clear_shared_screen() -> None:
+    """Take Zoom's own windows off the shared screen (they would show as black patches on the board). They come up
+    one after another when a share starts, so this is repeated for a few seconds."""
+    for _ in range(6):
+        for name in SHARE_MOVE:
+            for wid in run(["xdotool", "search", "--name", f"^{name}$"]).stdout.split():
+                run(["xdotool", "windowmove", wid, "0", "3000"])
+        for name in SHARE_HIDE:
+            for wid in run(["xdotool", "search", "--onlyvisible", "--name", f"^{name}$"]).stdout.split():
+                run(["xdotool", "windowunmap", wid])
+        # the notice "Participants can now see your screen": a small window titled "zoom"
+        for wid in run(["xdotool", "search", "--onlyvisible", "--name", "^zoom$"]).stdout.split():
+            size = re.search(r"Geometry: (\d+)x(\d+)", run(["xdotool", "getwindowgeometry", wid]).stdout)
+            if size and int(size.group(2)) <= 120:
+                run(["xdotool", "windowunmap", wid])
+        time.sleep(0.5)
 
 
 def start_board(title: str) -> bool:
