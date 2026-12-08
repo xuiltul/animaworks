@@ -114,6 +114,24 @@ STRINGS: dict[str, dict[str, str]] = {
             "You leave once your voice has finished, and the end of the meeting arrives in your inbox."
         ),
     },
+    "zoom.front_leave_tool": {
+        "ja": (
+            "出席中の会議から退出する。会議から抜けるように頼まれたときに使う。"
+            "ひとことあいさつを返すと、その声が終わってから退出する。本体への依頼は要らない。"
+        ),
+        "en": (
+            "Leave the meeting you attend. Use it when you are asked to leave the meeting. "
+            "Say a short goodbye; you leave once that has been spoken. No request to the full agent is needed."
+        ),
+    },
+    "zoom.front_leave_started": {
+        "ja": "退出を受け付けました。あなたの返事の声が終わってから会議を出ます。ひとことあいさつしてください。",
+        "en": "Leaving. You leave the meeting once your reply has been spoken. Say a short goodbye.",
+    },
+    "zoom.front_leave_failed": {
+        "ja": "退出できませんでした（{error}）。",
+        "en": "Could not leave ({error}).",
+    },
     "zoom.bridge_board": {
         "ja": (
             "表・手順・要点・図など、見せた方が伝わるものは、会議の画面共有のボードに Markdown で書けます（{max} 字まで）。"

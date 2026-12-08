@@ -83,6 +83,21 @@ def localized_ask_anima_tool() -> dict[str, Any]:
     return tool
 
 
+def meeting_leave_tool() -> dict[str, Any]:
+    """The tool a front lane gets while its Anima attends a meeting through a bridge page that can leave it.
+
+    Leaving must not wait for the full agent: while a delegation runs the front makes no new one.
+    """
+    return {
+        "type": "function",
+        "function": {
+            "name": "meeting_leave",
+            "description": t("zoom.front_leave_tool"),
+            "parameters": {"type": "object", "properties": {}},
+        },
+    }
+
+
 READ_MEMORY_TOOL: dict[str, Any] = {
     "type": "function",
     "function": {

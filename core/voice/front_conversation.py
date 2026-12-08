@@ -197,6 +197,8 @@ class FrontConversation:
         self._on_ask_anima = on_ask_anima
 
         self._lane: Any | None = None
+        # Tools for the situation the conversation is in (a meeting: meeting_leave), offered with the usual ones
+        self._extra_tools: dict[str, tuple[dict[str, Any], Callable[[dict], str]]] = {}
         self._delegation_jobs: dict[int, asyncio.Task[Any]] = {}
         self._delegation_job_counter = 0
         self._delegation_requests: dict[int, str] = {}
@@ -248,6 +250,13 @@ class FrontConversation:
     def set_lane(self, lane: Any | None) -> None:
         """Replace the cached lane (also useful for injecting test doubles)."""
         self._lane = lane
+
+    def add_tool(self, schema: dict[str, Any], executor: Callable[[dict], str]) -> None:
+        """Offer one more tool on the turns that use the usual tools; ``executor`` gets the parsed arguments."""
+        self._extra_tools[schema["function"]["name"]] = (schema, executor)
+
+    def remove_tool(self, name: str) -> None:
+        self._extra_tools.pop(name, None)
 
     def lane(self) -> VoiceFrontLane:
         """Lazily build and cache the configured voice front lane."""
@@ -332,7 +341,7 @@ class FrontConversation:
         completed = False
         try:
             if tools is None:
-                tools = [localized_ask_anima_tool(), READ_MEMORY_TOOL]
+                tools = [localized_ask_anima_tool(), READ_MEMORY_TOOL, *(s for s, _ in self._extra_tools.values())]
             async for delta in lane.stream(
                 turn_text,
                 tools=tools,
@@ -340,6 +349,7 @@ class FrontConversation:
                 tool_executors={
                     "ask_anima": lambda args: self.ask_anima(str(args.get("request", ""))),
                     "read_memory": lambda args: self.read_memory(args, page=memory_page),
+                    **{name: run for name, (_, run) in self._extra_tools.items()},
                 },
                 tool_choice=tool_choice,
                 keep_history=keep_history,
