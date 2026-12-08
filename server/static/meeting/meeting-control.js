@@ -14,6 +14,8 @@
 //   POST <control>/leave        -> { left } leaves the meeting (the helper quits the meeting client)
 //   POST <control>/share?title=… -> { shared } shares the window with that title (the board)
 //   POST <control>/share-stop   -> { stopped } stops sharing
+//   POST <control>/board (body: Markdown) -> { shown } puts it on the board window, where the helper opened
+//                                 that window in a browser of its own (?board_via=control)
 //
 // Without a control endpoint every call is a no-op: the attendee's microphone
 // is then left to the people in the meeting.
@@ -30,11 +32,12 @@ export function createMeetingControl({
   let lastUnmute = Number.NEGATIVE_INFINITY;
   let pending = null;
 
-  async function call(method, path) {
+  async function call(method, path, send) {
     try {
       const res = await fetchImpl(`${base}${path}`, {
         method,
         headers: { 'X-Anima-Meeting-Token': token || '' },
+        ...(send === undefined ? {} : { body: send }),
       });
       const body = await res.json().catch(() => ({}));
       return { ...body, ok: res.ok, status: res.status };
@@ -97,6 +100,13 @@ export function createMeetingControl({
       const result = await call('POST', `/share?title=${encodeURIComponent(String(title || ''))}`);
       if (result.ok && result.shared) return { shared: true };
       return { shared: false, error: result.error || `share: ${result.status}` };
+    },
+
+    // Put the Markdown on the board window through the helper: true once it is shown.
+    async board(text) {
+      if (!base) return false;
+      const result = await call('POST', '/board', String(text ?? ''));
+      return Boolean(result.ok && result.shown);
     },
 
     // Stop sharing: { stopped: true } or { stopped: false, error }.

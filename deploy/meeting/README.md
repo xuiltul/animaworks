@@ -40,12 +40,16 @@ Each body runs one meeting at a time; different bodies can be in different meeti
   localhost or HTTPS), so the server's port is forwarded into the body with ssh.
 - The bridge page asks the helper to unmute before the Anima speaks, reads the participants and Zoom's screen through
   it, and writes to the chat through it. The helper token is passed to the page in its URL.
-- The board (`mac` body only): the controller opens a second window of the bridge's browser,
+- The board (`mac` and `ubuntu` bodies). On the `mac` body the controller opens a second window of the bridge's browser,
   `/meeting-board.html?title=<name>のボード`. When the Anima runs `animaworks-tool meeting meeting_board --file <md>`
   (which posts to `/api/internal/voice/meeting-board`), the bridge page passes it to that window (a BroadcastChannel) and asks the helper to share the window in Zoom
   (`POST /share?title=…`: Zoom's share picker, the window with that title, Share). Each post replaces the whole board;
   an empty text stops sharing. Tables, lists and ```` ```mermaid ```` diagrams are drawn as large as fits. Zoom needs
   the Screen Recording permission (`vm-guest/tcc.sh`), and the meeting must let participants share their screen.
+  On the `ubuntu` body Zoom can share only windows of its own screen (`:99`), so the body opens the board in a second
+  Chrome there; the bridge page sends the Markdown to the helper (`POST /board`, `?board_via=control`), which puts it
+  in that window, and then asks for the share the same way. Zoom blacks out its own windows where they cover a shared
+  window, so the board is placed clear of Zoom's sharing toolbar. The `windows` body has no board yet.
 - Optional: a GPU "face server" turns the Anima's voice into a talking face for the camera (see
   [Face server](#face-server-optional)). Without it the camera shows the Anima's usual picture with a moving mouth.
 
