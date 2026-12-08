@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=9f3e0443b82144e572c097f337ea1cf6e287af6d73f73b73449534dfe715cde9 generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=601c85e71a3c70de75797757f00c32311fa9129d2ecc5d1db028e0ba98d6377e generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 모듈 목록
 
@@ -435,7 +435,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
-| `core.i18n.strings.zoom` | 221 | — |
+| `core.i18n.strings.zoom` | 239 | — |
 
 ## `core.i18n.strings`
 
@@ -1099,12 +1099,12 @@ LLM 사용량 및 비용 기록·집계.
 | `core.voice` | 7 | 음성 채팅 서브시스템 — STT, TTS, 세션 오케스트레이션. |
 | `core.voice.audio_codec` | 183 | — |
 | `core.voice.emotion_style` | 141 | — |
-| `core.voice.front` | 385 | 음성 프론트 레인 — 로컬 LLM을 통한 경량 음성 우선 채팅 경로. |
-| `core.voice.front_conversation` | 697 | 전송 방식에 독립적인 프론트 레인 대화 및 위임 처리. |
+| `core.voice.front` | 400 | 음성 프론트 레인 — 로컬 LLM을 통한 경량 음성 우선 채팅 경로. |
+| `core.voice.front_conversation` | 707 | 전송 방식에 독립적인 프론트 레인 대화 및 위임 처리. |
 | `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | 스트리밍 TTS를 위한 일본어 인식 문장 분할. |
-| `core.voice.session` | 2226 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
+| `core.voice.session` | 2244 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | 음성 STT — faster-whisper를 통한 인메모리 PCM 전사. |
