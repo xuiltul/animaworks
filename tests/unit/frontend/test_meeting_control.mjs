@@ -146,3 +146,19 @@ test('leave quits the meeting client, and counts a client that is not running as
   assert.deepEqual(await control.leave(), { left: false, error: 'Accessibility' });
   assert.deepEqual(await createMeetingControl({}).leave(), { left: false, error: 'no meeting control' });
 });
+
+test('board sends the Markdown as the request body and says whether the helper showed it', async () => {
+  const calls = [];
+  const answers = [{ status: 200, body: { shown: true } }, { status: 409, body: { shown: false, error: 'no board window' } }];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body });
+    const next = answers.shift();
+    return { ok: next.status === 200, status: next.status, json: async () => next.body };
+  };
+  const control = createMeetingControl({ url: 'http://c', token: 'tk', fetchImpl });
+  assert.equal(await control.board('# 議題\n- 予算'), true);
+  assert.deepEqual(calls[0], { url: 'http://c/board', method: 'POST', body: '# 議題\n- 予算' });
+  assert.equal(await control.board(''), false);
+  assert.equal(calls[1].body, '');
+  assert.equal(await createMeetingControl({}).board('x'), false);
+});
