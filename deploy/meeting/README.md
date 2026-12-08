@@ -48,8 +48,10 @@ Each body runs one meeting at a time; different bodies can be in different meeti
   the Screen Recording permission (`vm-guest/tcc.sh`), and the meeting must let participants share their screen.
   On the `ubuntu` body Zoom can share only windows of its own screen (`:99`), so the body opens the board in a second
   Chrome there; the bridge page sends the Markdown to the helper (`POST /board`, `?board_via=control`), which puts it
-  in that window, and then asks for the share the same way. Zoom blacks out its own windows where they cover a shared
-  window, so the board is placed clear of Zoom's sharing toolbar. The `windows` body has no board yet.
+  in that window, and then asks for the share the same way. Zoom for Linux sends the whole screen with everything but
+  the shared window masked, and blacks out its own windows where they cover it, so while it is shared the board fills
+  the screen and Zoom's sharing toolbar, video strip and annotation button are moved away. The `windows` body has no
+  board yet.
 - Optional: a GPU "face server" turns the Anima's voice into a talking face for the camera (see
   [Face server](#face-server-optional)). Without it the camera shows the Anima's usual picture with a moving mouth.
 
