@@ -27,6 +27,10 @@ How it works (everything inside this VM):
   Camera   ffmpeg (anima-camera.service) streams the :98 screen into v4l2loopback /dev/video10 "Anima Camera"
   Buttons  reads and presses the buttons in Zoom's windows through AT-SPI (Zoom is started with
            QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1)
+  Board    a second Chrome on :99 (Zoom shares windows of its own screen only) shows /meeting-board.html. The
+           meeting page hands the Anima's Markdown to the helper (POST /board), which puts it in that window, and
+           then asks for the window to be shared (POST /share: Zoom's share picker, the window, Share). Zoom blacks
+           out whatever of its own lies over a shared window, so the board sits below Zoom's sharing toolbar
   Meeting page  http://127.0.0.1:18500/meeting.html (port 18500 in the VM is forwarded with ssh -R to animaworks
                 on linux-host, by anima-meeting-ubuntu-tunnel.service under systemd --user on linux-host)
 Rebuild: copy deploy/meeting/ubuntu/ (setup.sh, units/, this body.py) into the VM and run setup.sh
@@ -63,6 +67,13 @@ STATE = HOME / ".local/state/anima-meeting"
 BROWSER_DIR = STATE / "browser"
 CURRENT = STATE / "current.json"
 CDP_PORT = 9337
+BOARD_DIR = STATE / "board"  # the board window's own Chrome profile (it runs on Zoom's screen)
+BOARD_CDP_PORT = 9338
+# x, y, w, h on :99: clear of what Zoom shows while sharing (toolbar and preview at the top, annotation button at the
+# bottom left, video strip at the right)
+BOARD_RECT = (160, 380, 1280, 700)
+SHARE_PICKER = "Select a window or an application that you want to share"
+SHARE_STOP = ("stop share", "stop sharing")
 ZOOM_DISPLAY, PAGE_DISPLAY = ":99", ":98"
 PAGE_SIZE = (1280, 720)
 EARS_SINK, EARS_MIC = "anima_ears", "anima_ears_mic"  # Zoom speaker → meeting-page mic
@@ -561,6 +572,89 @@ class Zoom:
             return True
         return self.press(item)
 
+    def stop_share_button(self):
+        for f in self.frames():
+            if not self.showing(f):
+                continue
+            n = self.find(
+                f,
+                lambda n: self.role(n) == "push button" and self.name(n).lower() in SHARE_STOP and self.showing(n),
+                3000,
+            )
+            if n is not None:
+                return n
+        return None
+
+    def share_picker(self):
+        return next((f for f in self.frames() if self.name(f) == SHARE_PICKER and self.showing(f)), None)
+
+    def share(self, title: str) -> tuple[int, dict]:
+        """Share the window titled `title` (the board): Zoom's Share button, the window in the picker, Share."""
+        if not title:
+            return 400, {"shared": False, "error": "title=<window title>"}
+        m = self.meeting()
+        if self.stop_share_button() is not None:
+            board_layer(title, front=True)
+            return 200, {"shared": True, "already": True}
+        if m is None:
+            return 409, {"shared": False, "error": "not in a meeting"}
+        picker = self.share_picker()
+        if picker is None:
+            button = self.find(
+                m,
+                lambda n: (
+                    self.role(n) == "push button"
+                    and self.name(n) == "Share"
+                    and any("Share sub menu" in self.name(c) for c in self.children(n))
+                ),
+            )
+            if button is None or not self.press(button):
+                return 500, {"shared": False, "error": "no Share button in the meeting window"}
+            for _ in range(20):
+                time.sleep(0.3)
+                picker = self.share_picker()
+                if picker is not None:
+                    break
+        if picker is None:
+            return 409, {"shared": False, "error": "the share picker did not open (may participants share?)"}
+        item = self.find(picker, lambda n: self.role(n) == "filler" and self.name(n) == title)
+        if item is None:
+            seen = [self.name(n) for n in self.walk(picker, 600) if self.role(n) == "filler" and self.name(n)]
+            run(["xdotool", "key", "Escape"])
+            return 404, {"shared": False, "error": f"no window {title} in the share picker", "windows": seen}
+        try:  # the picker's items have no action: click the middle of the item
+            e = item.get_extents(self.A.CoordType.SCREEN)
+            run(["xdotool", "mousemove", str(e.x + e.width // 2), str(e.y + e.height // 2), "click", "1"])
+        except Exception as e:  # noqa: BLE001
+            return 500, {"shared": False, "error": f"cannot choose the window: {e}"}
+        time.sleep(0.5)
+        go = self.find(
+            picker, lambda n: self.role(n) == "push button" and self.name(n).startswith("Share") and self.showing(n)
+        )
+        if go is None or not self.press(go):
+            return 500, {"shared": False, "error": "no Share button in the picker"}
+        for _ in range(30):
+            time.sleep(0.3)
+            if self.stop_share_button() is not None:
+                board_layer(title, front=True)
+                run(["xdotool", "mousemove", "1919", "1079"])
+                return 200, {"shared": True}
+        return 500, {"shared": False, "error": "the share did not start"}
+
+    def share_stop(self, title: str = "") -> tuple[int, dict]:
+        button = self.stop_share_button()
+        if button is None:
+            return 200, {"stopped": True, "already": True}
+        self.press(button)
+        for _ in range(20):
+            time.sleep(0.3)
+            if self.stop_share_button() is None:
+                if title:
+                    board_layer(title, front=False)
+                maximize_meeting()  # Zoom brings the meeting window back at its normal size
+                return 200, {"stopped": True}
+        return 500, {"stopped": False, "error": "the share did not stop"}
+
     def press_named(self, title: str, roles: tuple[str, ...] | None = None) -> bool:
         for f in self.frames():
             if not self.showing(f):
@@ -706,9 +800,15 @@ def handle(method: str, path: str, q: dict) -> tuple[int, dict]:
         return 200, {"windows": []}
     if (method, path) == ("GET", "/screen"):
         return screen_jpeg()
+    if (method, path) == ("POST", "/board"):
+        return board_show(q.get("_body", ""))
     if z is None:
         return 503, {"error": "AT-SPI is not available"}
     with z.lock:
+        if (method, path) == ("POST", "/share"):
+            return z.share(q.get("title", ""))
+        if (method, path) == ("POST", "/share-stop"):
+            return z.share_stop(read_json(CURRENT).get("board") or "")
         if (method, path) == ("GET", "/state"):
             return 200, z.state(debug=q.get("debug") == "1")
         if (method, path) == ("GET", "/participants"):
@@ -788,6 +888,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "token"})
         u = urllib.parse.urlsplit(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query, keep_blank_values=True).items()}
+        length = int(self.headers.get("Content-Length") or 0)
+        if method == "POST" and 0 < length <= 1_000_000:  # /board: the board's Markdown
+            q["_body"] = self.rfile.read(length).decode("utf-8", "replace")
         try:
             status, body = handle(method, u.path, q)
         except Exception as e:  # noqa: BLE001
@@ -848,8 +951,10 @@ def face_page_params(face: dict | None) -> dict:
     return {"face": "flashhead", **face, "face_token": key}
 
 
-def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None) -> str:
+def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None, board: str = "") -> str:
     q = {
+        # the board window's title; its text goes through the helper (the board is another Chrome, on Zoom's screen)
+        **({"board": board, "board_via": "control"} if board else {}),
         "anima": anima,
         "title": title,
         "meeting_id": meeting_id,
@@ -862,8 +967,106 @@ def bridge_url(anima: str, meeting_id: str, title: str, face: dict | None) -> st
     return f"{SERVER}/meeting.html?" + urllib.parse.urlencode(q)
 
 
-def bridge_prefs() -> None:
-    path = BROWSER_DIR / "Default/Preferences"
+def board_title(display: str) -> str:
+    return f"{display}のボード"
+
+
+def board_pid() -> int | None:
+    for pid, command in processes(f"--user-data-dir={BOARD_DIR}"):
+        if "--type=" not in command and "chrome" in command:
+            return pid
+    return None
+
+
+def stop_board() -> None:
+    if unit_active("anima-board.service"):
+        run(["systemctl", "--user", "stop", "anima-board.service"], timeout=30)
+    pid = board_pid()
+    if pid:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    run(["systemctl", "--user", "reset-failed", "anima-board.service"])
+
+
+def board_layer(title: str, front: bool) -> None:
+    """While shared the board lies over Zoom's other windows (Zoom blacks out what covers it); otherwise under
+    them, so that it never hides the meeting window the anima looks at."""
+    run(["wmctrl", "-F", "-r", title, "-b", "remove,below" if front else "add,below"])
+    if front:
+        run(["wmctrl", "-F", "-a", title])
+
+
+def start_board(title: str) -> bool:
+    """The board window: /meeting-board.html in its own Chrome on Zoom's screen. Unshared until the anima writes."""
+    stop_board()
+    BOARD_DIR.mkdir(parents=True, exist_ok=True)
+    bridge_prefs(BOARD_DIR)  # no translate bar on the shared board
+    x, y, w, h = BOARD_RECT
+    url = f"{SERVER}/meeting-board.html?" + urllib.parse.urlencode({"title": title, "x": x, "y": y, "w": w, "h": h})
+    cmd = [
+        "systemd-run",
+        "--user",
+        "--unit=anima-board",
+        "--collect",
+        "--quiet",
+        f"--setenv=DISPLAY={ZOOM_DISPLAY}",
+        f"--setenv=XDG_RUNTIME_DIR={RUN}",
+        f"--setenv=DBUS_SESSION_BUS_ADDRESS=unix:path={RUN}/bus",
+        CHROME_BIN,
+        f"--user-data-dir={BOARD_DIR}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--test-type",
+        "--password-store=basic",
+        f"--remote-debugging-port={BOARD_CDP_PORT}",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--disable-background-timer-throttling",
+        "--disable-features=Translate,MediaRouter",
+        f"--window-position={x},{y}",
+        f"--window-size={w},{h}",
+        f"--app={url}",
+    ]
+    if run(cmd, timeout=30).returncode != 0:
+        return False
+    for _ in range(40):
+        time.sleep(0.5)
+        if board_pid() and _page_ws(quiet=True, port=BOARD_CDP_PORT, page="meeting-board.html"):
+            time.sleep(1)
+            board_layer(title, front=False)
+            return True
+    return False
+
+
+def board_show(text: str) -> tuple[int, dict]:
+    """Put the Markdown on the board window (the whole board; "" empties it)."""
+    if not board_pid():
+        return 409, {"shown": False, "error": "no board window"}
+    try:
+        result = cdp_call(
+            "Runtime.evaluate",
+            {
+                "expression": f"window.animaBoard.show({json.dumps(text)}).then(() => true)",
+                "returnByValue": True,
+                "awaitPromise": True,
+            },
+            port=BOARD_CDP_PORT,
+            page="meeting-board.html",
+        )
+    except Exception as e:  # noqa: BLE001
+        return 500, {"shown": False, "error": f"{type(e).__name__}: {e}"}
+    if result.get("result", {}).get("value") is True:
+        return 200, {"shown": True}
+    return 500, {
+        "shown": False,
+        "error": str(result.get("exceptionDetails", {}).get("text") or "the board did not answer"),
+    }
+
+
+def bridge_prefs(profile: Path = BROWSER_DIR) -> None:
+    path = profile / "Default/Preferences"
     prefs = read_json(path)
     prefs.setdefault("translate", {})["enabled"] = False  # keep the translate bar out of the camera picture
     prefs.setdefault("profile", {})["exit_type"] = "Normal"  # no "didn't shut down correctly" bar
@@ -934,23 +1137,23 @@ def start_bridge(url: str) -> int:
     return 0
 
 
-def _page_ws(quiet: bool = False) -> str:
+def _page_ws(quiet: bool = False, port: int = CDP_PORT, page: str = "meeting.html") -> str:
     try:
-        tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json", timeout=5))
-        return next(t for t in tabs if "meeting.html" in t.get("url", ""))["webSocketDebuggerUrl"]
+        tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=5))
+        return next(t for t in tabs if page in t.get("url", ""))["webSocketDebuggerUrl"]
     except Exception:  # noqa: BLE001
         if quiet:
             return ""
         raise
 
 
-def cdp_call(method: str, params: dict) -> dict:
+def cdp_call(method: str, params: dict, port: int = CDP_PORT, page: str = "meeting.html") -> dict:
     import asyncio
 
     import websockets
 
     async def go() -> dict:
-        async with websockets.connect(_page_ws(), max_size=2**26) as ws:
+        async with websockets.connect(_page_ws(port=port, page=page), max_size=2**26) as ws:
             await ws.send(json.dumps({"id": 1, "method": method, "params": params}))
             while True:
                 m = json.loads(await asyncio.wait_for(ws.recv(), 30))
@@ -1040,7 +1243,8 @@ def cmd_join(anima: str | None, url: str | None, title: str, face: dict | None) 
     log("Camera (:98 screen → /dev/video10)")
     run(["systemctl", "--user", "start", "anima-camera.service"], timeout=30)
     log(f"Meeting page ({anima}'s ears, voice and face{', face mode: ' + str(face.get('face')) if face else ''})")
-    start_bridge(bridge_url(anima, meeting_id, title, face))
+    board = board_title(display)
+    start_bridge(bridge_url(anima, meeting_id, title, face, board=board))
     STATE.mkdir(parents=True, exist_ok=True)
     CURRENT.write_text(
         json.dumps(
@@ -1050,10 +1254,13 @@ def cmd_join(anima: str | None, url: str | None, title: str, face: dict | None) 
                 "title": title,
                 "url": url,
                 "joined_at": datetime.now().isoformat(timespec="seconds"),
+                "board": board,
             },
             ensure_ascii=False,
         )
     )
+    if not start_board(board):
+        log("The board window did not open (the anima cannot share its board in this meeting)")
     time.sleep(3)
     log(f"Joining Zoom: meeting {meeting_id} (display name {display}（AI）)")
     start_zoom(zoom_url)
@@ -1094,6 +1301,7 @@ def cmd_leave() -> None:
     control("POST", "/leave", timeout=40)
     quit_zoom()
     stop_bridge()
+    stop_board()
     run(["systemctl", "--user", "stop", "anima-camera.service"], timeout=30)
     CURRENT.unlink(missing_ok=True)
     log(f"Closed Zoom, meeting page and camera (meeting-end notice to {who or 'the anima'} in 90 s if anyone spoke)")
