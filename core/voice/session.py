@@ -25,6 +25,7 @@ from typing import Any
 
 from core.i18n import t
 from core.voice.emotion_style import EmotionStyle, VoiceChannel, emotion_style_for, reads_latin
+from core.voice.front import meeting_leave_tool
 from core.voice.front_conversation import (
     ASK_ANIMA_DELEGATION_NOTE as ASK_ANIMA_DELEGATION_NOTE,
 )
@@ -412,6 +413,7 @@ class VoiceSession:
         self._meeting_queue: asyncio.Queue[tuple[bytes, str, datetime.datetime]] | None = None
         self._meeting_worker: asyncio.Task[None] | None = None
         self._meeting_reply_task: asyncio.Task[None] | None = None
+        self._meeting_leave_task: asyncio.Task[None] | None = None
         # calls heard while busy, answered together once the current reply is over
         self._meeting_pending: list[tuple[str, str]] = []
         self._meeting_pending_task: asyncio.Task[None] | None = None
@@ -869,6 +871,21 @@ class VoiceSession:
             return
         self._meeting_screen = True
         self._meeting.set_page(self._ask_page, board=board)
+        self._front_conversation.add_tool(meeting_leave_tool(), self._front_leave_meeting)
+
+    def _front_leave_meeting(self, _args: dict) -> str:
+        """The front lane's meeting_leave: ask the bridge page to leave once the reply has been spoken."""
+        meeting = self._meeting
+        if meeting is None:
+            return t("zoom.front_leave_failed", error="not in a meeting")
+
+        async def leave() -> None:
+            result = await meeting.request_leave()
+            if not result.get("leaving"):
+                logger.warning("meeting: the front lane could not leave anima=%s: %s", self._anima_name, result)
+
+        self._meeting_leave_task = asyncio.get_running_loop().create_task(leave())
+        return t("zoom.front_leave_started")
 
     async def _ask_page(self, event: dict[str, Any], wait_sec: float) -> dict[str, Any] | None:
         """Send the bridge page a request and wait for its answer (None when none comes in time)."""
@@ -1022,6 +1039,7 @@ class VoiceSession:
             # a reconnected bridge may already have put its own page there
             if self._meeting._page == self._ask_page:
                 self._meeting.set_page(None)
+            self._front_conversation.remove_tool("meeting_leave")
             if ended:
                 await self._meeting.close()
             else:

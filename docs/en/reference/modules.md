@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=9f3e0443b82144e572c097f337ea1cf6e287af6d73f73b73449534dfe715cde9 generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=601c85e71a3c70de75797757f00c32311fa9129d2ecc5d1db028e0ba98d6377e generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Module List
 
@@ -435,7 +435,7 @@ Translation catalogs and language selection.
 | `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
-| `core.i18n.strings.zoom` | 221 | — |
+| `core.i18n.strings.zoom` | 239 | — |
 
 ## `core.i18n.strings`
 
@@ -1099,12 +1099,12 @@ Voice input/output and voice dialogue.
 | `core.voice` | 7 | Voice chat subsystem — STT, TTS, and session orchestration. |
 | `core.voice.audio_codec` | 183 | — |
 | `core.voice.emotion_style` | 141 | — |
-| `core.voice.front` | 385 | Voice front lane — lightweight speech-first chat path via a local LLM. |
-| `core.voice.front_conversation` | 697 | Transport-agnostic front-lane conversation and delegation handling. |
+| `core.voice.front` | 400 | Voice front lane — lightweight speech-first chat path via a local LLM. |
+| `core.voice.front_conversation` | 707 | Transport-agnostic front-lane conversation and delegation handling. |
 | `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 2226 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session` | 2244 | Voice session — STT -> Chat -> TTS orchestration. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |
