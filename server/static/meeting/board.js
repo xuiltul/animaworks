@@ -84,6 +84,8 @@ async function render(text) {
 }
 
 window.addEventListener('resize', fit);
+// for a helper that drives this window from outside (no bridge page in this browser)
+window.animaBoard = { show: (text) => render(String(text ?? '')) };
 
 const channel = new BroadcastChannel(BOARD_CHANNEL);
 channel.onmessage = async ({ data } = {}) => {
