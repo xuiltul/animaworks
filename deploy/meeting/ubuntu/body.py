@@ -33,6 +33,9 @@ How it works (everything inside this VM):
            Linux sends the whole screen with everything but the shared window masked, and blacks out its own windows
            where they lie over it: while shared the board fills the screen, and Zoom's sharing toolbar, preview,
            video strip and annotation button are moved off the screen or hidden
+           Zoom also hides the meeting window while it shares: the helper brings it back ("Show meeting") and
+           keeps it under the board, so the chat, the participants, Leave and the picture of the meeting the Anima
+           looks at (read through Composite, as the window is covered) go on working
   Meeting page  http://127.0.0.1:18500/meeting.html (port 18500 in the VM is forwarded with ssh -R to animaworks
                 on linux-host, by anima-meeting-ubuntu-tunnel.service under systemd --user on linux-host)
 Rebuild: copy deploy/meeting/ubuntu/ (setup.sh, units/, this body.py) into the VM and run setup.sh
@@ -83,6 +86,7 @@ SHARE_MOVE, SHARE_HIDE = ("as_toolbar",), ("annotate_toolbar", "zoom_linux_float
 SHARE_PICKER = "Select a window or an application that you want to share"
 SHARE_STOP = ("stop share", "stop sharing")
 SHARE_BAR = "as_toolbar"  # the frame of Zoom's toolbar while sharing
+SHARE_MEETING = "Show meeting"  # on that toolbar: brings the hidden meeting window back ("Hide meeting" once shown)
 ZOOM_DISPLAY, PAGE_DISPLAY = ":99", ":98"
 PAGE_SIZE = (1280, 720)
 EARS_SINK, EARS_MIC = "anima_ears", "anima_ears_mic"  # Zoom speaker → meeting-page mic
@@ -355,7 +359,7 @@ class Zoom:
         tb = self.toolbar(m) if m is not None else {}
         if "leave" in tb or (m is not None and self.name(m) == SHARE_BAR):
             out["meeting"] = True
-            out["sharing"] = "leave" not in tb
+            out["sharing"] = self.sharing_bar() is not None
             if "mic" in tb:
                 out["audio"] = True
                 out["muted"] = self.name(tb["mic"]) == "Unmute"
@@ -610,6 +614,24 @@ class Zoom:
                 return n
         return None
 
+    def meeting_under_board(self, title: str) -> bool:
+        """Zoom hides the meeting window while it shares; "Show meeting" on the sharing toolbar brings it back. Under
+        the board it stays out of the shared picture, and the chat, the participants, Leave and the anima's view of
+        the meeting work as they do without a share."""
+        bar = self.sharing_bar()
+        button = bar and self.find(bar, lambda n: self.role(n) == "push button" and self.name(n) == SHARE_MEETING)
+        if not button or not self.press(button):
+            return False
+        for _ in range(40):
+            time.sleep(0.1)
+            wid = meeting_window_id()
+            if wid:
+                run(["wmctrl", "-i", "-r", wid, "-b", "add,below"])
+                maximize_meeting()
+                board_layer(title, front=True)
+                return True
+        return False
+
     def share_picker(self):
         return next((f for f in self.frames() if self.name(f) == SHARE_PICKER and self.showing(f)), None)
 
@@ -663,6 +685,7 @@ class Zoom:
             if self.stop_share_button() is not None:
                 board_layer(title, front=True)
                 run(["xdotool", "mousemove", "1919", "1079"])
+                self.meeting_under_board(title)
                 clear_shared_screen()
                 return 200, {"shared": True}
         return 500, {"shared": False, "error": "the share did not start"}
@@ -677,6 +700,7 @@ class Zoom:
             if self.stop_share_button() is None:
                 if title:
                     board_layer(title, front=False)
+                run(["wmctrl", "-i", "-r", meeting_window_id(), "-b", "remove,below"])
                 maximize_meeting()  # Zoom brings the meeting window back at its normal size
                 return 200, {"stopped": True}
         return 500, {"stopped": False, "error": "the share did not stop"}
@@ -750,13 +774,55 @@ def meeting_window_id() -> str:
     return ""
 
 
+def window_picture(wid: str, out: str, *convert: str) -> subprocess.CompletedProcess:
+    """A picture of the meeting window. While the board is shared the window lies under the board, and X has the
+    pixels of a covered window only while the window is redirected (Composite): `grab` does that."""
+    if run(["xdotool", "search", "--onlyvisible", "--name", f"^{SHARE_BAR}$"]).stdout.split():
+        return run([sys.executable, __file__, "grab", wid, out, *convert], timeout=30)
+    return run(["import", "-silent", "-window", wid, *convert, out], timeout=30)
+
+
+def cmd_grab(wid: int, out: str, convert: list[str]) -> None:
+    import ctypes
+
+    class XImage(ctypes.Structure):
+        _fields_ = [(k, ctypes.c_int) for k in ("width", "height", "xoffset", "format")]
+        _fields_ += [("data", ctypes.c_void_p)]
+        _fields_ += [(k, ctypes.c_int) for k in ("byte_order", "unit", "bit_order", "pad", "depth", "bytes_per_line")]
+
+    x, composite = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXcomposite.so.1")
+    x.XOpenDisplay.restype = ctypes.c_void_p
+    x.XGetImage.restype = ctypes.POINTER(XImage)
+    x.XGetImage.argtypes = [ctypes.c_void_p, ctypes.c_ulong, *[ctypes.c_int] * 2, *[ctypes.c_uint] * 2]
+    x.XGetImage.argtypes += [ctypes.c_ulong, ctypes.c_int]
+    x.XGetGeometry.argtypes = [ctypes.c_void_p, ctypes.c_ulong, *[ctypes.c_void_p] * 7]
+    composite.XCompositeRedirectWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int]
+    composite.XCompositeNameWindowPixmap.restype = ctypes.c_ulong
+    composite.XCompositeNameWindowPixmap.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    display = x.XOpenDisplay(ZOOM_DISPLAY.encode())
+    if not display:
+        die("Cannot open the display", ZOOM_DISPLAY)
+    composite.XCompositeRedirectWindow(display, wid, 0)  # until this process ends
+    x.XSync(ctypes.c_void_p(display), 0)
+    time.sleep(0.6)  # Zoom draws the window again
+    root, n, w, h = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_uint(), ctypes.c_uint()
+    x.XGetGeometry(display, wid, *[ctypes.byref(v) for v in (root, n, n, w, h, n, n)])
+    image = x.XGetImage(display, composite.XCompositeNameWindowPixmap(display, wid), 0, 0, w, h, 0xFFFFFFFF, 2)
+    if not image:
+        die("Cannot read the window", wid)
+    raw = ctypes.string_at(image.contents.data, image.contents.bytes_per_line * image.contents.height)
+    size = f"{image.contents.bytes_per_line // 4}x{image.contents.height}"
+    cmd = ["convert", "-size", size, "-depth", "8", "bgra:-", "-alpha", "off", *convert, out]
+    sys.exit(subprocess.run(cmd, input=raw, timeout=30, check=False).returncode)
+
+
 def screen_jpeg() -> tuple[int, dict]:
     wid = meeting_window_id()
     if not wid:
         return 409, {"error": "no meeting window"}
     out = STATE / "screen.jpg"
     STATE.mkdir(parents=True, exist_ok=True)
-    done = run(["import", "-silent", "-window", wid, "-resize", "1600x>", "-quality", "70", f"jpeg:{out}"], timeout=30)
+    done = window_picture(wid, f"jpeg:{out}", "-resize", "1600x>", "-quality", "70")
     if done.returncode != 0 or not out.is_file():
         return 500, {"error": "capture failed: " + done.stderr.strip()[-200:]}
     size = run(["identify", "-format", "%w %h", str(out)]).stdout.split()
@@ -1413,7 +1479,7 @@ def cmd_shot(out: str | None) -> None:
         print(camera)
     wid = meeting_window_id()
     zoom = page.with_name(page.stem.replace("-page", "") + "-zoom.png")
-    if wid and run(["import", "-silent", "-window", wid, str(zoom)]).returncode == 0:
+    if wid and window_picture(wid, str(zoom)).returncode == 0:
         print(zoom)
 
 
@@ -1484,6 +1550,8 @@ def main(argv: list[str]) -> None:
         cmd_doctor()
     elif cmd == "shot":
         cmd_shot(args[0] if args else None)
+    elif cmd == "grab" and len(args) >= 2 and args[0].isdigit():
+        cmd_grab(int(args[0]), args[1], args[2:])
     elif cmd in ("mic", "video"):
         want = args[0] if args else None
         if want not in (None, "on", "off"):
