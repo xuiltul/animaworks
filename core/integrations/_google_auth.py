@@ -128,6 +128,39 @@ class GoogleOAuth:
             logger.warning("MCP token load error: %s", exc)
             return None
 
+    def _saved_token_scopes(self) -> list[str] | None:
+        try:
+            data = json.loads(self.token_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        scopes = data.get("scopes") if isinstance(data, dict) else None
+        if isinstance(scopes, str):
+            scopes = scopes.split()
+        if isinstance(scopes, list) and scopes and all(isinstance(scope, str) for scope in scopes):
+            return scopes
+        return None
+
+    def _load_saved_token(self, credentials_cls: Any) -> Any:
+        """Load the saved token with the scopes it was granted.
+
+        Loading it with ``self.scopes`` makes the refresh ask for those scopes, and Google
+        rejects that with ``invalid_scope`` whenever they differ from the grant, even when the
+        granted scopes cover the same calls (gmail.modify + gmail.send vs gmail.compose).
+        """
+        granted = self._saved_token_scopes()
+        if not granted:
+            return credentials_cls.from_authorized_user_file(str(self.token_path), self.scopes)
+        missing = sorted(set(self.scopes) - set(granted))
+        if missing:
+            logger.warning(
+                "Saved Google token for %s was granted other scopes than requested (missing: %s); "
+                "calls that need them may fail with 403. Re-authorize with %s=1 to align them.",
+                self.tool_name,
+                ", ".join(missing),
+                INTERACTIVE_ENV,
+            )
+        return credentials_cls.from_authorized_user_file(str(self.token_path), granted)
+
     def _persist_token(self, creds: Any, *, initial_auth: bool = False) -> None:
         create_parent = self.create_parent_on_initial_auth if initial_auth else self.create_parent_on_refresh
         best_effort = self.best_effort_initial_persist if initial_auth else self.best_effort_refresh_persist
@@ -157,7 +190,7 @@ class GoogleOAuth:
         creds = self._load_mcp_token(Credentials) if self.mcp_token_path else None
 
         if not creds and self.token_path.exists():
-            creds = Credentials.from_authorized_user_file(str(self.token_path), self.scopes)
+            creds = self._load_saved_token(Credentials)
 
         if creds and creds.valid:
             return creds

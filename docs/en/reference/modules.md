@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=ef4dbce7ba47e3e1842202b6c6ae8163a34e974b11af307026eb23e59ba59599 generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=bcffc147bef02dc7afa13ddb9f455a41a53e02629d8cb7692120e3efd025ee2c generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Module List
 
@@ -483,7 +483,7 @@ Implementation of external service integrations and animaworks-tool.
 | `core.integrations._discord_client（非公開）` | 47 | Backward-compatible Discord client import path. |
 | `core.integrations._discord_cli（非公開）` | 297 | Standalone CLI entry point for Discord tools. |
 | `core.integrations._discord_markdown（非公開）` | 138 | Discord markup helpers: plain-text cleanup and length limits. |
-| `core.integrations._google_auth（非公開）` | 207 | Shared OAuth2 credential handling for Google integrations. |
+| `core.integrations._google_auth（非公開）` | 240 | Shared OAuth2 credential handling for Google integrations. |
 | `core.integrations._image_clients（非公開）` | 93 | API clients and shared constants for image/3D generation. |
 | `core.integrations._image_cli（非公開）` | 371 | CLI entry point for ``animaworks-tool image_gen``. |
 | `core.integrations._image_glb（非公開）` | 473 | GLB/FBX asset conversion, optimisation, and compression. |
