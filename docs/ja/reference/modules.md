@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: f7edfe7fbd75d6eb5f49917839ba89544bbba8ab9abc913a36010ae288c43046 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: d9d7b4ffc559b7d3d56a4decafb00f1d5ca0cc7baa4ee2a80283ecb050dfacd1 -->
 
 # モジュール一覧
 
@@ -483,7 +483,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.integrations._discord_client（非公開）` | 47 | Backward-compatible Discord client import path. |
 | `core.integrations._discord_cli（非公開）` | 297 | Standalone CLI entry point for Discord tools. |
 | `core.integrations._discord_markdown（非公開）` | 138 | Discord markup helpers: plain-text cleanup and length limits. |
-| `core.integrations._google_auth（非公開）` | 207 | Shared OAuth2 credential handling for Google integrations. |
+| `core.integrations._google_auth（非公開）` | 240 | Shared OAuth2 credential handling for Google integrations. |
 | `core.integrations._image_clients（非公開）` | 93 | API clients and shared constants for image/3D generation. |
 | `core.integrations._image_cli（非公開）` | 371 | CLI entry point for ``animaworks-tool image_gen``. |
 | `core.integrations._image_glb（非公開）` | 473 | GLB/FBX asset conversion, optimisation, and compression. |
