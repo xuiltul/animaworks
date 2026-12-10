@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,21 @@ from core.credentials import get_credential
 from core.integrations._base import ToolConfigError
 
 logger = logging.getLogger(__name__)
+
+# The browser-based consent flow only runs when a person asks for it. Agents call
+# these integrations from cron and heartbeats; an unattended flow opened a browser
+# tab on every call and then blocked forever waiting for a redirect that never came.
+INTERACTIVE_ENV = "ANIMAWORKS_GOOGLE_OAUTH_INTERACTIVE"
+INTERACTIVE_TIMEOUT_SECONDS = 300
+
+
+class GoogleReauthRequired(ToolConfigError):
+    """Saved Google credentials are missing or unusable and a person must re-authorize."""
+
+
+def interactive_auth_requested() -> bool:
+    """True when the caller explicitly allowed the browser consent flow."""
+    return os.environ.get(INTERACTIVE_ENV, "").strip().lower() in {"1", "true", "yes"}
 
 
 class GoogleOAuth:
@@ -147,7 +163,16 @@ class GoogleOAuth:
             return creds
 
         if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
+            from google.auth.exceptions import RefreshError
+
+            try:
+                creds.refresh(Request())
+            except RefreshError as exc:
+                raise GoogleReauthRequired(
+                    f"Google OAuth for {self.tool_name} could not refresh the saved token ({exc}). "
+                    f"A person must re-authorize: run the same command once in a terminal with "
+                    f"{INTERACTIVE_ENV}=1. Retrying without it will not help."
+                ) from exc
             self._persist_token(creds)
             return creds
 
@@ -167,9 +192,16 @@ class GoogleOAuth:
         else:
             raise self._missing_credentials()
 
-        flow_args = {"port": 0}
-        if self.open_browser:
-            flow_args["open_browser"] = True
-        creds = flow.run_local_server(**flow_args)
+        if not interactive_auth_requested():
+            raise GoogleReauthRequired(
+                f"Google OAuth for {self.tool_name} needs a person to re-authorize: there is no usable "
+                f"saved token ({self.token_path}). Run the same command once in a terminal with "
+                f"{INTERACTIVE_ENV}=1 to open the consent page. Retrying without it will not help."
+            )
+        creds = flow.run_local_server(
+            port=0,
+            open_browser=self.open_browser,
+            timeout_seconds=INTERACTIVE_TIMEOUT_SECONDS,
+        )
         self._persist_token(creds, initial_auth=True)
         return creds
