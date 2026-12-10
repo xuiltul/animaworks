@@ -700,7 +700,7 @@
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "f266e87ccb7aa01dc332ebc040399cc9a4681962849740504e98f5cc86c9a97a",
+      "source_sha256": "255b3651184d6323d4e39ce09e7ce42a23eac5e97e8acdee42b5f6022eb098e4",
       "statuses": [
         "translated"
       ],
@@ -1234,7 +1234,7 @@
         "7c750d6c7e848efedd5807ec4390a0efc2dcb959d3d3e94516934526e693d3cc",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6ded38aaf4970350426e5888240d6fe04aa0142ddb2e1225bde9212f8eb72871",
-        "5f24fe59cadba80c0bec4146181bcbd98a1621a029c85f0c0953f7c11ddc9cbf",
+        "fbd7591c7ab4d8720beb8191669363575e56bda6effc65b044ce4d80542650ed",
         "291b5524f7f28aff94167cdc4c077d5649ed529f1558bcc868204ed1d07d2291",
         "6b5e8211ff14310786c2a5cc9abc651a2a0c95281aec6ea33ab72d549b0c44ad",
         "7d3e59d60a5472510a4dc9464f7c8326ca756c1f2a14634cffe5b6fe0358641b",
@@ -1278,7 +1278,7 @@
         "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "ef4dbce7ba47e3e1842202b6c6ae8163a34e974b11af307026eb23e59ba59599",
+      "source_sha256": "bcffc147bef02dc7afa13ddb9f455a41a53e02629d8cb7692120e3efd025ee2c",
       "statuses": [
         "translated",
         "translated",
@@ -2172,7 +2172,7 @@
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "f266e87ccb7aa01dc332ebc040399cc9a4681962849740504e98f5cc86c9a97a",
+      "source_sha256": "255b3651184d6323d4e39ce09e7ce42a23eac5e97e8acdee42b5f6022eb098e4",
       "statuses": [
         "translated"
       ],
@@ -2706,7 +2706,7 @@
         "7c750d6c7e848efedd5807ec4390a0efc2dcb959d3d3e94516934526e693d3cc",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6ded38aaf4970350426e5888240d6fe04aa0142ddb2e1225bde9212f8eb72871",
-        "5f24fe59cadba80c0bec4146181bcbd98a1621a029c85f0c0953f7c11ddc9cbf",
+        "fbd7591c7ab4d8720beb8191669363575e56bda6effc65b044ce4d80542650ed",
         "291b5524f7f28aff94167cdc4c077d5649ed529f1558bcc868204ed1d07d2291",
         "6b5e8211ff14310786c2a5cc9abc651a2a0c95281aec6ea33ab72d549b0c44ad",
         "7d3e59d60a5472510a4dc9464f7c8326ca756c1f2a14634cffe5b6fe0358641b",
@@ -2750,7 +2750,7 @@
         "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "ef4dbce7ba47e3e1842202b6c6ae8163a34e974b11af307026eb23e59ba59599",
+      "source_sha256": "bcffc147bef02dc7afa13ddb9f455a41a53e02629d8cb7692120e3efd025ee2c",
       "statuses": [
         "translated",
         "translated",
