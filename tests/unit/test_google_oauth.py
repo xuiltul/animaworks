@@ -149,6 +149,83 @@ def test_gmail_prefers_mcp_token_to_saved_token(client_cls, _scopes, env_prefix,
     assert creds.refresh_token == "mcp-refresh-token"
 
 
+def _gmail_with_client_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> GmailClient:
+    monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("GMAIL_CLIENT_ID", "env-client-id")
+    monkeypatch.setenv("GMAIL_CLIENT_SECRET", "env-client-secret")
+    return _new_client(GmailClient, tmp_path)
+
+
+def test_unattended_auth_raises_instead_of_opening_browser(tmp_path, monkeypatch):
+    from core.integrations._google_auth import INTERACTIVE_ENV, GoogleReauthRequired
+
+    monkeypatch.delenv(INTERACTIVE_ENV, raising=False)
+    client = _gmail_with_client_config(tmp_path, monkeypatch)
+
+    with (
+        patch("google_auth_oauthlib.flow.InstalledAppFlow.run_local_server") as run_local_server,
+        patch("webbrowser.open") as browser_open,
+        pytest.raises(GoogleReauthRequired, match=INTERACTIVE_ENV),
+    ):
+        client._get_credentials()
+
+    run_local_server.assert_not_called()
+    browser_open.assert_not_called()
+
+
+def test_interactive_auth_opens_browser_with_timeout(tmp_path, monkeypatch):
+    from core.integrations._google_auth import INTERACTIVE_ENV, INTERACTIVE_TIMEOUT_SECONDS
+
+    monkeypatch.setenv(INTERACTIVE_ENV, "1")
+    client = _gmail_with_client_config(tmp_path, monkeypatch)
+    creds = MagicMock()
+    creds.to_json.return_value = '{"token": "new"}'
+    flow = MagicMock()
+    flow.run_local_server.return_value = creds
+
+    with patch("google_auth_oauthlib.flow.InstalledAppFlow.from_client_config", return_value=flow):
+        assert client._get_credentials() is creds
+
+    flow.run_local_server.assert_called_once_with(
+        port=0, open_browser=True, timeout_seconds=INTERACTIVE_TIMEOUT_SECONDS
+    )
+    assert client.token_path.read_text(encoding="utf-8") == '{"token": "new"}'
+
+
+def test_refresh_failure_requires_reauth(tmp_path, monkeypatch):
+    from google.auth.exceptions import RefreshError
+
+    from core.integrations._google_auth import GoogleReauthRequired
+
+    client = _gmail_with_client_config(tmp_path, monkeypatch)
+    client.token_path.write_text("{}", encoding="utf-8")
+    creds = MagicMock(valid=False, expired=True, refresh_token="refresh-token")
+    creds.refresh.side_effect = RefreshError("invalid_client: The OAuth client was not found.")
+
+    with (
+        patch("google.oauth2.credentials.Credentials.from_authorized_user_file", return_value=creds),
+        patch("google_auth_oauthlib.flow.InstalledAppFlow.run_local_server") as run_local_server,
+        pytest.raises(GoogleReauthRequired, match="invalid_client"),
+    ):
+        client._get_credentials()
+
+    run_local_server.assert_not_called()
+
+
+def test_gmail_cli_exits_3_when_reauth_required(tmp_path, monkeypatch, capsys):
+    from core.integrations import gmail
+    from core.integrations._google_auth import GoogleReauthRequired
+
+    fake = MagicMock()
+    fake._get_credentials.side_effect = GoogleReauthRequired("needs a person")
+    with patch.object(gmail, "GmailClient", return_value=fake), pytest.raises(SystemExit) as exit_info:
+        gmail.cli_main(["sent", "-n", "1"])
+
+    assert exit_info.value.code == 3
+    assert "needs a person" in capsys.readouterr().err
+    fake.get_sent_emails.assert_not_called()
+
+
 @pytest.mark.parametrize(
     ("client_cls", "env_prefix"),
     [

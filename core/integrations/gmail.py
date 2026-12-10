@@ -34,7 +34,7 @@ from typing import Any, cast
 
 from core.integrations._base import dispatch_by_table
 from core.integrations._comm_cli import cli_main_safely
-from core.integrations._google_auth import GoogleOAuth
+from core.integrations._google_auth import GoogleOAuth, GoogleReauthRequired
 
 try:
     from google.auth.transport.requests import Request
@@ -1017,6 +1017,14 @@ def cli_main(argv: list[str] | None = None) -> None:
         sys.exit(1)
 
     client = GmailClient()
+
+    # Check credentials before any API call: the listing methods log and swallow
+    # errors, so without this an unusable token looked like "no mail" or a hang.
+    try:
+        client._get_credentials()
+    except GoogleReauthRequired as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(3)
 
     if args.command == "unread":
         _print_emails(client.get_unread_emails(max_results=args.max_results), "unread")
