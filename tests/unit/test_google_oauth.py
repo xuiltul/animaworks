@@ -192,6 +192,50 @@ def test_interactive_auth_opens_browser_with_timeout(tmp_path, monkeypatch):
     assert client.token_path.read_text(encoding="utf-8") == '{"token": "new"}'
 
 
+_GRANTED_GMAIL_SCOPES = [
+    "https://www.googleapis.com/auth/gmail.modify",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.send",
+]
+
+
+def test_saved_token_loads_with_granted_scopes(tmp_path, monkeypatch, caplog):
+    client = _gmail_with_client_config(tmp_path, monkeypatch)
+    client.token_path.write_text(json.dumps({"scopes": _GRANTED_GMAIL_SCOPES}), encoding="utf-8")
+    creds = MagicMock(valid=True)
+
+    with (
+        caplog.at_level("WARNING", logger="core.integrations._google_auth"),
+        patch("google.oauth2.credentials.Credentials.from_authorized_user_file", return_value=creds) as load,
+    ):
+        assert client._get_credentials() is creds
+
+    load.assert_called_once_with(str(client.token_path), _GRANTED_GMAIL_SCOPES)
+    assert "gmail.compose" in caplog.text
+
+
+def test_saved_token_keeps_granted_scopes_for_refresh(tmp_path, monkeypatch):
+    client = _gmail_with_client_config(tmp_path, monkeypatch)
+    client.token_path.write_text(
+        json.dumps(
+            {
+                "token": "access-token",
+                "refresh_token": "refresh-token",
+                "client_id": "token-client-id",
+                "client_secret": "token-client-secret",
+                "token_uri": "https://oauth2.googleapis.com/token",
+                "scopes": _GRANTED_GMAIL_SCOPES,
+                "expiry": "2999-01-01T00:00:00Z",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    creds = client._get_credentials()
+
+    assert list(creds.scopes) == _GRANTED_GMAIL_SCOPES
+
+
 def test_refresh_failure_requires_reauth(tmp_path, monkeypatch):
     from google.auth.exceptions import RefreshError
 
