@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from core.integrations._base import logger
+from core.integrations._chatwork_redact import redact_message, redact_messages
 from core.integrations._retry import retry_after_from_attr, retry_on_rate_limit
 
 # ── Constants ──────────────────────────────────────────────
@@ -116,15 +117,19 @@ class ChatworkClient:
         return self.get("/contacts")
 
     def get_message(self, room_id: str, message_id: str) -> dict:
-        """Get a single message by ID."""
-        return self.get(f"/rooms/{room_id}/messages/{message_id}")
+        """Get a single message by ID (certificate passwords masked)."""
+        return redact_message(self.get(f"/rooms/{room_id}/messages/{message_id}"))
 
     def get_messages(self, room_id: str, force: bool = False) -> list[dict] | None:
-        """Get messages. force=True to include already-read messages."""
-        return self.get(
+        """Get messages. force=True to include already-read messages.
+
+        Certificate passwords in bodies are masked before anything reads them.
+        """
+        messages = self.get(
             f"/rooms/{room_id}/messages",
             params={"force": 1 if force else 0},
         )
+        return redact_messages(messages) if isinstance(messages, list) else messages
 
     def delete_message(self, room_id: str, message_id: str) -> dict | None:
         """Delete a message by ID."""

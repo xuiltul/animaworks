@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=bcffc147bef02dc7afa13ddb9f455a41a53e02629d8cb7692120e3efd025ee2c generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=12266efc975baee220bcd3352a6bb2efe99df0b6cb2b0377566b3a720bd6e1ad generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # Module List
 
@@ -473,11 +473,12 @@ Implementation of external service integrations and animaworks-tool.
 | `core.integrations._async_compat（非公開）` | 41 | Async compatibility helpers for tools with synchronous HTTP clients. |
 | `core.integrations._base（非公開）` | 200 | — |
 | `core.integrations._cache（非公開）` | 172 | Shared SQLite message cache base class for communication tools. |
-| `core.integrations._chatwork_cache（非公開）` | 324 | SQLite message cache for Chatwork offline search and unreplied detection. |
-| `core.integrations._chatwork_client（非公開）` | 235 | HTTP client for the Chatwork v2 API. |
+| `core.integrations._chatwork_cache（非公開）` | 329 | SQLite message cache for Chatwork offline search and unreplied detection. |
+| `core.integrations._chatwork_client（非公開）` | 240 | HTTP client for the Chatwork v2 API. |
 | `core.integrations._chatwork_cli（非公開）` | 633 | Standalone CLI entry point for the Chatwork tool. |
 | `core.integrations._chatwork_identity（非公開）` | 76 | Chatwork identity and delegation resolution. |
 | `core.integrations._chatwork_markdown（非公開）` | 162 | Markdown-to-Chatwork format conversion utilities. |
+| `core.integrations._chatwork_redact（非公開）` | 51 | Mask shared-device certificate passwords in Chatwork message bodies. |
 | `core.integrations._comm_cli（非公開）` | 64 | — |
 | `core.integrations._discord_cache（非公開）` | 293 | SQLite message cache for Discord (offline search, sync state). |
 | `core.integrations._discord_client（非公開）` | 47 | Backward-compatible Discord client import path. |
@@ -1197,7 +1198,7 @@ Voice input/output and voice dialogue.
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
 | `server.routes.voice` | 334 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
-| `server.routes.webhooks` | 518 | — |
+| `server.routes.webhooks` | 519 | — |
 | `server.routes.websocket_route` | 50 | — |
 
 ## `server.services`

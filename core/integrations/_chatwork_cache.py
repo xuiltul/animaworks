@@ -18,6 +18,7 @@ from pathlib import Path
 from core.exceptions import ToolConfigError
 from core.integrations._cache import BaseMessageCache, CacheTable
 from core.integrations._chatwork_client import JST, ChatworkClient
+from core.integrations._chatwork_redact import redact_body, redact_message
 from core.paths import get_data_dir
 from core.platform.atomic_io import atomic_write_json
 from core.platform.env import get_env
@@ -148,6 +149,10 @@ class MessageCache(BaseMessageCache):
     def __init__(self, db_path: Path):
         super().__init__(db_path, _CHATWORK_SCHEMA_SQL)
 
+    def _fetchall_dicts(self, query: str, params: list | tuple = ()) -> list[dict]:
+        # Rows cached before masking was added still hold the value: mask on read too.
+        return [redact_message(row) for row in super()._fetchall_dicts(query, params)]
+
     def upsert_room(self, room: dict):
         self.upsert_rooms([room])
 
@@ -182,7 +187,7 @@ class MessageCache(BaseMessageCache):
                     "room_id": str(room_id),
                     "account_id": str(account.get("account_id", "")),
                     "account_name": account.get("name", ""),
-                    "body": message.get("body", ""),
+                    "body": redact_body(message.get("body", "")),
                     "send_time": send_time,
                     "send_time_jst": dt.strftime("%Y-%m-%d %H:%M:%S"),
                 }
@@ -266,7 +271,7 @@ class MessageCache(BaseMessageCache):
         params.append(limit)
         rows = self.conn.execute(query, params).fetchall()
         for r in rows:
-            d = dict(r)
+            d = redact_message(dict(r))
             key = (d["room_id"], d["message_id"])
             if key not in seen:
                 seen.add(key)
@@ -286,7 +291,7 @@ class MessageCache(BaseMessageCache):
             params2 = list(personal_rooms) + [my_account_id, limit]
             rows2 = self.conn.execute(query2, params2).fetchall()
             for r in rows2:
-                d = dict(r)
+                d = redact_message(dict(r))
                 key = (d["room_id"], d["message_id"])
                 if key not in seen:
                     seen.add(key)
