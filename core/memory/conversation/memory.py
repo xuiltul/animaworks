@@ -125,9 +125,9 @@ class ConversationMemory:
             try:
                 data = json.loads(self._state_path.read_text(encoding="utf-8"))
                 turns = []
-                for t in data.get("turns", []):
-                    raw_records = t.get("tool_records", [])
-                    filtered = {k: v for k, v in t.items() if k != "tool_records"}
+                for raw_turn in data.get("turns", []):
+                    raw_records = raw_turn.get("tool_records", [])
+                    filtered = {k: v for k, v in raw_turn.items() if k != "tool_records"}
                     turn = ConversationTurn(**filtered)
                     turn.tool_records = [ToolRecord(**r) for r in raw_records]
                     turns.append(turn)
