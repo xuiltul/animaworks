@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=bcffc147bef02dc7afa13ddb9f455a41a53e02629d8cb7692120e3efd025ee2c generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=12266efc975baee220bcd3352a6bb2efe99df0b6cb2b0377566b3a720bd6e1ad generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 모듈 목록
 
@@ -473,11 +473,12 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.integrations._async_compat（非公開）` | 41 | 동기식 HTTP 클라이언트를 사용하는 도구를 위한 비동기 호환 헬퍼. |
 | `core.integrations._base（非公開）` | 200 | — |
 | `core.integrations._cache（非公開）` | 172 | 커뮤니케이션 도구를 위한 공유 SQLite 메시지 캐시 기본 클래스. |
-| `core.integrations._chatwork_cache（非公開）` | 324 | Chatwork 오프라인 검색 및 미응답 감지를 위한 SQLite 메시지 캐시. |
-| `core.integrations._chatwork_client（非公開）` | 235 | Chatwork v2 API용 HTTP 클라이언트. |
+| `core.integrations._chatwork_cache（非公開）` | 329 | Chatwork 오프라인 검색 및 미응답 감지를 위한 SQLite 메시지 캐시. |
+| `core.integrations._chatwork_client（非公開）` | 240 | Chatwork v2 API용 HTTP 클라이언트. |
 | `core.integrations._chatwork_cli（非公開）` | 633 | Chatwork 도구의 독립 실행형 CLI 진입점. |
 | `core.integrations._chatwork_identity（非公開）` | 76 | Chatwork 사용자 식별 및 위임 확인. |
 | `core.integrations._chatwork_markdown（非公開）` | 162 | Markdown을 Chatwork 형식으로 변환하는 유틸리티. |
+| `core.integrations._chatwork_redact（非公開）` | 51 | Chatwork 메시지 본문에서 공용 단말 인증서 비밀번호를 가린다. |
 | `core.integrations._comm_cli（非公開）` | 64 | — |
 | `core.integrations._discord_cache（非公開）` | 293 | Discord용 SQLite 메시지 캐시(오프라인 검색, 동기화 상태). |
 | `core.integrations._discord_client（非公開）` | 47 | 이전 버전과 호환되는 Discord 클라이언트 가져오기 경로. |
@@ -1197,7 +1198,7 @@ LLM 사용량 및 비용 기록·집계.
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
 | `server.routes.voice` | 334 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
-| `server.routes.webhooks` | 518 | — |
+| `server.routes.webhooks` | 519 | — |
 | `server.routes.websocket_route` | 50 | — |
 
 ## `server.services`

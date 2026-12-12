@@ -432,6 +432,40 @@ class TestChatworkMessageDelivery:
         assert msg_data["external_channel_id"] == "12345"
         assert msg_data["source_message_id"] == "msg_001"
 
+    @patch("server.routes.webhooks.get_data_dir")
+    @patch("server.routes.webhooks.get_credential", return_value=CHATWORK_TOKEN)
+    @patch("server.routes.webhooks.load_config")
+    def test_certificate_password_is_masked_in_inbox(
+        self, mock_config, mock_cred, mock_data_dir, client, tmp_path,
+    ):
+        shared_dir = tmp_path / "shared"
+        (shared_dir / "inbox" / "kotoha").mkdir(parents=True)
+        mock_data_dir.return_value = tmp_path
+        mock_config.return_value = AnimaWorksConfig(
+            external_messaging=ExternalMessagingConfig(
+                chatwork=ExternalMessagingChannelConfig(enabled=True, anima_mapping={"12345": "kotoha"}),
+            ),
+        )
+        body = json.dumps({
+            "webhook_event_type": "message_created",
+            "webhook_event": {
+                "room_id": 12345,
+                "message_id": "msg_002",
+                "body": "証明書のパスワード: abcd12345 です",
+                "account": {"account_id": 67890, "name": "owner"},
+            },
+        }).encode("utf-8")
+        resp = client.post(
+            "/api/webhooks/chatwork",
+            content=body,
+            headers={"X-ChatWorkWebhookSignature": _chatwork_signature(body)},
+        )
+        assert resp.status_code == 200
+        inbox_files = list((shared_dir / "inbox" / "kotoha").glob("*.json"))
+        assert len(inbox_files) == 1
+        content = json.loads(inbox_files[0].read_text(encoding="utf-8"))["content"]
+        assert content == "証明書のパスワード: ******** です"
+
     @patch("server.routes.webhooks.get_credential", return_value=CHATWORK_TOKEN)
     @patch("server.routes.webhooks.load_config")
     def test_disabled_chatwork_ignores_message(self, mock_config, mock_cred, client):
