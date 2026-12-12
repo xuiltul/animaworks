@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: d9d7b4ffc559b7d3d56a4decafb00f1d5ca0cc7baa4ee2a80283ecb050dfacd1 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: c610c6dee059eda4891ffca1e461ff2865bb8a0d22b645359f841fe2595c804a -->
 
 # モジュール一覧
 
@@ -473,11 +473,12 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.integrations._async_compat（非公開）` | 41 | Async compatibility helpers for tools with synchronous HTTP clients. |
 | `core.integrations._base（非公開）` | 200 | — |
 | `core.integrations._cache（非公開）` | 172 | Shared SQLite message cache base class for communication tools. |
-| `core.integrations._chatwork_cache（非公開）` | 324 | SQLite message cache for Chatwork offline search and unreplied detection. |
-| `core.integrations._chatwork_client（非公開）` | 235 | HTTP client for the Chatwork v2 API. |
+| `core.integrations._chatwork_cache（非公開）` | 329 | SQLite message cache for Chatwork offline search and unreplied detection. |
+| `core.integrations._chatwork_client（非公開）` | 240 | HTTP client for the Chatwork v2 API. |
 | `core.integrations._chatwork_cli（非公開）` | 633 | Standalone CLI entry point for the Chatwork tool. |
 | `core.integrations._chatwork_identity（非公開）` | 76 | Chatwork identity and delegation resolution. |
 | `core.integrations._chatwork_markdown（非公開）` | 162 | Markdown-to-Chatwork format conversion utilities. |
+| `core.integrations._chatwork_redact（非公開）` | 51 | Mask shared-device certificate passwords in Chatwork message bodies. |
 | `core.integrations._comm_cli（非公開）` | 64 | — |
 | `core.integrations._discord_cache（非公開）` | 293 | SQLite message cache for Discord (offline search, sync state). |
 | `core.integrations._discord_client（非公開）` | 47 | Backward-compatible Discord client import path. |
@@ -1197,7 +1198,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.users` | 299 | — |
 | `server.routes.vault_routes` | 536 | — |
 | `server.routes.voice` | 334 | Voice chat WebSocket endpoint; per-Anima status.json settings use shared helpers. |
-| `server.routes.webhooks` | 518 | — |
+| `server.routes.webhooks` | 519 | — |
 | `server.routes.websocket_route` | 50 | — |
 
 ## `server.services`

@@ -27,6 +27,7 @@ from core.config.models import load_config
 from core.credentials import get_credential
 from core.i18n import t
 from core.integrations._base import ToolConfigError
+from core.integrations._chatwork_redact import redact_body
 from core.messaging.messenger import Messenger
 from core.paths import get_data_dir
 
@@ -349,7 +350,7 @@ def create_webhooks_router() -> APIRouter:
                 logger.warning("No anima mapping for Chatwork room %s", room_id)
                 return {"ok": True}
 
-            body_text = webhook_event.get("body", "")
+            body_text = redact_body(webhook_event.get("body", ""))
             account = webhook_event.get("account", {})
             account_id = str(account.get("account_id", ""))
             message_id = str(webhook_event.get("message_id", ""))
