@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert one built-in imagegen strip into the required 384x96 RGBA row.
+"""Convert one built-in imagegen strip into the required RGBA row (4 square frames; 64px contract).
 
 The image model emits a 3:1 canvas even though the source strip is 4:1.  This
 script extracts the magenta work area, removes that key with the installed
@@ -86,7 +86,9 @@ def occupied_bbox(image: Image.Image) -> tuple[int, int, int, int]:
     return bbox
 
 
-def head_metrics(image: Image.Image, band: int = 40) -> tuple[int, int, float]:
+def head_metrics(image: Image.Image, band: int | None = None) -> tuple[int, int, float]:
+    if band is None:
+        band = round(40 * image.height / 96)
     alpha = image.getchannel("A")
     bbox = alpha.point(lambda value: 255 if value > 10 else 0).getbbox()
     if bbox is None:
@@ -136,7 +138,7 @@ def constrain_head_geometry(
     alpha = frame.getchannel("A")
     alpha_pixels = alpha.load()
     center = frame.width // 2
-    for y in range(top, min(top + 40, frame.height)):
+    for y in range(top, min(top + round(40 * frame.height / 96), frame.height)):
         xs = [x for x in range(frame.width) if alpha_pixels[x, y] > 10]
         if not xs:
             continue
@@ -172,8 +174,10 @@ def constrain_head_geometry(
 def normalize_cells(keyed_path: Path, reference_path: Path, output_path: Path) -> None:
     keyed = binary_alpha(Image.open(keyed_path))
     reference = Image.open(reference_path).convert("RGBA")
-    if reference.size != (384, 96):
-        raise RuntimeError(f"Reference row must be 384x96, got {reference.size}")
+    frame_size = reference.height  # 64 (current contract) or legacy 96
+    if reference.size != (frame_size * 4, frame_size):
+        raise RuntimeError(f"Reference row must be 4 square frames, got {reference.size}")
+    head_tolerance = round(10 * frame_size / 96)
 
     frames: list[Image.Image] = []
     for column in range(4):
@@ -183,7 +187,7 @@ def normalize_cells(keyed_path: Path, reference_path: Path, output_path: Path) -
         generated_bbox = occupied_bbox(generated_cell)
         generated_sprite = generated_cell.crop(generated_bbox)
 
-        reference_cell = reference.crop((column * 96, 0, (column + 1) * 96, 96))
+        reference_cell = reference.crop((column * frame_size, 0, (column + 1) * frame_size, frame_size))
         ref_left, ref_top, ref_right, ref_bottom = occupied_bbox(reference_cell)
         ref_width, ref_height = ref_right - ref_left, ref_bottom - ref_top
 
@@ -191,15 +195,15 @@ def normalize_cells(keyed_path: Path, reference_path: Path, output_path: Path) -
             (ref_width, ref_height), resample=Image.Resampling.BOX
         )
         generated_sprite = binary_alpha(generated_sprite)
-        frame = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+        frame = Image.new("RGBA", (frame_size, frame_size), (0, 0, 0, 0))
         frame.alpha_composite(generated_sprite, (ref_left, ref_top))
         frame = binary_alpha(frame)
-        frame = constrain_head_geometry(frame, reference_cell)
+        frame = constrain_head_geometry(frame, reference_cell, head_tolerance)
         frames.append(frame)
 
-    strip = Image.new("RGBA", (384, 96), (0, 0, 0, 0))
+    strip = Image.new("RGBA", (frame_size * 4, frame_size), (0, 0, 0, 0))
     for column, frame in enumerate(frames):
-        strip.alpha_composite(frame, (column * 96, 0))
+        strip.alpha_composite(frame, (column * frame_size, 0))
     strip = binary_alpha(strip)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     strip.save(output_path)
