@@ -243,9 +243,10 @@ def test_reused_token_is_rejected_after_first_connection(stream_app, monkeypatch
                 websocket.receive_text()
 
 
-def test_phone_disabled_rejects_websocket_before_accept(stream_app) -> None:
+@pytest.mark.parametrize("missing", ["enabled", "public_base_url"])
+def test_disabled_or_unconfigured_phone_rejects_websocket_before_accept(stream_app, missing: str) -> None:
     app, config = stream_app
-    config.phone.enabled = False
+    config.phone = PhoneConfig.model_validate(config.phone.model_dump(exclude={missing}))
 
     with (
         TestClient(app) as client,

@@ -85,7 +85,7 @@ def register_phone_stream_route(router: APIRouter) -> None:
             logger.warning("Phone Media Streams configuration could not be loaded")
             await websocket.close(code=1011, reason="Phone service unavailable")
             return
-        if not phone_config.enabled:
+        if not phone_config.enabled or not phone_config.public_base_url.strip():
             await websocket.close(code=1008, reason="Phone service disabled")
             return
         if not _valid_optional_signature(websocket, phone_config):

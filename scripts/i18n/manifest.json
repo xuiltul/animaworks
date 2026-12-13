@@ -694,13 +694,13 @@
     },
     "docs/en/reference/README.md": {
       "engine": "local",
-      "generated": "2026-12-08",
+      "generated": "2026-12-13",
       "model": "deepseek-v4.1-flash-1017",
       "section_hashes": [
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "5927bc7c0311b8304ac3e8387dfb9693764bbb97d2186183393ca9443d7cc60c",
+      "source_sha256": "5bedda589b885e09388e7be511346628884a31c992023f583e3fef27995f9ad1",
       "statuses": [
         "translated"
       ],
@@ -1084,7 +1084,7 @@
     },
     "docs/en/reference/config.md": {
       "engine": "luna",
-      "generated": "2026-12-07",
+      "generated": "2026-12-13",
       "model": "gpt-6-luna-2026-09-22",
       "section_hashes": [
         "a0b9dc46470423ca1cbb1378367859e04d8af300406f30128dbd4e40021044b3",
@@ -1125,7 +1125,7 @@
         "c92b92889d5508beb5a117e564320ee0ec18db0f481d96987104efc5a04d71f7",
         "4a6ff4f31650e80df2becf82d3c663b0d819461766d3bc6fb0cc50d264734b1b",
         "c778b517546a21ec2f719ac66457cf0f8d207911309527cb88ea4b65e3e61203",
-        "899df105835473148548edbb494584d6053d0b8e2973240756a1582f44153d97",
+        "af5d0b130f25ba9a62dd2f610400767b6287cbd0d5c0603594e65f7fcf7610f6",
         "4c095451bf0346ecc45c2186621924f639fa0e13646a6bf94bfce97ef820c2bf",
         "f28b1902fc058978b5ebca20728e831308cf35c23df2e18bac10301fa8defa0b",
         "95715bbf572be93de90802eedb4cee99d54d2765ca1f6d9f73602c485b024468",
@@ -1142,7 +1142,7 @@
         "0549d2795c73b561e0beff9a90cfd76944ecdd4892a4a535ff8bb70ab6c7e0d9"
       ],
       "source": "docs/ja/reference/config.md",
-      "source_sha256": "2155be575efc6c327b84c9d1e553a4f948e19768e619006b2670b468af7fe0b1",
+      "source_sha256": "9e95ca96c613271b4678bc2a491704368bcf62c77d3470b04d373707ce6cbd76",
       "statuses": [
         "translated",
         "translated",
@@ -1202,7 +1202,7 @@
     },
     "docs/en/reference/modules.md": {
       "engine": "local",
-      "generated": "2026-12-08",
+      "generated": "2026-12-13",
       "model": "deepseek-v4.1-flash-1017-abl",
       "section_hashes": [
         "634f8af831c4c84dc0818d00f302b452444ae5feac0e7795950d99440e29cc3a",
@@ -1254,7 +1254,7 @@
         "d19434603a6d95b011ca4be6eff8cf79946f11e4c8fae1ebe9c16eda0ea94352",
         "f25144984620d4e33c067ce62ecdae1185c3f6f65f092bf449abd2f2fa2c6a45",
         "68d81b317b7a3c346555de0159c2732d93db25f27a2f3bc85551b5252ead6e15",
-        "f9a463f597a0f9b2ce7e53afb90fe5ac66417618cc5753796cee93a7ae51898f",
+        "0b24d27113aa2867d554a66d5dee8f46ee261b00e34ab5e3ba37be84973fa126",
         "e33c47612ef27461042cdc48a71698c4df056b77d9305f3c3617a99bb800c486",
         "676a0bebf602a444d7ad21b991d443e5985c42db5c9dc06f80b2c5ac19f7aaaf",
         "32b7975f076e35c915558b9ba6ff68196b68b4f010dd201287e1d3d5bf0e2166",
@@ -1278,7 +1278,7 @@
         "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "12266efc975baee220bcd3352a6bb2efe99df0b6cb2b0377566b3a720bd6e1ad",
+      "source_sha256": "b74a8aaa60f8f6212a12d360d685d590f9c5e698350840343c03d83ca628053a",
       "statuses": [
         "translated",
         "translated",
@@ -2166,13 +2166,13 @@
     },
     "docs/ko/reference/README.md": {
       "engine": "local",
-      "generated": "2026-12-08",
+      "generated": "2026-12-13",
       "model": "deepseek-v4.1-flash-1017-abl",
       "section_hashes": [
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "5927bc7c0311b8304ac3e8387dfb9693764bbb97d2186183393ca9443d7cc60c",
+      "source_sha256": "5bedda589b885e09388e7be511346628884a31c992023f583e3fef27995f9ad1",
       "statuses": [
         "translated"
       ],
@@ -2556,7 +2556,7 @@
     },
     "docs/ko/reference/config.md": {
       "engine": "local",
-      "generated": "2026-12-07",
+      "generated": "2026-12-13",
       "model": "deepseek-v4.1-flash-1017-abl",
       "section_hashes": [
         "a0b9dc46470423ca1cbb1378367859e04d8af300406f30128dbd4e40021044b3",
@@ -2597,7 +2597,7 @@
         "c92b92889d5508beb5a117e564320ee0ec18db0f481d96987104efc5a04d71f7",
         "4a6ff4f31650e80df2becf82d3c663b0d819461766d3bc6fb0cc50d264734b1b",
         "c778b517546a21ec2f719ac66457cf0f8d207911309527cb88ea4b65e3e61203",
-        "899df105835473148548edbb494584d6053d0b8e2973240756a1582f44153d97",
+        "af5d0b130f25ba9a62dd2f610400767b6287cbd0d5c0603594e65f7fcf7610f6",
         "4c095451bf0346ecc45c2186621924f639fa0e13646a6bf94bfce97ef820c2bf",
         "f28b1902fc058978b5ebca20728e831308cf35c23df2e18bac10301fa8defa0b",
         "95715bbf572be93de90802eedb4cee99d54d2765ca1f6d9f73602c485b024468",
@@ -2614,7 +2614,7 @@
         "0549d2795c73b561e0beff9a90cfd76944ecdd4892a4a535ff8bb70ab6c7e0d9"
       ],
       "source": "docs/ja/reference/config.md",
-      "source_sha256": "2155be575efc6c327b84c9d1e553a4f948e19768e619006b2670b468af7fe0b1",
+      "source_sha256": "9e95ca96c613271b4678bc2a491704368bcf62c77d3470b04d373707ce6cbd76",
       "statuses": [
         "translated",
         "translated",
@@ -2674,7 +2674,7 @@
     },
     "docs/ko/reference/modules.md": {
       "engine": "local",
-      "generated": "2026-12-08",
+      "generated": "2026-12-13",
       "model": "deepseek-v4.1-flash-1017-abl",
       "section_hashes": [
         "634f8af831c4c84dc0818d00f302b452444ae5feac0e7795950d99440e29cc3a",
@@ -2726,7 +2726,7 @@
         "d19434603a6d95b011ca4be6eff8cf79946f11e4c8fae1ebe9c16eda0ea94352",
         "f25144984620d4e33c067ce62ecdae1185c3f6f65f092bf449abd2f2fa2c6a45",
         "68d81b317b7a3c346555de0159c2732d93db25f27a2f3bc85551b5252ead6e15",
-        "f9a463f597a0f9b2ce7e53afb90fe5ac66417618cc5753796cee93a7ae51898f",
+        "0b24d27113aa2867d554a66d5dee8f46ee261b00e34ab5e3ba37be84973fa126",
         "e33c47612ef27461042cdc48a71698c4df056b77d9305f3c3617a99bb800c486",
         "676a0bebf602a444d7ad21b991d443e5985c42db5c9dc06f80b2c5ac19f7aaaf",
         "32b7975f076e35c915558b9ba6ff68196b68b4f010dd201287e1d3d5bf0e2166",
@@ -2750,7 +2750,7 @@
         "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "12266efc975baee220bcd3352a6bb2efe99df0b6cb2b0377566b3a720bd6e1ad",
+      "source_sha256": "b74a8aaa60f8f6212a12d360d685d590f9c5e698350840343c03d83ca628053a",
       "statuses": [
         "translated",
         "translated",

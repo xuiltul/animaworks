@@ -72,6 +72,10 @@ async def start_alert(
         raise ValueError("Phone channel is disabled")
     if anima != config.anima:
         raise ValueError("Phone channel is configured for a different Anima")
+    if not (
+        config.public_base_url.strip() and config.from_number.strip() and any(n.strip() for n in config.owner_numbers)
+    ):
+        raise ValueError("Phone alerts require a public URL, a caller number and an owner number")
 
     _prune_alerts()
     alert_id = secrets.token_urlsafe(18)

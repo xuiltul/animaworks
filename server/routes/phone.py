@@ -37,7 +37,7 @@ _PROMPT_TTS_TIMEOUT_SEC = 7.0
 def _get_phone_config() -> tuple[AnimaWorksConfig, PhoneConfig]:
     app_config = load_config()
     phone_config = app_config.phone
-    if not phone_config.enabled:
+    if not phone_config.enabled or not phone_config.public_base_url.strip():
         raise HTTPException(status_code=404, detail="Not found")
     return app_config, phone_config
 

@@ -111,9 +111,10 @@ def test_phone_post_requires_twilio_signature(phone_app) -> None:
     assert invalid.status_code == 403
 
 
-def test_disabled_phone_endpoints_return_404(phone_app) -> None:
+@pytest.mark.parametrize("missing", ["enabled", "public_base_url"])
+def test_disabled_or_unconfigured_phone_endpoints_return_404(phone_app, missing: str) -> None:
     app, config = phone_app
-    config.phone.enabled = False
+    config.phone = PhoneConfig.model_validate(config.phone.model_dump(exclude={missing}))
     with TestClient(app) as client:
         webhook = client.post(_VOICE_PATH, data={"CallSid": "CA1"})
         audio = client.get("/api/webhooks/twilio/audio/unknown.wav")

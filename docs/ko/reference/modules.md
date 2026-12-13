@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=12266efc975baee220bcd3352a6bb2efe99df0b6cb2b0377566b3a720bd6e1ad generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=b74a8aaa60f8f6212a12d360d685d590f9c5e698350840343c03d83ca628053a generated=2026-12-13 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 모듈 목록
 
@@ -820,7 +820,7 @@ Twilio 전화 채널의 음성 합성, 통화 상태, Webhook 관리.
 | 모듈 | 행 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.phone` | 7 | — |
-| `core.phone.alert` | 235 | — |
+| `core.phone.alert` | 239 | — |
 | `core.phone.audio_store` | 81 | — |
 | `core.phone.session` | 66 | — |
 | `core.phone.speech` | 96 | — |

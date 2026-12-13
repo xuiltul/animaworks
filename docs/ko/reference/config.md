@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=2155be575efc6c327b84c9d1e553a4f948e19768e619006b2670b468af7fe0b1 generated=2026-12-07 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=9e95ca96c613271b4678bc2a491704368bcf62c77d3470b04d373707ce6cbd76 generated=2026-12-13 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 설정 참조
 

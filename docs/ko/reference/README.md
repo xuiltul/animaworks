@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/README.md -->
-<!-- i18n: source-sha256=5927bc7c0311b8304ac3e8387dfb9693764bbb97d2186183393ca9443d7cc60c generated=2026-12-08 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=5bedda589b885e09388e7be511346628884a31c992023f583e3fef27995f9ad1 generated=2026-12-13 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
 
 # 참조
 
