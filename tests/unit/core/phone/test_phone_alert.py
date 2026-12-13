@@ -62,6 +62,14 @@ def _patch_alert_dependencies(monkeypatch: pytest.MonkeyPatch, twilio: _FakeTwil
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("missing", ["public_base_url", "from_number", "owner_numbers"])
+async def test_incomplete_phone_settings_do_not_queue_an_alert(missing: str) -> None:
+    config = PhoneConfig.model_validate(_config().model_dump(exclude={missing}))
+    with pytest.raises(ValueError, match="Phone alerts require"):
+        await phone_alert.start_alert("aoi", "Disk", "Disk failure", phone_config=config)
+
+
+@pytest.mark.asyncio
 async def test_unacknowledged_completed_call_retries_and_ack_stops_future_calls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

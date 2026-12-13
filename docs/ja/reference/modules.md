@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: c610c6dee059eda4891ffca1e461ff2865bb8a0d22b645359f841fe2595c804a -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: f338a99397b0ff51bfc659a12c4e56a65e28fd1f86918ce073ffe70adb8bbf94 -->
 
 # モジュール一覧
 
@@ -820,7 +820,7 @@ Twilio 電話チャネルの音声合成、通話状態、Webhook 管理。
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `core.phone` | 7 | — |
-| `core.phone.alert` | 235 | — |
+| `core.phone.alert` | 239 | — |
 | `core.phone.audio_store` | 81 | — |
 | `core.phone.session` | 66 | — |
 | `core.phone.speech` | 96 | — |

@@ -108,7 +108,9 @@ def test_line_gets_the_name_when_only_one_microphone_is_on() -> None:
 
     prompt = meeting.addressed_prompt("さくら、今だれがいる？")
     assert f"{YAMADA}(23:00:05): 聞こえますか" in prompt and "参加者(23:00:15): はい" in prompt
-    assert f"今の参加者（Zoom の表示名）: さくら（AI）（あなた）・{YAMADA}（マイクオン）・{SATO}（マイクオン）" in prompt
+    assert (
+        f"今の参加者（Zoom の表示名）: さくら（AI）（あなた）・{YAMADA}（マイクオン）・{SATO}（マイクオン）" in prompt
+    )
     assert "マイクがオンだったのが1人だけ" in prompt
 
 
