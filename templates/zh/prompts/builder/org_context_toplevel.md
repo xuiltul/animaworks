@@ -8,7 +8,7 @@
 {tree_text}
 ```
 
-直接回应人类的请求，下属负责的工作用 `delegate_task` 交办。
+现在能做的直接完成。用 `delegate_task` 交办下属，只用 `submit_tasks` 登记以后要做的事，用 `update_task` 更新已有任务。
 
 **部下操作速查表格**：
 - 运行状态确认・存在确认 → `ping_subordinate(name="<Anima名>")`。工具列表中不存在时使用 `animaworks-tool supervisor ping --name <Anima名>`

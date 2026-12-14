@@ -5395,10 +5395,10 @@
       "generated": "2026-12-14",
       "model": "offline",
       "section_hashes": [
-        "58bf31d6ae08a2d6848b7dbf217029e430ae8acd48bf254ef6124e7d9abfd744"
+        "94397ff0e3265e133674582084413d1142cb699c65c56f3d2d20bac6cd8036da"
       ],
       "source": "templates/ja/prompts/builder/org_context_toplevel.md",
-      "source_sha256": "cd21686489341491d7570f2304b07c177a7cee4a4e9e64964494e10c5435004c",
+      "source_sha256": "0f567f432ccf4b2dc370ccd172508d58bebae679ae72367e0fac14871d949575",
       "statuses": [
         "translated"
       ],
@@ -11127,10 +11127,10 @@
       "generated": "2026-12-14",
       "model": "offline",
       "section_hashes": [
-        "58bf31d6ae08a2d6848b7dbf217029e430ae8acd48bf254ef6124e7d9abfd744"
+        "94397ff0e3265e133674582084413d1142cb699c65c56f3d2d20bac6cd8036da"
       ],
       "source": "templates/ja/prompts/builder/org_context_toplevel.md",
-      "source_sha256": "cd21686489341491d7570f2304b07c177a7cee4a4e9e64964494e10c5435004c",
+      "source_sha256": "0f567f432ccf4b2dc370ccd172508d58bebae679ae72367e0fac14871d949575",
       "statuses": [
         "translated"
       ],
@@ -16859,10 +16859,10 @@
       "generated": "2026-12-14",
       "model": "offline",
       "section_hashes": [
-        "58bf31d6ae08a2d6848b7dbf217029e430ae8acd48bf254ef6124e7d9abfd744"
+        "94397ff0e3265e133674582084413d1142cb699c65c56f3d2d20bac6cd8036da"
       ],
       "source": "templates/ja/prompts/builder/org_context_toplevel.md",
-      "source_sha256": "cd21686489341491d7570f2304b07c177a7cee4a4e9e64964494e10c5435004c",
+      "source_sha256": "0f567f432ccf4b2dc370ccd172508d58bebae679ae72367e0fac14871d949575",
       "statuses": [
         "translated"
       ],
