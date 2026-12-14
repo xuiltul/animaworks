@@ -73,12 +73,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Assignee name (yourself or the delegated Anima name)",
     },
     "schema.backlog_task.desc": {
-        "ja": (
-            "タスクキューに新しいタスクを追加する。人間からの指示は必ず source='human' で記録すること。Anima間の委任は source='anima' で記録する。"
-        ),
-        "en": (
-            "Add a new task to the task queue. Instructions from humans must be recorded with source='human'. Inter-Anima delegation uses source='anima'."
-        ),
+        "ja": "後で実行する残作業を追加する。人間の依頼は source='human'、Anima間の委任は source='anima'。",
+        "en": "Queue only future work. Use source='human' for human requests and source='anima' for delegated work.",
     },
     "schema.backlog_task.original_instruction": {
         "ja": "元の指示文（委任時は原文引用を含める）",
@@ -229,13 +225,8 @@ STRINGS: dict[str, dict[str, str]] = {
         ),
     },
     "schema.submit_tasks.desc": {
-        "ja": (
-            "あなた自身のTaskExecでタスクを投入・実行する（部下には送られない）。部下への委任は delegate_task を使う。"
-        ),
-        "en": (
-            "Submit tasks to be executed by your own TaskExec (not sent to subordinates). "
-            "Use delegate_task to delegate work to a subordinate."
-        ),
+        "ja": "後で実行する残作業だけを自分に渡す。実行中・完了済みの記録は活動ログに残る。Cronでの新規作成は各件に実際の待ち条件 waiting_for が必須。部下には delegate_task。",
+        "en": "Queue remaining work for later. Current and completed work is logged automatically. Each new cron task needs a real waiting_for condition. Use delegate_task for subordinates.",
     },
     "schema.delegate_task.instruction": {
         "ja": (

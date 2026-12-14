@@ -752,6 +752,8 @@ class TaskStore:
                 (now_iso(), anima, entry.task_id),
             )
             db.execute("DELETE FROM task_waits WHERE anima=? AND task_id=?", (anima, entry.task_id))
+            if not resume and (wait := (entry.meta or {}).get("waiting_for")):
+                self.set_waiting_for(anima, entry.task_id, wait)
             return True
 
     def resume(self, anima: str, task_id: str) -> TaskEntry:

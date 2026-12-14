@@ -27,6 +27,7 @@ def submit_tasks(
     args: dict[str, Any],
     *,
     session_origin: str = "",
+    trigger: str = "",
 ) -> str:
     """Validate and atomically publish a complete DAG task batch."""
     from core.tasks.dispatch import publish_tasks
@@ -42,12 +43,22 @@ def submit_tasks(
     if not isinstance(tasks, list) or not tasks or not all(isinstance(task, dict) for task in tasks):
         return _error_result("InvalidArguments", "tasks must contain at least one task")
 
+    if trigger.partition(":")[0] == "cron" and any(
+        task.get("resume") is not True and not task.get("waiting_for") for task in tasks
+    ):
+        return _error_result(
+            "InvalidArguments",
+            "Cron already records this run. Finish current work here. Only submit remaining work with a real "
+            "waiting_for condition (time, task, message or external). Delegate team work with delegate_task.",
+        )
+
     submitted_at = now_iso()
     payloads = [
         dict(task)
         if task.get("resume") is True
         else {
             "task_type": "llm",
+            **({"waiting_for": task["waiting_for"]} if "waiting_for" in task else {}),
             "task_id": task.get("task_id"),
             "batch_id": batch_id,
             "title": task.get("title"),
@@ -74,7 +85,8 @@ def submit_tasks(
         logger.exception("Failed to submit task batch %s", batch_id)
         return _error_result("PersistenceFailed", str(exc))
 
-    request_wake(anima_dir.name)
+    if any(not task.get("waiting_for") for task in payloads):
+        request_wake(anima_dir.name)
     return json.dumps(
         {
             "status": "submitted",
@@ -83,8 +95,7 @@ def submit_tasks(
             "task_ids": [entry.task_id for entry in entries],
             "message": (
                 f"Batch '{batch_id}' submitted with {len(entries)} tasks. "
-                "Parallel tasks will execute concurrently. "
-                "Tasks with depends_on will wait for dependencies."
+                "Tasks wait for declared conditions and dependencies."
             ),
         },
         ensure_ascii=False,

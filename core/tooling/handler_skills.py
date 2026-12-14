@@ -815,6 +815,7 @@ class SkillsToolsMixin:
             self._anima_dir,
             self._anima_name,
             args,
+            trigger=getattr(self, "_trigger", "") or "",
             session_origin=getattr(self, "_session_origin", ""),
         )
 

@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: 697edcb2d02281c0c1ce16217faab567f2cb455c042b08aebb9fb6b3c8a74ac2 -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: 60e0821035489e59b93bd9c97200c211b4d6191222050f771818a2bab28abe5d -->
 
 # 設定リファレンス
 
@@ -424,6 +424,7 @@
 | `external_messaging.user_aliases.discord_user_id` | `str` | `""` | — |
 | `external_messaging.user_aliases.outbound_dm` | `bool` | `false` | — |
 | `external_messaging.chat_dm_redirect` | `bool` | `false` | — |
+| `external_messaging.slack_cloudtrail_observers` | `dict[str, str]` | `{}` | Slack channel ID to trusted sender ID. Keep routine CloudTrail summaries off the default inbox. |
 | `external_messaging.slack` | `ExternalMessagingChannelConfig` | `{ExternalMessagingChannelConfig}` | — |
 | `external_messaging.slack.enabled` | `bool` | `false` | — |
 | `external_messaging.slack.mode` | `str` | `"socket"` | "socket" \| "webhook" |

@@ -214,6 +214,7 @@ def _build_pre_tool_hook(
                 anima_dir,
                 anima_dir.name,
                 tool_input,
+                trigger=str(trigger or ""),
                 session_origin=runtime.origin if runtime is not None else "",
             )
         except Exception as exc:

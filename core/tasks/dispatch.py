@@ -314,6 +314,19 @@ def validate_task_payloads(
             prepared.append(dict(payload))
             continue
         task = dict(payload)
+        if "waiting_for" in task:
+            from datetime import UTC, datetime
+
+            from core.tasks.waiting import normalize_waiting_for
+
+            wait = normalize_waiting_for(task["waiting_for"], "pending")
+            if wait["kind"] == "time":
+                until = datetime.fromisoformat(wait["until"].replace("Z", "+00:00"))
+                if until.tzinfo is None or until <= datetime.now(UTC):
+                    raise ValueError("Use a future waiting_for.until with a timezone")
+            if wait["kind"] == "task" and wait["ref"] == task["task_id"]:
+                raise ValueError("A task cannot wait for itself")
+            task["waiting_for"] = wait
         task.setdefault("task_type", "llm")
         if task["task_type"] != "llm":
             raise ValueError("Only LLM tasks can be published through this endpoint")
@@ -402,11 +415,16 @@ def publish_tasks(
                     store.submit(anima_dir.name, previous, original, resume=True)
                     entries.append(store.read(anima_dir.name)[payload["task_id"]])
                     continue
+                # Store the initial wait in mutable metadata, never in immutable
+                # execution input. A later resume must not re-arm the wait.
+                execution = dict(payload)
+                wait = execution.pop("waiting_for", None)
                 manager.submit(
-                    payload,
+                    execution,
                     source=source,
                     meta={
                         **(meta or {}),
+                        **({"waiting_for": wait} if wait else {}),
                         **{
                             key: payload[key]
                             for key in ("model", "batch_id", "depends_on", "parallel")

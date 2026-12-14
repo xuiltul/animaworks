@@ -8,7 +8,7 @@ You are at the top level (no supervisor). Below is the structure of the entire o
 {tree_text}
 ```
 
-**Delegation principles**: Respond to chat requests from humans yourself immediately. Execution work belonging to a subordinate's area is passed via `delegate_task`. Your own work spanning more than one conversation is left, for heartbeat and cron, via `submit_tasks`, and for running tasks, via pending and waiting_for in `update_task`.
+Respond directly to human requests and use `delegate_task` for work assigned to subordinates.
 
 **Quick reference for subordinate operations**:
 - Check availability / check existence → `ping_subordinate(name="<Anima名>")`. When it is not in the list of tools, `animaworks-tool supervisor ping --name <Anima名>`

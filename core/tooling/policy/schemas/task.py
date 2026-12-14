@@ -14,6 +14,29 @@ from typing import Any
 from core.i18n import t as _t
 
 
+def _waiting_for_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "description": _t("schema.update_task.waiting_for"),
+        "properties": {
+            "kind": {
+                "type": "string",
+                "enum": ["task", "time", "message", "external"],
+                "description": _t("schema.update_task.waiting_for_kind"),
+            },
+            "ref": {
+                "type": "string",
+                "description": _t("schema.update_task.waiting_for_ref"),
+            },
+            "until": {
+                "type": "string",
+                "description": _t("schema.update_task.waiting_for_until"),
+            },
+        },
+        "required": ["kind"],
+    }
+
+
 def _submit_tasks_tools() -> list[dict[str, Any]]:
     """Return submit_tasks tool schema list."""
     return [
@@ -40,6 +63,7 @@ def _submit_tasks_tools() -> list[dict[str, Any]]:
                                 },
                                 "title": {"type": "string"},
                                 "description": {"type": "string"},
+                                "waiting_for": _waiting_for_schema(),
                                 "parallel": {"type": "boolean", "default": False},
                                 "depends_on": {
                                     "type": "array",
@@ -143,26 +167,7 @@ def _task_tools() -> list[dict[str, Any]]:
                         "enum": ["pending", "done", "cancelled"],
                         "description": _t("schema.update_task.status"),
                     },
-                    "waiting_for": {
-                        "type": "object",
-                        "description": _t("schema.update_task.waiting_for"),
-                        "properties": {
-                            "kind": {
-                                "type": "string",
-                                "enum": ["task", "time", "message", "external"],
-                                "description": _t("schema.update_task.waiting_for_kind"),
-                            },
-                            "ref": {
-                                "type": "string",
-                                "description": _t("schema.update_task.waiting_for_ref"),
-                            },
-                            "until": {
-                                "type": "string",
-                                "description": _t("schema.update_task.waiting_for_until"),
-                            },
-                        },
-                        "required": ["kind"],
-                    },
+                    "waiting_for": _waiting_for_schema(),
                     "scope_note": {
                         "type": "string",
                         "description": _t("schema.update_task.scope_note"),

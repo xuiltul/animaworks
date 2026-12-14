@@ -690,7 +690,7 @@
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "dc97aa432a954752f6ddff9067a07d0cc9336b6641a8928584c65c5373a20a7b",
+      "source_sha256": "112efd24021eb75a9f86d563cb51370d707f88007dc8010dcc7eee88e2f8924b",
       "statuses": [
         "translated"
       ],
@@ -1106,7 +1106,7 @@
         "161c9262962bfa64d797851cbc992a3c20e588be4a455254f968b469825deddc",
         "e6959f400d61540c1c9d61b98a590ed6f21fd63cd0c108e785605c9be4ce4f5a",
         "72749f026f10969d136fe28d901cae9620273d2a081476fa26cf3e6732b6841b",
-        "a51d7454b4380164f88721645b4c4870246b8cddf6e3d8d3b6aab1f50e592e74",
+        "2d35ff4da41f1090d1e8a3f0278e803b02ff82e532c8d77ab253b46d937b7de5",
         "4f07db6b0b52a8fbcd7338d906c0ceb07a75e35976cf9743e8d11821d1e83a74",
         "b13ec82f7cb4c0e5ededeaaf90bc201164037f66755e0e28fa29695383459777",
         "f308e3f5e4ed83314859babed12a99f57305701a0ef120e981b0bd9c5a3d2463",
@@ -1132,7 +1132,7 @@
         "0549d2795c73b561e0beff9a90cfd76944ecdd4892a4a535ff8bb70ab6c7e0d9"
       ],
       "source": "docs/ja/reference/config.md",
-      "source_sha256": "b5992723006496ad41820c9b0ad705905554766b2748cba0b60aea20ee3f9466",
+      "source_sha256": "322fd8e85ce10182285e994f554130245026e26b591f9e69f33bfa88db797d31",
       "statuses": [
         "translated",
         "translated",
@@ -1206,11 +1206,11 @@
         "97b755a66092cbd0179f7faed1223de765c11c9c03d83a71569e0099106b646d",
         "8adb5ee73d2b5cce7dc58972e49f859cec2f49afb0cf6bb429550388f6b857bc",
         "810bafb84ae797e5cb2eecd2b73e7739ac144a116de206945dc099d88594da1b",
-        "f3ac7f16aa1ee27c4ec9a9c2fd1d682c15a9b3412b89c572dd4b3048f2b6a535",
+        "f06c019adb534f92f9aee44a45614ab2dd6b3c4a2b1a5c46e8d9003c22ed6392",
         "740fc5f737b0cb929c7d803ba48f3e7be09333bcb2a36a9d8ddeabe92349c473",
         "252bf5183ffc86b550636f1867659fb64f56144899ff0a96fae09948d933a06c",
         "43e14a07b686b10cf2b1070d11b3026fc008ad4522e79633ccb4e6c5e7ed1456",
-        "ee97819da65ac401f225bc39958478416fd740cc1f7da577fb9fcd343eb804ee",
+        "8ede702459fde6d9d4b4fbeded739024e0409b7e169477e6d30d4a04e6c450b0",
         "f0aecf721bef1a56db8b934ca24a6af4a9d498c1e42b9a24448caf1166fa0295",
         "e05594baf207eab670d3fb12a851c51089f8125cbf9e97c2dcc9848d49e34a43",
         "20b064913d1d6c8f89dd344fd5251d1b5a62c11860f2703273068d704e127dce",
@@ -1221,7 +1221,7 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "63da446ac318195721bc42df15a8ac9692e3efff08b44e9df78d7ac6dc225780",
+        "c0a12d3f9db5ab16c388fde3156a3e0896385cade74690922dba39e0b6b78f0e",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6ded38aaf4970350426e5888240d6fe04aa0142ddb2e1225bde9212f8eb72871",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
@@ -1250,24 +1250,24 @@
         "bbda0489b3d3808436ddcab3e367b5586e41bed0096b589e33cf8ce6a9c8cd4a",
         "be41131dbd224012ea02f3af189695d451284f08c307f8271f7dbf34e90e5243",
         "92077023d4d5ec9888ad2e8ade8ee90686ed349baeed7db13adfe3a4b47d7168",
-        "3f56d892c2827f9daea8c6569b5c9132a4cc51fba2d30df37fe9ebf93f1f1108",
+        "576ede3eae8cd3060c59f222be55f08172823dd9872d616e548b1969741cd05a",
         "0a89b4f5f6058e32eb38c28efbeb7eae4e319427e7d78598f2c55a43fff182e6",
         "8d8e7b7e6a4e8682f5e3b16031146f93b146ea59ba8488a5cec0b0bfee25ac5a",
         "0145570f12b08dfd049022afd510d4d3dda0ce072e041f47c548b6674901c44b",
         "22643f9aea2b88ff6d47a312dfdc402d7523c815b12bea494ecc40b49c42d0ae",
-        "9a3b3256904f5c8bffe52840ec04a201d239317fd78eefae3ed83d87611e794d",
+        "20d2d106a9eeab63b74a4fb79e5a55b117316dfc5cb31c527c63497633f06b24",
         "520f44139b43df05c7d2bf7df0465ea32cbc2a052cbd7858e46e41bd295b2d11",
         "378c6fe93dc0d917a3ecc92a23f4eac9dab169aa846cf28f73131413e5875b7e",
         "def37e21efc0a41b5f6d3413ec7542e985ea1e85a70d9117327e56f05e03df9a",
         "4b14b5996a266fabd20bfc5565f3a33ced9c0daa471a7b8709cbce4d2de1ccf7",
         "f69ed152235cb7285c6d6cdda87af8ba21c9488c57ff0910237feb843cb20c83",
-        "bb2575c894f9e069bcef19080ad9b493cf1faea7cecf56deb0b91b30c9e6957c",
+        "cd82b3d087096adb8e8ca7c5bac239060f291584eb79bd7abdad68c78e9c7cbb",
         "5533e6dfc3f58df04e3720960f6b69531c857fe95515781daeb8edd703ca2ca4",
         "37068781c363ef65bd9e2c66bcd951a9b6996a0624028972e1e7c4069d8b8e40",
         "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "9353d94bf4c889e28f79af3f1183bba236f9cc09092cece2f571d0b432a964b3",
+      "source_sha256": "0287cfb28941f224a046322ff3c07a5bf68c5d57b92cb694aca44ae579139f48",
       "statuses": [
         "translated",
         "translated",
@@ -2150,7 +2150,7 @@
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "dc97aa432a954752f6ddff9067a07d0cc9336b6641a8928584c65c5373a20a7b",
+      "source_sha256": "112efd24021eb75a9f86d563cb51370d707f88007dc8010dcc7eee88e2f8924b",
       "statuses": [
         "translated"
       ],
@@ -2566,7 +2566,7 @@
         "161c9262962bfa64d797851cbc992a3c20e588be4a455254f968b469825deddc",
         "e6959f400d61540c1c9d61b98a590ed6f21fd63cd0c108e785605c9be4ce4f5a",
         "72749f026f10969d136fe28d901cae9620273d2a081476fa26cf3e6732b6841b",
-        "a51d7454b4380164f88721645b4c4870246b8cddf6e3d8d3b6aab1f50e592e74",
+        "2d35ff4da41f1090d1e8a3f0278e803b02ff82e532c8d77ab253b46d937b7de5",
         "4f07db6b0b52a8fbcd7338d906c0ceb07a75e35976cf9743e8d11821d1e83a74",
         "b13ec82f7cb4c0e5ededeaaf90bc201164037f66755e0e28fa29695383459777",
         "f308e3f5e4ed83314859babed12a99f57305701a0ef120e981b0bd9c5a3d2463",
@@ -2592,7 +2592,7 @@
         "0549d2795c73b561e0beff9a90cfd76944ecdd4892a4a535ff8bb70ab6c7e0d9"
       ],
       "source": "docs/ja/reference/config.md",
-      "source_sha256": "b5992723006496ad41820c9b0ad705905554766b2748cba0b60aea20ee3f9466",
+      "source_sha256": "322fd8e85ce10182285e994f554130245026e26b591f9e69f33bfa88db797d31",
       "statuses": [
         "translated",
         "translated",
@@ -2666,11 +2666,11 @@
         "97b755a66092cbd0179f7faed1223de765c11c9c03d83a71569e0099106b646d",
         "8adb5ee73d2b5cce7dc58972e49f859cec2f49afb0cf6bb429550388f6b857bc",
         "810bafb84ae797e5cb2eecd2b73e7739ac144a116de206945dc099d88594da1b",
-        "f3ac7f16aa1ee27c4ec9a9c2fd1d682c15a9b3412b89c572dd4b3048f2b6a535",
+        "f06c019adb534f92f9aee44a45614ab2dd6b3c4a2b1a5c46e8d9003c22ed6392",
         "740fc5f737b0cb929c7d803ba48f3e7be09333bcb2a36a9d8ddeabe92349c473",
         "252bf5183ffc86b550636f1867659fb64f56144899ff0a96fae09948d933a06c",
         "43e14a07b686b10cf2b1070d11b3026fc008ad4522e79633ccb4e6c5e7ed1456",
-        "ee97819da65ac401f225bc39958478416fd740cc1f7da577fb9fcd343eb804ee",
+        "8ede702459fde6d9d4b4fbeded739024e0409b7e169477e6d30d4a04e6c450b0",
         "f0aecf721bef1a56db8b934ca24a6af4a9d498c1e42b9a24448caf1166fa0295",
         "e05594baf207eab670d3fb12a851c51089f8125cbf9e97c2dcc9848d49e34a43",
         "20b064913d1d6c8f89dd344fd5251d1b5a62c11860f2703273068d704e127dce",
@@ -2681,7 +2681,7 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "63da446ac318195721bc42df15a8ac9692e3efff08b44e9df78d7ac6dc225780",
+        "c0a12d3f9db5ab16c388fde3156a3e0896385cade74690922dba39e0b6b78f0e",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6ded38aaf4970350426e5888240d6fe04aa0142ddb2e1225bde9212f8eb72871",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
@@ -2710,24 +2710,24 @@
         "bbda0489b3d3808436ddcab3e367b5586e41bed0096b589e33cf8ce6a9c8cd4a",
         "be41131dbd224012ea02f3af189695d451284f08c307f8271f7dbf34e90e5243",
         "92077023d4d5ec9888ad2e8ade8ee90686ed349baeed7db13adfe3a4b47d7168",
-        "3f56d892c2827f9daea8c6569b5c9132a4cc51fba2d30df37fe9ebf93f1f1108",
+        "576ede3eae8cd3060c59f222be55f08172823dd9872d616e548b1969741cd05a",
         "0a89b4f5f6058e32eb38c28efbeb7eae4e319427e7d78598f2c55a43fff182e6",
         "8d8e7b7e6a4e8682f5e3b16031146f93b146ea59ba8488a5cec0b0bfee25ac5a",
         "0145570f12b08dfd049022afd510d4d3dda0ce072e041f47c548b6674901c44b",
         "22643f9aea2b88ff6d47a312dfdc402d7523c815b12bea494ecc40b49c42d0ae",
-        "9a3b3256904f5c8bffe52840ec04a201d239317fd78eefae3ed83d87611e794d",
+        "20d2d106a9eeab63b74a4fb79e5a55b117316dfc5cb31c527c63497633f06b24",
         "520f44139b43df05c7d2bf7df0465ea32cbc2a052cbd7858e46e41bd295b2d11",
         "378c6fe93dc0d917a3ecc92a23f4eac9dab169aa846cf28f73131413e5875b7e",
         "def37e21efc0a41b5f6d3413ec7542e985ea1e85a70d9117327e56f05e03df9a",
         "4b14b5996a266fabd20bfc5565f3a33ced9c0daa471a7b8709cbce4d2de1ccf7",
         "f69ed152235cb7285c6d6cdda87af8ba21c9488c57ff0910237feb843cb20c83",
-        "bb2575c894f9e069bcef19080ad9b493cf1faea7cecf56deb0b91b30c9e6957c",
+        "cd82b3d087096adb8e8ca7c5bac239060f291584eb79bd7abdad68c78e9c7cbb",
         "5533e6dfc3f58df04e3720960f6b69531c857fe95515781daeb8edd703ca2ca4",
         "37068781c363ef65bd9e2c66bcd951a9b6996a0624028972e1e7c4069d8b8e40",
         "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "9353d94bf4c889e28f79af3f1183bba236f9cc09092cece2f571d0b432a964b3",
+      "source_sha256": "0287cfb28941f224a046322ff3c07a5bf68c5d57b92cb694aca44ae579139f48",
       "statuses": [
         "translated",
         "translated",
@@ -5311,19 +5311,19 @@
       "translator_version": "2"
     },
     "templates/en/prompts/behavior_rules.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "17e25c9676b20ae96fdd4fdba6456d7cb67fc39d2f3a0145c07b674fa03cb038",
+        "5728f6704ebfd0dfed65d046408cac839d5d7b1245e3ff2c93ad9137399a2c45",
         "648e024c341f69e120ca3d7d8b30261e5e16db0d476745b369b6173ff1541978",
-        "35ed8af1119c796a0feafd97183f61028b15054140d8093b0ffd5005b864353b",
+        "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "591c6f647447fa70c66c42752f4e4d5ebe2d7cdf3df3347743cfda4c56e19016",
+      "source_sha256": "c757aae79c9b4d5f3a04777310e12d6e33d1fbcfd1e6e22eae7738714e6472b9",
       "statuses": [
         "translated",
         "translated",
@@ -5391,14 +5391,14 @@
       "translator_version": "2"
     },
     "templates/en/prompts/builder/org_context_toplevel.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "16ead0a460192878b632afdd2ef64a65623435d730ad724dcc3993534b000a30"
+        "58bf31d6ae08a2d6848b7dbf217029e430ae8acd48bf254ef6124e7d9abfd744"
       ],
       "source": "templates/ja/prompts/builder/org_context_toplevel.md",
-      "source_sha256": "de363a9c9002d4a3936ac4404953a15e978973e3436763ae41eedac4f0e18431",
+      "source_sha256": "cd21686489341491d7570f2304b07c177a7cee4a4e9e64964494e10c5435004c",
       "statuses": [
         "translated"
       ],
@@ -6477,14 +6477,14 @@
       "translator_version": "2"
     },
     "templates/en/prompts/tool_descriptions/submit_tasks.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "279513115a88fb85751b2f47755024f3b0b17ed5f12dfb71d8021ec903caef49"
+        "c79046c646d7115aef5a5fa7b10a5775dedd478a1c32c4ebcddfecba969c8bec"
       ],
       "source": "templates/ja/prompts/tool_descriptions/submit_tasks.md",
-      "source_sha256": "59fc4b258ef7d237a64948fa3ffed4ed1afdf1591fa2fa71ab7b405388696b00",
+      "source_sha256": "c338eacaf0bdfd591356a7db5acf4b62d431c2dd988800784efa350eec984907",
       "statuses": [
         "translated"
       ],
@@ -11043,19 +11043,19 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/behavior_rules.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "17e25c9676b20ae96fdd4fdba6456d7cb67fc39d2f3a0145c07b674fa03cb038",
+        "5728f6704ebfd0dfed65d046408cac839d5d7b1245e3ff2c93ad9137399a2c45",
         "648e024c341f69e120ca3d7d8b30261e5e16db0d476745b369b6173ff1541978",
-        "35ed8af1119c796a0feafd97183f61028b15054140d8093b0ffd5005b864353b",
+        "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "591c6f647447fa70c66c42752f4e4d5ebe2d7cdf3df3347743cfda4c56e19016",
+      "source_sha256": "c757aae79c9b4d5f3a04777310e12d6e33d1fbcfd1e6e22eae7738714e6472b9",
       "statuses": [
         "translated",
         "translated",
@@ -11123,14 +11123,14 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/builder/org_context_toplevel.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "16ead0a460192878b632afdd2ef64a65623435d730ad724dcc3993534b000a30"
+        "58bf31d6ae08a2d6848b7dbf217029e430ae8acd48bf254ef6124e7d9abfd744"
       ],
       "source": "templates/ja/prompts/builder/org_context_toplevel.md",
-      "source_sha256": "de363a9c9002d4a3936ac4404953a15e978973e3436763ae41eedac4f0e18431",
+      "source_sha256": "cd21686489341491d7570f2304b07c177a7cee4a4e9e64964494e10c5435004c",
       "statuses": [
         "translated"
       ],
@@ -12209,14 +12209,14 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/tool_descriptions/submit_tasks.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "279513115a88fb85751b2f47755024f3b0b17ed5f12dfb71d8021ec903caef49"
+        "c79046c646d7115aef5a5fa7b10a5775dedd478a1c32c4ebcddfecba969c8bec"
       ],
       "source": "templates/ja/prompts/tool_descriptions/submit_tasks.md",
-      "source_sha256": "59fc4b258ef7d237a64948fa3ffed4ed1afdf1591fa2fa71ab7b405388696b00",
+      "source_sha256": "c338eacaf0bdfd591356a7db5acf4b62d431c2dd988800784efa350eec984907",
       "statuses": [
         "translated"
       ],
@@ -16775,19 +16775,19 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/behavior_rules.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "17e25c9676b20ae96fdd4fdba6456d7cb67fc39d2f3a0145c07b674fa03cb038",
+        "5728f6704ebfd0dfed65d046408cac839d5d7b1245e3ff2c93ad9137399a2c45",
         "648e024c341f69e120ca3d7d8b30261e5e16db0d476745b369b6173ff1541978",
-        "35ed8af1119c796a0feafd97183f61028b15054140d8093b0ffd5005b864353b",
+        "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "591c6f647447fa70c66c42752f4e4d5ebe2d7cdf3df3347743cfda4c56e19016",
+      "source_sha256": "c757aae79c9b4d5f3a04777310e12d6e33d1fbcfd1e6e22eae7738714e6472b9",
       "statuses": [
         "translated",
         "translated",
@@ -16855,14 +16855,14 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/builder/org_context_toplevel.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "16ead0a460192878b632afdd2ef64a65623435d730ad724dcc3993534b000a30"
+        "58bf31d6ae08a2d6848b7dbf217029e430ae8acd48bf254ef6124e7d9abfd744"
       ],
       "source": "templates/ja/prompts/builder/org_context_toplevel.md",
-      "source_sha256": "de363a9c9002d4a3936ac4404953a15e978973e3436763ae41eedac4f0e18431",
+      "source_sha256": "cd21686489341491d7570f2304b07c177a7cee4a4e9e64964494e10c5435004c",
       "statuses": [
         "translated"
       ],
@@ -17941,14 +17941,14 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/tool_descriptions/submit_tasks.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "279513115a88fb85751b2f47755024f3b0b17ed5f12dfb71d8021ec903caef49"
+        "c79046c646d7115aef5a5fa7b10a5775dedd478a1c32c4ebcddfecba969c8bec"
       ],
       "source": "templates/ja/prompts/tool_descriptions/submit_tasks.md",
-      "source_sha256": "59fc4b258ef7d237a64948fa3ffed4ed1afdf1591fa2fa71ab7b405388696b00",
+      "source_sha256": "c338eacaf0bdfd591356a7db5acf4b62d431c2dd988800784efa350eec984907",
       "statuses": [
         "translated"
       ],
