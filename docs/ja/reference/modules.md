@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: a227681265b3e531b6bd768815c758b70cb565ed63bb81ce630a8e7fdbc1a561 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: b1dbd8076af718d69506bab694b1695bf255338d1d947831d432a9ab4417f437 -->
 
 # モジュール一覧
 
@@ -162,7 +162,7 @@ Digital Anima のライフサイクルと実行時オブジェクト。
 | `core.anima.heartbeat_inputs` | 522 | — |
 | `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
-| `core.anima.inbox` | 1116 | — |
+| `core.anima.inbox` | 1127 | — |
 | `core.anima.inbox_overflow` | 100 | — |
 | `core.anima.initiatives` | 476 | — |
 | `core.anima.lifecycle` | 1597 | — |
@@ -432,7 +432,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.supervisor` | 140 | Domain-specific i18n strings. |
 | `core.i18n.strings.tmp` | 74 | — |
 | `core.i18n.strings.tooling` | 175 | Domain-specific i18n strings (tool prompts and tooling). |
-| `core.i18n.strings.tooling_schema` | 533 | Domain-specific i18n strings (schema.*). |
+| `core.i18n.strings.tooling_schema` | 529 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
 | `core.i18n.strings.zoom` | 239 | — |
@@ -729,7 +729,7 @@ anima 間および外部とのメッセージ配送。
 | `core.messaging.board_reads` | 306 | — |
 | `core.messaging.discord_webhooks` | 296 | — |
 | `core.messaging.flows` | 676 | — |
-| `core.messaging.inbox_quiet_window` | 38 | — |
+| `core.messaging.inbox_quiet_window` | 57 | — |
 | `core.messaging.mentions` | 32 | — |
 | `core.messaging.messenger` | 1070 | — |
 | `core.messaging.outbound` | 408 | — |
@@ -941,7 +941,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tasks.board.models` | 39 | Pydantic models for the single TaskBoard view (read straight from TaskStore). |
 | `core.tasks.board.notices` | 120 | — |
 | `core.tasks.board.readiness` | 31 | Read-only boundary between legacy task files and canonical execution. |
-| `core.tasks.board.tasks` | 1621 | Durable execution records; the single source of truth for the TaskBoard. |
+| `core.tasks.board.tasks` | 1632 | Durable execution records; the single source of truth for the TaskBoard. |
 | `core.tasks.board.view` | 119 | Single TaskBoard view built directly from the canonical TaskStore. |
 | `core.tasks.dispatch` | 539 | — |
 | `core.tasks.external.collector` | 211 | Multi-source external tasks collector with per-source fault isolation. |
@@ -953,7 +953,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tasks.external.store` | 51 | Atomic JSON snapshot store for external tasks. |
 | `core.tasks.pending_executor` | 1707 | Execute claimed TaskStore work in background lanes. |
 | `core.tasks.queue` | 516 | — |
-| `core.tasks.waiting` | 81 | — |
+| `core.tasks.waiting` | 90 | — |
 | `core.tasks.wake` | 70 | Cross-process wake fan-out for the PendingTaskExecutor. |
 
 ## `core.tasks.board`
@@ -1002,7 +1002,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.handler` | 895 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
-| `core.tooling.handler_comms` | 1046 | — |
+| `core.tooling.handler_comms` | 1048 | — |
 | `core.tooling.handler_create_anima` | 101 | — |
 | `core.tooling.handler_delegation` | 310 | — |
 | `core.tooling.handler_exec` | 374 | — |
@@ -1012,7 +1012,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
-| `core.tooling.handler_skills` | 865 | — |
+| `core.tooling.handler_skills` | 861 | — |
 | `core.tooling.handler_subordinate_control` | 457 | — |
 | `core.tooling.handler_workspace` | 279 | — |
 | `core.tooling.org_helpers` | 158 | — |
@@ -1031,7 +1031,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 278 | — |
+| `core.tooling.policy.schemas.task` | 280 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 102 | — |
 | `core.tooling.policy.surface` | 271 | — |

@@ -320,7 +320,7 @@ def validate_task_payloads(
             from core.tasks.waiting import normalize_waiting_for
 
             wait = normalize_waiting_for(task["waiting_for"], "pending")
-            if wait["kind"] == "time":
+            if "until" in wait:
                 until = datetime.fromisoformat(wait["until"].replace("Z", "+00:00"))
                 if until.tzinfo is None or until <= datetime.now(UTC):
                     raise ValueError("Use a future waiting_for.until with a timezone")

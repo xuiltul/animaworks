@@ -527,7 +527,7 @@ class PendingTaskExecutor:
 
             store = self._get_task_queue_manager().store
             self._recover_task_attempts(store)
-            store.satisfy_due_time_waits(self._anima_name)
+            store.satisfy_due_time_waits(self._anima_name, jobs=self._anima_dir / "state" / "jobs")
             self._deliver_task_wakeups(store)
             claims = []
             for payload in store.pending(self._anima_name):

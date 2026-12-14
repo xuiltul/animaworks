@@ -122,9 +122,9 @@ STRINGS: dict[str, dict[str, str]] = {
         ),
     },
     "schema.update_task.waiting_for": {
-        "ja": "何がそろえば進むか（kind=task/time/message/external）。task と time は自動で再開し、message と external は heartbeat で確かめる。",
-        "en": "What must be true for the task to move (kind=task/time/message/external). Task and time waits resume automatically; message and external conditions are checked in the heartbeat.",
-        "ko": "무엇이 갖춰지면 진행되는지(kind=task/time/message/external). task와 time은 자동으로 재개되고, message와 external은 heartbeat에서 확인한다.",
+        "ja": "task/time と aw_job.py の返した external は自動再開。他は手動確認。",
+        "en": "Task, time and aw_job.py external waits auto-resume. Check others manually.",
+        "ko": "task/time과 aw_job.py의 external은 자동 재개. 그 외는 직접 확인.",
     },
     "schema.update_task.waiting_for_kind": {
         "ja": "待ちの種類（task=タスク完了, time=時刻, message=返事, external=GitHub などで確かめられる条件）",

@@ -192,6 +192,8 @@ def _task_tools() -> list[dict[str, Any]]:
             "parameters": {
                 "type": "object",
                 "properties": {
+                    "task_id": {"type": "string"},
+                    "updated_after": {"type": "string", "format": "date-time"},
                     "status": {
                         "type": "string",
                         "enum": ["pending", "in_progress", "done", "cancelled", "delegated"],
