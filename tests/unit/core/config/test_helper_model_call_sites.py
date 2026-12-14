@@ -22,53 +22,6 @@ def _resolved(role: str, model: str = "openai/helper") -> ResolvedHelperModel:
     )
 
 
-def test_fact_extraction_compatibility_facade_resolves_registry_role(tmp_path: Path) -> None:
-    from core.memory.facts.config import _resolve_extraction_config
-
-    config = AnimaWorksConfig()
-    helper = _resolved("fact_extraction")
-    with (
-        patch("core.config.load_config", return_value=config),
-        patch("core.memory.facts.config.resolve_helper_model", return_value=helper) as resolver,
-    ):
-        model, _extra, _locale, _timeout, credential = _resolve_extraction_config(tmp_path / "alice")
-
-    assert (model, credential) == (helper.model, helper.credential)
-    resolver.assert_called_once_with("fact_extraction", tmp_path / "alice", config=config)
-
-
-def test_fact_reconcile_compatibility_facade_resolves_registry_role(tmp_path: Path) -> None:
-    from core.memory.facts.invalidation_llm import _resolve_reconcile_llm_config
-
-    config = AnimaWorksConfig()
-    helper = _resolved("fact_reconcile")
-    with (
-        patch("core.config.load_config", return_value=config),
-        patch("core.memory.facts.invalidation_llm.resolve_helper_model", return_value=helper) as resolver,
-    ):
-        model, _extra, _timeout, credential = _resolve_reconcile_llm_config(tmp_path / "alice")
-
-    assert (model, credential) == (helper.model, helper.credential)
-    resolver.assert_called_once_with("fact_reconcile", tmp_path / "alice", config=config)
-
-
-def test_live_extraction_options_resolve_fact_extraction_role(tmp_path: Path) -> None:
-    from core.memory.facts.live import _load_options
-
-    config = AnimaWorksConfig()
-    helper = _resolved("fact_extraction")
-    with (
-        patch("core.config.load_config", return_value=config),
-        patch("core.memory.facts.live.resolve_helper_model", return_value=helper) as resolver,
-    ):
-        options = _load_options(tmp_path / "mei")
-
-    assert options.model == helper.model
-    assert options.credential == helper.credential
-    assert options.helper_model == helper
-    resolver.assert_called_once_with("fact_extraction", tmp_path / "mei", config=config)
-
-
 def test_episode_summary_candidates_resolve_role_and_ignore_caller_model(tmp_path: Path) -> None:
     from core.anima.lifecycle import _episode_summary_model_configs
     from core.schemas import ModelConfig
@@ -98,16 +51,16 @@ def test_episode_summary_candidates_resolve_role_and_ignore_caller_model(tmp_pat
 async def test_helper_one_shot_uses_resolved_fallbacks_and_policy() -> None:
     from core.llm.helper_completion import one_shot_helper_completion
 
-    helper = _resolved("conversation_compression")
+    helper = _resolved("episode_summary")
     completion = AsyncMock(side_effect=[None, "fallback response"])
     with (
         patch("core.llm.helper_completion.resolve_helper_model", return_value=helper) as resolver,
         patch("core.llm.oneshot.one_shot_completion", completion),
     ):
-        result = await one_shot_helper_completion("prompt", role="conversation_compression", max_tokens=2048)
+        result = await one_shot_helper_completion("prompt", role="episode_summary", max_tokens=2048)
 
     assert result == "fallback response"
-    resolver.assert_called_once_with("conversation_compression", None)
+    resolver.assert_called_once_with("episode_summary", None)
     assert [call.kwargs["model"] for call in completion.await_args_list] == [helper.model, "openai/fallback"]
     assert all(call.kwargs["max_tokens"] == 321 for call in completion.await_args_list)
     assert all(call.kwargs["allow_agent_sdk_fallback"] is False for call in completion.await_args_list)
@@ -115,7 +68,7 @@ async def test_helper_one_shot_uses_resolved_fallbacks_and_policy() -> None:
 
 
 @pytest.mark.asyncio
-async def test_conversation_helpers_select_distinct_registered_roles(tmp_path: Path) -> None:
+async def test_conversation_helpers_share_the_episode_role(tmp_path: Path) -> None:
     from core.memory.conversation.compression import _call_compression_llm, _call_llm
 
     completion = AsyncMock(return_value="summary")
@@ -124,7 +77,7 @@ async def test_conversation_helpers_select_distinct_registered_roles(tmp_path: P
         assert await _call_compression_llm("old", "new", anima_dir=tmp_path / "mei") == "summary"
 
     assert completion.await_args_list[0].kwargs["role"] == "episode_summary"
-    assert completion.await_args_list[1].kwargs["role"] == "conversation_compression"
+    assert completion.await_args_list[1].kwargs["role"] == "episode_summary"
     assert all(call.kwargs["anima_dir"] == tmp_path / "mei" for call in completion.await_args_list)
 
 

@@ -334,16 +334,13 @@ Senior Software Engineer
     # Step 1: Execute priming
     with patch("core.paths.get_shared_dir", return_value=env["shared_dir"]):
         priming_result = await env["priming"].prime_memories(
-            message="How is the microservices architecture progressing?",
             sender_name="developer",
-            # Recent-activity recall runs only for background triggers (aba8aa05).
-            channel="heartbeat",
+            channel="chat",
         )
 
     # Verify priming retrieved data
     assert not priming_result.is_empty()
     assert "Developer" in priming_result.sender_profile or "Senior" in priming_result.sender_profile
-    assert "standup" in priming_result.recent_activity or "Sprint" in priming_result.recent_activity
 
     # Step 2: Format priming for system prompt injection
     priming_section = format_priming_section(priming_result, "developer")
@@ -480,31 +477,13 @@ All animas can see this profile.
 
     # Test priming isolation for each anima
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
-        for anima_name, data in animas_data.items():
+        for data in animas_data.values():
             priming = data["priming"]
 
             result = await priming.prime_memories(
-                message="What is my expertise?",
                 sender_name="admin",
                 channel="chat",
             )
-
-            # Should retrieve own knowledge only
-            if result.related_knowledge:
-                # Own knowledge may or may not appear due to RAG index state;
-                # isolation is verified by the cross-anima check below
-
-                # Should NOT contain other animas' knowledge
-                other_animas = [p for p in ["alice", "bob", "carol"] if p != anima_name]
-                for other in other_animas:
-                    # Allow for some edge cases where anima name might appear in generic text
-                    # but the actual expertise content should not be there
-                    if f"{other}-specific" in result.related_knowledge.lower():
-                        pytest.fail(f"{anima_name}'s priming contains {other}'s knowledge: {result.related_knowledge}")
-
-            # Should retrieve own episodes only
-            if result.recent_activity:
-                assert anima_name in result.recent_activity.lower()
 
             # Should retrieve shared user profile (accessible to all)
             if result.sender_profile:
@@ -616,7 +595,6 @@ async def test_priming_with_empty_memories(full_anima_environment):
     # Test priming with no memories
     with patch("core.paths.get_shared_dir", return_value=env["shared_dir"]):
         result = await env["priming"].prime_memories(
-            message="Hello, how are you?",
             sender_name="unknown",
             channel="chat",
         )
@@ -625,8 +603,6 @@ async def test_priming_with_empty_memories(full_anima_environment):
     # RAG may return stale indexed data even after files are deleted,
     # so we only verify the result is structurally valid.
     assert result.sender_profile == ""
-    assert result.recent_activity == ""
-    # related_knowledge may contain stale RAG results; that's acceptable
 
 
 @pytest.mark.asyncio

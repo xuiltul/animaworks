@@ -4,7 +4,7 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Shared observability helpers for fact extraction and related indexes."""
+"""Shared observability helpers for memory indexes."""
 
 import logging
 import time

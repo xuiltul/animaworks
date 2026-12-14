@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from core.prompt.builder import _collapse_superseded_notes, build_system_prompt
+from core.prompt.builder import _current_entry, build_system_prompt
 
 
 def _memory(tmp_path: Path, *, identity: str = "identity", state: str = "status: idle") -> MagicMock:
@@ -25,7 +25,7 @@ def _memory(tmp_path: Path, *, identity: str = "identity", state: str = "status:
     return memory
 
 
-def test_collapse_superseded_notes_keeps_latest_body() -> None:
+def test_current_entry_keeps_latest_body() -> None:
     state = """preamble
 
 ## Zoom Notes API接続 進捗（9/7 16:40）
@@ -41,19 +41,19 @@ def test_collapse_superseded_notes_keeps_latest_body() -> None:
 触らない本文
 """
 
-    collapsed = _collapse_superseded_notes(state)
+    collapsed = _current_entry(state, 400)
 
     assert "古い本文" not in collapsed
-    assert "Zoom Notes API接続 進捗（9/7 16:40）（旧版。Zoom Notes API接続 続報（9/7 16:45） に統合）" in collapsed
+    assert "preamble" in collapsed
     assert "最新本文" in collapsed
-    assert "別案件の本文" in collapsed
+    assert "別案件の本文" not in collapsed
     assert "日時なし 続報\n触らない本文" in collapsed
 
 
-def test_single_word_title_is_not_collapsed() -> None:
+def test_single_word_title_keeps_latest_update() -> None:
     state = "## 単独（9/7 10:00）\nold\n\n## 単独（9/7 11:00）\nnew"
 
-    assert _collapse_superseded_notes(state) == state
+    assert _current_entry(state, 400) == "## 単独（9/7 11:00）\nnew"
 
 
 def test_shortterm_is_allocated_inside_system_budget(tmp_path: Path, data_dir: Path) -> None:

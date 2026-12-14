@@ -207,7 +207,6 @@ class TestAnimaRunnerPingReadiness:
             patch("core.runtime.runner.InboxRateLimiter", return_value=mock_inbox_limiter),
             patch("core.runtime.runner.PendingTaskExecutor", return_value=mock_pending_executor),
             patch.object(runner, "_recover_streaming_journal"),
-            patch.object(runner, "_startup_idle_compress", new_callable=AsyncMock),
         ):
             task = asyncio.create_task(runner.run())
 
@@ -291,7 +290,6 @@ class TestAnimaRunnerPingReadiness:
             patch("core.runtime.runner.InboxRateLimiter", return_value=mock_inbox_limiter),
             patch("core.runtime.runner.PendingTaskExecutor", return_value=mock_pending_executor),
             patch.object(runner, "_recover_streaming_journal"),
-            patch.object(runner, "_startup_idle_compress", new_callable=AsyncMock),
         ):
             task = asyncio.create_task(runner.run())
             client = IPCClient(runner.socket_path)

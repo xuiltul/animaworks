@@ -104,11 +104,6 @@ class _FakeEngine:
         self.write_calls.append({"target_date": target_date, "content": consolidated_timeline})
         return self.episodes_dir / f"{target_date}.md"
 
-    async def extract_facts_from_text_outcome(self, *args, **kwargs):
-        from core.memory.facts.extraction import FactExtractionOutcome
-
-        return FactExtractionOutcome([])
-
     def _collect_recent_episodes(self, *, hours: int):
         return self.recent_episodes
 
@@ -136,6 +131,10 @@ def _mock_config(
     consolidation_credential: str = "vllm-lb",
 ):
     return SimpleNamespace(
+        helper_models={
+            role: {"model": consolidation_model, "credential": consolidation_credential}
+            for role in ("project_consolidation", "weekly_consolidation")
+        },
         consolidation=SimpleNamespace(
             llm_model=consolidation_model,
             llm_credential=consolidation_credential,
@@ -505,7 +504,6 @@ async def test_weekly_consolidation_passes_forgetting_candidates_to_prompt():
 
     fake_engine = MagicMock()
     fake_engine._find_merge_candidates.return_value = []
-    fake_engine._find_conflicting_fact_candidates.return_value = []
     fake_engine.list_forgetting_candidates.return_value = [
         ForgettingCandidate(
             path="knowledge/old-topic.md",
@@ -794,7 +792,7 @@ async def test_weekly_consolidation_uses_weekly_model_when_configured():
     status_config = ModelConfig(model="bedrock/qwen.qwen3-next-80b-a3b", resolved_mode="S")
     anima = _make_lifecycle(status_config)
     config = _mock_config()
-    config.consolidation.weekly_llm_model = "openai/deepseek-v4-flash"
+    config.consolidation.weekly_llm_model = "unused/legacy"
     config.consolidation.weekly_llm_credential = "vllm-lb"
 
     with (
@@ -814,7 +812,7 @@ async def test_weekly_consolidation_uses_weekly_model_when_configured():
 
 
 @pytest.mark.asyncio
-async def test_weekly_consolidation_defaults_to_llm_model_when_weekly_unset():
+async def test_weekly_consolidation_uses_explicit_role_without_legacy_config():
     status_config = ModelConfig(model="bedrock/qwen.qwen3-next-80b-a3b", resolved_mode="S")
     anima = _make_lifecycle(status_config)
     config = _mock_config()  # weekly_llm_model is unset
@@ -829,4 +827,4 @@ async def test_weekly_consolidation_defaults_to_llm_model_when_weekly_unset():
     assert result.trigger == "consolidation:weekly"
     call = anima.agent.calls[0]
     override = call["model_config_override"]
-    assert override.model == "openai/deepseek-v4-flash"  # falls back to llm_model
+    assert override.model == "openai/deepseek-v4-flash"

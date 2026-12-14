@@ -607,14 +607,8 @@ class TestCurrentStateEmphasis:
         invalidate_cache()
         _prompt_cache.clear()
 
-    def test_heartbeat_summary_injected_into_prompt_a2(self, tmp_path, monkeypatch):
-        """A-2: build_system_prompt includes recent activity summary section.
-
-        The builder now uses _load_recent_activity_summary() which reads
-        from the unified ActivityLogger, falling back to legacy
-        heartbeat_history.  We write activity_log entries so the primary
-        path is exercised.
-        """
+    async def test_activity_history_is_not_injected(self, tmp_path, monkeypatch):
+        """The activity log stays available without being replayed automatically."""
         data_dir = tmp_path / ".animaworks"
         data_dir.mkdir()
         monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(data_dir))
@@ -655,21 +649,14 @@ class TestCurrentStateEmphasis:
         mm._indexer = None
         mm._indexer_initialized = True
 
-        from core.memory.priming import PrimingResult, format_priming_section
+        from core.memory.priming import PrimingEngine, format_priming_section
         from core.prompt.builder import build_system_prompt
 
-        # Generate the priming section with activity data
-        recent_entries = activity.recent(days=1)
-        activity_text = activity.format_for_priming(recent_entries)
-        priming_result = PrimingResult(recent_activity=activity_text)
-        priming_section = format_priming_section(priming_result)
-
-        result = build_system_prompt(mm, priming_section=priming_section)
-        prompt = result.system_prompt
-
-        # A-2: activity summary section should be present via priming
-        assert "アクティビティ" in prompt
-        assert "Found 3 errors in production logs" in prompt
+        assert activity.recent(days=1)
+        priming_result = await PrimingEngine(anima_dir).prime_memories(channel="heartbeat")
+        section = format_priming_section(priming_result)
+        result = build_system_prompt(mm, trigger="heartbeat", priming_section=section)
+        assert "Found 3 errors in production logs" not in result.system_prompt
 
         invalidate_cache()
         _prompt_cache.clear()

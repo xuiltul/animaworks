@@ -26,7 +26,7 @@ from core.memory._llm_parse import (
 from core.memory.conversation.compression import (
     _call_llm,
     _format_turns_for_compression,
-    _generate_compression_summary,
+    _merge_compressed_history,
 )
 from core.memory.conversation.models import (
     SESSION_GAP_MINUTES,
@@ -34,12 +34,10 @@ from core.memory.conversation.models import (
     ConversationTurn,
     ParsedSessionSummary,
 )
-from core.memory.facts.observability import warn_rate_limited
 from core.paths import load_prompt
 from core.time_utils import ensure_aware, now_local, today_local
 
 logger = logging.getLogger("animaworks.conversation_memory")
-_FACT_EXTRACTION_TASKS: set[asyncio.Task[tuple[int, int]]] = set()
 
 
 async def _persist_state(save_fn: Callable[[], Any]) -> None:
@@ -108,104 +106,6 @@ async def _summarize_session_with_state(
         user_content += f"\n\n{activity_context}"
 
     return await _call_llm(system, user_content, helper_role="episode_summary", anima_dir=anima_dir)
-
-
-async def _extract_session_facts_nonfatal(
-    anima_dir: Path,
-    text: str,
-    *,
-    source_episode: str,
-    source_session_id: str,
-    reference_time: str | None,
-) -> tuple[int, int]:
-    try:
-        from core.memory.facts.extraction import extract_and_store_facts_with_outcome
-
-        outcome = await extract_and_store_facts_with_outcome(
-            anima_dir,
-            text,
-            source_episode=source_episode,
-            source_session_id=source_session_id,
-            reference_time=reference_time,
-            origin="conversation",
-        )
-        logger.info(
-            (
-                "Session atomic fact extraction complete: facts_extracted=%d facts_failed=%d "
-                "source_session_id=%s extract_llm_calls=%d reconcile_llm_calls=%d"
-            ),
-            outcome.facts_extracted,
-            outcome.facts_failed,
-            source_session_id,
-            outcome.extract_llm_calls,
-            outcome.reconcile_llm_calls,
-        )
-        return outcome.facts_extracted, outcome.facts_failed
-    except Exception as exc:
-        warn_rate_limited(
-            logger,
-            "fact_extraction.session",
-            "Session atomic fact extraction failed",
-            exc_info=(type(exc), exc, exc.__traceback__),
-        )
-        logger.info(
-            "Session atomic fact extraction complete: facts_extracted=0 facts_failed=1 "
-            "source_session_id=%s extract_llm_calls=0 reconcile_llm_calls=0",
-            source_session_id,
-        )
-        return 0, 1
-
-
-def _finish_fact_task(task: asyncio.Task[tuple[int, int]]) -> None:
-    _FACT_EXTRACTION_TASKS.discard(task)
-    try:
-        task.exception()
-    except asyncio.CancelledError:
-        pass
-
-
-def _schedule_session_fact_extraction(
-    anima_dir: Path,
-    turns: list[ConversationTurn],
-    *,
-    session_id: str,
-) -> str:
-    try:
-        from core.memory.facts.extraction import _facts_extraction_enabled, format_turns_for_fact_extraction
-
-        if not _facts_extraction_enabled():
-            return "disabled"
-        text = format_turns_for_fact_extraction(turns)
-        if not text.strip():
-            return "skipped_empty"
-        reference_time = turns[-1].timestamp if turns else None
-        task = asyncio.create_task(
-            _extract_session_facts_nonfatal(
-                anima_dir,
-                text,
-                source_episode=f"episodes/{today_local().isoformat()}.md",
-                source_session_id=session_id,
-                reference_time=reference_time,
-            )
-        )
-        _FACT_EXTRACTION_TASKS.add(task)
-        task.add_done_callback(_finish_fact_task)
-        return "scheduled"
-    except RuntimeError as exc:
-        warn_rate_limited(
-            logger,
-            "fact_extraction.session_schedule",
-            "No running loop for session atomic fact extraction",
-            exc_info=(type(exc), exc, exc.__traceback__),
-        )
-    except Exception as exc:
-        warn_rate_limited(
-            logger,
-            "fact_extraction.session_schedule",
-            "Failed to schedule session atomic fact extraction",
-            exc_info=(type(exc), exc, exc.__traceback__),
-        )
-    return "failed"
 
 
 def _parse_session_summary(raw: str) -> ParsedSessionSummary:
@@ -343,6 +243,9 @@ async def finalize_session(
         logger.exception("Failed to summarize session; skipping episode write")
         return False
 
+    if not raw_summary or not raw_summary.strip():
+        logger.warning("Empty session summary; retaining raw conversation")
+        return False
     parsed = _parse_session_summary(raw_summary)
 
     from core.memory.manager import MemoryManager
@@ -354,26 +257,23 @@ async def finalize_session(
     await asyncio.to_thread(memory_mgr.append_episode, episode_entry)
 
     # F8: The episode above is now durably written. Advance and persist the
-    # finalization cursor *before* the LLM compression await below. A crash
-    # during compression would otherwise leave the episode on disk but the
+    # finalization cursor before touching the compressed history. A crash
+    # during the merge would otherwise leave the episode on disk but the
     # cursor un-advanced, causing the same turns to be re-summarized into a
-    # duplicate episode on the next run. Duplicate episodes propagate into
-    # contradiction detection and forgetting, so we deliberately tolerate a
-    # missing compression summary (recovered on the next run) over a duplicate.
+    # duplicate episode on the next run.
     #
-    # If a previous finalization wrote an episode but compression failed, the
-    # already-finalized raw turns remain before last_finalized_turn_index.
-    # Include them in the next successful compression before clearing turns.
-    turns_to_compress = state.turns if state.last_finalized_turn_index > 0 else new_turns
+    # If a previous finalization wrote an episode but the merge/save failed,
+    # the already-finalized raw turns remain before last_finalized_turn_index.
+    # Keep deterministic excerpts of them in the next successful merge.
+    retained_turns = list(state.turns[: state.last_finalized_turn_index])
     state.last_finalized_turn_index = len(state.turns)
+    advanced_index = state.last_finalized_turn_index
     try:
         await _persist_state(save_fn)
     except Exception:
         # Edge case F8: cursor persistence itself failed. The duplicate window
         # is unchanged from the legacy behavior, but this is worth surfacing.
         logger.exception("Failed to persist finalization cursor after episode append")
-
-    fact_extraction_status = _schedule_session_fact_extraction(anima_dir, new_turns, session_id=session_id)
 
     from core.memory.conversation.state_update import (
         _record_resolutions,
@@ -382,62 +282,58 @@ async def finalize_session(
     if parsed.resolved_items:
         _record_resolutions(anima_dir, memory_mgr, parsed.resolved_items)
 
-    turn_text = _format_turns_for_compression(turns_to_compress)
-    old_summary = state.compressed_summary
+    # Reuse the episode summary that was just written. No second LLM call is
+    # made during session finalization.
+    session_summary = parsed.episode_body.strip()
+    if parsed.title and not session_summary.startswith(parsed.title):
+        session_summary = f"{parsed.title}\n\n{session_summary}"
+
+    previous_summary = state.compressed_summary
+    previous_turn_count = state.compressed_turn_count
+    previous_turns = list(state.turns)
     try:
-        compressed, status, fallback_used, error = await _generate_compression_summary(
-            old_summary,
-            turn_text,
-            turns_to_compress,
-            model_config,
-            anima_dir=anima_dir,
+        merged_summary = _merge_compressed_history(
+            previous_summary,
+            session_summary,
+            retained_turns,
         )
-        state.compressed_summary = compressed
-        # Finalized turns are now in compressed_summary; clear to prevent
-        # double-counting in total_token_estimate and avoid stale turns
+    except Exception:
+        # Deterministic merge should not fail, but if it does the raw turns
+        # stay in place. The advanced cursor prevents duplicate episodes and
+        # the turns are folded into history on the next successful run.
+        logger.exception("Failed to merge session summary; keeping raw turns")
+    else:
+        state.compressed_summary = merged_summary
+        # Finalized turns are now represented in compressed_summary; clear to
+        # prevent double-counting in total_token_estimate and avoid stale turns
         # triggering needs_compression() at the start of the next session.
         state.turns = []
         state.last_finalized_turn_index = 0
-        state.compressed_turn_count += len(turns_to_compress)
+        state.compressed_turn_count += advanced_index
         logger.info(
-            "Finalized conversation compressed: %d turns -> summary (%d chars), status=%s fallback=%s",
-            len(turns_to_compress),
-            len(compressed),
-            status,
-            fallback_used or "none",
+            "Finalized conversation history merged: %d turns -> summary (%d chars)",
+            advanced_index,
+            len(merged_summary),
         )
-        if error:
-            logger.warning("Finalization compression fallback details: %s", error)
-        compression_succeeded = True
-    except Exception:
-        # The finalization cursor was already advanced and persisted above, so
-        # no duplicate episode can result. The raw turns remain and will be
-        # folded into compressed_summary on the next successful run. Do not
-        # increment compressed_turn_count while the raw turns are still present.
-        compression_succeeded = False
-        logger.warning("Compression failed during finalization; keeping raw turns")
-
-    if compression_succeeded:
         try:
             await _persist_state(save_fn)
         except Exception:
-            # Persistence failure is distinct from compression failure: the
-            # in-memory state was compressed but never written, so the raw
-            # turns remain on disk and are retried on the next run.
+            # Persistence failure is distinct from merge failure. Restore the
+            # raw turns in memory and keep the advanced cursor so a later save
+            # cannot resurrect duplicate finalization.
+            state.compressed_summary = previous_summary
+            state.turns = previous_turns
+            state.last_finalized_turn_index = advanced_index
+            state.compressed_turn_count = previous_turn_count
             logger.exception("Failed to persist compressed conversation state after finalization")
 
     if parsed.current_status:
         _maybe_update_idle_current_state(memory_mgr, parsed.current_status)
 
     logger.info(
-        (
-            "Session finalized: %d new turns summarized and written to episodes/%s.md "
-            "fact_extraction=%s facts_extracted=0 facts_failed=%d"
-        ),
+        "Session finalized: %d new turns summarized and written to episodes/%s.md",
         len(new_turns),
         today_local().isoformat(),
-        fact_extraction_status,
-        int(fact_extraction_status == "failed"),
     )
 
     return True
@@ -447,12 +343,13 @@ async def finalize_if_session_ended(
     lock: Any,
     load_fn: Callable[[], ConversationState],
     save_fn: Callable[[], Any],
-    needs_compression_fn: Callable[[], bool],
-    compress_fn: Callable[[], Awaitable[Any]],
     finalize_session_fn: Callable[..., Awaitable[bool]],
     anima_name: str = "",
 ) -> bool:
     """Finalize if session has ended (10-minute idle gap).
+
+    Session finalization owns the compressed-history update, so there is no
+    idle pre-compression step and no separate compression LLM call here.
 
     Returns True if finalization was performed.
     """
@@ -474,20 +371,16 @@ async def finalize_if_session_ended(
         idle_seconds = (now_local() - ensure_aware(last_turn_ts)).total_seconds()
         is_idle = idle_seconds >= SESSION_GAP_MINUTES * 60
 
-        if is_idle and needs_compression_fn():
-            logger.info(
-                "Pre-compressing idle conversation for %s (idle %.0fs, %d turns)",
-                anima_name,
-                idle_seconds,
-                len(state.turns),
-            )
-            await compress_fn()
-            state = load_fn()
-
         new_turns = state.turns[state.last_finalized_turn_index :]
         if not new_turns:
             return False
         if not is_idle:
             return False
 
+        logger.debug(
+            "Finalizing idle session for %s (idle %.0fs, %d turns)",
+            anima_name,
+            idle_seconds,
+            len(state.turns),
+        )
         return await finalize_session_fn()

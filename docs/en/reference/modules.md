@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=b74a8aaa60f8f6212a12d360d685d590f9c5e698350840343c03d83ca628053a generated=2026-12-13 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=9353d94bf4c889e28f79af3f1183bba236f9cc09092cece2f571d0b432a964b3 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 # Module List
 
@@ -137,10 +137,10 @@ LLM agent execution, conversation control, and engine integration.
 | `core.agent` | 23 | — |
 | `core.agent.agent_core` | 325 | — |
 | `core.agent.cycle` | 1533 | — |
-| `core.agent.executor_factory` | 180 | — |
-| `core.agent.priming` | 510 | — |
+| `core.agent.executor_factory` | 169 | — |
+| `core.agent.priming` | 357 | — |
 | `core.agent.prompt_log` | 151 | — |
-| `core.agent.session_compactor` | 566 | Per-Anima × per-thread_id idle compaction timer management. |
+| `core.agent.session_compactor` | 556 | Per-Anima × per-thread_id idle compaction timer management. |
 
 ## `core.anima`
 
@@ -149,12 +149,12 @@ Digital Anima lifecycle and runtime objects.
 | Module | Lines | docstring 1st line |
 |---|---:|---|
 | `core.anima` | 23 | — |
-| `core.anima._mixin_protocols（非公開）` | 124 | Structural host protocols for the compositional mixins. |
+| `core.anima._mixin_protocols（非公開）` | 122 | Structural host protocols for the compositional mixins. |
 | `core.anima.admin` | 144 | — |
-| `core.anima.asset_reconciler` | 787 | — |
+| `core.anima.asset_reconciler` | 792 | — |
 | `core.anima.bootstrap_state` | 592 | — |
 | `core.anima.chat_attachments` | 253 | — |
-| `core.anima.digital_anima` | 702 | — |
+| `core.anima.digital_anima` | 683 | — |
 | `core.anima.emotion_tag` | 84 | Shared emotion-tag extraction for LLM responses. |
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
@@ -162,11 +162,11 @@ Digital Anima lifecycle and runtime objects.
 | `core.anima.heartbeat_inputs` | 522 | — |
 | `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
-| `core.anima.inbox` | 1130 | — |
+| `core.anima.inbox` | 1116 | — |
 | `core.anima.inbox_overflow` | 100 | — |
 | `core.anima.initiatives` | 476 | — |
-| `core.anima.lifecycle` | 1693 | — |
-| `core.anima.messaging` | 1332 | — |
+| `core.anima.lifecycle` | 1597 | — |
+| `core.anima.messaging` | 1318 | — |
 | `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
 | `core.anima.settings_store` | 111 | — |
@@ -206,7 +206,7 @@ Application configuration schema, loading, validation, and migration.
 | `core.config.env_slots` | 92 | — |
 | `core.config.file_access_policy` | 608 | — |
 | `core.config.global_permissions` | 259 | — |
-| `core.config.helper_models` | 619 | — |
+| `core.config.helper_models` | 352 | — |
 | `core.config.io` | 530 | Configuration I/O: singleton cache, load, and save. |
 | `core.config.local_llm` | 69 | Helpers for local Ollama-backed model defaults and role presets. |
 | `core.config.migrate` | 201 | — |
@@ -218,7 +218,7 @@ Application configuration schema, loading, validation, and migration.
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
 | `core.config.resolver` | 160 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1643 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.schemas` | 1540 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -243,7 +243,7 @@ Configuration models and startup security guards for isolated enclave mode.
 | `core.enclave.egress.stages` | 236 | Stage implementations for the egress pipeline. |
 | `core.enclave.gateway` | 521 | Gateway: the ingress point of an enclave instance. |
 | `core.enclave.gateway_server` | 219 | Lifecycle and Unix-socket wiring for the enclave gateway. |
-| `core.enclave.guards` | 274 | Startup guards for enclave mode. |
+| `core.enclave.guards` | 277 | Startup guards for enclave mode. |
 | `core.enclave.jobs` | 254 | Persistent query jobs for the enclave gateway. |
 | `core.enclave.laravel_crypt` | 115 | Helpers for decrypting Laravel ``Crypt::encryptString`` payloads. |
 | `core.enclave.ops` | 78 | Operational helpers for enclave health checks and audit summaries. |
@@ -422,9 +422,9 @@ Translation catalogs and language selection.
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
 | `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
 | `core.i18n.strings.lifecycle` | 214 | Domain-specific i18n strings. |
-| `core.i18n.strings.memory` | 444 | Domain-specific i18n strings. |
+| `core.i18n.strings.memory` | 428 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 538 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 539 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -583,34 +583,24 @@ Storage, search, and organization of conversation and episode memory.
 | `core.memory` | 20 | — |
 | `core.memory._llm_parse（非公開）` | 162 | Shared LLM-output parsing helpers for the memory pipeline. |
 | `core.memory.config_reader` | 31 | — |
-| `core.memory.conversation.compression` | 324 | Compression logic for conversation memory. |
-| `core.memory.conversation.finalize` | 493 | Session finalization for conversation memory. |
-| `core.memory.conversation.memory` | 349 | Conversation memory (会話記憶 / working memory) management. |
-| `core.memory.conversation.models` | 149 | Data classes and constants for conversation memory. |
+| `core.memory.conversation.compression` | 360 | Compression logic for conversation memory. |
+| `core.memory.conversation.finalize` | 386 | Session finalization for conversation memory. |
+| `core.memory.conversation.memory` | 342 | Conversation memory (会話記憶 / working memory) management. |
+| `core.memory.conversation.models` | 146 | Data classes and constants for conversation memory. |
 | `core.memory.conversation.prompt` | 270 | Prompt building functions for conversation memory. |
 | `core.memory.conversation.shortterm` | 313 | Short-term memory (短期記憶) management. |
 | `core.memory.conversation.state_update` | 55 | State update functions for conversation memory finalization. |
 | `core.memory.conversation.streaming_journal` | 473 | — |
-| `core.memory.facts.chunking` | 91 | — |
-| `core.memory.facts.config` | 85 | — |
 | `core.memory.facts.connections` | 544 | — |
 | `core.memory.facts.entity_index` | 452 | — |
-| `core.memory.facts.extraction` | 529 | — |
-| `core.memory.facts.extractor` | 431 | LLM-based entity and fact extraction pipeline. |
-| `core.memory.facts.invalidation` | 515 | — |
-| `core.memory.facts.invalidation_llm` | 154 | — |
-| `core.memory.facts.live` | 578 | — |
 | `core.memory.facts.observability` | 41 | — |
-| `core.memory.facts.ontology` | 247 | Pydantic models for entity / fact extraction results. |
-| `core.memory.facts.prompts.en` | 133 | English prompts for entity / fact extraction. |
-| `core.memory.facts.prompts.ja` | 135 | Japanese prompts for entity / fact extraction. |
 | `core.memory.facts.store` | 460 | — |
 | `core.memory.frontmatter` | 430 | — |
 | `core.memory.importance` | 44 | — |
 | `core.memory.io` | 59 | — |
 | `core.memory.maintenance.activity_compaction` | 479 | — |
 | `core.memory.maintenance.background_review` | 565 | — |
-| `core.memory.maintenance.consolidation` | 1190 | — |
+| `core.memory.maintenance.consolidation` | 966 | — |
 | `core.memory.maintenance.cron_logger` | 159 | — |
 | `core.memory.maintenance.cron_noop` | 325 | — |
 | `core.memory.maintenance.forgetting` | 587 | — |
@@ -620,19 +610,15 @@ Storage, search, and organization of conversation and episode memory.
 | `core.memory.manager` | 693 | — |
 | `core.memory.peer_profiles` | 37 | — |
 | `core.memory.priming.channel_a` | 70 | — |
-| `core.memory.priming.channel_b` | 610 | — |
-| `core.memory.priming.channel_c` | 610 | — |
 | `core.memory.priming.channel_e` | 205 | — |
-| `core.memory.priming.channel_f` | 215 | — |
-| `core.memory.priming.channel_g` | 113 | — |
-| `core.memory.priming.constants` | 92 | — |
-| `core.memory.priming.engine` | 503 | — |
-| `core.memory.priming.format` | 124 | — |
+| `core.memory.priming.constants` | 13 | — |
+| `core.memory.priming.engine` | 171 | — |
+| `core.memory.priming.format` | 69 | — |
 | `core.memory.priming.items` | 59 | — |
 | `core.memory.priming.outbound` | 245 | — |
 | `core.memory.priming.policy` | 25 | — |
-| `core.memory.priming.result` | 76 | — |
-| `core.memory.priming.utils` | 284 | — |
+| `core.memory.priming.result` | 52 | — |
+| `core.memory.priming.utils` | 22 | — |
 | `core.memory.rag.cli_access` | 228 | CLI access to phase3 vector stores through the active owner or server. |
 | `core.memory.rag.contextual_header` | 163 | — |
 | `core.memory.rag.direct_access` | 24 | — |
@@ -689,14 +675,6 @@ Storage, search, and organization of conversation and episode memory.
 |---|---:|---|
 | `core.memory.facts` | 37 | — |
 
-## `core.memory.facts.prompts`
-
-—
-
-| Module | Lines | First line of docstring |
-|---|---:|---|
-| `core.memory.facts.prompts` | 3 | — |
-
 ## `core.memory.maintenance`
 
 —
@@ -711,7 +689,7 @@ Storage, search, and organization of conversation and episode memory.
 
 | Module | Lines | First line of docstring |
 |---|---:|---|
-| `core.memory.priming` | 54 | Priming layer - automatic memory retrieval (automatic recall). |
+| `core.memory.priming` | 35 | Priming layer - event-scoped context injected before agent execution. |
 
 ## `core.memory.rag`
 
@@ -864,10 +842,10 @@ System prompt and context construction.
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 1319 | — |
+| `core.prompt.builder` | 1013 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
-| `core.prompt.org_context` | 379 | — |
+| `core.prompt.org_context` | 391 | — |
 | `core.prompt.sections` | 52 | — |
 
 ## `core.runtime`
@@ -885,13 +863,13 @@ Runtime components for the anima main, inter-process communication, and task exe
 | `core.runtime.ipc_v2` | 414 | Persistent duplex IPC v2 used between an Anima main and task runners. |
 | `core.runtime.memory_service` | 774 | Anima-main-owned vector memory service. |
 | `core.runtime.process_role` | 25 | Process role metadata shared by AnimaWorks process entry points. |
-| `core.runtime.runner` | 1409 | Child process entry point for Anima subprocess. |
+| `core.runtime.runner` | 1331 | Child process entry point for Anima subprocess. |
 | `core.runtime.schedule_parser` | 484 | — |
 | `core.runtime.scheduler_manager` | 1107 | APScheduler management for heartbeat and cron tasks. |
 | `core.runtime.state_writer` | 27 | — |
 | `core.runtime.streaming_handler` | 445 | Streaming IPC message handler. |
 | `core.runtime.task_runner` | 1121 | Disposable task runner entry point. |
-| `core.runtime.task_runner_supervisor` | 1524 | Anima-main-side lifecycle manager for disposable task runner processes. |
+| `core.runtime.task_runner_supervisor` | 1495 | Anima-main-side lifecycle manager for disposable task runner processes. |
 | `core.runtime.transport` | 240 | Transport helpers for IPC server/client communication. |
 
 ## `core.skills`
@@ -906,7 +884,6 @@ Skill discovery, loading, and execution support.
 | `core.skills.activation_state` | 89 | — |
 | `core.skills.cron_context` | 251 | — |
 | `core.skills.curator` | 555 | — |
-| `core.skills.dense` | 251 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
@@ -974,7 +951,7 @@ Task registration, status management, and execution control.
 | `core.tasks.external.sources.gmail` | 124 | Gmail external tasks collector (unread inbox, last 7 days). |
 | `core.tasks.external.sources.slack` | 184 | Slack external tasks collector (unreplied mentions via message cache). |
 | `core.tasks.external.store` | 51 | Atomic JSON snapshot store for external tasks. |
-| `core.tasks.pending_executor` | 1719 | Execute claimed TaskStore work in background lanes. |
+| `core.tasks.pending_executor` | 1707 | Execute claimed TaskStore work in background lanes. |
 | `core.tasks.queue` | 516 | — |
 | `core.tasks.waiting` | 81 | — |
 | `core.tasks.wake` | 70 | Cross-process wake fan-out for the PendingTaskExecutor. |

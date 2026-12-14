@@ -171,7 +171,7 @@ class RAGMemorySearch:
                     if memory_type == "facts":
                         warn_rate_limited(
                             logger,
-                            "fact_extraction.rag_search_facts_index",
+                            "memory.rag_search_facts_index",
                             "Failed to index facts for anima=%s",
                             anima_name,
                             exc_info=(type(e), e, e.__traceback__),
@@ -200,7 +200,7 @@ class RAGMemorySearch:
                     self._schedule_index_retry()
                     warn_rate_limited(
                         logger,
-                        "fact_extraction.conversation_summary_index",
+                        "memory.conversation_summary_index",
                         "Failed to index conversation_summary for anima=%s",
                         anima_name,
                         exc_info=(type(e), e, e.__traceback__),

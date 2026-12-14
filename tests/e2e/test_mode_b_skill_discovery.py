@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-import re
-
 import pytest
 
-from core.text.tokens import estimate_tokens
 from tests.helpers.mocks import make_litellm_response, patch_litellm
 
 
 @pytest.mark.timeout(20)
-async def test_mode_a_preserves_query_matched_skill_under_default_budget(make_agent_core, monkeypatch):
+async def test_mode_a_discovers_skills_without_injecting_catalog(make_agent_core, monkeypatch):
     agent = make_agent_core(name="a-ranked-skills", model="ollama/gemma3:27b", execution_mode="autonomous")
 
     def write_skill(name: str, description: str, extra: str = "") -> None:
@@ -29,17 +26,13 @@ async def test_mode_a_preserves_query_matched_skill_under_default_budget(make_ag
         "Verify quasar release manifest.",
         "trust_level: blocked\ntrigger_phrases: [verify quasar release manifest]\n",
     )
-    # Exercise deterministic query routing, not embedding quality.
-    monkeypatch.setattr("core.skills.dense.skill_dense_scores", lambda *args, **kwargs: {})
     with patch_litellm(make_litellm_response(content="Synthetic response.")) as mock_call:
         await agent.run_cycle("Please verify quasar release manifest.")
 
     messages = mock_call.await_args.kwargs["messages"]
     captured = [message["content"] for message in messages if message.get("role") == "system"]
     assert captured
-    catalog = re.search(r'<section name="skill_catalog">\n(.*?)\n</section>', captured[0], re.DOTALL)
-    assert catalog is not None
-    assert "skills/zzz-release-audit/SKILL.md" in catalog.group(1)
-    assert "Verify quasar release manifest." in catalog.group(1)
+    assert "skill_catalog" not in captured[0]
+    assert 'scope="skills"' in captured[0]
+    assert "zzz-release-audit" not in captured[0]
     assert "zzz-blocked-audit" not in captured[0]
-    assert estimate_tokens(catalog.group(1)) <= 512

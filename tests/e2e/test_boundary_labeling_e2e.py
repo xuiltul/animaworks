@@ -50,20 +50,11 @@ def test_format_priming_section_wraps_sender_profile() -> None:
     assert "User profile data" in formatted
 
 
-def test_format_priming_section_wraps_recent_activity() -> None:
-    """PrimingResult with recent_activity -> <priming source="recent_activity" trust="untrusted">."""
-    result = PrimingResult(recent_activity="Recent activity timeline")
+def test_format_priming_section_wraps_recent_outbound() -> None:
+    result = PrimingResult(recent_outbound="Already sent")
     formatted = format_priming_section(result, sender_name="human")
-    assert '<priming source="recent_activity" trust="untrusted">' in formatted
-    assert "Recent activity timeline" in formatted
-
-
-def test_format_priming_section_wraps_related_knowledge() -> None:
-    """PrimingResult with related_knowledge -> <priming source="related_knowledge" trust="medium">."""
-    result = PrimingResult(related_knowledge="Related knowledge from RAG")
-    formatted = format_priming_section(result, sender_name="human")
-    assert '<priming source="related_knowledge" trust="medium">' in formatted
-    assert "Related knowledge from RAG" in formatted
+    assert '<priming source="recent_outbound" trust="trusted">' in formatted
+    assert "Already sent" in formatted
 
 
 def test_format_priming_section_wraps_pending_tasks() -> None:

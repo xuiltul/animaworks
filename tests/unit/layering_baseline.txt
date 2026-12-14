@@ -25,7 +25,6 @@ core.memory.maintenance.background_review -> core.anima.lifecycle
 core.memory.maintenance.consolidation -> core.prompt.context
 core.memory.maintenance.housekeeping -> core.agent.prompt_log
 core.memory.priming.channel_a -> core.integrations._async_compat
-core.memory.priming.channel_b -> core.integrations._async_compat
 core.memory.rag.cli_access -> core.runtime.memory_service
 core.memory.rag.embedding -> core.internal_api
 core.memory.rag.indexer -> core.infra.startup_progress

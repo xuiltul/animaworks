@@ -1,8 +1,7 @@
 """Tests for the consolidation DeepSeek-ification plan (2026-10-03).
 
 Covers T2 (explicit daily fallback model ordering), T4 (one-shot Agent SDK
-fallback toggle + anthropic temperature sanitization), T5 (fact extraction
-max_tokens), and T6 (deadline cutoff + root cancel propagation).
+fallback toggle + anthropic temperature sanitization), and T6 (deadline cutoff + root cancel propagation).
 """
 
 from __future__ import annotations
@@ -15,44 +14,18 @@ import pytest
 
 from core.schemas import CycleResult, ModelConfig
 
-# ── T3: fact reconcile model override & credential ────────────────────────
-
-
-@pytest.mark.unit
-def test_reconcile_uses_fact_reconcile_model_when_set() -> None:
-    from core.memory.facts import invalidation_llm
-
-    consolidation = SimpleNamespace(
-        llm_model="openai/deepseek-v4-flash",
-        llm_credential="gpu40-direct",
-        fact_reconcile_model="anthropic/claude-sonnet-4-6",
-        fact_reconcile_credential="bsky-cred",
-    )
-    rag = SimpleNamespace(fact_extraction_timeout_seconds=30)
-    defs = SimpleNamespace(
-        consolidation=consolidation,
-        rag=rag,
-        anima_defaults=SimpleNamespace(background_model="", model="", background_credential="", credential=""),
-        locale="ja",
-    )
-    with patch("core.config.load_config", return_value=defs):
-        model, _extra, timeout, credential = invalidation_llm._resolve_reconcile_llm_config("/tmp/no-status")
-    assert model == "anthropic/claude-sonnet-4-6"
-    assert credential == "bsky-cred"
-    assert timeout == 30
-
-
 # ── T2: explicit daily-summary fallback sits right after primary ─────────────
 
 
 def _fallback_cfg(llm_fallback_model: str = "anthropic/claude-sonnet-4-6"):
     return SimpleNamespace(
-        consolidation=SimpleNamespace(
-            llm_model="openai/deepseek-v4-flash",
-            llm_credential="gpu40-direct",
-            llm_fallback_model=llm_fallback_model,
-            llm_fallback_credential="anthropic",
-        ),
+        helper_models={
+            "episode_summary": {
+                "model": "openai/deepseek-v4-flash",
+                "credential": "gpu40-direct",
+                "fallbacks": [{"model": llm_fallback_model, "credential": "anthropic"}],
+            }
+        },
         credentials={
             "gpu40-direct": SimpleNamespace(api_key="k", base_url="http://gpu40:8000/v1", keys={}),
             "openai": SimpleNamespace(api_key="k", base_url=None, keys={}),
@@ -145,60 +118,6 @@ async def test_anthropic_temperature_zero_dropped_for_litellm(monkeypatch: pytes
     # temperature must be dropped so LiteLLM does not raise UnsupportedParamsError.
     assert "temperature" not in captured
     assert captured.get("drop_params") is True
-
-
-# ── T4: extractor and reconcile pass allow_agent_sdk_fallback=False ─────────
-
-
-@pytest.mark.unit
-def test_extractor_forwards_agent_sdk_fallback_false() -> None:
-    from core.memory.facts.extractor import FactExtractor
-
-    ext = FactExtractor(model="qwen-model", max_retries=1)
-    with patch(
-        "core.llm.oneshot.one_shot_completion",
-        new_callable=AsyncMock,
-        return_value='{"entities": []}',
-    ) as mock_one_shot:
-        asyncio.run(ext._call_llm("system", "user"))
-    assert mock_one_shot.call_args.kwargs["allow_agent_sdk_fallback"] is False
-
-
-# ── T5: fact-extraction max_tokens follows rag config ──────────────────────
-
-
-@pytest.mark.unit
-def test_extractor_uses_max_tokens() -> None:
-    from core.memory.facts.extractor import FactExtractor
-
-    ext = FactExtractor(model="qwen-model", max_retries=1, max_tokens=4096)
-    with patch(
-        "core.llm.oneshot.one_shot_completion",
-        new_callable=AsyncMock,
-        return_value='{"entities": []}',
-    ) as mock_one_shot:
-        asyncio.run(ext._call_llm("system", "user"))
-    assert mock_one_shot.call_args.kwargs["max_tokens"] == 4096
-
-
-@pytest.mark.unit
-def test_resolve_extraction_max_tokens_from_config() -> None:
-    from core.memory.facts.config import _resolve_extraction_max_tokens
-
-    rag = SimpleNamespace(fact_extraction_max_tokens=5000)
-    with patch("core.config.load_config", return_value=SimpleNamespace(rag=rag)):
-        assert _resolve_extraction_max_tokens() == 5000
-
-    with patch(
-        "core.config.load_config", return_value=SimpleNamespace(rag=SimpleNamespace(fact_extraction_max_tokens=500))
-    ):
-        assert _resolve_extraction_max_tokens() == 8192  # below ge floor -> default
-
-    with patch(
-        "core.config.load_config",
-        return_value=SimpleNamespace(rag=SimpleNamespace(fact_extraction_max_tokens=None)),
-    ):
-        assert _resolve_extraction_max_tokens() == 8192
 
 
 # ── T6: consolidation deadline cutoff clears consolidation mode ──────────────

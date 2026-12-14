@@ -1,28 +1,15 @@
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
-"""Unit tests for always-prime [IMPORTANT] knowledge channel (C0).
-
-Tests ChromaVectorStore.get_by_metadata, MemoryRetriever.get_important_chunks,
-PrimingEngine._channel_c0_important_knowledge, and _extract_summary.
-"""
+"""Index metadata reads remain available to explicit searches."""
 
 from __future__ import annotations
 
-import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
-
-from core.memory.priming import (
-    _BUDGET_IMPORTANT_KNOWLEDGE,
-    PrimingEngine,
-)
-from core.memory.priming.channel_c import extract_summary
 from core.memory.rag.retriever import MemoryRetriever
 from core.memory.rag.store import ChromaVectorStore, Document, SearchResult
-from core.text.tokens import estimate_tokens
 
 # ── ChromaVectorStore.get_by_metadata ────────────────────────────────────────
 
@@ -167,165 +154,3 @@ class TestMemoryRetrieverGetImportantChunks:
             {"importance": "important"},
             limit=20,
         )
-
-
-# ── PrimingEngine._channel_c0_important_knowledge ────────────────────────────
-
-
-@pytest.fixture
-def temp_anima_dir():
-    """Create a temporary anima directory with knowledge subdir."""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        anima_dir = Path(tmpdir) / "animas" / "test"
-        (anima_dir / "knowledge").mkdir(parents=True)
-        (anima_dir / "episodes").mkdir(parents=True)
-        (anima_dir / "skills").mkdir(parents=True)
-        yield anima_dir
-
-
-class TestChannelC0ImportantKnowledge:
-    """PrimingEngine._channel_c0_important_knowledge output format and budget."""
-
-    @pytest.mark.asyncio
-    async def test_output_pointer_format(self, temp_anima_dir):
-        """Output is summary pointer format with read_memory_file path."""
-        doc = Document(
-            id="c1",
-            content="# My Important Rule\n\nDetails here.",
-            metadata={
-                "importance": "important",
-                "source_file": "knowledge/rule-a.md",
-                "anima": "test",
-            },
-        )
-
-        mock_retriever = MagicMock()
-        mock_retriever.get_important_chunks.return_value = [SearchResult(document=doc, score=1.0)]
-
-        with patch.object(
-            PrimingEngine,
-            "_get_or_create_retriever",
-            return_value=mock_retriever,
-        ):
-            engine = PrimingEngine(temp_anima_dir)
-            result = await engine._channel_c0_important_knowledge()
-
-        from core.i18n import t
-
-        assert t("priming.important_knowledge_header") in result
-        assert "My Important Rule" in result
-        assert "knowledge/rule-a.md" in result
-        assert "📌" in result
-
-    @pytest.mark.asyncio
-    async def test_output_omits_metadata_for_external_important_knowledge(self, temp_anima_dir):
-        doc = Document(
-            id="c1",
-            content="# External Rule\n\nDetails here.",
-            metadata={
-                "importance": "important",
-                "source_file": "knowledge/external-rule.md",
-                "anima": "test",
-                "memory_type": "knowledge",
-                "updated_at": "2026-06-03T10:11:12+09:00",
-                "origin": "external_web",
-            },
-        )
-
-        mock_retriever = MagicMock()
-        mock_retriever.get_important_chunks.return_value = [SearchResult(document=doc, score=1.0)]
-
-        with patch.object(
-            PrimingEngine,
-            "_get_or_create_retriever",
-            return_value=mock_retriever,
-        ):
-            engine = PrimingEngine(temp_anima_dir)
-            result = await engine._channel_c0_important_knowledge()
-
-        assert "updated:" not in result
-        assert "origin:" not in result
-        assert "knowledge/external-rule.md" in result
-
-    @pytest.mark.asyncio
-    async def test_budget_trims_when_over_500_tokens(self, temp_anima_dir):
-        """When total exceeds 500 estimated tokens, output is trimmed."""
-
-        long_summary = "A" * 100
-        docs = []
-        for i in range(30):
-            rel_path = f"knowledge/rule-{i}.md"
-            doc = Document(
-                id=f"c{i}",
-                content="# " + long_summary,
-                metadata={
-                    "importance": "important",
-                    "source_file": rel_path,
-                    "anima": "test",
-                },
-            )
-            docs.append(SearchResult(document=doc, score=1.0))
-
-        mock_retriever = MagicMock()
-        mock_retriever.get_important_chunks.return_value = docs
-
-        with patch.object(
-            PrimingEngine,
-            "_get_or_create_retriever",
-            return_value=mock_retriever,
-        ):
-            engine = PrimingEngine(temp_anima_dir)
-            result = await engine._channel_c0_important_knowledge()
-
-        lines = result.split("\n")
-        content_lines = [line for line in lines if line.startswith("📌")]
-        assert estimate_tokens(result) <= _BUDGET_IMPORTANT_KNOWLEDGE
-        assert len(content_lines) <= 3
-
-    @pytest.mark.asyncio
-    async def test_empty_when_no_knowledge_dir(self, tmp_path):
-        """Returns empty string when knowledge dir does not exist."""
-        anima_dir = tmp_path / "animas" / "test"
-        anima_dir.mkdir(parents=True)
-        (anima_dir / "episodes").mkdir()
-        (anima_dir / "skills").mkdir()
-
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_c0_important_knowledge()
-
-        assert result == ""
-
-
-# ── _extract_summary ─────────────────────────────────────────────────────────
-
-
-class TestExtractSummary:
-    """extract_summary fallback: summary → # heading → filename."""
-
-    def test_prefers_summary_field(self):
-        """summary metadata is used when present."""
-        content = "Some content"
-        meta = {"summary": "Custom summary text"}
-        title, _ = extract_summary(content, meta)
-        assert title == "Custom summary text"
-
-    def test_fallback_to_h1_heading(self):
-        """First # heading is used when summary is absent."""
-        content = "# Main Title\n\nBody text"
-        meta = {}
-        title, _ = extract_summary(content, meta)
-        assert title == "Main Title"
-
-    def test_fallback_to_filename_stem(self):
-        """source_file stem is used when no summary or heading."""
-        content = "Plain content without heading"
-        meta = {"source_file": "knowledge/my-rule-file.md"}
-        result, _ = extract_summary(content, meta)
-        assert result == "my rule file"
-
-    def test_empty_when_no_source(self):
-        """Returns empty when no summary, heading, or source_file."""
-        content = "Plain content"
-        meta = {}
-        title, _ = extract_summary(content, meta)
-        assert title == ""

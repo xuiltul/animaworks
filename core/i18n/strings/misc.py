@@ -133,19 +133,20 @@ STRINGS: dict[str, dict[str, str]] = {
             "references"
         ),
     },
-    "builder.skill_catalog_header": {
-        "ja": "## Available Skills",
-        "en": "## Available Skills",
+    "builder.work_role": {
+        "ja": "担当 {role} / 上司 {supervisor} / 直属 {reports}",
+        "en": "Role {role} / supervisor {supervisor} / reports {reports}",
+        "ko": "역할 {role} / 상사 {supervisor} / 부하 {reports}",
     },
-    "builder.superseded_note": {
-        "ja": "（旧版。{latest} に統合）",
-        "en": "(superseded; folded into {latest})",
-        "ko": "(이전 버전. {latest} 에 통합)",
+    "builder.direct_message": {
+        "ja": "報告・質問は send_message（同一宛先は1回）。部下への委任は delegate_task。他部署へは上司経由。詳細は reference/communication/messaging-guide.md。",
+        "en": "Use send_message once per recipient for reports or questions, delegate_task for work assigned to direct reports. Route cross-team requests through your supervisor. See reference/communication/messaging-guide.md.",
+        "ko": "보고와 질문은 send_message로 수신자당 한 번, 부하에게 위임은 delegate_task로. 타 부서 요청은 상사를 통해 전달하세요. reference/communication/messaging-guide.md 참조.",
     },
-    "builder.skill_catalog_instruction": {
-        "ja": '使う前に表示パスを `read_memory_file` で読み、手順・制約を確認する。\nほかのスキルは `search_memory(scope="skills")`、手順書は `scope="procedures"` で探す。\n新規作成時は `common_skills/skill-creator/SKILL.md` を読む。`external/...` はホスト側スキル。',
-        "en": 'Before use, read the shown path with `read_memory_file` and verify its instructions and constraints.\nFind other skills with `search_memory(scope="skills")` and procedures with `scope="procedures"`.\nBefore creating a skill, read `common_skills/skill-creator/SKILL.md`; `external/...` are host-side skills.',
-        "ko": '사용 전에 표시된 경로를 `read_memory_file`로 읽고 절차와 제약을 확인하세요.\n다른 스킬은 `search_memory(scope="skills")`, 절차서는 `scope="procedures"`로 찾으세요.\n새 스킬 작성 전 `common_skills/skill-creator/SKILL.md`를 읽으세요. `external/...`은 호스트측 스킬입니다.',
+    "builder.skill_discovery": {
+        "ja": 'search_memory で経緯や手順（scope="skills" / "procedures"）を探し、read_memory_file で制約を確認。重要な決定・知見を記録。',
+        "en": 'Look up past decisions with search_memory. Search scope="skills" or "procedures", then read constraints with read_memory_file before use. Record important decisions and lessons.',
+        "ko": '지난 결정은 search_memory로 확인하세요. scope="skills" 또는 "procedures"로 검색하고 read_memory_file로 제약을 읽은 후 사용하세요. 중요한 결정과 지식을 기록하세요.',
     },
     "builder.board_channels_none": {
         "ja": "（なし）",

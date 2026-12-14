@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: 260d7ea161735e237406cb520aa71bb1dbe4d033d55a2ca6cb03331b0c66846f -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: 697edcb2d02281c0c1ce16217faab567f2cb455c042b08aebb9fb6b3c8a74ac2 -->
 
 # 設定リファレンス
 
@@ -119,12 +119,6 @@
 | `consolidation.min_episodes_threshold` | `int` | `1` | — |
 | `consolidation.llm_model` | `str` | `"claude-sonnet-5-5"` | — |
 | `consolidation.llm_credential` | `str` | `""` | — |
-| `consolidation.weekly_llm_model` | `str \| None` | `null` | — |
-| `consolidation.weekly_llm_credential` | `str \| None` | `null` | — |
-| `consolidation.llm_fallback_model` | `str \| None` | `null` | — |
-| `consolidation.llm_fallback_credential` | `str \| None` | `null` | — |
-| `consolidation.fact_reconcile_model` | `str \| None` | `null` | — |
-| `consolidation.fact_reconcile_credential` | `str \| None` | `null` | — |
 | `consolidation.episode_summary_max_input_bytes` | `int` | `204800` | Maximum UTF-8 prompt size for each daily episode-summary LLM call. |
 | `consolidation.episode_summary_backfill_days` | `int` | `7` | Look back this many local days for unprocessed daily episode activity. |
 | `consolidation.episode_summary_backfill_max_days_per_run` | `int` | `1` | Maximum older days to backfill during one daily consolidation (yesterday is separate). |
@@ -139,7 +133,6 @@
 | `consolidation.weekly_time` | `str` | `"sun:03:00"` | Format: day:HH:MM |
 | `consolidation.indexing_enabled` | `bool` | `true` | Daily RAG indexing toggle |
 | `consolidation.indexing_time` | `str` | `"04:00"` | Format: HH:MM |
-| `consolidation.fact_extraction_chunk_chars` | `int` | `12000` | Maximum characters per atomic-fact-extraction chunk during consolidation. 0 (or negative) disables splitting. |
 | `consolidation.post_processing_cooldown_seconds` | `int` | `30` | — |
 | `consolidation.inactivity_skip_enabled` | `bool` | `true` | — |
 | `consolidation.inactivity_days` | `int` | `7` | — |
@@ -150,12 +143,6 @@
 | `consolidation.episode_summary_bash_tool_use_max_bytes` | `int` | `120` | — |
 | `consolidation.episode_summary_error_tail_bytes` | `int` | `300` | — |
 | `consolidation.episode_summary_max_output_tokens` | `int` | `4096` | — |
-| `consolidation.live_fact_extraction_enabled` | `bool` | `true` | — |
-| `consolidation.live_fact_model` | `str \| None` | `null` | — |
-| `consolidation.live_fact_credential` | `str \| None` | `null` | — |
-| `consolidation.live_fact_min_input_chars` | `int` | `200` | — |
-| `consolidation.live_fact_max_input_chars` | `int` | `24000` | — |
-| `consolidation.live_fact_debounce_seconds` | `int` | `120` | — |
 
 ### `helper_models`
 
@@ -170,22 +157,6 @@
 | `helper_models.episode_summary.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
 | `helper_models.episode_summary.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
 | `helper_models.episode_summary.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-| `helper_models.fact_extraction` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.fact_extraction.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.fact_extraction.credential` | `str \| None` | `null` | Credential name for the primary model. |
-| `helper_models.fact_extraction.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
-| `helper_models.fact_extraction.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
-| `helper_models.fact_extraction.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
-| `helper_models.fact_extraction.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
-| `helper_models.fact_extraction.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-| `helper_models.fact_reconcile` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.fact_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.fact_reconcile.credential` | `str \| None` | `null` | Credential name for the primary model. |
-| `helper_models.fact_reconcile.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
-| `helper_models.fact_reconcile.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
-| `helper_models.fact_reconcile.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
-| `helper_models.fact_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
-| `helper_models.fact_reconcile.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
 | `helper_models.weekly_consolidation` | `HelperModelRole \| None` | `null` | — |
 | `helper_models.weekly_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
 | `helper_models.weekly_consolidation.credential` | `str \| None` | `null` | Credential name for the primary model. |
@@ -202,14 +173,6 @@
 | `helper_models.project_consolidation.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
 | `helper_models.project_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
 | `helper_models.project_consolidation.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-| `helper_models.conversation_compression` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.conversation_compression.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.conversation_compression.credential` | `str \| None` | `null` | Credential name for the primary model. |
-| `helper_models.conversation_compression.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
-| `helper_models.conversation_compression.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
-| `helper_models.conversation_compression.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
-| `helper_models.conversation_compression.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
-| `helper_models.conversation_compression.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
 | `helper_models.asset_reconcile` | `HelperModelRole \| None` | `null` | — |
 | `helper_models.asset_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
 | `helper_models.asset_reconcile.credential` | `str \| None` | `null` | Credential name for the primary model. |
@@ -218,14 +181,6 @@
 | `helper_models.asset_reconcile.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
 | `helper_models.asset_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
 | `helper_models.asset_reconcile.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-| `helper_models.default` | `HelperModelRole` | `{HelperModelRole}` | — |
-| `helper_models.default.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.default.credential` | `str \| None` | `null` | Credential name for the primary model. |
-| `helper_models.default.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
-| `helper_models.default.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
-| `helper_models.default.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
-| `helper_models.default.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
-| `helper_models.default.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
 
 ### `background_review`
 
@@ -272,14 +227,6 @@
 | `rag.cross_encoder_model` | `str` | `"cross-encoder/ms-marco-MiniLM-L-12-v2"` | — |
 | `rag.confidence_threshold` | `float` | `0.35` | — |
 | `rag.rrf_confidence_threshold` | `float` | `0.02` | — |
-| `rag.facts_extraction_enabled` | `bool` | `true` | — |
-| `rag.fact_extraction_timeout_seconds` | `int` | `120` | Default timeout in seconds for LLM calls used by legacy atomic fact extraction; per-Anima status.json extraction_timeout overrides this value. |
-| `rag.fact_extraction_max_tokens` | `int` | `8192` | Maximum output tokens for legacy atomic fact extraction LLM calls. |
-| `rag.facts_extraction_single_call` | `bool` | `true` | Extract legacy atomic facts and their entities in one LLM call when supported. |
-| `rag.facts_reconcile_enabled` | `bool` | `true` | Enable legacy atomic fact reconciliation before append; failures fall back to ADD. |
-| `rag.facts_reconcile_similarity_threshold` | `float` | `0.82` | Minimum facts vector similarity before strict LLM duplicate/contradiction/complement labeling. |
-| `rag.facts_reconcile_top_k` | `int` | `5` | Maximum similar active facts considered during legacy fact reconciliation. |
-| `rag.entity_registry_enabled` | `bool` | `true` | — |
 
 ### `gpu`
 
@@ -298,9 +245,6 @@
 | キー | 型 | 既定値 | 説明 |
 |---|---|---|---|
 | `memory` | `MemoryConfig` | `{MemoryConfig}` | 記憶保存・検索の共通設定。 |
-| `memory.fact_edge_types` | `list[FactEdgeTypeConfig]` | `[]` | — |
-| `memory.fact_edge_types.name` | `str` | `"—"` | Upper snake case semantic edge type name |
-| `memory.fact_edge_types.description` | `str` | `"—"` | Short explanation shown in extraction prompts |
 | `memory.action_rules_enabled` | `bool` | `false` | Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results. |
 
 ### `skills`
@@ -341,13 +285,6 @@
 | `prompt.identity_business_exclude_headings` | `list[str]` | `["外見","基本プロフィール","Appearance","Basic Profile"]` | — |
 | `prompt.system_prompt_target_tokens` | `int` | `6000` | — |
 | `prompt.system_prompt_ceiling_pct` | `float` | `0.35` | — |
-| `prompt.skill_catalog_router_enabled` | `bool` | `true` | — |
-| `prompt.skill_catalog_router_top_k` | `int` | `5` | — |
-| `prompt.skill_catalog_router_min_score` | `float` | `1.15` | — |
-| `prompt.skill_catalog_router_include_body` | `bool` | `true` | — |
-| `prompt.skill_catalog_router_dense_enabled` | `bool` | `true` | — |
-| `prompt.skill_catalog_router_dense_weight` | `float` | `8.0` | — |
-| `prompt.skill_catalog_max_items` | `int` | `3` | — |
 
 ### `priming`
 
@@ -356,16 +293,6 @@
 | `priming` | `PrimingConfig` | `{PrimingConfig}` | anima の起動時に読み込む情報の設定。 |
 | `priming.max_tokens` | `int` | `2000` | — |
 | `priming.channel_timeout_seconds` | `float` | `60.0` | — |
-| `priming.recent_facts_enabled` | `bool` | `true` | — |
-| `priming.recent_facts_max_tokens` | `int` | `500` | — |
-| `priming.compact_background_recall_enabled` | `bool` | `true` | — |
-| `priming.compact_background_recall` | `CompactBackgroundRecallConfig` | `{CompactBackgroundRecallConfig}` | — |
-| `priming.compact_background_recall.related_knowledge_max_items` | `int` | `3` | — |
-| `priming.compact_background_recall.related_knowledge_max_tokens` | `int` | `180` | — |
-| `priming.compact_background_recall.episodes_max_items` | `int` | `2` | — |
-| `priming.compact_background_recall.episodes_max_tokens` | `int` | `400` | — |
-| `priming.compact_background_recall.recent_activity_max_items` | `int` | `5` | — |
-| `priming.compact_background_recall.recent_activity_max_tokens` | `int` | `300` | — |
 
 ### `image_gen`
 

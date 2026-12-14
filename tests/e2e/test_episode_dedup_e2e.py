@@ -151,9 +151,7 @@ class TestDifferentialFinalizationE2E:
                 "idle\n"
             )
         )
-        compress_resp = make_litellm_response(content="サーバー障害修正完了、デプロイ予定")
-
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp):
             result = await finalize_session(conv.anima_dir, conv.load(), conv.model_config, conv.save, min_turns=3)
 
         assert result is True
@@ -185,7 +183,8 @@ class TestDifferentialFinalizationE2E:
         loaded = conv.load()
         assert loaded.turns == []
         assert loaded.last_finalized_turn_index == 0
-        assert loaded.compressed_summary == "サーバー障害修正完了、デプロイ予定"
+        assert "サーバー障害修正とデプロイタスク" in loaded.compressed_summary
+        assert "デプロイタスクを新規作成" in loaded.compressed_summary
 
     @pytest.mark.asyncio
     async def test_no_duplicate_episodes_on_double_finalize(self, data_dir):
@@ -209,10 +208,8 @@ class TestDifferentialFinalizationE2E:
         summary_resp = make_litellm_response(
             content="## エピソード要約\n要約テスト\n\n## ステート変更\n### 解決済み\n- なし\n### 新規タスク\n- なし\n### 現在の状態\nidle"
         )
-        compress_resp = make_litellm_response(content="圧縮")
-
         # First finalization
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp):
             r1 = await finalize_session(conv.anima_dir, conv.load(), conv.model_config, conv.save, min_turns=3)
         assert r1 is True
 

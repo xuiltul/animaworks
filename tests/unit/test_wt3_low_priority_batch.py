@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -155,86 +154,6 @@ class TestForgettingThresholds:
             f"Chunk with access_count={access_count} should NOT be eligible "
             f"(threshold: access<={FORGETTING_MAX_ACCESS_COUNT})"
         )
-
-
-# ══════════════════════════════════════════════════════════════════════
-# Fix N6: Priming Regex Compiled Constants + Input Truncation
-# ══════════════════════════════════════════════════════════════════════
-
-
-class TestPrimingRegexCompiledConstants:
-    """Fix N6: _RE_UNICODE_WORDS is a pre-compiled regex pattern."""
-
-    def test_priming_regex_compiled_constants(self):
-        """Module-level regex constant should be a compiled re.Pattern object."""
-        from core.memory.priming import _RE_UNICODE_WORDS
-
-        assert isinstance(_RE_UNICODE_WORDS, re.Pattern), "_RE_UNICODE_WORDS should be a compiled regex Pattern"
-
-    def test_re_unicode_words_matches_mixed_text(self):
-        """_RE_UNICODE_WORDS should match alphanumeric and CJK word tokens."""
-        from core.memory.priming import _RE_UNICODE_WORDS
-
-        tokens = _RE_UNICODE_WORDS.findall("Hello 世界 test123")
-        assert "Hello" in tokens
-        assert "世界" in tokens
-        assert "test123" in tokens
-
-    def test_re_unicode_words_matches_kaオーナーna(self):
-        """_RE_UNICODE_WORDS should match kaオーナーna sequences."""
-        from core.memory.priming import _RE_UNICODE_WORDS
-
-        tokens = _RE_UNICODE_WORDS.findall("テスト マレーシア")
-        assert "テスト" in tokens
-        assert "マレーシア" in tokens
-
-
-class TestExtractKeywordsTruncatesLongInput:
-    """Fix N6: Messages exceeding _MAX_KEYWORD_INPUT_LEN are truncated."""
-
-    def test_extract_keywords_truncates_long_input(self, tmp_path):
-        """Messages > 5000 chars should be truncated before keyword extraction."""
-        from core.memory.priming import _MAX_KEYWORD_INPUT_LEN, PrimingEngine
-
-        # Create minimal PrimingEngine
-        anima_dir = tmp_path / "test-anima"
-        knowledge_dir = anima_dir / "knowledge"
-        knowledge_dir.mkdir(parents=True)
-        (anima_dir / "episodes").mkdir()
-        (anima_dir / "skills").mkdir()
-
-        engine = PrimingEngine(anima_dir)
-
-        # Build a message that exceeds the limit
-        long_msg = "キーワード " * (_MAX_KEYWORD_INPUT_LEN // 5 + 1000)
-        assert len(long_msg) > _MAX_KEYWORD_INPUT_LEN
-
-        # Should not raise (no ReDoS / runaway processing)
-        keywords = engine._extract_keywords(long_msg)
-        assert isinstance(keywords, list)
-        assert len(keywords) <= 10  # Max 10 keywords returned
-
-    def test_extract_keywords_normal_input(self, tmp_path):
-        """Normal-length input should still return meaningful keywords."""
-        from core.memory.priming import PrimingEngine
-
-        anima_dir = tmp_path / "test-anima"
-        knowledge_dir = anima_dir / "knowledge"
-        knowledge_dir.mkdir(parents=True)
-        (anima_dir / "episodes").mkdir()
-        (anima_dir / "skills").mkdir()
-
-        engine = PrimingEngine(anima_dir)
-
-        keywords = engine._extract_keywords("プロジェクト管理ツールについて教えてください")
-        assert isinstance(keywords, list)
-        assert len(keywords) > 0
-
-    def test_max_keyword_input_len_value(self):
-        """_MAX_KEYWORD_INPUT_LEN should be 5000."""
-        from core.memory.priming import _MAX_KEYWORD_INPUT_LEN
-
-        assert _MAX_KEYWORD_INPUT_LEN == 5000
 
 
 # ══════════════════════════════════════════════════════════════════════

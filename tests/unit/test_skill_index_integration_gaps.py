@@ -13,7 +13,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from core.prompt.builder import _format_trust_tag, build_system_prompt
 from core.skills.index import SkillIndex
 from core.skills.models import (
     SkillMetadata,
@@ -88,73 +87,6 @@ def skill_dirs(tmp_path):
 
 
 # ── Gap 1: SkillIndex in builder catalog ──────────────────
-
-
-class TestCatalogUsesSkillIndex:
-    """Verify builder catalog uses SkillIndex with trust_level filtering."""
-
-    def test_trust_tag_trusted_is_empty(self):
-        meta = SkillMetadata(name="x", trust_level=SkillTrustLevel.trusted)
-        assert _format_trust_tag(meta) == ""
-
-    def test_trust_tag_builtin_shown(self):
-        meta = SkillMetadata(name="x", trust_level=SkillTrustLevel.builtin)
-        assert _format_trust_tag(meta) == " [builtin]"
-
-    def test_trust_tag_community_shown(self):
-        meta = SkillMetadata(name="x", trust_level=SkillTrustLevel.community)
-        assert _format_trust_tag(meta) == " [community]"
-
-    def test_trust_tag_none_returns_empty(self):
-        """Legacy objects without trust_level field return empty tag."""
-        obj = MagicMock(spec=[])
-        assert _format_trust_tag(obj) == ""
-
-    def test_blocked_skills_excluded_from_catalog(self, skill_dirs):
-        skills_dir, common_skills_dir, procedures_dir = skill_dirs
-        idx = SkillIndex(skills_dir, common_skills_dir, procedures_dir)
-        names = [m.name for m in idx.all_skills]
-        assert "danger" not in names
-        assert "suspect" not in names
-        assert "coding" in names
-        assert "search" in names
-
-    def test_catalog_contains_trust_tags(self, skill_dirs, tmp_path):
-        """Full builder integration: catalog shows [builtin] tag."""
-        skills_dir, common_skills_dir, procedures_dir = skill_dirs
-        anima_dir = tmp_path / "anima_dir"
-        anima_dir.mkdir()
-        (anima_dir / "IDENTITY.md").write_text("I am Test", encoding="utf-8")
-        (anima_dir / "skills").symlink_to(skills_dir)
-        (anima_dir / "procedures").symlink_to(procedures_dir)
-
-        memory = MagicMock()
-        memory.anima_dir = anima_dir
-        memory.read_company_vision.return_value = ""
-        memory.read_identity.return_value = ""
-        memory.read_injection.return_value = ""
-        memory.read_permissions.return_value = ""
-        memory.read_specialty_prompt.return_value = ""
-        memory.read_current_state.return_value = ""
-        memory.read_bootstrap.return_value = ""
-        memory.list_knowledge_files.return_value = []
-        memory.list_episode_files.return_value = []
-        memory.list_procedure_files.return_value = []
-        memory.list_skill_metas.return_value = []
-        memory.list_common_skill_metas.return_value = []
-
-        with patch("core.paths.get_common_skills_dir", return_value=common_skills_dir):
-            result = build_system_prompt(memory)
-            prompt = result.system_prompt
-
-        assert "skills/search/SKILL.md [builtin]" in prompt
-        assert "skills/coding/SKILL.md:" in prompt
-        # blocked/quarantine excluded
-        assert "danger" not in prompt
-        assert "suspect" not in prompt
-
-
-# ── Gap 3: read_memory_file blocks loading of blocked skills ──
 
 
 class TestReadMemoryFileBlocksBlockedSkills:

@@ -95,32 +95,12 @@ def test_business_trigger_identity_omits_profile_but_chat_keeps_full_text(data_d
     assert "## 外見" in chat_prompt
 
 
-def test_identity_without_h2_or_with_only_excluded_sections_falls_back_to_original() -> None:
+def test_unstructured_identity_is_retained_but_excluded_sections_stay_excluded() -> None:
     from core.prompt.builder import _filter_identity_business_sections
 
     assert _filter_identity_business_sections("No headings here", ["外見"]) == "No headings here"
     identity = "## 外見\nOnly excluded content"
-    assert _filter_identity_business_sections(identity, ["外見"]) == identity
-
-
-def test_skill_catalog_router_uses_prompt_schema_defaults_when_config_fails() -> None:
-    from core.config.schemas import PromptConfig
-    from core.prompt.builder import _load_skill_catalog_router_settings, _SkillCatalogRouterSettings
-
-    with patch("core.config.load_config", side_effect=RuntimeError("config unavailable")):
-        settings = _load_skill_catalog_router_settings()
-
-    prompt = PromptConfig()
-    expected = _SkillCatalogRouterSettings(
-        enabled=prompt.skill_catalog_router_enabled,
-        top_k=prompt.skill_catalog_router_top_k,
-        min_score=prompt.skill_catalog_router_min_score,
-        include_body=prompt.skill_catalog_router_include_body,
-        dense_enabled=prompt.skill_catalog_router_dense_enabled,
-        dense_weight=prompt.skill_catalog_router_dense_weight,
-        max_items=prompt.skill_catalog_max_items,
-    )
-    assert settings == expected
+    assert _filter_identity_business_sections(identity, ["外見"]) == ""
 
 
 def test_injection_size_warning_is_only_added_for_consolidation() -> None:
@@ -278,7 +258,7 @@ def test_static_prompt_templates_meet_size_budgets_in_all_locales() -> None:
 
 def test_empty_priming_has_no_headers_or_subheaders() -> None:
     assert format_priming_section(PrimingResult()) == ""
-    assert format_priming_section(PrimingResult(related_knowledge=" \n\t")) == ""
+    assert format_priming_section(PrimingResult(sender_profile=" \n\t")) == ""
     assert format_priming_section(PrimingResult(pending_human_notifications="notice")) == ""
 
 
