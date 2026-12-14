@@ -431,11 +431,9 @@ def test_list_tasks_status_filter_delegated(tmp_path: Path) -> None:
 # ── Test: _handle_list_tasks detail and truncation ───────────────────
 
 
-def test_handle_list_tasks_truncates_instruction(tmp_path: Path) -> None:
-    """_handle_list_tasks without detail truncates original_instruction."""
+def test_handle_list_tasks_summary_and_lookup(tmp_path: Path) -> None:
+    """Keep instructions out of the index but accessible by ID."""
     import json as _json
-
-    from core.tooling.handler_skills import _INSTRUCTION_TRUNCATE_LEN
 
     anima_dir = tmp_path / "anima"
     (anima_dir / "state").mkdir(parents=True)
@@ -457,9 +455,12 @@ def test_handle_list_tasks_truncates_instruction(tmp_path: Path) -> None:
     result = mixin._handle_list_tasks({})
     parsed = _json.loads(result)
     assert len(parsed) == 1
-    instr = parsed[0]["original_instruction"]
-    assert len(instr) == _INSTRUCTION_TRUNCATE_LEN + 3  # 200 + "..."
-    assert instr.endswith("...")
+    assert "original_instruction" not in parsed[0]
+    assert parsed[0]["summary"] == "test"
+    assert _json.loads(mixin._handle_list_tasks({"updated_after": parsed[0]["updated_at"]})) == []
+    detail = _json.loads(mixin._handle_list_tasks({"task_id": parsed[0]["task_id"]}))
+    assert detail[0]["original_instruction"] == long_instruction
+    assert _json.loads(mixin._handle_list_tasks({"task_id": "missing"})) == []
 
 
 def test_handle_list_tasks_detail_returns_full(tmp_path: Path) -> None:
