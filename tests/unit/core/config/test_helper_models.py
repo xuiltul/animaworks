@@ -59,24 +59,7 @@ def test_status_role_override_has_highest_priority_and_resolves_policy(tmp_path:
     assert resolved.source == "status.helper_models.episode_summary"
 
 
-def test_status_extraction_legacy_key_precedes_config_role(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "mio"
-    _write_status(anima_dir, {"extraction_model": "openai/status-fact", "extraction_credential": "status-gpu"})
-    config = AnimaWorksConfig.model_validate(
-        {
-            "helper_models": {"fact_extraction": {"model": "openai/new-role"}},
-            "consolidation": {"llm_model": "openai/legacy", "llm_credential": "openai"},
-        }
-    )
-
-    resolved = resolve_helper_model("fact_extraction", anima_dir, config=config)
-
-    assert resolved.model == "openai/status-fact"
-    assert resolved.credential == "status-gpu"
-    assert resolved.source == "status.extraction_model"
-
-
-def test_config_role_precedes_legacy_keys_and_uses_default_credential() -> None:
+def test_config_role_precedes_legacy_keys_and_ignores_default_credential() -> None:
     config = AnimaWorksConfig.model_validate(
         {
             "helper_models": {
@@ -90,35 +73,8 @@ def test_config_role_precedes_legacy_keys_and_uses_default_credential() -> None:
     resolved = resolve_helper_model("episode_summary", config=config)
 
     assert resolved.model == "codex/role-summary"
-    assert resolved.credential == "shared-helper-credential"
+    assert resolved.credential != "shared-helper-credential"
     assert resolved.source == "config.helper_models.episode_summary"
-
-
-def test_legacy_config_precedes_helper_default() -> None:
-    config = AnimaWorksConfig.model_validate(
-        {
-            "consolidation": {"llm_model": "codex/legacy", "llm_credential": "openai"},
-            "helper_models": {"default": {"model": "openai/default"}},
-        }
-    )
-
-    resolved = resolve_helper_model("conversation_compression", config=config)
-
-    assert resolved.model == "codex/legacy"
-    assert resolved.credential == "openai"
-    assert resolved.source == "config.consolidation.llm_model"
-
-
-def test_helper_default_precedes_code_default_for_asset_reconcile() -> None:
-    config = AnimaWorksConfig.model_validate(
-        {"helper_models": {"default": {"model": "ollama/helper-default", "credential": "local-gateway"}}}
-    )
-
-    resolved = resolve_helper_model("asset_reconcile", config=config)
-
-    assert resolved.model == "ollama/helper-default"
-    assert resolved.credential == "local-gateway"
-    assert resolved.source == "helper_models.default"
 
 
 def test_code_default_is_used_when_no_explicit_helper_or_legacy_model_exists() -> None:
@@ -127,45 +83,6 @@ def test_code_default_is_used_when_no_explicit_helper_or_legacy_model_exists() -
     assert resolved.model == DEFAULT_CONSOLIDATION_MODEL
     assert resolved.credential == "anthropic"
     assert resolved.source == "code.DEFAULT_CONSOLIDATION_MODEL"
-
-
-def test_old_production_config_resolves_existing_helper_roles() -> None:
-    config = AnimaWorksConfig.model_validate(
-        {
-            "consolidation": {
-                "llm_model": "codex/gpt-6-luna",
-                "llm_credential": "openai",
-                "live_fact_model": None,
-                "fact_reconcile_model": "openai/deepseek-v4-flash",
-                "fact_reconcile_credential": "gpu40-direct",
-            }
-        }
-    )
-
-    for role in (
-        "episode_summary",
-        "weekly_consolidation",
-        "project_consolidation",
-        "conversation_compression",
-        "asset_reconcile",
-    ):
-        resolved = resolve_helper_model(role, config=config)
-        assert (resolved.model, resolved.credential) == ("codex/gpt-6-luna", "openai")
-
-    for role in ("fact_extraction", "fact_reconcile"):
-        resolved = resolve_helper_model(role, config=config)
-        assert (resolved.model, resolved.credential) == ("openai/deepseek-v4-flash", "gpu40-direct")
-
-
-def test_fact_roles_accept_legacy_status_extraction_keys(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "alice"
-    _write_status(anima_dir, {"extraction_model": "openai/status-fact", "extraction_credential": "gpu-status"})
-    config = AnimaWorksConfig.model_validate({"consolidation": {"llm_model": "openai/legacy"}})
-
-    for role in ("fact_extraction", "fact_reconcile"):
-        resolved = resolve_helper_model(role, anima_dir, config=config)
-        assert (resolved.model, resolved.credential) == ("openai/status-fact", "gpu-status")
-        assert resolved.source == "status.extraction_model"
 
 
 def test_background_model_and_main_lane_fallbacks_never_select_helper_models(tmp_path: Path) -> None:
@@ -239,34 +156,13 @@ def test_daily_summary_candidates_use_only_registry_fallbacks(tmp_path: Path) ->
         helper_model=helper,
     )
 
-    # Own model first, then the configured helper chain as fallbacks.
+    # Legacy settings never add implicit retries.
     assert [(item.model, item.credential) for item in candidates] == [
         ("claude-opus-5-5", "anthropic"),
-        ("codex/gpt-6-luna", "openai"),
-        ("openai/deepseek-v4-flash", "gpu40-direct"),
     ]
     assert all(item.model != "openai/background-only" for item in candidates)
     assert all("deepseek-v4-flash-0731" not in item.model for item in candidates)
     assert all(item.background_model is None and item.fallback_models == [] for item in candidates)
-
-
-def test_legacy_llm_fallback_maps_only_to_compatible_helper_roles() -> None:
-    config = AnimaWorksConfig.model_validate(
-        {
-            "consolidation": {
-                "llm_model": "openai/primary",
-                "llm_fallback_model": "ollama/fallback",
-                "llm_fallback_credential": "local",
-            }
-        }
-    )
-
-    for role in ("episode_summary", "conversation_compression", "asset_reconcile"):
-        resolved = resolve_helper_model(role, config=config)
-        assert [(item.model, item.credential) for item in resolved.fallbacks] == [("ollama/fallback", "local")]
-
-    assert resolve_helper_model("fact_extraction", config=config).fallbacks == []
-    assert resolve_helper_model("weekly_consolidation", config=config).fallbacks == []
 
 
 def test_resolver_rejects_unknown_roles() -> None:
@@ -280,7 +176,7 @@ def test_startup_validation_warns_for_missing_and_incompatible_credentials(caplo
             "credentials": {"openai": {"api_key": "do-not-log-this-secret"}},
             "helper_models": {
                 "episode_summary": {"model": "openai/gpt-test", "credential": "missing-credential"},
-                "fact_reconcile": {"model": "claude-sonnet-4-6", "credential": "openai"},
+                "weekly_consolidation": {"model": "claude-sonnet-4-6", "credential": "openai"},
             },
         }
     )
@@ -288,7 +184,7 @@ def test_startup_validation_warns_for_missing_and_incompatible_credentials(caplo
     diagnostics = validate_helper_model_credentials(config=config)
 
     assert any("role=episode_summary" in item and "credential_missing" in item for item in diagnostics)
-    assert any("role=fact_reconcile" in item and "provider_mismatch" in item for item in diagnostics)
+    assert any("role=weekly_consolidation" in item and "provider_mismatch" in item for item in diagnostics)
     assert "do-not-log-this-secret" not in caplog.text
     assert "Helper model credential validation" in caplog.text
 

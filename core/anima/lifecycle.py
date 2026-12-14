@@ -123,21 +123,6 @@ def _format_merge_candidates(candidates: list[tuple[str, str, float]]) -> str:
     return "\n".join(lines)
 
 
-def _format_conflict_candidates(candidates: list[tuple[str, str, str]]) -> str:
-    """Format conflicting-fact candidate pairs for prompt injection.
-
-    Mirrors ``_format_merge_candidates``: when there are no candidates a
-    short "no candidates" line is shown (rather than rendering an empty
-    section), so the placeholder always resolves to something.
-    """
-    if not candidates:
-        return "（食い違い候補なし / No conflict candidates）"
-    lines: list[str] = []
-    for older, newer, desc in candidates:
-        lines.append(f"- {older} ↔ {newer}: {desc}")
-    return "\n".join(lines)
-
-
 def _format_forgetting_candidates(candidates: list[Any]) -> str:
     """Format forgetting candidates for prompt injection.
 
@@ -415,33 +400,8 @@ def _episode_summary_model_configs(
     return candidates
 
 
-# Time kept back from the consolidation deadline for the last chunk's fact
-# extraction and the episode write when deciding whether to start a chunk.
+# Time kept back from the consolidation deadline for writing completed episode chunks.
 _PARTIAL_WRITE_RESERVE_S = 180.0
-_FACT_WAIT_RESERVE_S = 30.0
-
-
-async def _gather_fact_tasks(tasks: list[asyncio.Task[Any]], deadline_at: float | None) -> list[Any]:
-    """Await fact tasks, cancelling those still running near the deadline."""
-    if not tasks:
-        return []
-    timeout = None
-    if deadline_at is not None:
-        timeout = max(1.0, deadline_at - time.monotonic() - _FACT_WAIT_RESERVE_S)
-    _done, pending = await asyncio.wait(tasks, timeout=timeout)
-    for task in pending:
-        task.cancel()
-    outcomes: list[Any] = []
-    for task in tasks:
-        if task in pending:
-            outcomes.append(TimeoutError("fact extraction did not finish before the consolidation deadline"))
-        elif task.cancelled():
-            outcomes.append(asyncio.CancelledError())
-        elif task.exception() is not None:
-            outcomes.append(task.exception())
-        else:
-            outcomes.append(task.result())
-    return outcomes
 
 
 async def _complete_episode_prompt(
@@ -874,188 +834,140 @@ class LifecycleMixin:
         run_chunk_bytes = 0
         run_chunk_seconds = 0.0
         stopped_early = False
-        # Fact extraction runs on the background fact model (DeepSeek) while the
-        # next chunk is summarised; the lock keeps fact-store writes sequential.
-        fact_lock = asyncio.Lock()
-        fact_tasks: list[asyncio.Task[Any]] = []
+        for summary_date in selected_dates:
+            chunks = pending_by_date[summary_date]
+            day_bytes = sum(len(chunk.encode("utf-8")) for chunk in chunks)
+            deadline_at = _CONSOLIDATION_DEADLINE_AT.get()
+            if summary_date != target_date and deadline_at is not None and done_bytes > 0:
+                remaining = deadline_at - time.monotonic()
+                estimate = done_seconds / done_bytes * day_bytes * 1.2
+                if estimate > remaining:
+                    logger.info(
+                        "[%s] Episode backfill stopped before %s: estimate=%.0fs remaining=%.0fs",
+                        self.name,
+                        summary_date.isoformat(),
+                        estimate,
+                        remaining,
+                    )
+                    break
+            day_started = time.monotonic()
+            existing_episode = engine.read_episode_for_date(summary_date)
+            existing_context = existing_episode.strip() or "(none)"
+            context_byte_limit = min(48_000, max(256, max_input_bytes // 4))
+            existing_context = engine._truncate_utf8(existing_context, context_byte_limit)
 
-        async def extract_chunk_facts(text: str, source_episode: str) -> Any:
-            from core.memory.facts.live import build_background_fact_extractor
+            logger.info(
+                "[%s] Phase A: extracting episodes for %s from %d chunk(s) with model=%s",
+                self.name,
+                summary_date.isoformat(),
+                len(chunks),
+                model,
+            )
+            episode_parts: list[str] = []
+            completed_chunks: list[str] = []
+            failed_chunks = 0
+            failure_reason = ""
 
-            async with fact_lock:
-                return await engine.extract_facts_from_text_outcome(
-                    text,
-                    source_episode=source_episode,
-                    source_session_id="consolidation:daily",
-                    extractor=build_background_fact_extractor(engine.anima_dir),
-                )
-
-        try:
-            for summary_date in selected_dates:
-                chunks = pending_by_date[summary_date]
-                day_bytes = sum(len(chunk.encode("utf-8")) for chunk in chunks)
-                deadline_at = _CONSOLIDATION_DEADLINE_AT.get()
-                if summary_date != target_date and deadline_at is not None and done_bytes > 0:
-                    remaining = deadline_at - time.monotonic()
-                    estimate = done_seconds / done_bytes * day_bytes * 1.2
+            for chunk_index, chunk in enumerate(chunks):
+                time_range = f"{summary_date.isoformat()} chunk {chunk_index + 1}/{len(chunks)}"
+                chunk_bytes = len(chunk.encode("utf-8"))
+                if deadline_at is not None and run_chunk_bytes > 0:
+                    # Stop before a chunk that cannot finish so the chunks
+                    # already summarised are written instead of discarded.
+                    remaining = deadline_at - time.monotonic() - _PARTIAL_WRITE_RESERVE_S
+                    estimate = run_chunk_seconds / run_chunk_bytes * chunk_bytes * 1.2
                     if estimate > remaining:
                         logger.info(
-                            "[%s] Episode backfill stopped before %s: estimate=%.0fs remaining=%.0fs",
+                            "[%s] Episode summary stopped before %s: estimate=%.0fs remaining=%.0fs",
                             self.name,
-                            summary_date.isoformat(),
+                            time_range,
                             estimate,
                             remaining,
                         )
+                        stopped_early = True
                         break
-                day_started = time.monotonic()
-                existing_episode = engine.read_episode_for_date(summary_date)
-                existing_context = existing_episode.strip() or "(none)"
-                context_byte_limit = min(48_000, max(256, max_input_bytes // 4))
-                existing_context = engine._truncate_utf8(existing_context, context_byte_limit)
+                chunk_started = time.monotonic()
 
+                def build_prompt(
+                    activity_chunk: str,
+                    time_range: str = time_range,
+                    existing_context: str = existing_context,
+                ) -> str:
+                    return load_prompt(
+                        "memory/episode_extraction",
+                        anima_name=self.name,
+                        time_range=time_range,
+                        activity_chunk=activity_chunk,
+                        existing_episode=existing_context,
+                    )
+
+                prompt_parts, split_error = _split_episode_prompt_to_limit(
+                    chunk,
+                    build_prompt,
+                    max_input_bytes,
+                )
+                if split_error:
+                    failed_chunks += 1
+                    failure_reason = split_error
+                    continue
+
+                chunk_summaries: list[str] = []
+                for _activity_part, prompt in prompt_parts:
+                    raw, reason = await _complete_episode_prompt(
+                        prompt,
+                        model_configs,
+                        max_output_tokens=max_output_tokens,
+                        allow_agent_sdk_fallback=helper_model.allow_agent_sdk_fallback,
+                    )
+                    if not raw:
+                        failure_reason = reason
+                        break
+                    sanitized = engine._sanitize_llm_output(raw)
+                    if not sanitized.strip():
+                        failure_reason = "empty sanitized summary"
+                        break
+                    chunk_summaries.append(sanitized)
+                run_chunk_bytes += chunk_bytes
+                run_chunk_seconds += time.monotonic() - chunk_started
+
+                if len(chunk_summaries) != len(prompt_parts):
+                    failed_chunks += 1
+                    continue
+                episode_parts.extend(chunk_summaries)
+                completed_chunks.append(chunk)
+
+            if episode_parts:
+                merged_episodes = engine.merge_timeline_parts(episode_parts)
+                episode_path = engine.write_consolidated_episode(summary_date, merged_episodes)
+                engine.record_consolidated_chunks(
+                    summary_date,
+                    completed_chunks,
+                    noop_cron_filtered=filtered_by_date.get(summary_date, False),
+                    input_profile=input_profile_by_date.get(summary_date, compaction_settings.profile),
+                )
                 logger.info(
-                    "[%s] Phase A: extracting episodes for %s from %d chunk(s) with model=%s",
+                    "[%s] Phase A complete: date=%s wrote=%d chars to %s",
                     self.name,
                     summary_date.isoformat(),
-                    len(chunks),
-                    model,
+                    len(merged_episodes),
+                    episode_path.name,
                 )
-                episode_parts: list[str] = []
-                completed_chunks: list[str] = []
-                facts_extracted = 0
-                facts_failed = 0
-                failed_chunks = 0
-                failure_reason = ""
-                day_fact_tasks: list[asyncio.Task[Any]] = []
+                episode_summaries.append(f"## {summary_date.isoformat()}\n\n{merged_episodes}")
 
-                for chunk_index, chunk in enumerate(chunks):
-                    time_range = f"{summary_date.isoformat()} chunk {chunk_index + 1}/{len(chunks)}"
-                    chunk_bytes = len(chunk.encode("utf-8"))
-                    if deadline_at is not None and run_chunk_bytes > 0:
-                        # Stop before a chunk that cannot finish so the chunks
-                        # already summarised are written instead of discarded.
-                        remaining = deadline_at - time.monotonic() - _PARTIAL_WRITE_RESERVE_S
-                        estimate = run_chunk_seconds / run_chunk_bytes * chunk_bytes * 1.2
-                        if estimate > remaining:
-                            logger.info(
-                                "[%s] Episode summary stopped before %s: estimate=%.0fs remaining=%.0fs",
-                                self.name,
-                                time_range,
-                                estimate,
-                                remaining,
-                            )
-                            stopped_early = True
-                            break
-                    chunk_started = time.monotonic()
-
-                    def build_prompt(
-                        activity_chunk: str,
-                        time_range: str = time_range,
-                        existing_context: str = existing_context,
-                    ) -> str:
-                        return load_prompt(
-                            "memory/episode_extraction",
-                            anima_name=self.name,
-                            time_range=time_range,
-                            activity_chunk=activity_chunk,
-                            existing_episode=existing_context,
-                        )
-
-                    prompt_parts, split_error = _split_episode_prompt_to_limit(
-                        chunk,
-                        build_prompt,
-                        max_input_bytes,
-                    )
-                    if split_error:
-                        failed_chunks += 1
-                        failure_reason = split_error
-                        continue
-
-                    chunk_summaries: list[str] = []
-                    for _activity_part, prompt in prompt_parts:
-                        raw, reason = await _complete_episode_prompt(
-                            prompt,
-                            model_configs,
-                            max_output_tokens=max_output_tokens,
-                            allow_agent_sdk_fallback=helper_model.allow_agent_sdk_fallback,
-                        )
-                        if not raw:
-                            failure_reason = reason
-                            break
-                        sanitized = engine._sanitize_llm_output(raw)
-                        if not sanitized.strip():
-                            failure_reason = "empty sanitized summary"
-                            break
-                        chunk_summaries.append(sanitized)
-                    run_chunk_bytes += chunk_bytes
-                    run_chunk_seconds += time.monotonic() - chunk_started
-
-                    if len(chunk_summaries) != len(prompt_parts):
-                        failed_chunks += 1
-                        continue
-                    episode_parts.extend(chunk_summaries)
-                    completed_chunks.append(chunk)
-                    chunk_summary = engine.merge_timeline_parts(chunk_summaries)
-                    fact_task = asyncio.create_task(
-                        extract_chunk_facts(chunk_summary, f"episodes/{summary_date.isoformat()}.md")
-                    )
-                    day_fact_tasks.append(fact_task)
-                    fact_tasks.append(fact_task)
-
-                for fact_outcome in await _gather_fact_tasks(day_fact_tasks, deadline_at):
-                    if isinstance(fact_outcome, BaseException):
-                        from core.memory.facts.observability import warn_rate_limited
-
-                        warn_rate_limited(
-                            logger,
-                            "fact_extraction.phase_a",
-                            "[%s] Phase A atomic fact extraction failed",
-                            self.name,
-                            exc_info=(type(fact_outcome), fact_outcome, fact_outcome.__traceback__),
-                        )
-                        facts_failed += 1
-                        continue
-                    facts_extracted += int(getattr(fact_outcome, "facts_extracted", 0) or 0)
-                    facts_failed += int(getattr(fact_outcome, "facts_failed", 0) or 0)
-
-                if episode_parts:
-                    merged_episodes = engine.merge_timeline_parts(episode_parts)
-                    episode_path = engine.write_consolidated_episode(summary_date, merged_episodes)
-                    engine.record_consolidated_chunks(
-                        summary_date,
-                        completed_chunks,
-                        noop_cron_filtered=filtered_by_date.get(summary_date, False),
-                        input_profile=input_profile_by_date.get(summary_date, compaction_settings.profile),
-                    )
-                    logger.info(
-                        "[%s] Phase A complete: date=%s wrote=%d chars to %s facts_extracted=%d facts_failed=%d",
-                        self.name,
-                        summary_date.isoformat(),
-                        len(merged_episodes),
-                        episode_path.name,
-                        facts_extracted,
-                        facts_failed,
-                    )
-                    episode_summaries.append(f"## {summary_date.isoformat()}\n\n{merged_episodes}")
-
-                if failed_chunks:
-                    reason = failure_reason or "one or more chunk prompts failed"
-                    logger.warning(
-                        "[%s] Episode summary failed date=%s failed_chunks=%d/%d reason=%s",
-                        self.name,
-                        summary_date.isoformat(),
-                        failed_chunks,
-                        len(chunks),
-                        reason[:240].replace("\n", " "),
-                    )
-                done_bytes += day_bytes
-                done_seconds += time.monotonic() - day_started
-                if stopped_early:
-                    break
-        finally:
-            for task in fact_tasks:
-                if not task.done():
-                    task.cancel()
+            if failed_chunks:
+                reason = failure_reason or "one or more chunk prompts failed"
+                logger.warning(
+                    "[%s] Episode summary failed date=%s failed_chunks=%d/%d reason=%s",
+                    self.name,
+                    summary_date.isoformat(),
+                    failed_chunks,
+                    len(chunks),
+                    reason[:240].replace("\n", " "),
+                )
+            done_bytes += day_bytes
+            done_seconds += time.monotonic() - day_started
+            if stopped_early:
+                break
 
         import time as _time
 
@@ -1195,13 +1107,6 @@ class LifecycleMixin:
         merge_candidates_text = _format_merge_candidates(merge_candidates)
 
         try:
-            conflict_candidates = engine._find_conflicting_fact_candidates(max_pairs=20)
-        except Exception:
-            logger.debug("[%s] conflicting-fact candidate detection failed", self.name, exc_info=True)
-            conflict_candidates = []
-        conflict_candidates_text = _format_conflict_candidates(conflict_candidates)
-
-        try:
             from core.memory.maintenance.forgetting import ForgettingEngine
 
             forgetting_candidates = await asyncio.to_thread(
@@ -1227,7 +1132,6 @@ class LifecycleMixin:
             anima_name=self.name,
             knowledge_files_list="",
             merge_candidates=merge_candidates_text,
-            conflict_candidates=conflict_candidates_text,
             forgetting_candidates=forgetting_candidates_text,
             total_knowledge_count=0,
             hygiene_section=hygiene_section,

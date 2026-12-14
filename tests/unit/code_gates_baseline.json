@@ -21,7 +21,6 @@
     "core/infra/execution_sdk_preflight.py",
     "core/integrations/_anima_icon_url.py",
     "core/lifecycle/system_consolidation.py",
-    "core/memory/facts/ontology.py",
     "core/memory/rag/repair/detect.py",
     "core/memory/rag/repair/rebuild.py",
     "core/migrations/steps.py",

@@ -268,7 +268,7 @@ There is no such state as "waiting until conditions are met" or "blocked" (`bloc
 ### Handling Procedure
 
 1. **Check how to use the tool in the skill**
-   - Specify the path shown in the skill catalog of the system prompt with `read_memory_file` (e.g., `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`) and retrieve the full text of the procedure
+   - Find skills and procedures with `search_memory`. Open the matching path with `read_memory_file`. Example paths include `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`.
    - If external tools are allowed in B-mode, they can be called with `Bash: animaworks-tool <ツール> <サブコマンド>`
 
 2. **Check permissions**
@@ -434,10 +434,10 @@ There are two main layers.
 |--------|--------------------------|---------------------------------------------|
 | full | **≥ 128_000** | Format and include the normal retrieval of compact within the range of `priming.max_tokens` |
 | standard | **≥ 32_000 and < 128_000** | Same compact path, but limit the retrieval budget to a maximum of 1000 tokens |
-| light | **≥ 16_000 and < 32_000** | Retrieve the basic context of compact, and suppress related knowledge and episode searches |
-| minimal | **< 16_000** | Maintain the basic context of compact, and suppress related knowledge and episode searches |
+| light | **≥ 16_000 and < 32_000**  Basic context only |
+| minimal | **< 16_000**  Basic context only |
 
-The query text for heartbeat / cron is the text collected from the recent `[REFLECTION]` in the activity_log (not the full long template).
+Human chats load the sender profile. Chat, inbox, heartbeat and cron runs receive pending tasks. Recent outbound messages help prevent duplicate contacts. Pending human notifications are handled separately.
 
 **2. Contraction of the system prompt itself** — `core/agent/priming.py` `_fit_prompt_to_context_window`: When the estimated tokens of system + user plus the tool schema overhead exceed **approximately 80% of the context window**, `build_system_prompt` is rebuilt by gradually reducing the **system budget from 75% → 50% → 25%**. At the **stage at or below 25%**, the **Priming block and the human notification block are emptied** before applying. If it still does not fit, the system prompt is **hard-truncated at the byte level**.
 

@@ -109,39 +109,3 @@ class TestSkillCreatorExtendedFrontmatter:
         meta = load_skill_metadata(tmp_path / "default-skill" / "SKILL.md")
         assert meta.trust_level == SkillTrustLevel.trusted
         assert meta.source.origin == "manual"
-
-
-class TestBuilderTrustTag:
-    """Test the _format_trust_tag helper used in builder catalog."""
-
-    def test_trusted_shows_no_tag(self):
-        from core.prompt.builder import _format_trust_tag
-
-        class FakeMeta:
-            trust_level = SkillTrustLevel.trusted
-
-        assert _format_trust_tag(FakeMeta()) == ""
-
-    def test_official_shows_tag(self):
-        from core.prompt.builder import _format_trust_tag
-
-        class FakeMeta:
-            trust_level = SkillTrustLevel.official
-
-        assert _format_trust_tag(FakeMeta()) == " [official]"
-
-    def test_builtin_shows_tag(self):
-        from core.prompt.builder import _format_trust_tag
-
-        class FakeMeta:
-            trust_level = SkillTrustLevel.builtin
-
-        assert _format_trust_tag(FakeMeta()) == " [builtin]"
-
-    def test_no_trust_level_returns_empty(self):
-        from core.prompt.builder import _format_trust_tag
-
-        class FakeMeta:
-            pass
-
-        assert _format_trust_tag(FakeMeta()) == ""

@@ -11,7 +11,11 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from core.memory.conversation.compression import _format_turns_for_compression
+from core.memory.conversation.compression import (
+    _call_compression_llm,
+    _format_turns_for_compression,
+    _merge_compressed_history,
+)
 from core.memory.conversation.memory import (
     _CHARS_PER_TOKEN,
     _MAX_DISPLAY_TURNS,
@@ -474,6 +478,44 @@ class TestFormatTurnsForCompression:
         assert "A1" in result
 
 
+class TestMergeCompressedHistory:
+    def test_merges_previous_summary_and_session_summary(self):
+        result = _merge_compressed_history("previous history", "new session summary")
+        assert result == "previous history\n\nnew session summary"
+
+    def test_bounded_deterministically(self):
+        from core.memory.conversation.compression import _MAX_COMPRESSED_SUMMARY_CHARS
+
+        result = _merge_compressed_history("old " * 10_000 + "most recent decision", "new session summary")
+        assert "most recent decision" in result
+        assert len(result) <= _MAX_COMPRESSED_SUMMARY_CHARS
+        # The newest session summary is always retained.
+        assert "new session summary" in result
+
+    def test_includes_retained_older_turns(self):
+        turns = [
+            ConversationTurn(role="human", content="retained question", timestamp="2026-01-15T10:00"),
+            ConversationTurn(role="assistant", content="retained answer", timestamp="2026-01-15T10:01"),
+        ]
+        result = _merge_compressed_history("", "session summary", turns)
+        assert "retained question" in result
+        assert "retained answer" in result
+        assert result.endswith("session summary")
+
+
+class TestCompressionHelperRole:
+    @pytest.mark.asyncio
+    async def test_mid_chat_compression_uses_episode_summary_role(self):
+        with patch(
+            "core.llm.helper_completion.one_shot_helper_completion",
+            new_callable=AsyncMock,
+            return_value="summary",
+        ) as mock_completion:
+            await _call_compression_llm("old", "new turns")
+
+        assert mock_completion.await_args.kwargs["role"] == "episode_summary"
+
+
 # ── Compression auto-scale ─────────────────────────────────
 
 
@@ -630,11 +672,11 @@ class TestFormatHistoryDisplayLimit:
         assert "turn-100" not in result
 
 
-# ── Turn-count trigger (needs_compression) ───────────────
+# ── Context-limit trigger (needs_compression) ────────────
 
 
-class TestNeedsCompressionTurnCount:
-    """Verify that needs_compression() triggers on turn count > _MAX_TURNS_BEFORE_COMPRESS."""
+class TestNeedsCompressionContextLimit:
+    """Verify that needs_compression() is driven only by the context budget."""
 
     def test_three_turns_false(self, conv):
         """3 turns is below the min-4 early exit; always False."""
@@ -642,11 +684,8 @@ class TestNeedsCompressionTurnCount:
             conv.append_turn("human" if i % 2 == 0 else "assistant", "x")
         assert conv.needs_compression() is False
 
-    def test_49_turns_no_turn_count_trigger(self, conv):
-        """49 turns: below _MAX_TURNS_BEFORE_COMPRESS, should NOT trigger the turn-count path.
-
-        With a large context window and small content, token budget is not exceeded either.
-        """
+    def test_49_turns_no_compression_with_large_window(self, conv):
+        """Turn count alone does not trigger compression."""
         for i in range(49):
             conv.append_turn("human" if i % 2 == 0 else "assistant", "short")
         with patch(
@@ -655,19 +694,25 @@ class TestNeedsCompressionTurnCount:
         ):
             assert conv.needs_compression() is False
 
-    def test_51_turns_true_regardless_of_budget(self, conv):
-        """51 turns > _MAX_TURNS_BEFORE_COMPRESS → True, even with a huge context window."""
+    def test_51_short_turns_no_compression_with_large_window(self, conv):
+        """100 short turns stay below the context budget and are not compressed."""
         for i in range(51):
             conv.append_turn("human" if i % 2 == 0 else "assistant", "tiny")
-        # No need to mock resolve_context_window — the turn-count path
-        # returns True before the token-budget check is reached.
-        assert conv.needs_compression() is True
+        with patch(
+            "core.prompt.context.resolve_context_window",
+            return_value=200_000,
+        ):
+            assert conv.needs_compression() is False
 
-    def test_100_turns_true(self, conv):
-        """100 turns >> _MAX_TURNS_BEFORE_COMPRESS → True."""
+    def test_100_short_turns_no_compression_with_large_window(self, conv):
+        """Even 100 turns are kept raw when the context budget is not near."""
         for i in range(100):
             conv.append_turn("human" if i % 2 == 0 else "assistant", "x")
-        assert conv.needs_compression() is True
+        with patch(
+            "core.prompt.context.resolve_context_window",
+            return_value=200_000,
+        ):
+            assert conv.needs_compression() is False
 
 
 # ── Fixed keep count (_compress) ─────────────────────────

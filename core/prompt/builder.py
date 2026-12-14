@@ -59,7 +59,7 @@ logger = logging.getLogger("animaworks.prompt_builder")
 
 # Re-exported constants
 _MCP_MODES = frozenset({"s", "c", "d", "g", "x", "y"})
-_CURRENT_STATE_MAX_CHARS = 3000
+_CURRENT_STATE_MAX_CHARS = 600
 _IDENTITY_H2_RE = re.compile(r"^ {0,3}##(?!#)[ \t]+(?P<heading>.+?)\s*#*\s*$")
 _PRIMING_TAG_RE = re.compile(r"</?priming\b[^>]*>", re.IGNORECASE)
 _MARKDOWN_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+.*$", re.MULTILINE)
@@ -140,19 +140,6 @@ class BuildResult:
         return self.system_prompt.count(sub, *args)
 
 
-@dataclass(frozen=True)
-class _SkillCatalogRouterSettings:
-    """Per-message skill routing; only the mode A catalog uses it."""
-
-    enabled: bool = True
-    top_k: int = 5
-    min_score: float = 1.15
-    include_body: bool = True
-    dense_enabled: bool = True
-    dense_weight: float = 8.0
-    max_items: int = 3
-
-
 # ── Per-group section builders ────────────────────────────────
 # Private helpers — kept in builder.py so they share the same
 # ``load_prompt`` binding that tests patch.
@@ -191,7 +178,7 @@ def _filter_identity_business_sections(identity: str, excluded_headings: list[st
         return identity
 
     filtered = "".join(content for excluded, content in sections if not excluded)
-    return filtered if filtered.strip() else identity
+    return filtered.strip()
 
 
 def _is_under(path: Path, root: Path) -> bool:
@@ -223,6 +210,7 @@ def _build_group1(
     is_heartbeat: bool = False,
     is_chat: bool = False,
     is_consolidation: bool = False,
+    is_inbox: bool = False,
 ) -> list[SectionEntry]:
     """Group 1: Environment, identity, injection, and behaviour rules."""
     out: list[SectionEntry] = []
@@ -245,26 +233,33 @@ def _build_group1(
                 2,
             )
 
-        _env = load_prompt("environment", data_dir=data_dir, anima_name=pd.name)
-        if _env:
-            _add(_env, "environment", 2)
+        if is_chat:
+            _add(load_prompt("environment", data_dir=data_dir, anima_name=pd.name), "environment", 2)
 
-    identity = memory.read_identity()
-    soul_reader = getattr(memory, "read_soul", None)
-    if callable(soul_reader):
-        soul = soul_reader()
+    if is_chat:
+        identity = memory.read_identity()
+        soul_reader = getattr(memory, "read_soul", None)
+        soul = soul_reader() if callable(soul_reader) else ""
         if isinstance(soul, str) and soul.strip():
             identity = "\n\n".join(part for part in (identity, soul) if part.strip())
-    if identity:
-        if not is_chat:
-            try:
-                from core.config import load_config
+    else:
+        from core.config import load_config
 
-                excluded = load_config().prompt.identity_business_exclude_headings
-                identity = _filter_identity_business_sections(identity, excluded)
-            except Exception:
-                logger.debug("Could not load identity heading exclusions", exc_info=True)
-        _add(identity, "identity", 1)
+        identity = _filter_identity_business_sections(
+            memory.read_identity(), load_config().prompt.identity_business_exclude_headings
+        )
+        identity = f"Anima: {pd.name}\n{identity}".strip()
+        if is_inbox:
+            soul = memory.read_soul()
+            if isinstance(soul, str):
+                # One line of voice, never the whole character sheet.
+                voice = next(
+                    (line.strip() for line in soul.splitlines() if line.strip() and not line.lstrip().startswith("#")),
+                    "",
+                )
+                if voice:
+                    identity += "\n" + voice[:120]
+    _add(identity, "identity", 1)
 
     injection = memory.read_injection()
     if injection:
@@ -335,18 +330,18 @@ def _build_group2(
     b = memory.read_bootstrap()
     if b:
         _add(b, "bootstrap", 3)
-    summary_info = memory.read_company_vision_summary()
-    if isinstance(summary_info, tuple) and len(summary_info) == 2:
-        summary, reference_path = summary_info
-        summary = summary.strip()
-        if summary:
-            reference = t("memory.company_vision_summary_reference", path=reference_path)
-            _add(f"{summary}\n{reference}", "vision", 3)
-    else:
-        v = memory.read_company_vision()
-        if v and not _is_placeholder_vision(v):
-            _add(v, "vision", 3)
     if not is_background_auto:
+        summary_info = memory.read_company_vision_summary()
+        if isinstance(summary_info, tuple) and len(summary_info) == 2:
+            summary, reference_path = summary_info
+            summary = summary.strip()
+            if summary:
+                reference = t("memory.company_vision_summary_reference", path=reference_path)
+                _add(f"{summary}\n{reference}", "vision", 3)
+        else:
+            v = memory.read_company_vision()
+            if v and not _is_placeholder_vision(v):
+                _add(v, "vision", 3)
         sp = memory.read_specialty_prompt()
         if sp:
             _add(sp, "specialty", 3)
@@ -434,49 +429,15 @@ def _build_resolved_approvals_section(anima_name: str, _ss: dict[str, str]) -> s
     return "\n".join(lines)
 
 
-_DATED_STATE_HEADING_RE = re.compile(
-    r"^##\s+(?P<title>.+?)（(?P<date>[^）]*\d{1,4}[-/]\d{1,2}[^）]*)）\s*$",
-    re.MULTILINE,
-)
-
-
-def _collapse_superseded_notes(state: str) -> str:
-    """Collapse bodies of older dated notes that share the same case key."""
-    matches = list(_DATED_STATE_HEADING_RE.finditer(state))
-    by_key: dict[str, list[int]] = {}
-    for index, match in enumerate(matches):
-        title = match.group("title").strip()
-        if " " not in title:
-            continue
-        case_key = title.rsplit(" ", 1)[0].strip()
-        if case_key:
-            by_key.setdefault(case_key, []).append(index)
-
-    superseded: dict[int, int] = {}
-    for indices in by_key.values():
-        if len(indices) > 1:
-            latest = indices[-1]
-            superseded.update({old: latest for old in indices[:-1]})
-    if not superseded:
+def _current_entry(state: str, limit: int) -> str:
+    """Keep the active preamble plus the most recent dated update, never a journal."""
+    entries = re.split(r"(?m)(?=^## +(?:\d{1,4}[-/]\d{1,2}|[^\n]*（[^）]*\d{1,4}[-/]\d{1,2}))", state)
+    if len(entries) > 1:
+        state = entries[0].strip()[: limit // 2] + "\n" + entries[-1].strip()
+    state = state.strip()
+    if len(state) <= limit:
         return state
-
-    parts: list[str] = []
-    cursor = 0
-    for index, match in enumerate(matches):
-        if index not in superseded:
-            continue
-        next_start = matches[index + 1].start() if index + 1 < len(matches) else len(state)
-        parts.append(state[cursor : match.start()])
-        latest_match = matches[superseded[index]]
-        latest_heading = latest_match.group(0).removeprefix("## ").strip()
-        old_heading = match.group(0).rstrip()
-        parts.append(f"{old_heading}{t('builder.superseded_note', latest=latest_heading)}\n\n")
-        dropped_body = state[match.end() : next_start]
-        logger.debug("Collapsed superseded current_state note body: %s", dropped_body.strip())
-        cursor = next_start
-    parts.append(state[cursor:])
-    logger.info("Collapsed %d superseded current_state note(s)", len(superseded))
-    return "".join(parts)
+    return state[: limit // 2] + "\n… [state/current_state.md] …\n" + state[-limit // 2 :]
 
 
 def _related_resolution_resolvers(anima_dir: Path) -> set[str]:
@@ -575,17 +536,13 @@ def _build_group3(
     current_time = now_local().strftime("%Y-%m-%d %H:%M (%Z)")
     _add(f"{_ss.get('current_time_label', '**Current time**:')} {current_time}", "current_time", 1)
 
-    _state_max = max(int(_CURRENT_STATE_MAX_CHARS * scale), 500)
+    _state_max = int(_CURRENT_STATE_MAX_CHARS * scale) if is_chat else 400
     state = memory.read_current_state()
     state_content = ""
     if state and state.strip() != "status: idle":
-        state = _collapse_superseded_notes(state)
-        if len(state) > _state_max:
-            truncated = state[-_state_max:]
-            first_nl = truncated.find("\n")
-            if first_nl != -1 and first_nl < _state_max * 0.2:
-                truncated = truncated[first_nl + 1 :]
-            state = f"{_fs.get('truncated', '(earlier portion omitted)')}\n\n{truncated}"
+        # State files often double as append-only journals. Only the current
+        # entry belongs in the prompt. The entire file remains readable.
+        state = _current_entry(state, max(300, _state_max))
         state_content = load_prompt("builder/task_in_progress", state=state)
     elif state:
         state_content = f"{_ss.get('current_state_header', '## Current State')}\n\n{state}"
@@ -637,255 +594,6 @@ def _build_group3(
     return out
 
 
-def _format_trust_tag(meta: Any) -> str:
-    """Format a trust_level bracket tag for the skill catalog.
-
-    Returns empty string for the default ``trusted`` level to keep the
-    catalog compact; shows ``[level]`` only when non-default.
-
-    Accepts both ``SkillMetadata`` (with ``trust_level`` as enum) and
-    legacy ``SkillMeta`` (which lacks the field).
-    """
-    from core.skills.models import SkillTrustLevel
-
-    trust = getattr(meta, "trust_level", None)
-    if trust is None:
-        return ""
-    if isinstance(trust, SkillTrustLevel):
-        if trust == SkillTrustLevel.trusted:
-            return ""
-        return f" [{trust.value}]"
-    level_str = str(trust)
-    if level_str == "trusted":
-        return ""
-    return f" [{level_str}]"
-
-
-def _load_skill_catalog_router_settings() -> _SkillCatalogRouterSettings:
-    try:
-        from core.config import load_config
-
-        prompt_cfg = load_config().prompt
-    except Exception:
-        logger.debug("Failed to load skill catalog router settings", exc_info=True)
-        from core.config.schemas import PromptConfig
-
-        prompt_cfg = PromptConfig()
-
-    return _SkillCatalogRouterSettings(
-        enabled=bool(prompt_cfg.skill_catalog_router_enabled),
-        top_k=max(1, int(prompt_cfg.skill_catalog_router_top_k)),
-        min_score=max(0.0, float(prompt_cfg.skill_catalog_router_min_score)),
-        include_body=bool(prompt_cfg.skill_catalog_router_include_body),
-        dense_enabled=bool(prompt_cfg.skill_catalog_router_dense_enabled),
-        dense_weight=max(0.0, float(prompt_cfg.skill_catalog_router_dense_weight)),
-        max_items=max(1, int(prompt_cfg.skill_catalog_max_items)),
-    )
-
-
-def _skill_catalog_pointer(meta: Any) -> str:
-    """Catalog pointer for *meta* — single source of truth is the router."""
-    from core.skills.router import _pointer_path
-
-    return _pointer_path(meta)
-
-
-def _dedupe_skill_catalog_metas(metas: list[Any]) -> list[Any]:
-    """Deduplicate catalog entries by description, preferring local skills."""
-    source_priority = {
-        "skills/": 0,
-        "procedures/": 1,
-        "common_skills/": 2,
-        "external/": 3,
-    }
-    ordered = sorted(
-        enumerate(metas),
-        key=lambda item: (
-            next(
-                (
-                    priority
-                    for prefix, priority in source_priority.items()
-                    if _skill_catalog_pointer(item[1]).startswith(prefix)
-                ),
-                len(source_priority),
-            ),
-            item[0],
-        ),
-    )
-    deduped: list[Any] = []
-    seen_descriptions: set[str] = set()
-    for _, meta in ordered:
-        description = str(getattr(meta, "description", "") or "").strip()[:60]
-        if description:
-            if description in seen_descriptions:
-                continue
-            seen_descriptions.add(description)
-        deduped.append(meta)
-    return deduped
-
-
-def _limit_skill_catalog_entries(entries: list[Any], max_items: int) -> list[Any]:
-    """Apply the configured catalog ceiling without changing router order."""
-    return entries[: max(1, max_items)]
-
-
-def _format_skill_catalog_line(
-    meta: Any,
-    *,
-    path: str,
-    common_label: str,
-    procedure_label: str,
-    desc_limit: int,
-) -> str:
-    description = getattr(meta, "description", "")
-    desc = (description[:desc_limit] + "…") if len(description) > desc_limit else description
-    labels: list[str] = []
-    if bool(getattr(meta, "is_procedure", False)):
-        labels.append(procedure_label)
-    elif bool(getattr(meta, "is_common", False)):
-        labels.append(common_label)
-    risk = getattr(meta, "risk", None)
-    if bool(getattr(risk, "requires_human_approval", False)):
-        labels.append("human-approval")
-    label_text = f" ({', '.join(labels)})" if labels else ""
-    ext_tag = ""
-    if bool(getattr(meta, "is_external", False)):
-        engine = ""
-        source = getattr(meta, "source", None)
-        if source is not None:
-            engine = getattr(source, "engine", None) or ""
-        ext_tag = f" [ext:{engine}]"
-    return f"- {path}{label_text}{_format_trust_tag(meta)}{ext_tag}: {desc}"
-
-
-def _skill_catalog_sections(entries: list[str]) -> list[SectionEntry]:
-    """Render the skill catalog as an elastic prompt section."""
-    content = "\n".join(
-        [
-            t("builder.skill_catalog_header"),
-            t("builder.skill_catalog_instruction"),
-            "",
-            "<available_skills>",
-            *entries,
-            "</available_skills>",
-        ]
-    )
-    return [SectionEntry("skill_catalog", 2, "elastic", content)]
-
-
-def _requires_human_approval(meta: Any) -> bool:
-    risk = getattr(meta, "risk", None)
-    if isinstance(risk, dict):
-        return bool(risk.get("requires_human_approval", False))
-    return bool(getattr(risk, "requires_human_approval", False))
-
-
-def _is_probation_or_auto_created(meta: Any) -> bool:
-    """True for unreviewed skill copies (probation status or autolearn origin)."""
-    if str(getattr(meta, "promotion_status", "") or "").strip().lower() == "probation":
-        return True
-    source = getattr(meta, "source", None)
-    origin = source.get("origin") if isinstance(source, dict) else getattr(source, "origin", None)
-    return str(origin or "").strip().lower() == "auto_created"
-
-
-def _skill_visible_in_prompt_context(meta: Any, *, is_background_auto: bool) -> bool:
-    if _is_probation_or_auto_created(meta):
-        return False
-    return not (is_background_auto and _requires_human_approval(meta))
-
-
-#: Pointer prefixes of the skills listed in the stable catalog: the anima's own
-#: skills and its company's skills. Common skills and procedures are found with
-#: ``search_memory``; host-side (external) skills are listed only by mode A routing.
-_STABLE_CATALOG_PREFIXES = ("skills/", "companies/")
-
-
-def _skill_in_stable_catalog(meta: Any) -> bool:
-    if not _skill_catalog_pointer(meta).startswith(_STABLE_CATALOG_PREFIXES):
-        return False
-    try:
-        from core.skills.policy import policy_for_skill
-
-        return policy_for_skill(meta).render_section == "trusted"
-    except Exception:
-        logger.debug("Skipped skill without a readable trust policy", exc_info=True)
-        return False
-
-
-def _routed_skill_catalog_metas(metas: list[Any], message: str) -> list[Any]:
-    """Route *message* over *metas* (mode A only); empty when routing is off or nothing matches."""
-    settings = _load_skill_catalog_router_settings()
-    if not settings.enabled:
-        return []
-
-    from core.skills.router import SkillRouter
-
-    dense_scores = None
-    if settings.dense_enabled:
-        import time
-
-        from core.skills.dense import skill_dense_scores
-
-        t0 = time.monotonic()
-        dense_scores = skill_dense_scores(message, metas)
-        logger.debug("skill dense scoring took %.3fs (skills=%d)", time.monotonic() - t0, len(metas))
-
-    candidates = SkillRouter(
-        min_score=settings.min_score,
-        include_body=settings.include_body,
-        dense_weight=settings.dense_weight,
-    ).route(message, metas, top_k=settings.top_k, dense_scores=dense_scores)
-    metas_by_pointer = {_skill_catalog_pointer(meta): meta for meta in metas}
-    routed = [metas_by_pointer[c.path] for c in candidates if c.path in metas_by_pointer]
-    return _limit_skill_catalog_entries(routed, getattr(settings, "max_items", 3))
-
-
-def _build_skill_catalog(
-    skill_index: Any,
-    execution_mode: str,
-    is_heartbeat: bool,
-    is_background_auto: bool,
-    message: str = "",
-) -> list[SectionEntry]:
-    """Skill catalog (Agent Skills standard), placed after group 6.
-
-    Every mode except A lists the same trusted personal and company skills on
-    every turn, so the prompt stays byte-stable for prefix caching. Mode A
-    (LiteLLM, weaker models) routes the catalog per message and falls back to
-    that stable list when nothing matches. SkillIndex already drops blocked and
-    quarantined skills; background automation also hides skills that need
-    separate human approval.
-    """
-    if is_heartbeat:
-        return []
-    visible = [
-        meta
-        for meta in skill_index.all_skills
-        if _skill_visible_in_prompt_context(meta, is_background_auto=is_background_auto)
-    ]
-    metas: list[Any] = []
-    if (execution_mode or "").lower() == "a" and message.strip():
-        metas = _routed_skill_catalog_metas(_dedupe_skill_catalog_metas(visible), message)
-    if not metas:
-        metas = _dedupe_skill_catalog_metas([meta for meta in visible if _skill_in_stable_catalog(meta)])
-    if not metas:
-        return []
-    common_label = t("skill.label_common")
-    procedure_label = t("skill.label_procedure")
-    entries = [
-        _format_skill_catalog_line(
-            meta,
-            path=_skill_catalog_pointer(meta),
-            common_label=common_label,
-            procedure_label=procedure_label,
-            desc_limit=250,
-        )
-        for meta in metas
-    ]
-    return _skill_catalog_sections(entries)
-
-
 def _host_tool_line(execution_mode: str) -> str:
     """Return the host built-in tool line for the given execution mode.
 
@@ -928,8 +636,7 @@ def _build_group4(
     _add(_ss.get("group4_header", "# 3. Memory and Capabilities"), "group4_header", 1)
 
     mg = load_prompt("memory_guide", anima_dir=pd.resolve()).strip()
-    if mg:
-        _add(mg, "memory_guide", 3)
+    _add(mg + "\n" + t("builder.skill_discovery"), "memory_guide", 2)
 
     # ── Tool guides ───
     if is_heartbeat:
@@ -1007,13 +714,14 @@ def _build_group5(
     if tier == TIER_MICRO:
         return out
 
-    oc = _build_org_context(pd.name, other_animas, execution_mode)
+    oc = _build_org_context(pd.name, other_animas, execution_mode, compact=is_background_auto)
     if oc:
         _add(oc, "org_context", 2)
-
-    msg = _build_messaging_section(pd, other_animas, execution_mode)
-    if is_background_auto and not is_inbox and len(msg) > 500:
-        msg = msg[:500] + "\n" + _fs.get("summary", "(summary)")
+    msg = (
+        t("builder.direct_message")
+        if is_background_auto
+        else _build_messaging_section(pd, other_animas, execution_mode)
+    )
     _add(msg, "messaging", 2)
     try:
         from core.config import load_config as _lc
@@ -1067,7 +775,6 @@ def build_system_prompt(
     priming_section: str = "",
     execution_mode: str = "s",
     message: str = "",
-    retriever: object | None = None,
     *,
     trigger: str = "",
     context_window: int = 200_000,
@@ -1092,7 +799,6 @@ def build_system_prompt(
     _fs = _load_fallback_strings()
 
     from core.execution.session.session_types import (
-        SESSION_TYPE_CRON,
         SESSION_TYPE_HEARTBEAT,
         SESSION_TYPE_INBOX,
         SESSION_TYPE_TASK,
@@ -1102,24 +808,14 @@ def build_system_prompt(
 
     session_type = resolve_runtime_session_type(trigger)
     is_heartbeat = session_type == SESSION_TYPE_HEARTBEAT
-    is_cron = session_type == SESSION_TYPE_CRON
     is_task = session_type == SESSION_TYPE_TASK
     is_inbox = session_type == SESSION_TYPE_INBOX
     is_consolidation = trigger.startswith("consolidation:")
-    is_background_auto = is_heartbeat or is_cron or is_consolidation
     is_chat = trigger_uses_chat_session(trigger)
+    is_background_auto = not is_chat
 
     other_animas = _discover_other_animas(pd)
 
-    from core.paths import get_common_skills_dir
-    from core.skills import SkillIndex
-
-    skill_index = SkillIndex(
-        skills_dir=pd / "skills",
-        common_skills_dir=get_common_skills_dir(),
-        procedures_dir=pd / "procedures",
-        anima_dir=pd,
-    )
     permissions = memory.read_permissions()
 
     group1 = _build_group1(
@@ -1132,6 +828,7 @@ def build_system_prompt(
         is_heartbeat=is_heartbeat,
         is_chat=is_chat,
         is_consolidation=is_consolidation,
+        is_inbox=is_inbox,
     )
     group2 = _build_group2(memory, permissions, is_background_auto, is_task, _ss)
     group3 = _build_group3(
@@ -1185,11 +882,8 @@ def build_system_prompt(
         tier=tier,
     )
 
-    skill_catalog = _build_skill_catalog(skill_index, execution_mode, is_heartbeat, is_background_auto, message)
-
-    # Static groups first, then the skill catalog (stable outside mode A), then
-    # dynamic current-state content, so providers can cache the prefix across turns.
-    sections = group1 + group2 + g4 + group5 + group6 + skill_catalog + group3
+    # Keep dynamic state after the cacheable instructions.
+    sections = group1 + group2 + g4 + group5 + group6 + group3
 
     # Budget allocation + Final assembly
     allocated = _allocate_sections(sections, budget)

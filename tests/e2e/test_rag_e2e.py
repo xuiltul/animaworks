@@ -12,14 +12,13 @@ MemoryRetriever, with the deterministic embedding fixture from conftest.
 Install with: pip install 'animaworks[rag]'
 """
 
-import asyncio
 import os
 from datetime import timedelta
 
 import pytest
 
 from core.memory.rag.direct_access import OWNER_CAPABILITY
-from core.time_utils import now_jst, today_local
+from core.time_utils import now_jst
 
 # Skip all tests if required dependencies are not installed
 chromadb = pytest.importorskip(
@@ -274,84 +273,6 @@ def test_e2e_incremental_indexing(anima_dir, indexer, retriever):
 
 
 # ── Test 6: Priming Integration ──────────────────────────────────
-
-
-def test_e2e_priming_integration(anima_dir, vector_store, indexer, retriever):
-    """Verify PrimingEngine retrieves memories and formats them for system prompt.
-
-    Creates an Anima directory with knowledge, episodes, and skills,
-    indexes the knowledge, and then uses PrimingEngine to prime memories.
-    Validates that format_priming_section() produces a non-empty markdown
-    section with the expected structure.
-    """
-    from core.memory.priming import PrimingEngine, format_priming_section
-
-    knowledge_dir = anima_dir / "knowledge"
-    episodes_dir = anima_dir / "episodes"
-    skills_dir = anima_dir / "skills"
-
-    # Create knowledge file
-    (knowledge_dir / "project-alpha.md").write_text(
-        "# プロジェクトAlpha\n\n"
-        "## 概要\n\n新規Webサービスの立ち上げプロジェクト。\n"
-        "Reactフロントエンド + FastAPIバックエンド構成。\n\n"
-        "## スケジュール\n\n2026年3月リリース予定。\n",
-        encoding="utf-8",
-    )
-
-    # Create today's episode file
-    today = today_local()
-    (episodes_dir / f"{today.isoformat()}.md").write_text(
-        f"# {today.isoformat()} 行動ログ\n\n"
-        "## 09:00 — 朝会\n\nプロジェクトAlphaの進捗確認。フロントエンド80%完了。\n\n"
-        "## 14:00 — コードレビュー\n\nAPI認証モジュールのレビュー実施。\n",
-        encoding="utf-8",
-    )
-
-    # Create skill file
-    skill_file = skills_dir / "react-development" / "SKILL.md"
-    skill_file.parent.mkdir(parents=True)
-    skill_file.write_text(
-        "# React開発\n\n"
-        "## 概要\n\nReactを使ったフロントエンド開発スキル。\n"
-        "TypeScript, Next.js, Tailwind CSS を使用。\n",
-        encoding="utf-8",
-    )
-
-    # Index knowledge for vector search
-    indexer.index_directory(knowledge_dir, "knowledge")
-
-    # RAG access is owner-routed; inject this test's local retriever (f63dcad5).
-    engine = PrimingEngine(anima_dir)
-    engine._retriever = retriever
-
-    result = asyncio.run(
-        engine.prime_memories(
-            message="プロジェクトAlphaの進捗を教えて",
-            sender_name="yamada",
-        )
-    )
-
-    # Verify priming result has content
-    assert not result.is_empty(), "Priming result should not be empty"
-
-    # At least one channel should have produced output
-    has_activity = bool(result.recent_activity)
-    has_knowledge = bool(result.related_knowledge)
-
-    assert has_activity or has_knowledge, "At least one priming channel should return content"
-
-    # Format for system prompt injection
-    formatted = format_priming_section(result, sender_name="yamada")
-
-    assert formatted, "Formatted priming section should not be empty"
-    assert "あなたが思い出していること" in formatted, "Formatted section should contain the standard header"
-
-    # Verify structural sections exist based on what was primed
-    if has_activity:
-        assert "直近のアクティビティ" in formatted
-    if has_knowledge:
-        assert "関連する知識" in formatted
 
 
 # ── Test 7: Multi Memory Type ─────────────────────────────────────

@@ -48,26 +48,14 @@ Tool results are provided wrapped in the following format:
 Priming (auto-recall) data is similar. Trust levels are determined per channel:
 
 ```xml
-<priming source="recent_activity" trust="untrusted">
-（最近のアクティビティ要約）
-</priming>
-```
-
-`origin` attributes may be attached (e.g., when related_knowledge comes from consolidation):
-
-```xml
-<priming source="related_knowledge" trust="medium" origin="consolidation">
-（RAG 検索結果）
+<priming source="pending_tasks" trust="medium">
+(Pending tasks)
 </priming>
 ```
 
 | source | trust | description |
 |--------|------|------|
 | sender_profile | medium | Sender's user profile |
-| recent_activity | untrusted | Unified timeline from activity logs |
-| related_knowledge | medium | RAG search results (internal or from consolidation) |
-| related_knowledge_external | untrusted | RAG search results (from external platforms) |
-| episodes | medium | RAG search results from episode memory |
 | pending_tasks | medium | Task queue summary |
 | recent_outbound | trusted | Recent send history |
 

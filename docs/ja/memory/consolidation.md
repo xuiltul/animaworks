@@ -8,11 +8,11 @@
 
 `server/supervisor/_mgr_scheduler.py` が日次 job を登録し、`core/lifecycle/system_consolidation.py` の `_handle_daily_consolidation` が対象 Anima を選ぶ。無活動期間や直近 24 時間の記録数に応じて、実行を見送ることがある。
 
-Anima の `run_consolidation` は前日の活動ログを日付付きのエピソードへ要約し、要約から atomic facts を抽出する。その後の framework post-processing では、`ForgettingEngine.synaptic_downscaling` が低活性候補を索引上でマークする。知識・手順ファイルの本文を書き換える夜間処理はない。
+日次処理は活動ログを日付付きのエピソードに要約します。低活性の候補を索引上に記録し、知識・手順の本文は保持します。
 
 ## 週次処理
 
-週次の Anima cycle は `core/anima/lifecycle.py` の `_run_weekly_consolidation` が担う。`ConsolidationEngine` が merge、fact 間の conflict、忘却候補を用意し、`hygiene.py` が知識ファイルの形式やサイズ上の確認候補をレポートにする。これらは週次プロンプトに含まれ、Anima が内容を判断して記憶ファイルを更新・保管する。hygiene scan 自体は記憶ファイルを移動・削除しない。
+週次統合では重複や忘却の候補、知識ファイルの形式とサイズを確認し、Anima が更新や保管を判断します。
 
 ## 忘却候補と閾値
 

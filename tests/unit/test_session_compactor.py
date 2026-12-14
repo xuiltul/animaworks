@@ -314,10 +314,8 @@ class TestModeSpecificCompaction:
         )
 
     @pytest.mark.asyncio
-    async def test_compact_conversation_calls_compress_and_finalize(
-        self, anima_dir: Path, model_config: ModelConfig
-    ) -> None:
-        """Conversation compaction compresses history and finalizes the conversation."""
+    async def test_compact_conversation_only_finalizes(self, anima_dir: Path, model_config: ModelConfig) -> None:
+        """Conversation compaction only finalizes the conversation."""
         with patch("core.memory.conversation.memory.ConversationMemory") as mock_conv_cls:
             mock_conv = MagicMock()
             mock_conv.compress_if_needed_detailed = AsyncMock(return_value=_compression_result(True))
@@ -331,10 +329,10 @@ class TestModeSpecificCompaction:
 
             result = await _compact_conversation(anima, "default", clear_engine=None)
 
-            mock_conv.compress_if_needed_detailed.assert_awaited_once()
+            mock_conv.compress_if_needed_detailed.assert_not_awaited()
             mock_conv.finalize_if_session_ended.assert_awaited_once()
-            assert result["compression_performed"] is True
-            assert result["compression_status"] == "llm_primary"
+            assert result["compression_performed"] is False
+            assert result["compression_status"] == "session_finalized"
 
     @pytest.mark.asyncio
     async def test_compact_mode_a_saves_shortterm_when_state_has_content(
@@ -463,11 +461,11 @@ class TestModeSpecificCompaction:
 
             result = await _compact_conversation(anima, "default", clear_engine="codex")
 
-            mock_conv.compress_if_needed_detailed.assert_awaited_once()
+            mock_conv.compress_if_needed_detailed.assert_not_awaited()
             mock_stm.save.assert_called_once()
             mock_clear.assert_called_once_with(anima_dir, "codex", "chat", "default")
             mock_conv.finalize_if_session_ended.assert_awaited_once()
-            assert result["compression_performed"] is True
+            assert result["compression_performed"] is False
             assert result["engine_session_cleared"] is True
             assert result["engine"] == "codex"
 

@@ -50,7 +50,6 @@ class PrimingMixin:
             "priming_section": context.priming_section,
             "execution_mode": context.execution_mode,
             "message": context.message,
-            "retriever": self._get_retriever(),
             "trigger": context.trigger,
             "context_window": context.context_window,
             "pending_human_notifications": context.pending_human_notifications,
@@ -70,7 +69,7 @@ class PrimingMixin:
         prompt_tier: str = "full",
         model_config=None,
     ) -> tuple[str, str]:
-        """Run priming layer to automatically retrieve relevant memories.
+        """Collect only event context. Message text never initiates a memory search.
 
         Args:
             prompt: The user message (may include conversation history)
@@ -81,45 +80,17 @@ class PrimingMixin:
         Returns:
             Tuple of (priming_section, pending_human_notifications).
         """
-        from core.execution.session.session_types import (
-            SESSION_TYPE_CHAT,
-            SESSION_TYPE_CRON,
-            SESSION_TYPE_HEARTBEAT,
-            SESSION_TYPE_INBOX,
-            SESSION_TYPE_TASK,
-            resolve_runtime_session_type,
-        )
+        from core.execution.session.session_types import resolve_runtime_session_type
         from core.memory.priming import PrimingEngine, format_priming_section
-        from core.prompt.builder import TIER_LIGHT, TIER_MICRO, TIER_MINIMAL, TIER_STANDARD
+        from core.prompt.builder import TIER_STANDARD
 
-        session_type = resolve_runtime_session_type(trigger)
-        if session_type == SESSION_TYPE_HEARTBEAT:
-            channel = "heartbeat"
-        elif session_type == SESSION_TYPE_CRON:
-            channel = "cron"
-        elif session_type == SESSION_TYPE_INBOX:
-            channel = "inbox"
-        elif session_type == SESSION_TYPE_TASK:
-            channel = "task"
-        elif session_type == SESSION_TYPE_CHAT:
-            channel = "chat"
-        else:
-            channel = session_type
-
-        if channel == "heartbeat":
-            message = self._get_recent_reflections_text() or self._get_current_state_query_text()
-        else:
-            message = self._extract_message_from_prompt(prompt)
-
+        channel = resolve_runtime_session_type(trigger)
         sender_name = "human"
         if trigger.startswith("message:"):
             sender_name = trigger.split(":", 1)[1]
         elif trigger.startswith("inbox:"):
             senders = trigger.split(":", 1)[1]
             sender_name = senders.split(",")[0].strip() or "human"
-
-        active_model_config = model_config or self.model_config
-        recent_human_messages = self._get_recent_human_messages(trigger, model_config=active_model_config)
 
         try:
             from core.memory.priming.policy import resolve_priming_policy
@@ -131,13 +102,9 @@ class PrimingMixin:
                 self._priming_engine = PrimingEngine(self.anima_dir, get_shared_dir())
 
             result = await self._priming_engine.prime_memories(
-                message,
                 sender_name,
                 channel=channel,
-                intent=message_intent,
-                recent_human_messages=recent_human_messages,
                 max_tokens=min(policy.max_tokens, 1000) if prompt_tier == TIER_STANDARD else policy.max_tokens,
-                include_related=prompt_tier not in (TIER_MINIMAL, TIER_MICRO, TIER_LIGHT),
             )
 
             pending_notifications = result.pending_human_notifications
@@ -158,126 +125,6 @@ class PrimingMixin:
         except Exception:
             logger.exception("Priming failed; continuing without primed memories")
             return ("", "")
-
-    def _extract_message_from_prompt(self, prompt: str) -> str:
-        """Extract the latest message content from a chat prompt.
-
-        The prompt from ConversationMemory.build_chat_prompt() has format:
-        - If no history: just the message content
-        - If history: conversation history + separator + latest message
-
-        We want to extract just the latest message for keyword extraction.
-        """
-        # Look for the pattern "**[HH:MM] from_person:**" which marks conversation history
-        # The actual message is typically after the last history entry
-        lines = prompt.strip().splitlines()
-
-        # If there's no history marker, the whole prompt is the message
-        if not any("**[" in line and "]" in line and ":**" in line for line in lines):
-            return prompt
-
-        # Find the last content block after history
-        # Heuristic: take last paragraph that doesn't look like a history entry
-        content_lines = []
-        for line in reversed(lines):
-            if line.startswith("**[") and "]" in line and ":**" in line:
-                # Hit a history entry, stop
-                break
-            if line.strip():
-                content_lines.insert(0, line)
-
-        return "\n".join(content_lines) if content_lines else prompt
-
-    def _get_recent_human_messages(self, trigger: str, *, model_config=None) -> list[str]:
-        """Get recent human messages from the trigger's own activity source.
-
-        Returns newest-first list of human message contents.
-        Chat behavior remains conversation-backed; inbox reads only the activity
-        log so unrelated chat history cannot leak into a background run.
-        """
-        from core.execution.session.session_types import trigger_uses_chat_session
-
-        if trigger.startswith("inbox:"):
-            try:
-                from core.activity.format import entry_text
-                from core.activity.logger import ActivityLogger
-
-                animas_dir = self.anima_dir.parent
-                anima_names = {path.name.casefold() for path in animas_dir.iterdir() if path.is_dir()}
-                entries = ActivityLogger(self.anima_dir).recent(
-                    days=2,
-                    types=["message_received"],
-                    limit=100,
-                )
-                messages: list[str] = []
-                for entry in reversed(entries):
-                    sender = str(entry.from_person or "").strip()
-                    if not sender or sender.casefold() == "system" or sender.casefold() in anima_names:
-                        continue
-                    content = str(entry_text(entry)).strip()
-                    if content:
-                        messages.append(content[:200])
-                    if len(messages) == 3:
-                        break
-                return messages
-            except Exception:
-                logger.debug("Failed to load recent inbox human messages for priming", exc_info=True)
-                return []
-
-        if not trigger.startswith("message:") or not trigger_uses_chat_session(trigger):
-            return []
-        try:
-            from core.memory.conversation.memory import ConversationMemory
-
-            conv = ConversationMemory(self.anima_dir, model_config or self.model_config)
-            state = conv.load()
-            human_turns = [t for t in state.turns if t.role == "human"]
-            recent = human_turns[-5:]
-            recent.reverse()
-            return [t.content for t in recent]
-        except Exception:
-            logger.debug("Failed to load recent human messages for priming")
-            return []
-
-    def _get_recent_reflections_text(self) -> str:
-        """Get recent heartbeat REFLECTION text for priming query.
-
-        Retrieves last 3 heartbeat_reflection entries from activity log,
-        providing high-density situation/insight text instead of the
-        full heartbeat prompt template.
-        """
-        try:
-            from core.activity.format import entry_text
-            from core.activity.logger import ActivityLogger
-
-            activity = ActivityLogger(self.anima_dir)
-            entries = activity.recent(
-                days=3,
-                types=["heartbeat_reflection"],
-                limit=3,
-            )
-            if not entries:
-                return ""
-            parts = []
-            for e in entries:
-                content = entry_text(e)
-                if content:
-                    parts.append(content[:500])
-            return "\n".join(parts)
-        except Exception:
-            logger.debug("Failed to load reflections for heartbeat priming")
-            return ""
-
-    def _get_current_state_query_text(self, max_chars: int = 800) -> str:
-        """Fallback heartbeat priming query from the head of current_state.md."""
-        try:
-            path = self.anima_dir / "state" / "current_state.md"
-            if not path.is_file():
-                return ""
-            return path.read_text(encoding="utf-8")[:max_chars].strip()
-        except OSError:
-            logger.debug("Failed to load current_state for heartbeat priming")
-            return ""
 
     # ── Context window overrides ─────────────────────────────
 

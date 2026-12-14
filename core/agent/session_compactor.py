@@ -423,14 +423,15 @@ async def _compact_conversation(
     *,
     clear_engine: SessionEngine | None,
 ) -> dict[str, Any]:
-    """Compress conversation history, save shortterm context, and optionally discard its engine session."""
+    """Finalize once, save shortterm context, and optionally discard the engine session."""
     from core.memory.conversation.memory import ConversationMemory
     from core.memory.conversation.shortterm import SessionState, ShortTermMemory
     from core.time_utils import now_local
 
     logger.debug("_compact_conversation: entry (anima=%s, thread=%s)", anima.name, thread_id)
     conv = ConversationMemory(anima.anima_dir, anima.agent.model_config, thread_id=thread_id)
-    compression = await conv.compress_if_needed_detailed()
+    raw_turns_before = len(conv.load().turns)
+    finalized = await conv.finalize_if_session_ended()
 
     state = conv.load()
     summary_parts: list[str] = []
@@ -449,7 +450,7 @@ async def _compact_conversation(
         await asyncio.to_thread(
             shortterm.save,
             SessionState(
-                accumulated_response="\n".join(summary_parts)[:4000],
+                accumulated_response="\n".join(summary_parts)[-4000:],
                 timestamp=now_local().isoformat(),
                 trigger="idle_compaction",
                 notes="Auto-saved during idle compaction",
@@ -458,16 +459,11 @@ async def _compact_conversation(
 
     if clear_engine is not None:
         await asyncio.to_thread(clear_engine_session, anima.anima_dir, clear_engine, "chat", thread_id)
-    finalized = await conv.finalize_if_session_ended()
-    logger.debug("_compact_conversation: exit (compressed=%s)", compression.performed)
     return {
-        "compression_status": compression.status,
-        "compression_performed": compression.performed,
-        "compression_fallback": compression.fallback_used,
-        "raw_turns_before": compression.raw_turns_before,
-        "raw_turns_after": compression.raw_turns_after,
-        "compressed_turns": compression.compressed_turns,
-        "compression_error": compression.error,
+        "compression_performed": False,
+        "compression_status": "session_finalized" if finalized else "skipped",
+        "raw_turns_before": raw_turns_before,
+        "raw_turns_after": len(state.turns),
         "shortterm_saved": shortterm_saved,
         "engine_session_cleared": clear_engine is not None,
         "engine": clear_engine,
@@ -506,12 +502,6 @@ async def run_idle_compaction(anima: DigitalAnima, thread_id: str) -> bool:
         return False
 
     try:
-        try:
-            from core.memory.maintenance.background_review import request_background_review
-
-            request_background_review(anima.anima_dir, "auto_compact")
-        except Exception:
-            logger.warning("Could not queue idle-compaction review for %s", anima.name)
         compaction_meta: dict[str, Any] = {
             "mode": mode,
             "thread_id": thread_id,

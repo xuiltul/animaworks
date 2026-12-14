@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/consolidation.md -->
-<!-- i18n: source-sha256=18722d7fe7aaa796d90d31013facd973706236bacd00d6c617169123f71a30e9 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=7523a263e39b4211362ffd8afdf388b9737621e1e45efdf9505ca6646b880d2e generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 > 확인된 커밋: 193a5e72
 
@@ -11,11 +11,11 @@
 
 `server/supervisor/_mgr_scheduler.py`가 일일 job을 등록하고, `core/lifecycle/system_consolidation.py`의 `_handle_daily_consolidation`가 대상 Anima를 선택한다. 무활동 기간이나 최근 24시간의 기록 수에 따라 실행을 건너뛸 수 있다.
 
-Anima의 `run_consolidation`는 전날의 활동 로그를 날짜가 붙은 에피소드로 요약하고, 요약에서 atomic facts를 추출한다. 그 후의 framework post-processing에서는 `ForgettingEngine.synaptic_downscaling`가 저활성 후보를 인덱스 상에서 마크한다. 지식·절차 파일의 본문을 다시 쓰는 야간 처리는 없다.
+일일 처리는 활동 기록을 날짜별 에피소드로 요약합니다. 인덱스에 저활성 후보를 표시하고 지식과 절차 파일은 보존합니다.
 
 ## 주간 처리
 
-주간 Anima cycle은 `core/anima/lifecycle.py`의 `_run_weekly_consolidation`가 담당한다. `ConsolidationEngine`가 merge, fact 간의 conflict, 망각 후보를 준비하고, `hygiene.py`가 지식 파일의 형식이나 크기상의 확인 후보를 리포트로 만든다. 이것들은 주간 프롬프트에 포함되며, Anima가 내용을 판단하여 기억 파일을 업데이트·보관한다. hygiene scan 자체는 기억 파일을 이동·삭제하지 않는다.
+주간 통합 시 Anima가 병합 및 보관 후보와 파일 형식 및 크기를 검토하고 갱신 및 보관 여부를 결정합니다.
 
 ## 망각 후보와 임계값
 

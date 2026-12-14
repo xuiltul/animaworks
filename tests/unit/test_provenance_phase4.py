@@ -283,96 +283,16 @@ class TestRAGSearchOriginProxy:
         )
 
 
-# ── PrimingResult with related_knowledge_untrusted ────────────
+# ── format_priming_section output ─────────────────────────────
 
 
-class TestPrimingResultUntrusted:
-    """PrimingResult.related_knowledge_untrusted field."""
-
-    def test_default_untrusted_is_empty(self) -> None:
-        r = PrimingResult()
-        assert r.related_knowledge_untrusted == ""
-
-    def test_is_empty_considers_untrusted(self) -> None:
-        r = PrimingResult(related_knowledge_untrusted="some untrusted data")
-        assert not r.is_empty()
-
-    def test_total_chars_includes_untrusted(self) -> None:
-        r = PrimingResult(
-            related_knowledge="trusted",
-            related_knowledge_untrusted="untrusted content",
-        )
-        assert r.total_chars() == len("trusted") + len("untrusted content")
-
-    def test_backward_compat_no_untrusted(self) -> None:
-        r = PrimingResult(
-            sender_profile="profile",
-            related_knowledge="knowledge",
-        )
-        assert r.related_knowledge_untrusted == ""
-        assert r.is_empty() is False
-
-
-# ── format_priming_section trust-separated output ─────────────
-
-
-class TestFormatPrimingSectionTrustSeparation:
-    """format_priming_section outputs trust-separated knowledge blocks."""
-
-    def test_only_medium_knowledge(self) -> None:
-        """Only medium knowledge → single block with trust=medium."""
-        r = PrimingResult(related_knowledge="Some knowledge content")
-        output = format_priming_section(r)
-        assert 'trust="medium"' in output
-        assert "related_knowledge_external" not in output
-
-    def test_only_untrusted_knowledge(self) -> None:
-        """Only untrusted → single block with trust=untrusted."""
-        r = PrimingResult(related_knowledge_untrusted="External data")
-        output = format_priming_section(r)
-        assert 'trust="untrusted"' in output
-        assert 'source="related_knowledge_external"' in output
-
-    def test_both_medium_and_untrusted(self) -> None:
-        """Both medium and untrusted → two separate blocks."""
-        r = PrimingResult(
-            related_knowledge="Trusted content",
-            related_knowledge_untrusted="Untrusted content",
-        )
-        output = format_priming_section(r)
-        assert 'source="related_knowledge"' in output
-        assert 'trust="medium"' in output
-        assert 'source="related_knowledge_external"' in output
-        assert 'trust="untrusted"' in output
-        assert output.index("related_knowledge") < output.index("related_knowledge_external")
-
-    def test_medium_block_has_origin_when_untrusted_present(self) -> None:
-        """When untrusted exists, medium block has origin=consolidation."""
-        r = PrimingResult(
-            related_knowledge="Trusted",
-            related_knowledge_untrusted="Untrusted",
-        )
-        output = format_priming_section(r)
-        assert 'origin="consolidation"' in output
-        # The untrusted bucket mixes platform/web chunks, so it is labelled mixed.
-        assert 'origin="mixed"' in output
-
-    def test_medium_block_no_origin_when_untrusted_absent(self) -> None:
-        """When no untrusted, medium block does not include origin attribute."""
-        r = PrimingResult(related_knowledge="Only medium")
-        output = format_priming_section(r)
-        assert 'origin="consolidation"' not in output
-
-    def test_no_knowledge_at_all(self) -> None:
-        """Neither medium nor untrusted → no knowledge section."""
-        r = PrimingResult(sender_profile="profile")
-        output = format_priming_section(r)
+class TestFormatPrimingSection:
+    def test_no_knowledge_section(self) -> None:
+        output = format_priming_section(PrimingResult(sender_profile="profile"))
         assert "related_knowledge" not in output
 
     def test_empty_result(self) -> None:
-        r = PrimingResult()
-        output = format_priming_section(r)
-        assert output == ""
+        assert format_priming_section(PrimingResult()) == ""
 
 
 # ── resolve_trust integration with origin values ──────────────

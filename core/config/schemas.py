@@ -198,37 +198,6 @@ class RAGConfig(BaseModel):
     cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-12-v2"
     confidence_threshold: float = 0.35
     rrf_confidence_threshold: float = 0.02
-    facts_extraction_enabled: bool = True
-    fact_extraction_timeout_seconds: int = Field(
-        default=120,
-        ge=1,
-        description=(
-            "Default timeout in seconds for LLM calls used by legacy atomic fact extraction; "
-            "per-Anima status.json extraction_timeout overrides this value."
-        ),
-    )
-    fact_extraction_max_tokens: int = Field(
-        default=8192,
-        ge=1024,
-        description="Maximum output tokens for legacy atomic fact extraction LLM calls.",
-    )
-    facts_extraction_single_call: bool = Field(
-        default=True,
-        description="Extract legacy atomic facts and their entities in one LLM call when supported.",
-    )
-    facts_reconcile_enabled: bool = Field(
-        default=True,
-        description="Enable legacy atomic fact reconciliation before append; failures fall back to ADD.",
-    )
-    facts_reconcile_similarity_threshold: float = Field(
-        default=0.82,
-        description="Minimum facts vector similarity before strict LLM duplicate/contradiction/complement labeling.",
-    )
-    facts_reconcile_top_k: int = Field(
-        default=5,
-        description="Maximum similar active facts considered during legacy fact reconciliation.",
-    )
-    entity_registry_enabled: bool = True
 
 
 class GPUConfig(BaseModel):
@@ -254,35 +223,9 @@ class GPUConfig(BaseModel):
     )
 
 
-class FactEdgeTypeConfig(BaseModel):
-    """Configurable semantic edge type for extracted facts."""
-
-    name: str = Field(..., description="Upper snake case semantic edge type name")
-    description: str = Field(..., description="Short explanation shown in extraction prompts")
-
-    @field_validator("name")
-    @classmethod
-    def _validate_name(cls, value: str) -> str:
-        name = value.strip().upper()
-        if not name:
-            raise ValueError("Fact edge type name must not be empty")
-        if not re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
-            raise ValueError("Fact edge type name must be upper snake case")
-        return name
-
-    @field_validator("description")
-    @classmethod
-    def _validate_description(cls, value: str) -> str:
-        description = value.strip()
-        if not description:
-            raise ValueError("Fact edge type description must not be empty")
-        return description
-
-
 class MemoryConfig(BaseModel):
-    """Configuration for fact extraction and action-rule lookup."""
+    """Configuration for action-rule lookup."""
 
-    fact_edge_types: list[FactEdgeTypeConfig] = Field(default_factory=list)
     action_rules_enabled: bool = Field(
         default=False,
         description="Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results.",
@@ -298,24 +241,6 @@ class PromptConfig(BaseModel):
     )
     system_prompt_target_tokens: int = Field(default=6000, ge=2000)
     system_prompt_ceiling_pct: float = Field(default=0.35, gt=0.0, le=1.0)
-    skill_catalog_router_enabled: bool = True
-    skill_catalog_router_top_k: int = Field(default=5, ge=1)
-    skill_catalog_router_min_score: float = Field(default=1.15, ge=0.0)
-    skill_catalog_router_include_body: bool = True
-    skill_catalog_router_dense_enabled: bool = True
-    skill_catalog_router_dense_weight: float = Field(default=8.0, ge=0.0)
-    skill_catalog_max_items: int = Field(default=3, ge=1)
-
-
-class CompactBackgroundRecallConfig(BaseModel):
-    """Per-trigger limits for compact-profile background memory recall."""
-
-    related_knowledge_max_items: int = Field(default=3, ge=0)
-    related_knowledge_max_tokens: int = Field(default=180, ge=0)
-    episodes_max_items: int = Field(default=2, ge=0)
-    episodes_max_tokens: int = Field(default=400, ge=0)
-    recent_activity_max_items: int = Field(default=5, ge=0)
-    recent_activity_max_tokens: int = Field(default=300, ge=0)
 
 
 class PrimingConfig(BaseModel):
@@ -323,10 +248,6 @@ class PrimingConfig(BaseModel):
 
     max_tokens: int = Field(default=2000, ge=200)
     channel_timeout_seconds: float = Field(default=60.0, ge=0.1)
-    recent_facts_enabled: bool = True
-    recent_facts_max_tokens: int = Field(default=500, ge=0)
-    compact_background_recall_enabled: bool = True
-    compact_background_recall: CompactBackgroundRecallConfig = Field(default_factory=CompactBackgroundRecallConfig)
 
 
 class BackgroundReviewConfig(BaseModel):
@@ -351,12 +272,6 @@ class ConsolidationConfig(BaseModel):
     min_episodes_threshold: int = 1
     llm_model: str = DEFAULT_CONSOLIDATION_MODEL
     llm_credential: str = ""
-    weekly_llm_model: str | None = None
-    weekly_llm_credential: str | None = None
-    llm_fallback_model: str | None = None
-    llm_fallback_credential: str | None = None
-    fact_reconcile_model: str | None = None
-    fact_reconcile_credential: str | None = None
     episode_summary_max_input_bytes: int = Field(
         default=200 * 1024,
         ge=1024,
@@ -389,12 +304,6 @@ class ConsolidationConfig(BaseModel):
     weekly_time: str = "sun:03:00"  # Format: day:HH:MM
     indexing_enabled: bool = True  # Daily RAG indexing toggle
     indexing_time: str = "04:00"  # Format: HH:MM
-    fact_extraction_chunk_chars: int = Field(
-        default=12000,
-        ge=0,
-        description="Maximum characters per atomic-fact-extraction chunk during "
-        "consolidation. 0 (or negative) disables splitting.",
-    )
     post_processing_cooldown_seconds: int = Field(default=30, ge=0)
     inactivity_skip_enabled: bool = True
     inactivity_days: int = Field(default=7, ge=1)
@@ -406,12 +315,6 @@ class ConsolidationConfig(BaseModel):
     episode_summary_bash_tool_use_max_bytes: int = Field(default=120, ge=0)
     episode_summary_error_tail_bytes: int = Field(default=300, ge=0)
     episode_summary_max_output_tokens: int = Field(default=4096, ge=1)
-    live_fact_extraction_enabled: bool = True
-    live_fact_model: str | None = None
-    live_fact_credential: str | None = None
-    live_fact_min_input_chars: int = Field(default=200, ge=0)
-    live_fact_max_input_chars: int = Field(default=24000, ge=0)
-    live_fact_debounce_seconds: int = Field(default=120, ge=0)
 
 
 class HelperModelFallback(BaseModel):
@@ -448,16 +351,12 @@ class HelperModelRole(BaseModel):
 
 
 class HelperModelsConfig(BaseModel):
-    """Named helper-model roles plus a shared fallback role configuration."""
+    """Explicit per-role overrides for memory and asset jobs."""
 
     episode_summary: HelperModelRole | None = None
-    fact_extraction: HelperModelRole | None = None
-    fact_reconcile: HelperModelRole | None = None
     weekly_consolidation: HelperModelRole | None = None
     project_consolidation: HelperModelRole | None = None
-    conversation_compression: HelperModelRole | None = None
     asset_reconcile: HelperModelRole | None = None
-    default: HelperModelRole = Field(default_factory=HelperModelRole)
 
 
 class ImageGenConfig(BaseModel):
@@ -1590,7 +1489,6 @@ __all__ = [
     "CLIConfig",
     "ChatworkToolConfig",
     "ConsolidationConfig",
-    "CompactBackgroundRecallConfig",
     "CredentialConfig",
     "DEFAULT_ANIMA_MODEL",
     "DEFAULT_CONSOLIDATION_MODEL",
@@ -1625,7 +1523,6 @@ __all__ = [
     "MCPConfig",
     "MediaProxyConfig",
     "MemoryConfig",
-    "FactEdgeTypeConfig",
     "NotificationChannelConfig",
     "PhoneConfig",
     "PrimingConfig",

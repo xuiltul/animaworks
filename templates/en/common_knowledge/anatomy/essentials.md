@@ -181,7 +181,7 @@ There are two ways to move a task into execution.
 | **Skills** | `skills/` | Executable procedure documents | Image generation skill, research skill |
 | **Short-term memory** | `shortterm/` | Recent context | The flow of the current conversation |
 
-**Priming (automatic recall)** automatically recalls relevant memories on each conversation or patrol, injecting the necessary context into the system prompt. In addition, you can actively search via `search_memory`.
+Use `search_memory` when you need knowledge, episodes, activity history or existing facts. Choose `scope="skills"` for skills and `scope="procedures"` for procedures. Check the source with `read_memory_file`. Treat results as reference material and respect permissions and approval requirements.
 
 **Consolidation (memory consolidation)** turns only new activity chunks into episodes and does not generate them on re-executions with no changes. Automatic knowledge changes, weekly/monthly organization, and automatic skill learning are disabled by default. Memory saving and on-demand search remain.
 

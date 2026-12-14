@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import inspect
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -91,32 +90,7 @@ class TestDistilledKnowledgeApisRemoved:
         assert not hasattr(memory, "collect_distilled_knowledge_separated")
 
 
-class TestPrimingAlwaysRunsChannelC:
-    @pytest.mark.asyncio
-    async def test_prime_memories_always_calls_channel_c(self, anima_dir):
-        from core.memory.priming import PrimingEngine
-
-        engine = PrimingEngine(anima_dir)
-        with (
-            patch.object(
-                engine,
-                "_channel_c_related_knowledge",
-                new_callable=AsyncMock,
-                return_value=("related", ""),
-            ) as mock_channel_c,
-            patch.object(engine, "_channel_a_sender_profile", new_callable=AsyncMock, return_value=""),
-            patch.object(engine, "_channel_b_recent_activity", new_callable=AsyncMock, return_value=""),
-            patch.object(engine, "_channel_c0_important_knowledge", new_callable=AsyncMock, return_value=""),
-            patch.object(engine, "_channel_e_pending_tasks", new_callable=AsyncMock, return_value=""),
-            patch.object(engine, "_collect_recent_outbound", new_callable=AsyncMock, return_value=""),
-            patch.object(engine, "_channel_f_episodes", new_callable=AsyncMock, return_value=""),
-            patch.object(engine, "_collect_pending_human_notifications", new_callable=AsyncMock, return_value=""),
-        ):
-            await engine.prime_memories("test query")
-
-        mock_channel_c.assert_called_once()
-        assert "restrict_to" not in mock_channel_c.call_args.kwargs
-
+class TestPrimingSignature:
     def test_prime_memories_signature_has_no_overflow_files(self) -> None:
         from core.memory.priming import PrimingEngine
 

@@ -129,7 +129,7 @@ Mode A のスキーマでは **PascalCase 名**です。`ToolHandler` 内部で�
 | **create_skill** | `skills/{name}/SKILL.md` または `common_skills/{name}/SKILL.md` を作成。`allowed_tools`、信頼・出自・分類・policy・routing補助メタデータも必要に応じて設定可能 |
 
 
-スキル本文・手続きの全文は **`read_memory_file`** で相対パスを指定して読み込む（システムプロンプトのスキルカタログに `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` 等のパスが示される）。
+`search_memory` でスキルや手順を探し、見つかったパスを `read_memory_file` で読む。例として `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` がある。
 新規スキルを作る前に **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`** を読み、`write_memory_file` で `skills/foo.md` だけを作らず `create_skill` を使う。
 
 ### 手順・知識のフィードバック

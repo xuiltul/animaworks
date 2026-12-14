@@ -16,6 +16,7 @@ from typing import Any
 from core.anima.workspace_files import IDENTITY_FILE
 from core.config.file_access_policy import find_denied_root, load_denied_roots
 from core.config.models import read_anima_company
+from core.i18n import t
 from core.paths import get_data_dir, load_prompt, load_prompt_text
 from core.prompt.sections import _load_fallback_strings, _load_section_strings
 
@@ -280,7 +281,9 @@ def _filter_company_visible_animas(
     return visible
 
 
-def _build_org_context(anima_name: str, other_animas: list[str], execution_mode: str = "s") -> str:
+def _build_org_context(
+    anima_name: str, other_animas: list[str], execution_mode: str = "s", *, compact: bool = False
+) -> str:
     """Build organisation context section from directory scan + config.json.
 
     Scans anima directories for ``status.json`` supervisor relationships
@@ -301,6 +304,15 @@ def _build_org_context(anima_name: str, other_animas: list[str], execution_mode:
     my_supervisor = my_config.supervisor if my_config else None
     my_speciality = my_config.speciality if my_config else None
     is_top_level = my_supervisor is None
+
+    if compact:
+        reports = sorted(name for name, item in all_animas.items() if item.supervisor == anima_name)
+        return t(
+            "builder.work_role",
+            role=_shorten_speciality(my_speciality or "") or anima_name,
+            supervisor=my_supervisor or "—",
+            reports=", ".join(reports) or "—",
+        )
 
     # Top-level anima with subordinates: show full org tree
     if is_top_level and len(all_animas) > 1:

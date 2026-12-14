@@ -21,7 +21,11 @@ def test_models_helpers_json_shows_credential_names_but_never_values(capsys: pyt
             },
             "consolidation": {"llm_model": "openai/helper-summary", "llm_credential": "openai"},
             "helper_models": {
-                "episode_summary": {"fallbacks": [{"model": "anthropic/claude-haiku-4-5", "credential": "anthropic"}]}
+                "episode_summary": {
+                    "model": "openai/helper-summary",
+                    "credential": "openai",
+                    "fallbacks": [{"model": "anthropic/claude-haiku-4-5", "credential": "anthropic"}],
+                }
             },
         }
     )
@@ -44,7 +48,7 @@ def test_models_helpers_resolves_anima_status_overrides(tmp_path: Path, capsys: 
     anima_dir = tmp_path / "animas" / "mei"
     anima_dir.mkdir(parents=True)
     (anima_dir / "status.json").write_text(
-        '{"helper_models":{"fact_reconcile":{"model":"openai/status-reconcile","credential":"gpu40-direct"}}}',
+        '{"helper_models":{"asset_reconcile":{"model":"openai/status-reconcile","credential":"gpu40-direct"}}}',
         encoding="utf-8",
     )
     config = AnimaWorksConfig.model_validate({"consolidation": {"llm_model": "codex/gpt-6-luna"}})
@@ -56,10 +60,10 @@ def test_models_helpers_resolves_anima_status_overrides(tmp_path: Path, capsys: 
         cmd_models_helpers(argparse.Namespace(anima="mei", json_output=True))
 
     rows = json.loads(capsys.readouterr().out)
-    reconcile = next(row for row in rows if row["role"] == "fact_reconcile")
+    reconcile = next(row for row in rows if row["role"] == "asset_reconcile")
     assert reconcile["model"] == "openai/status-reconcile"
     assert reconcile["credential"] == "gpu40-direct"
-    assert reconcile["source"] == "status.helper_models.fact_reconcile"
+    assert reconcile["source"] == "status.helper_models.asset_reconcile"
 
 
 def test_models_helpers_rejects_unknown_anima(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

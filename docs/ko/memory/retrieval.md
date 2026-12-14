@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/retrieval.md -->
-<!-- i18n: source-sha256=cd9eb191d085ca1974053e1c223707420169fadf846459b8690a8f5b40695a92 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=b56cd17f6b45a905a8b0e34be932ba82b6479ba77916dd9666f385d13f5063d0 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 > 확인된 커밋: 193a5e72
 
@@ -30,11 +30,11 @@ Anima는 자동 회상으로 부족한 정보를 `search_memory`로 명시적으
 5. rerank 후 기간·entity 보정을 반영하고, 접근 이력 보정을 적용한다.
 6. confidence gate는 결과의 확실성을 판단하지만, 임계값을 밑도는 후보도 버리지 않고 낮은 신뢰도로 표시한다. 후보 자체가 없는 경우에는 검색 결과를 반환하지 않는다.
 
-기간 지정이 없는 경우에도, 쿼리 중의 날짜나 시간 표현이 검색 후보 보정에 사용될 수 있다. trigger별 scope와 rerank 방침은 [자동 회상](priming.md)에 기재한다.
+기간을 지정하지 않아도 검색어의 날짜와 시간 표현이 순위에 영향을 줄 수 있습니다.
 
 ## Atomic facts와 entity index
 
-`facts/`에는 `core/memory/facts/store.py`의 `FactRecord`가 날짜별 JSONL로 저장된다. 레코드는 문장, source/target entity, 관계 종류, 유효 시점·유효 마감일, 출처 에피소드, 신뢰도 등을 가진다. 에피소드 등에서 추출되며, 일반적인 의미 기억과 동일하게 검색 대상으로 할 수 있다.
+대화 종료 시 에피소드 요약을 다음 대화의 인계에도 사용합니다. 진행 중에 기록이 설정된 컨텍스트 예산을 초과한 경우에만 별도로 압축합니다. 기존 `facts/`는 검색할 수 있습니다. 사실 자동 추출과 대조 기능은 제거했습니다.
 
 `core/memory/facts/entity_index.py`은 facts에서 `state/entity_registry.json`를 구성하고, entity 이름이나 별명을 검색 시 후보 보정에 활용한다. RAG 색인화는 `core/memory/rag/indexer.py`가 Markdown이나 facts를 청크화하고, 메타데이터와 함께 벡터 색인에 등록한다. 색인은 파일 내용을 원본으로 하는 파생 데이터이며, 정기 처리가 변경분을 반영한다.
 

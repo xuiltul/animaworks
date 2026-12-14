@@ -225,16 +225,19 @@ def _referenced_credentials(
     if config.anima_defaults.background_credential:
         yield config.anima_defaults.background_credential
 
-    consol = config.consolidation
-    for value in (
-        consol.llm_credential,
-        consol.weekly_llm_credential,
-        consol.llm_fallback_credential,
-        consol.fact_reconcile_credential,
-        consol.live_fact_credential,
-    ):
-        if value:
-            yield value
+    if config.consolidation.llm_credential:
+        yield config.consolidation.llm_credential
+
+    from core.config.helper_models import HELPER_MODEL_ROLES
+
+    for name in HELPER_MODEL_ROLES:
+        role = getattr(config.helper_models, name)
+        if role:
+            if role.credential:
+                yield role.credential
+            for fallback in role.fallbacks:
+                if fallback.credential:
+                    yield fallback.credential
 
     if config.local_llm.credential:
         yield config.local_llm.credential

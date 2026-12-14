@@ -130,7 +130,7 @@ Below is a summary of tools that `ToolHandler` handles directly (some are condit
 | **create_skill** | Creates `skills/{name}/SKILL.md` or `common_skills/{name}/SKILL.md`. `allowed_tools`, trust / provenance / classification / policy / routing auxiliary metadata can also be set as needed |
 
 
-The full text of skill bodies and procedures is loaded by specifying a relative path with **`read_memory_file`** (the skill catalog in the system prompt shows paths such as `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...`).
+Find skills and procedures with `search_memory`. Open the matching path with `read_memory_file`. Example paths include `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...`.
 Before creating a new skill, read **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`**, and with `write_memory_file` do not create only `skills/foo.md` but use `create_skill`.
 
 ### Feedback on procedures and knowledge

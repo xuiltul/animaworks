@@ -44,7 +44,6 @@ _TOKEN_RE = re.compile(
 
 # Illustrative paths in examples, not pointers to real documents.
 _PLACEHOLDERS = {
-    ("reference/anatomy/priming-channels.md", "common_skills/bar/SKILL.md"),
     ("reference/troubleshooting/common-issues.md", "common_skills/bar/SKILL.md"),
     ("common_skills/skill-creator/SKILL.md", "common_skills/bar/SKILL.md"),
     ("reference/operations/tool-usage-overview.md", "common_skills/.../SKILL.md"),

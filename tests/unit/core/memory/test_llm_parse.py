@@ -17,49 +17,10 @@ Covers the acceptance criteria for ``20260820_memory-llm-parse-hardening``:
 
 from __future__ import annotations
 
-import asyncio
-import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from core.llm.oneshot import supports_structured_output
 from core.memory._llm_parse import is_none_marker, load_json, strip_code_fence
-from core.memory.facts.extractor import FactExtractor
-from core.memory.facts.observability import reset_warning_rate_limits
-
-
-def _cfg(model: str = "test-model"):
-    cfg = MagicMock()
-    cfg.consolidation.llm_model = model
-    cfg.credentials = {}
-    cfg.anima_defaults.background_model = ""
-    cfg.anima_defaults.background_credential = ""
-    return cfg
-
-
-def _run(coro):
-    return asyncio.run(coro)
-
-
-def _run_extractor(ext: FactExtractor, content: str) -> tuple[dict, list]:
-    """Run an extractor entity call, capturing litellm kwargs and entities."""
-    resp = MagicMock()
-    resp.choices = [MagicMock()]
-    resp.choices[0].message.content = content
-    captured: dict = {}
-
-    def _fake_acompletion(**kwargs):
-        captured.update(kwargs)
-        return resp
-
-    with (
-        patch("litellm.acompletion", side_effect=_fake_acompletion),
-        patch("core.llm.oneshot.ensure_credentials_in_env"),
-        patch("core.config.load_config", return_value=_cfg(ext._model)),
-    ):
-        entities = _run(ext.extract_entities("テスト"))
-
-    return captured, entities
-
 
 # ── Code-fence stripping ──────────────────────────────────────────────
 
@@ -163,18 +124,3 @@ class TestStructuredOutputGating:
     def test_local_models_stay_plain(self) -> None:
         assert supports_structured_output("ollama/qwen2.5") is False
         assert supports_structured_output("ollama/deepseek-r1") is False
-
-    def test_extractor_adds_response_format_only_for_api(self) -> None:
-        good_json = json.dumps({"entities": [{"name": "A", "entity_type": "Person", "summary": "s"}]})
-        captured_api, _ = _run_extractor(FactExtractor(model="openai/gpt-4o", max_retries=1), good_json)
-        assert captured_api.get("response_format") == {"type": "json_object"}
-
-        captured_local, _ = _run_extractor(FactExtractor(model="ollama/qwen2.5", max_retries=1), good_json)
-        assert "response_format" not in captured_local
-
-    def test_extractor_repairs_broken_json(self) -> None:
-        reset_warning_rate_limits()
-        broken = '{"entities": [{"name": "A", "entity_type": "Person", "summary": "s",}]}'
-        _, entities = _run_extractor(FactExtractor(model="test-model", max_retries=1), broken)
-        assert len(entities) == 1
-        assert entities[0].name == "A"

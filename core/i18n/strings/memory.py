@@ -260,10 +260,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "## 完了済みバックグラウンドタスク",
         "en": "## Completed Background Tasks",
     },
-    "priming.episodes_header": {
-        "ja": "### 関連する過去の経験",
-        "en": "### Related Past Experiences",
-    },
     "priming.outbound_header": {
         "ja": "## 直近のアウトバウンド行動",
         "en": "## Recent Outbound Actions",
@@ -285,23 +281,11 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "### 未完了タスク",
         "en": "### Pending Tasks",
     },
-    "priming.recent_activity_header": {
-        "ja": "### 直近のアクティビティ",
-        "en": "### Recent Activity",
-    },
     "priming.board_unread": {
         "ja": "#{channel} 未読 {unread} 件（うちあなた宛て {to_me} 件）",
         "en": "#{channel}: {unread} unread ({to_me} addressed to you)",
         "ko": "#{channel} 미독 {unread}건（그중 내게 온 {to_me}건）",
         "zh": "#{channel} 未读 {unread} 条（其中 @你 {to_me} 条）",
-    },
-    "priming.recent_facts_header": {
-        "ja": "## Recent Facts",
-        "en": "## Recent Facts",
-    },
-    "priming.related_knowledge_header": {
-        "ja": "### 関連する知識",
-        "en": "### Related Knowledge",
     },
     "priming.section_intro": {
         "ja": "以下は、この会話に関連してあなたが自然に想起した記憶です。",

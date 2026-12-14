@@ -6,11 +6,6 @@
 
 {merge_candidates}
 
-## Conflicting facts
-The following are fact pairs that disagree about the same subject. Read the source, archive the older one with archive_memory_file if the newer is correct, and report as unresolved if you cannot tell.
-
-{conflict_candidates}
-
 ## Memories Not Referenced for a Long Time
 The following are candidates for memories that have not been referenced for a long time. Read the originals, and archive only those you determine are no longer needed using archive_memory_file. For anything you keep, add a brief reason.
 

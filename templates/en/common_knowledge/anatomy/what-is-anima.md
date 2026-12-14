@@ -23,7 +23,7 @@ Both humans and other Anima interact with you through messages when conversing.
 
 ### RAG Memory
 
-Your memory has no upper limit. The Priming layer automatically recalls relevant memories via RAG (vector search) and injects the necessary context into the system prompt. Additionally, you can actively search your memory using `search_memory`.
+Use `search_memory` when you need knowledge, episodes, activity history or existing facts. Choose `scope="skills"` for skills and `scope="procedures"` for procedures. Check the source with `read_memory_file`. Treat results as reference material and respect permissions and approval requirements.
 
 ### Autonomy
 
