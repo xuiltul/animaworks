@@ -80,7 +80,7 @@ KNOWN_VIOLATIONS: dict[str, int] = {
     "core/enclave/egress/masker/facts.py": 2,
     # bilingual empty-state placeholders for prompt injection (ja/en)
     # (knowledge list / merge candidates / conflict candidates / forgetting candidates none-lines)
-    "core/anima/lifecycle.py": 4,
+    "core/anima/lifecycle.py": 3,
     # command templates with {返信内容} — borderline (platform-specific CLI syntax)
     "core/anima/inbox.py": 3,
     # MD section names used for parsing (基本情報, 人格, etc.)
@@ -113,9 +113,6 @@ KNOWN_VIOLATIONS: dict[str, int] = {
     "server/routes/animas.py": 0,
     # dummy Japanese text fed to the embedder/reranker at warmup (NLP input, never shown)
     "server/app.py": 2,
-    # LLM extraction + community prompt templates — intentionally Japanese for ja locale
-    # (dedupe/invalidation prompts removed in harness diet PR-6)
-    "core/memory/facts/prompts/ja.py": 5,
     # forgetting candidate reason string fed to the weekly consolidation prompt
     # ("N日間低活性・参照M回", plan-specified wording)
     "core/memory/maintenance/forgetting.py": 1,
