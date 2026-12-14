@@ -16,9 +16,7 @@ import pytest
 
 from core.config.helper_models import (
     HELPER_MODEL_ROLES,
-    SELF_HELPER_ROLES,
     SELF_SOURCE,
-    SELF_UNCONFIGURED_HELPER_SOURCE,
     ResolvedHelperModel,
     resolve_helper_model,
     validate_helper_model_credentials,
@@ -26,8 +24,7 @@ from core.config.helper_models import (
 from core.config.schemas import DEFAULT_CONSOLIDATION_MODEL, AnimaWorksConfig, HelperModelFallback
 from core.schemas import CycleResult, ModelConfig
 
-SELF_ROLES = sorted(SELF_HELPER_ROLES)
-HELPER_ROLES = [role for role in HELPER_MODEL_ROLES if role not in SELF_HELPER_ROLES]
+SELF_ROLES = sorted(HELPER_MODEL_ROLES)
 
 _CREDENTIALS = {
     "anthropic": {"type": "claude_code_login"},
@@ -68,7 +65,7 @@ def test_self_roles_use_the_animas_own_model_by_default(anima_dir: Path, role: s
     assert resolved.fallbacks == []
 
 
-def test_legacy_keys_and_helper_default_become_fallbacks_for_self_roles(anima_dir: Path) -> None:
+def test_legacy_keys_and_helper_default_never_become_fallbacks_for_self_roles(anima_dir: Path) -> None:
     config = _config(
         consolidation={
             "llm_model": "codex/gpt-6-luna",
@@ -84,22 +81,22 @@ def test_legacy_keys_and_helper_default_become_fallbacks_for_self_roles(anima_di
     for role in ("episode_summary",):
         resolved = resolve_helper_model(role, anima_dir, config=config)
         assert (resolved.model, resolved.source) == ("claude-opus-5-5", SELF_SOURCE)
-        assert _pairs(resolved.fallbacks) == [("codex/gpt-6-luna", "openai"), ("ollama/fallback", "local")]
+        assert not resolved.fallbacks
         assert resolved.allow_agent_sdk_fallback is True
 
     for role in ("weekly_consolidation", "project_consolidation"):
         resolved = resolve_helper_model(role, anima_dir, config=config)
         assert (resolved.model, resolved.source) == ("claude-opus-5-5", SELF_SOURCE)
-        assert _pairs(resolved.fallbacks) == [("openai/weekly", "openai")]
+        assert not resolved.fallbacks
 
 
-def test_helper_default_alone_is_a_self_role_fallback(anima_dir: Path) -> None:
+def test_helper_default_alone_is_ignored(anima_dir: Path) -> None:
     config = _config(helper_models={"default": {"model": "openai/default", "credential": "openai"}})
 
     resolved = resolve_helper_model("episode_summary", anima_dir, config=config)
 
     assert resolved.model == "claude-opus-5-5"
-    assert _pairs(resolved.fallbacks) == [("openai/default", "openai")]
+    assert not resolved.fallbacks
 
 
 def test_explicit_role_model_opts_a_self_role_out(anima_dir: Path) -> None:
@@ -143,11 +140,9 @@ def test_role_policy_without_a_model_applies_to_the_self_resolution(anima_dir: P
 
 
 def test_saved_helper_default_does_not_disable_the_sdk_for_self(anima_dir: Path) -> None:
-    # save_config dumps every field, so helper_models.default always carries
-    # allow_agent_sdk_fallback=false and llm_model at its schema default.
     saved = AnimaWorksConfig.model_validate({"credentials": _CREDENTIALS}).model_dump(mode="json")
     config = AnimaWorksConfig.model_validate(saved)
-    assert "allow_agent_sdk_fallback" in config.helper_models.default.model_fields_set
+    assert not hasattr(config.helper_models, "default")
 
     for role in HELPER_MODEL_ROLES:
         resolved = resolve_helper_model(role, anima_dir, config=config)
@@ -156,90 +151,11 @@ def test_saved_helper_default_does_not_disable_the_sdk_for_self(anima_dir: Path)
         assert resolved.allow_agent_sdk_fallback is True
 
 
-# ── Helper roles ─────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("role", HELPER_ROLES)
-def test_unconfigured_helper_roles_fall_back_to_the_animas_own_model(anima_dir: Path, role: str) -> None:
-    resolved = resolve_helper_model(role, anima_dir, config=_config())
-
-    assert (resolved.model, resolved.credential) == ("claude-opus-5-5", "anthropic")
-    assert resolved.source == SELF_UNCONFIGURED_HELPER_SOURCE
-    assert resolved.is_self
-    assert resolved.allow_agent_sdk_fallback is True
-
-
-@pytest.mark.parametrize("role", HELPER_ROLES)
-def test_configured_helper_default_keeps_helper_roles_on_the_helper(anima_dir: Path, role: str) -> None:
-    config = _config(helper_models={"default": {"model": "openai/helper", "credential": "openai"}})
-
-    resolved = resolve_helper_model(role, anima_dir, config=config)
-
-    assert (resolved.model, resolved.credential, resolved.source) == (
-        "openai/helper",
-        "openai",
-        "helper_models.default",
-    )
-    assert not resolved.is_self
-    assert resolved.allow_agent_sdk_fallback is False
-
-
-def test_legacy_keys_keep_helper_roles_on_the_helper(anima_dir: Path) -> None:
-    config = _config(
-        consolidation={
-            "llm_model": "codex/gpt-6-luna",
-            "llm_credential": "openai",
-            "fact_reconcile_model": "openai/deepseek-v4-flash",
-            "fact_reconcile_credential": "gpu40-direct",
-        }
-    )
-
-    for role in ("fact_extraction", "fact_reconcile"):
-        resolved = resolve_helper_model(role, anima_dir, config=config)
-        assert (resolved.model, resolved.credential) == ("openai/deepseek-v4-flash", "gpu40-direct")
-    for role in ("conversation_compression", "asset_reconcile"):
-        resolved = resolve_helper_model(role, anima_dir, config=config)
-        assert (resolved.model, resolved.credential) == ("codex/gpt-6-luna", "openai")
-        assert resolved.source == "config.consolidation.llm_model"
-
-
-def test_status_extraction_key_keeps_fact_roles_on_the_helper(anima_dir: Path) -> None:
-    _write_status(
-        anima_dir,
-        {
-            "model": "claude-opus-5-5",
-            "credential": "anthropic",
-            "extraction_model": "openai/status-fact",
-            "extraction_credential": "gpu-status",
-        },
-    )
-
-    resolved = resolve_helper_model("fact_extraction", anima_dir, config=_config())
-
-    assert (resolved.model, resolved.source) == ("openai/status-fact", "status.extraction_model")
-
-
-def test_schema_default_llm_model_counts_as_a_choice_only_with_a_credential(anima_dir: Path) -> None:
-    unset = _config(consolidation={"llm_model": DEFAULT_CONSOLIDATION_MODEL})
-    chosen = _config(consolidation={"llm_model": DEFAULT_CONSOLIDATION_MODEL, "llm_credential": "anthropic"})
-
-    assert resolve_helper_model("asset_reconcile", anima_dir, config=unset).is_self
-    resolved = resolve_helper_model("asset_reconcile", anima_dir, config=chosen)
-    assert (resolved.model, resolved.source) == (DEFAULT_CONSOLIDATION_MODEL, "config.consolidation.llm_model")
-
-
-# ── When self is not possible ────────────────────────────────────────────────
-
-
-def test_without_anima_dir_roles_keep_the_helper_chain() -> None:
+def test_without_anima_dir_roles_ignore_legacy_helper() -> None:
     legacy = _config(consolidation={"llm_model": "codex/gpt-6-luna", "llm_credential": "openai"})
 
     for role in SELF_ROLES:
         resolved = resolve_helper_model(role, config=legacy)
-        assert (resolved.model, resolved.source) == ("codex/gpt-6-luna", "config.consolidation.llm_model")
-        assert resolved.allow_agent_sdk_fallback is False
-    for role in HELPER_ROLES:
-        resolved = resolve_helper_model(role, config=_config())
         assert (resolved.model, resolved.source) == (DEFAULT_CONSOLIDATION_MODEL, "code.DEFAULT_CONSOLIDATION_MODEL")
         assert resolved.allow_agent_sdk_fallback is False
 
@@ -252,16 +168,13 @@ def test_without_anima_dir_roles_keep_the_helper_chain() -> None:
         {"model": "grok/grok-5", "credential": "anthropic"},
     ],
 )
-def test_modes_without_a_one_shot_backend_keep_the_helper_chain(tmp_path: Path, status: dict) -> None:
+def test_modes_without_a_one_shot_backend_ignore_legacy_helper(tmp_path: Path, status: dict) -> None:
     anima_dir = _write_status(tmp_path / "animas" / "kai", status)
     legacy = _config(consolidation={"llm_model": "codex/gpt-6-luna", "llm_credential": "openai"})
 
     for role in SELF_ROLES:
         resolved = resolve_helper_model(role, anima_dir, config=legacy)
-        assert (resolved.model, resolved.is_self) == ("codex/gpt-6-luna", False)
-    for role in HELPER_ROLES:
-        resolved = resolve_helper_model(role, anima_dir, config=_config())
-        assert (resolved.model, resolved.source) == (DEFAULT_CONSOLIDATION_MODEL, "code.DEFAULT_CONSOLIDATION_MODEL")
+        assert (resolved.model, resolved.is_self) == (DEFAULT_CONSOLIDATION_MODEL, False)
 
 
 def test_unconfigured_anima_credential_means_no_own_model(tmp_path: Path) -> None:
@@ -423,7 +336,7 @@ async def test_background_review_runs_on_own_model_with_sdk_fallback(anima_dir: 
 
 
 @pytest.mark.asyncio
-async def test_helper_one_shot_tries_own_model_then_configured_helper(anima_dir: Path) -> None:
+async def test_helper_one_shot_does_not_retry_with_legacy_helper(anima_dir: Path) -> None:
     from core.llm.helper_completion import one_shot_helper_completion
 
     config = _config(consolidation={"llm_model": "codex/gpt-6-luna", "llm_credential": "openai"})
@@ -432,9 +345,8 @@ async def test_helper_one_shot_tries_own_model_then_configured_helper(anima_dir:
     with patch("core.llm.oneshot.one_shot_completion", completion):
         result = await one_shot_helper_completion("prompt", role="episode_summary", resolved=resolved)
 
-    assert result == "helper response"
+    assert result is None
     assert [(call.kwargs["model"], call.kwargs["credential"]) for call in completion.await_args_list] == [
         ("claude-opus-5-5", "anthropic"),
-        ("codex/gpt-6-luna", "openai"),
     ]
     assert all(call.kwargs["allow_agent_sdk_fallback"] is True for call in completion.await_args_list)

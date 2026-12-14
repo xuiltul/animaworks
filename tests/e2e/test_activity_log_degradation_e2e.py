@@ -26,12 +26,10 @@ import json
 import logging
 from datetime import datetime, timedelta
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
 from core.activity.logger import ActivityEntry, ActivityLogger
-from core.memory.priming import PrimingEngine
 from core.messaging.messenger import Messenger
 from core.time_utils import now_jst, today_local
 
@@ -101,71 +99,6 @@ def _read_jsonl(filepath: Path) -> list[dict]:
 
 
 # ── Tests ─────────────────────────────────────────────────────
-
-
-class TestSharedChannelVisibleInPriming:
-    """Test 1: Shared channel posts appear in priming output."""
-
-    async def test_shared_channel_visible_in_priming(
-        self,
-        anima_dir: Path,
-        shared_dir: Path,
-        tmp_path: Path,
-    ) -> None:
-        """Cross-Anima shared channel posts appear in Channel B priming output.
-
-        After the degradation fix, PrimingEngine._channel_b_recent_activity()
-        reads shared/channels/*.jsonl to restore cross-Anima visibility.
-        """
-        now = now_jst()
-
-        # Write some channel posts from other animas
-        posts = [
-            {
-                "ts": (now - timedelta(minutes=30)).isoformat(),
-                "from": "yuki",
-                "text": "boto3の新しいバージョンで問題が発生しました",
-                "source": "anima",
-            },
-            {
-                "ts": (now - timedelta(minutes=20)).isoformat(),
-                "from": "sakura",
-                "text": "レビュー依頼: PR #42 のマージをお願いします",
-                "source": "anima",
-            },
-            {
-                "ts": (now - timedelta(minutes=10)).isoformat(),
-                "from": "admin",
-                "text": "全員に周知: 明日のメンテナンス予定 @test-anima",
-                "source": "human",
-            },
-        ]
-        _write_channel_posts(shared_dir / "channels", "general", posts)
-
-        # Also write one entry to the anima's own activity log so the
-        # code path enters the "entries exist" branch (not fallback).
-        al = ActivityLogger(anima_dir)
-        al.log("heartbeat_start", summary="巡回開始")
-
-        common_skills = tmp_path / "common_skills"
-        common_skills.mkdir(exist_ok=True)
-
-        with (
-            patch("core.paths.get_shared_dir", return_value=shared_dir),
-            patch("core.paths.get_common_skills_dir", return_value=common_skills),
-        ):
-            engine = PrimingEngine(anima_dir, shared_dir)
-            result = await engine._channel_b_recent_activity(
-                sender_name="human",
-                keywords=[],
-            )
-
-        # Shared channel posts should appear in the priming output
-        assert result, "Channel B should return non-empty priming text"
-        assert "boto3" in result or "yuki" in result, "Channel post from yuki should appear in priming output"
-        assert "sakura" in result or "レビュー" in result, "Channel post from sakura should appear in priming output"
-        # The human @mention should definitely appear
-        assert "メンテナンス" in result or "admin" in result, "Human @mention post should appear in priming output"
 
 
 class TestMessengerSendCreatesMessageSent:

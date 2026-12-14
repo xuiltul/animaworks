@@ -5,15 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from core.config.schemas import PromptConfig
 from core.prompt.builder import (
     _build_resolution_registry_section,
-    _dedupe_skill_catalog_metas,
-    _limit_skill_catalog_entries,
-    _skill_catalog_pointer,
 )
 from core.prompt.messaging import _build_messaging_section
-from core.skills.models import SkillMetadata
 
 
 def test_org_context_shortens_relationship_entries_without_model_or_path(data_dir, make_anima):
@@ -45,27 +40,6 @@ def test_messaging_has_single_board_guidance_and_bounded_channel_list(tmp_path, 
     assert "#team" in result
     assert "ほか3件" in result
     assert "#public-c" not in result
-
-
-def test_skill_catalog_deduplicates_by_description_and_obeys_ceiling():
-    shared_prefix = "same description prefix shared across sources: " + "x" * 30
-    procedure = SkillMetadata(
-        name="procedure-copy",
-        description=shared_prefix + " procedure",
-        is_procedure=True,
-    )
-    skill = SkillMetadata(name="preferred-skill", description=shared_prefix + " skill")
-    others = [SkillMetadata(name=f"other-{index}", description=f"unique description {index}") for index in range(4)]
-
-    deduped = _dedupe_skill_catalog_metas([procedure, *others, skill])
-
-    assert len(deduped) == 5
-    assert any(_skill_catalog_pointer(meta) == "skills/preferred-skill/SKILL.md" for meta in deduped)
-    assert all(meta.name != "procedure-copy" for meta in deduped)
-    assert (
-        len(_limit_skill_catalog_entries([meta.name for meta in deduped], PromptConfig().skill_catalog_max_items)) == 3
-    )
-    assert PromptConfig().skill_catalog_max_items == 3
 
 
 def test_resolution_registry_excludes_unrelated_animas_and_omits_empty_section(tmp_path):

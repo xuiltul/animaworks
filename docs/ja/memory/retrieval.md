@@ -27,11 +27,11 @@ Anima は自動想起で足りない情報を `search_memory` で明示的に探
 5. rerank 後に期間・entity の補正を反映し、アクセス履歴の補正を適用する。
 6. confidence gate は結果の確からしさを判定するが、閾値を下回る候補も捨てずに低信頼として示す。候補そのものがない場合は検索結果を返さない。
 
-期間指定がない場合も、クエリ中の日付や時間表現が検索候補の補正に使われることがある。trigger 別の scope と rerank 方針は[自動想起](priming.md)に記載する。
+期間を指定しなくても、検索語の日付や時間表現を使って候補を調整する場合があります。
 
 ## Atomic facts と entity index
 
-`facts/` には `core/memory/facts/store.py` の `FactRecord` が日付別 JSONL として保存される。レコードは文章、source/target entity、関係種別、有効時点・有効期限、出典エピソード、信頼度などを持つ。エピソードなどから抽出され、通常の意味記憶と同じく検索対象にできる。
+会話終了時はエピソード要約を次回への引き継ぎにも利用します。処理中に履歴が設定されたコンテキスト予算を超えた場合のみ、別途圧縮します。既存の `facts/` は検索できます。新しい事実の自動抽出と照合は廃止しました。
 
 `core/memory/facts/entity_index.py` は facts から `state/entity_registry.json` を構成し、entity 名や別名を検索時の候補補正に利用する。RAG 索引化は `core/memory/rag/indexer.py` が Markdown や facts をチャンク化し、メタデータとともにベクトル索引へ登録する。索引はファイル内容を正本とする派生データであり、定期処理が変更分を反映する。
 

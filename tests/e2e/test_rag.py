@@ -435,36 +435,3 @@ def test_memory_retriever_search_with_temporal_decay(temp_anima_dir, temp_vector
 
 
 # ── Integration Tests ───────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_priming_with_vector_search(temp_anima_dir, temp_vector_store):
-    """Test priming layer with vector search integration."""
-    pytest.importorskip("sentence_transformers")
-
-    from core.memory.priming import PrimingEngine
-    from core.memory.rag.indexer import MemoryIndexer
-
-    # Index knowledge
-    indexer = MemoryIndexer(temp_vector_store, "test_anima", temp_anima_dir)
-
-    knowledge_dir = temp_anima_dir / "knowledge"
-    indexer.index_directory(knowledge_dir, "knowledge")
-
-    # Create priming engine and inject retriever using the same vector store
-    engine = PrimingEngine(temp_anima_dir)
-
-    from core.memory.rag.retriever import MemoryRetriever
-
-    engine._retriever = MemoryRetriever(temp_vector_store, indexer, temp_anima_dir / "knowledge")
-
-    # Prime memories
-    result = await engine.prime_memories(
-        message="山田さんからChatworkで依頼が来ました",
-        sender_name="yamada",
-    )
-
-    # Results from index_directory (no origin set) go to related_knowledge_untrusted
-    combined = (result.related_knowledge or "") + (result.related_knowledge_untrusted or "")
-    assert combined, "Should find knowledge via vector search"
-    assert "chatwork" in combined.lower() or "山田" in combined

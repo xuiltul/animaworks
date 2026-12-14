@@ -1,11 +1,11 @@
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
-"""E2E tests for conversation history turn limit feature.
+"""E2E tests for conversation history compression.
 
-Verifies the full workflow of the turn limit mechanism:
+Verifies the full workflow:
   1. _format_history() caps output to the last _MAX_DISPLAY_TURNS turns
-  2. needs_compression() triggers when turns exceed _MAX_TURNS_BEFORE_COMPRESS (50)
+  2. needs_compression() is driven only by the context-window budget
   3. compress_if_needed() reduces stored turns to _MAX_DISPLAY_TURNS
 
 Uses real file I/O with tmp_path; only the LLM call and context window
@@ -45,12 +45,12 @@ def _make_conv_memory(
     return ConversationMemory(anima_dir, model_config)
 
 
-def _populate_turns(conv: ConversationMemory, n: int) -> None:
+def _populate_turns(conv: ConversationMemory, n: int, *, content: str = "short message") -> None:
     """Append *n* alternating human/assistant turns and persist to disk."""
     conv.load()
     for i in range(n):
         role = "human" if i % 2 == 0 else "assistant"
-        conv.append_turn(role, f"Turn {i}: short message")
+        conv.append_turn(role, f"Turn {i}: {content}")
     conv.save()
 
 
@@ -99,20 +99,18 @@ class TestConversationTurnLimitE2E:
         assert "Turn 50:" not in prompt
 
     @pytest.mark.asyncio
-    async def test_compression_triggers_at_51_turns_e2e(self, tmp_path: Path):
-        """Append 51 turns, verify needs_compression() is True, run
-        compress_if_needed(), verify only _MAX_DISPLAY_TURNS turns remain."""
+    async def test_compression_triggers_near_context_limit_e2e(self, tmp_path: Path):
+        """Large history near the context budget triggers compression."""
         anima_dir = tmp_path / "animas" / "turn-limit-compress"
         conv = _make_conv_memory(anima_dir)
 
-        # Append 51 turns (exceeds _MAX_TURNS_BEFORE_COMPRESS = 50)
-        _populate_turns(conv, 51)
+        # 51 turns of 5000 chars ≈ 63,750 tokens > 200K * 0.30.
+        _populate_turns(conv, 51, content="x" * 5000)
 
         # Verify stored count
         data = _read_conversation_json(anima_dir)
         assert len(data["turns"]) == 51
 
-        # needs_compression() should trigger on the turn-count rule
         with patch(
             "core.prompt.context.resolve_context_window",
             return_value=200_000,
@@ -152,21 +150,18 @@ class TestConversationTurnLimitE2E:
         assert "Turn 50:" in state.turns[-1].content
 
     @pytest.mark.asyncio
-    async def test_no_compression_at_49_turns_e2e(self, tmp_path: Path):
-        """Append 49 turns with short content, verify needs_compression()
-        is False because neither turn count nor token budget is exceeded."""
+    async def test_no_compression_away_from_context_limit_e2e(self, tmp_path: Path):
+        """Many short turns below the token budget remain raw."""
         anima_dir = tmp_path / "animas" / "turn-limit-no-compress"
         conv = _make_conv_memory(anima_dir)
 
-        # Append 49 turns (below _MAX_TURNS_BEFORE_COMPRESS = 50)
-        _populate_turns(conv, 49)
+        _populate_turns(conv, 100)
 
         # Verify stored count
         data = _read_conversation_json(anima_dir)
-        assert len(data["turns"]) == 49
+        assert len(data["turns"]) == 100
 
-        # With a 200K context window and short messages, 49 turns
-        # won't exceed the token budget either
+        # Turn count alone never triggers compression with a large window.
         with patch(
             "core.prompt.context.resolve_context_window",
             return_value=200_000,
@@ -182,7 +177,7 @@ class TestConversationTurnLimitE2E:
 
         assert result is False
 
-        # All 49 turns should still be intact
+        # All 100 turns should still be intact
         conv_fresh = _make_conv_memory(anima_dir)
         state = conv_fresh.load()
-        assert len(state.turns) == 49
+        assert len(state.turns) == 100

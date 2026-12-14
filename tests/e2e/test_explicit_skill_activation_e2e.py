@@ -4,7 +4,6 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from core.prompt.builder import build_system_prompt
@@ -47,10 +46,8 @@ def _write_skill(anima_dir: Path, name: str, body: str, *, extra_frontmatter: st
 
 
 def _build(memory, common_skills_dir: Path, *, trigger: str, thread_id: str = "default") -> str:
-    settings = SimpleNamespace(enabled=False, top_k=5, min_score=1.15, include_body=True)
     with (
         patch("core.paths.get_common_skills_dir", return_value=common_skills_dir),
-        patch("core.prompt.builder._load_skill_catalog_router_settings", return_value=settings),
         patch("core.prompt.builder.load_prompt", side_effect=_fake_load_prompt),
         patch("core.prompt.builder._build_org_context", return_value=""),
         patch("core.prompt.builder._discover_other_animas", return_value=[]),

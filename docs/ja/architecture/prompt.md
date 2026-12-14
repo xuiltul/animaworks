@@ -6,7 +6,7 @@
 
 ## section の構成と順序
 
-builder は6つの論理グループを作る。組み立て順は、グループ1、2、4、5、6、skill catalog、最後に動的なグループ3である。
+動作環境、権限、ツール、組織、応答設定を先に置き、実行ごとに変わる状態を最後に置きます。
 
 1. **環境と行動規則** — runtime 情報、workspace、Anima の `IDENTITY.md` / `SOUL.md`、`AGENTS.md`、behavior rules。
 2. **Anima 自身の情報** — bootstrap 状態、会社の vision、speciality、permissions。
@@ -19,7 +19,7 @@ builder は6つの論理グループを作る。組み立て順は、グルー�
 
 ## スキルと tool guide
 
-skill catalog はグループ6の直後に置く。mode A 以外では、Anima 固有と会社の trusted なスキルを毎 turn 同じ形で並べ、prompt の先頭を turn をまたいで同じバイト列に保つ。共通スキルと procedure は一覧に載せず、`search_memory` で探す。mode A（LiteLLM）だけは依頼文を skill router に渡して関連候補を最大3件載せ、候補がない場合は同じ固定の一覧を使う。probation と自動作成（`auto_created`）のスキルは一覧に載せない。chat では有効化された skill の本文も context に加わる。自動実行では人間の承認が必要なスキルを一覧から除外する。
+スキルと手順書は必要時に検索します。チャットで明示的に有効にしたスキルは、そのスレッドに適用します。業務実行時は担当、上司、直属の部下と現在の作業を短く示し、詳細な人格や会社理念はチャットに限ります。
 
 tool guide は heartbeat、MCP を使う engine、それ以外の engine に応じて切り替わる。スキル本文や tool の実際の入出力は要求に応じて読み込み、system prompt には利用可能な入口と必要な規則を置く。
 
@@ -27,7 +27,7 @@ tool guide は heartbeat、MCP を使う engine、それ以外の engine に応�
 
 assembler は section の優先度をもとに予算を配分し、elastic section は Markdown の段落単位で削る。個別段落を途中で切断せず、hard ceiling を超える場合は優先度の低い rigid section も外す。既定の通常 target は 6,000 token、上限は context window の 35% であり、設定によって変更できる。
 
-`AGENTS.md` のサイズ警告は consolidation 中に限り、設定された文字数 threshold を超えた場合に追加される。mode A の routed catalog にも件数上限がある。全体・個別設定の一覧は[設定リファレンス](../reference/config.md)を参照する。
+統合時には長すぎる `AGENTS.md` に警告を出します。
 
 ## template の解決
 

@@ -165,7 +165,6 @@ class TestFitPromptBudgetShrink:
         assert "DO_NOT_DUPLICATE_TASK" in built
         assert "HUMAN_SAYS_STOP" in built
         with (
-            patch.object(agent, "_get_retriever", return_value=None),
             pytest.raises(ExecutionError),
         ):
             agent._fit_prompt_to_context_window(

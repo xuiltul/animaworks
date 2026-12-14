@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/prompt.md -->
-<!-- i18n: source-sha256=e7093919e1f8d8d97d2cc574f284549a8301ce6f61120d6ead4afb18ff7b42e5 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=40aeb69c6ff3739fec6248383b5f62ab1ea6a521566bce3258d4adc6ec28dd27 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 > 확인된 커밋: b304b7dc
 
@@ -9,7 +9,7 @@
 
 ## 섹션 구성과 순서
 
-builder는 6개의 논리 그룹을 만든다. 조립 순서는 그룹 1, 2, 4, 5, 6, skill catalog, 마지막으로 동적 그룹 3이다.
+실행 환경, 권한, 도구, 조직, 응답 설정 다음에 현재 상태를 배치합니다.
 
 1. **환경과 행동 규칙** — runtime 정보, workspace, Anima의 `IDENTITY.md` / `SOUL.md`, `AGENTS.md`, behavior rules.
 2. **Anima 자신의 정보** — bootstrap 상태, 회사의 vision, speciality, permissions.
@@ -22,7 +22,7 @@ builder는 6개의 논리 그룹을 만든다. 조립 순서는 그룹 1, 2, 4, 
 
 ## 스킬과 tool guide
 
-skill catalog는 그룹 6 바로 뒤에 둔다. mode A 이외에서는 Anima 고유 스킬과 회사의 trusted 스킬을 매 turn 같은 형태로 나열하여, prompt의 선두를 turn을 넘어 동일한 바이트 열로 유지한다. 공통 스킬과 procedure는 목록에 싣지 않고 `search_memory`에서 찾는다. mode A(LiteLLM)만은 의뢰문을 skill router에 넘겨 관련 후보를 최대 3건 싣고, 후보가 없으면 동일한 고정 목록을 사용한다. probation과 자동 생성(`auto_created`) 스킬은 목록에 싣지 않는다. chat에서는 활성화된 skill의 본문도 context에 더해진다. 자동 실행에서는 인간의 승인이 필요한 스킬을 목록에서 제외한다.
+스킬과 절차는 필요할 때 검색합니다. 채팅에서 명시적으로 활성화한 스킬은 해당 스레드에 적용합니다. 백그라운드에는 역할, 상사, 부하와 현재 작업을 간단히 표시합니다. 상세 인격과 회사 비전은 채팅에만 포함합니다.
 
 tool guide는 heartbeat, MCP를 사용하는 engine, 그 외 engine에 따라 전환된다. 스킬 본문이나 tool의 실제 입출력은 요청에 따라 읽어 들이고, system prompt에는 사용 가능한 진입점과 필요한 규칙을 둔다.
 
@@ -30,7 +30,7 @@ tool guide는 heartbeat, MCP를 사용하는 engine, 그 외 engine에 따라 �
 
 assembler는 section의 우선도에 따라 예산을 배분하고, elastic section은 Markdown의 문단 단위로 깎는다. 개별 문단을 도중에 절단하지 않고, hard ceiling을 초과하는 경우에는 우선도가 낮은 rigid section도 제외한다. 기본의 통상 target은 6,000 token, 상한은 context window의 35%이며, 설정에 따라 변경할 수 있다.
 
-`AGENTS.md`의 사이즈 경고는 consolidation 중에 한해, 설정된 문자 수 threshold를 초과한 경우에 추가된다. mode A의 routed catalog에도 건수 상한이 있다. 전체·개별 설정의 목록은 [설정 참조](../reference/config.md)를 참조한다.
+통합 시 `AGENTS.md`가 너무 길면 경고합니다.
 
 ## template 해결
 

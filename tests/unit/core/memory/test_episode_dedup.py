@@ -137,17 +137,14 @@ class TestFinalizeSession:
         state.last_finalized_turn_index = 2
         conv_memory.save()
 
-        # Mock LLM responses:
-        # 1. _summarize_session_with_state
+        # Only the session summary LLM call is made during finalization.
         summary_resp = make_litellm_response(
             content="## エピソード要約\nテスト会話\n\n**相手**: human\n"
             "**トピック**: テスト\n**要点**:\n- テスト\n\n"
             "## ステート変更\n### 解決済み\n- なし\n### 新規タスク\n- なし\n### 現在の状態\nidle"
         )
-        # 2. _generate_compression_summary
-        compress_resp = make_litellm_response(content="圧縮された要約")
 
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp):
             result = await finalize_session(
                 conv_memory.anima_dir, conv_memory.load(), conv_memory.model_config, conv_memory.save, min_turns=3
             )
@@ -159,7 +156,10 @@ class TestFinalizeSession:
         loaded = conv_memory.load()
         assert loaded.turns == []
         assert loaded.last_finalized_turn_index == 0
-        assert loaded.compressed_summary == "圧縮された要約"
+        # The episode summary is reused as the next conversation history.
+        assert "テスト会話" in loaded.compressed_summary
+        # Turns retained after the already-finalized prefix are folded in too.
+        assert "old message 1" in loaded.compressed_summary
 
         # Verify episode was written
         episode_file = anima_dir / "episodes" / f"{today_local().isoformat()}.md"
@@ -187,9 +187,7 @@ class TestFinalizeSession:
                 "### 新規タスク\n- なし\n### 現在の状態\nidle"
             )
         )
-        compress_resp = make_litellm_response(content="圧縮")
-
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp):
             result = await finalize_session(
                 conv_memory.anima_dir, conv_memory.load(), conv_memory.model_config, conv_memory.save, min_turns=3
             )
@@ -216,9 +214,7 @@ class TestFinalizeSession:
                 "### 新規タスク\n- なし\n### 現在の状態\nReviewing outbound lead quality"
             )
         )
-        compress_resp = make_litellm_response(content="圧縮")
-
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp):
             result = await finalize_session(
                 conv_memory.anima_dir, conv_memory.load(), conv_memory.model_config, conv_memory.save, min_turns=3
             )
@@ -237,22 +233,30 @@ class TestFinalizeSession:
         summary_resp = make_litellm_response(
             content="## エピソード要約\n要約\n\n## ステート変更\n### 解決済み\n- なし\n### 新規タスク\n- なし\n### 現在の状態\nidle"
         )
-        compress_resp = make_litellm_response(content="圧縮")
-
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp) as call:
             await finalize_session(
                 conv_memory.anima_dir, conv_memory.load(), conv_memory.model_config, conv_memory.save, min_turns=3
             )
 
+        assert call.await_count == 1
         conv_memory._state = None
         loaded = conv_memory.load()
         assert loaded.turns == []
         assert loaded.last_finalized_turn_index == 0
-        assert loaded.compressed_summary == "圧縮"
+        assert loaded.compressed_summary == "要約"
 
     @pytest.mark.asyncio
-    async def test_finalize_session_keeps_turns_on_compression_failure(self, conv_memory):
-        """When _generate_compression_summary fails, turns are NOT cleared."""
+    async def test_empty_summary_preserves_raw_turns(self, conv_memory):
+        state = conv_memory.load()
+        state.turns = [ConversationTurn(role="human", content=f"msg {i}") for i in range(4)]
+        with patch("core.memory.conversation.finalize._summarize_session_with_state", return_value="  "):
+            assert not await finalize_session(conv_memory.anima_dir, state, conv_memory.model_config, conv_memory.save)
+        assert len(state.turns) == 4
+        assert state.last_finalized_turn_index == 0
+
+    @pytest.mark.asyncio
+    async def test_finalize_session_keeps_turns_on_merge_failure(self, conv_memory):
+        """When the history merge fails, turns are NOT cleared."""
         state = conv_memory.load()
         state.turns = [ConversationTurn(role="human", content=f"msg {i}") for i in range(4)]
         state.last_finalized_turn_index = 0
@@ -265,8 +269,8 @@ class TestFinalizeSession:
         with (
             patch_litellm(summary_resp),
             patch(
-                "core.memory.conversation.finalize._generate_compression_summary",
-                side_effect=RuntimeError("LLM API error"),
+                "core.memory.conversation.finalize._merge_compressed_history",
+                side_effect=RuntimeError("merge error"),
             ),
         ):
             result = await finalize_session(
@@ -282,9 +286,9 @@ class TestFinalizeSession:
         assert loaded.compressed_turn_count == 0
 
     @pytest.mark.asyncio
-    async def test_finalize_persists_cursor_before_compression_no_duplicate(self, conv_memory, anima_dir):
-        """F8: the cursor is persisted before the compression await, so a crash
-        during compression cannot cause a duplicate episode on the next run."""
+    async def test_finalize_persists_cursor_before_merge_no_duplicate(self, conv_memory, anima_dir):
+        """F8: the cursor is persisted before the merge, so a crash during
+        history merging cannot cause a duplicate episode on the next run."""
         state = conv_memory.load()
         state.turns = [ConversationTurn(role="human", content=f"msg {i}") for i in range(4)]
         state.last_finalized_turn_index = 0
@@ -296,17 +300,17 @@ class TestFinalizeSession:
 
         observed: dict[str, int] = {}
 
-        async def crashing_compress(old_summary, turn_text, turns, model_config=None, *, anima_dir=None):
-            # By the time compression runs, the cursor must already be on disk.
+        def crashing_merge(old_summary, session_summary, retained_turns=()):
+            # By the time the history merge runs, the cursor must be on disk.
             reloaded = ConversationMemory(anima_dir, conv_memory.model_config).load()
-            observed["cursor_at_compress"] = reloaded.last_finalized_turn_index
-            raise RuntimeError("crash during compression")
+            observed["cursor_at_merge"] = reloaded.last_finalized_turn_index
+            raise RuntimeError("crash during merge")
 
         with (
             patch_litellm(summary_resp),
             patch(
-                "core.memory.conversation.finalize._generate_compression_summary",
-                side_effect=crashing_compress,
+                "core.memory.conversation.finalize._merge_compressed_history",
+                side_effect=crashing_merge,
             ),
         ):
             result = await finalize_session(
@@ -314,7 +318,7 @@ class TestFinalizeSession:
             )
 
         assert result is True
-        assert observed["cursor_at_compress"] == 4
+        assert observed["cursor_at_merge"] == 4
 
         episode_path = anima_dir / "episodes" / f"{today_local().isoformat()}.md"
         # Count episode headers ("## HH:MM — <title>"), not the phrase, which
@@ -331,7 +335,7 @@ class TestFinalizeSession:
         assert episode_path.read_text(encoding="utf-8").count("— 重複防止テスト") == 1
 
     @pytest.mark.asyncio
-    async def test_finalize_session_compresses_retained_turns_after_previous_failure(self, conv_memory):
+    async def test_finalize_session_folds_retained_turns_after_previous_failure(self, conv_memory):
         """A later successful finalization includes retained raw turns before clearing them."""
         state = conv_memory.load()
         state.turns = [
@@ -349,36 +353,21 @@ class TestFinalizeSession:
         summary_resp = make_litellm_response(
             content="## エピソード要約\n要約\n\n## ステート変更\n### 解決済み\n- なし\n### 新規タスク\n- なし\n### 現在の状態\nidle"
         )
-        captured: dict[str, str] = {}
 
-        async def fake_compress(
-            old_summary: str,
-            turn_text: str,
-            turns,
-            model_config=None,
-            *,
-            anima_dir=None,
-        ) -> tuple:
-            captured["turn_text"] = turn_text
-            return ("全turn圧縮", "llm_primary", "", "")
-
-        with (
-            patch_litellm(summary_resp),
-            patch("core.memory.conversation.finalize._generate_compression_summary", side_effect=fake_compress),
-        ):
+        with patch_litellm(summary_resp):
             result = await finalize_session(
                 conv_memory.anima_dir, conv_memory.load(), conv_memory.model_config, conv_memory.save, min_turns=3
             )
 
         assert result is True
-        assert "old msg 1" in captured["turn_text"]
-        assert "new follow-up" in captured["turn_text"]
 
         conv_memory._state = None
         loaded = conv_memory.load()
         assert loaded.turns == []
         assert loaded.last_finalized_turn_index == 0
-        assert loaded.compressed_summary == "全turn圧縮"
+        assert "要約" in loaded.compressed_summary
+        assert "old msg 1" in loaded.compressed_summary
+        assert "old response 2" in loaded.compressed_summary
         assert loaded.compressed_turn_count == 7
 
     @pytest.mark.asyncio
@@ -392,9 +381,8 @@ class TestFinalizeSession:
         summary_resp = make_litellm_response(
             content="## エピソード要約\n要約\n\n## ステート変更\n### 解決済み\n- なし\n### 新規タスク\n- なし\n### 現在の状態\nidle"
         )
-        compress_resp = make_litellm_response(content="圧縮された要約テキスト")
 
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp):
             await finalize_session(
                 conv_memory.anima_dir, conv_memory.load(), conv_memory.model_config, conv_memory.save, min_turns=3
             )
@@ -460,12 +448,13 @@ class TestFinalizeIfSessionEnded:
         summary_resp = make_litellm_response(
             content="## エピソード要約\n会話要約\n\n## ステート変更\n### 解決済み\n- なし\n### 新規タスク\n- なし\n### 現在の状態\nidle"
         )
-        compress_resp = make_litellm_response(content="圧縮")
-
-        with patch_litellm(summary_resp, compress_resp):
+        with patch_litellm(summary_resp):
             result = await conv_memory.finalize_if_session_ended()
 
         assert result is True
+        conv_memory._state = None
+        loaded = conv_memory.load()
+        assert "会話要約" in loaded.compressed_summary
 
 
 # ── ParsedSessionSummary tests ────────────────────────────────

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=9e95ca96c613271b4678bc2a491704368bcf62c77d3470b04d373707ce6cbd76 generated=2026-12-13 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=b5992723006496ad41820c9b0ad705905554766b2748cba0b60aea20ee3f9466 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 # 설정 참조
 
@@ -119,12 +119,6 @@
 | `consolidation.min_episodes_threshold` | `int` | `1` | — |
 | `consolidation.llm_model` | `str` | `"claude-sonnet-5-5"` | — |
 | `consolidation.llm_credential` | `str` | `""` | — |
-| `consolidation.weekly_llm_model` | `str \| None` | `null` | — |
-| `consolidation.weekly_llm_credential` | `str \| None` | `null` | — |
-| `consolidation.llm_fallback_model` | `str \| None` | `null` | — |
-| `consolidation.llm_fallback_credential` | `str \| None` | `null` | — |
-| `consolidation.fact_reconcile_model` | `str \| None` | `null` | — |
-| `consolidation.fact_reconcile_credential` | `str \| None` | `null` | — |
 | `consolidation.episode_summary_max_input_bytes` | `int` | `204800` | 일일 에피소드 요약 LLM 호출마다의 최대 UTF-8 프롬프트 크기. |
 | `consolidation.episode_summary_backfill_days` | `int` | `7` | 처리되지 않은 일일 에피소드 활동을 이만큼의 로컬 일수만큼 거슬러 조회. |
 | `consolidation.episode_summary_backfill_max_days_per_run` | `int` | `1` | 한 번의 일일 통합 중 백필할 수 있는 최대 과거 일수 (어제는 별도). |
@@ -139,7 +133,6 @@
 | `consolidation.weekly_time` | `str` | `"sun:03:00"` | 형식: day:HH:MM |
 | `consolidation.indexing_enabled` | `bool` | `true` | 일일 RAG 인덱싱 토글 |
 | `consolidation.indexing_time` | `str` | `"04:00"` | 형식: HH:MM |
-| `consolidation.fact_extraction_chunk_chars` | `int` | `12000` | 통합 중 원자적 사실 추출 청크당 최대 문자 수. 0 (또는 음수)은 분할을 비활성화. |
 | `consolidation.post_processing_cooldown_seconds` | `int` | `30` | — |
 | `consolidation.inactivity_skip_enabled` | `bool` | `true` | — |
 | `consolidation.inactivity_days` | `int` | `7` | — |
@@ -150,12 +143,6 @@
 | `consolidation.episode_summary_bash_tool_use_max_bytes` | `int` | `120` | — |
 | `consolidation.episode_summary_error_tail_bytes` | `int` | `300` | — |
 | `consolidation.episode_summary_max_output_tokens` | `int` | `4096` | — |
-| `consolidation.live_fact_extraction_enabled` | `bool` | `true` | — |
-| `consolidation.live_fact_model` | `str \| None` | `null` | — |
-| `consolidation.live_fact_credential` | `str \| None` | `null` | — |
-| `consolidation.live_fact_min_input_chars` | `int` | `200` | — |
-| `consolidation.live_fact_max_input_chars` | `int` | `24000` | — |
-| `consolidation.live_fact_debounce_seconds` | `int` | `120` | — |
 
 ### `helper_models`
 
@@ -170,22 +157,6 @@
 | `helper_models.episode_summary.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
 | `helper_models.episode_summary.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
 | `helper_models.episode_summary.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
-| `helper_models.fact_extraction` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.fact_extraction.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.fact_extraction.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
-| `helper_models.fact_extraction.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
-| `helper_models.fact_extraction.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
-| `helper_models.fact_extraction.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.fact_extraction.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
-| `helper_models.fact_extraction.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
-| `helper_models.fact_reconcile` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.fact_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.fact_reconcile.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
-| `helper_models.fact_reconcile.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
-| `helper_models.fact_reconcile.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
-| `helper_models.fact_reconcile.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.fact_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
-| `helper_models.fact_reconcile.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.weekly_consolidation` | `HelperModelRole \| None` | `null` | — |
 | `helper_models.weekly_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
 | `helper_models.weekly_consolidation.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
@@ -202,14 +173,6 @@
 | `helper_models.project_consolidation.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
 | `helper_models.project_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
 | `helper_models.project_consolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
-| `helper_models.conversation_compression` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.conversation_compression.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.conversation_compression.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
-| `helper_models.conversation_compression.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
-| `helper_models.conversation_compression.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
-| `helper_models.conversation_compression.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.conversation_compression.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
-| `helper_models.conversation_compression.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.asset_reconcile` | `HelperModelRole \| None` | `null` | — |
 | `helper_models.asset_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
 | `helper_models.asset_reconcile.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
@@ -218,14 +181,6 @@
 | `helper_models.asset_reconcile.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
 | `helper_models.asset_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
 | `helper_models.asset_reconcile.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
-| `helper_models.default` | `HelperModelRole` | `{HelperModelRole}` | — |
-| `helper_models.default.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.default.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
-| `helper_models.default.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
-| `helper_models.default.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
-| `helper_models.default.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.default.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
-| `helper_models.default.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 
 ### `background_review`
 
@@ -272,14 +227,6 @@
 | `rag.cross_encoder_model` | `str` | `"cross-encoder/ms-marco-MiniLM-L-12-v2"` | — |
 | `rag.confidence_threshold` | `float` | `0.35` | — |
 | `rag.rrf_confidence_threshold` | `float` | `0.02` | — |
-| `rag.facts_extraction_enabled` | `bool` | `true` | — |
-| `rag.fact_extraction_timeout_seconds` | `int` | `120` | 레거시 원자 사실 추출에 사용되는 LLM 호출의 기본 타임아웃(초). Anima별 status.json extraction_timeout이 이 값을 덮어쓴다. |
-| `rag.fact_extraction_max_tokens` | `int` | `8192` | 레거시 원자 사실 추출 LLM 호출의 최대 출력 토큰 수. |
-| `rag.facts_extraction_single_call` | `bool` | `true` | 지원되는 경우 레거시 원자 사실과 그 엔티티를 한 번의 LLM 호출로 추출한다. |
-| `rag.facts_reconcile_enabled` | `bool` | `true` | 추가 전에 레거시 원자 사실 조정을 활성화한다. 실패 시 ADD로 폴백한다. |
-| `rag.facts_reconcile_similarity_threshold` | `float` | `0.82` | 엄격한 LLM duplicate/contradiction/complement 라벨링 전 최소 사실 벡터 유사도. |
-| `rag.facts_reconcile_top_k` | `int` | `5` | 레거시 사실 조정 중 고려되는 유사한 활성 사실의 최대 수. |
-| `rag.entity_registry_enabled` | `bool` | `true` | — |
 
 ### `gpu`
 
@@ -298,9 +245,6 @@
 | 키 | 유형 | 기본값 | 설명 |
 |---|---|---|---|
 | `memory` | `MemoryConfig` | `{MemoryConfig}` | 기억 저장·검색의 공통 설정. |
-| `memory.fact_edge_types` | `list[FactEdgeTypeConfig]` | `[]` | — |
-| `memory.fact_edge_types.name` | `str` | `"—"` | Upper snake case semantic edge type name |
-| `memory.fact_edge_types.description` | `str` | `"—"` | 추출 프롬프트에 표시되는 짧은 설명 |
 | `memory.action_rules_enabled` | `bool` | `false` | 일치하는 지식 [ACTION-RULE] 본문을 부작용 도구 결과에 첨부합니다. |
 
 ### `skills`
@@ -341,13 +285,6 @@
 | `prompt.identity_business_exclude_headings` | `list[str]` | `["外見","基本プロフィール","Appearance","Basic Profile"]` | — |
 | `prompt.system_prompt_target_tokens` | `int` | `6000` | — |
 | `prompt.system_prompt_ceiling_pct` | `float` | `0.35` | — |
-| `prompt.skill_catalog_router_enabled` | `bool` | `true` | — |
-| `prompt.skill_catalog_router_top_k` | `int` | `5` | — |
-| `prompt.skill_catalog_router_min_score` | `float` | `1.15` | — |
-| `prompt.skill_catalog_router_include_body` | `bool` | `true` | — |
-| `prompt.skill_catalog_router_dense_enabled` | `bool` | `true` | — |
-| `prompt.skill_catalog_router_dense_weight` | `float` | `8.0` | — |
-| `prompt.skill_catalog_max_items` | `int` | `3` | — |
 
 ### `priming`
 
@@ -356,16 +293,6 @@
 | `priming` | `PrimingConfig` | `{PrimingConfig}` | Anima 시작 시 로드할 정보 설정. |
 | `priming.max_tokens` | `int` | `2000` | — |
 | `priming.channel_timeout_seconds` | `float` | `60.0` | — |
-| `priming.recent_facts_enabled` | `bool` | `true` | — |
-| `priming.recent_facts_max_tokens` | `int` | `500` | — |
-| `priming.compact_background_recall_enabled` | `bool` | `true` | — |
-| `priming.compact_background_recall` | `CompactBackgroundRecallConfig` | `{CompactBackgroundRecallConfig}` | — |
-| `priming.compact_background_recall.related_knowledge_max_items` | `int` | `3` | — |
-| `priming.compact_background_recall.related_knowledge_max_tokens` | `int` | `180` | — |
-| `priming.compact_background_recall.episodes_max_items` | `int` | `2` | — |
-| `priming.compact_background_recall.episodes_max_tokens` | `int` | `400` | — |
-| `priming.compact_background_recall.recent_activity_max_items` | `int` | `5` | — |
-| `priming.compact_background_recall.recent_activity_max_tokens` | `int` | `300` | — |
 
 ### `image_gen`
 

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/brain-mapping.md -->
-<!-- i18n: source-sha256=7dcc78847528444765320f4b4c5136301eba11e1e31df7999f11faa067f64b19 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=a73c31a76f0d39e87684d8fe7d2b9c18bfd386ea5ab696246997beb2d08f6d55 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 > Confirmed commit: 193a5e72
 
@@ -23,7 +23,7 @@ AnimaWorks uses the differences in memory, attention, and executive function obs
 
 ## Automatic Recall and Selective Attention
 
-Automatic recall is a mechanism that presents relevant memories into the context in response to cues, analogous to associative reactivation in the brain. The implementation defaults to `compact` and narrows down to the information needed for the current execution. See [Automatic Recall](memory/priming.md) for details on channels and search conditions.
+Human chats load the sender profile. Chat, inbox, heartbeat and cron runs receive pending tasks. Recent outbound messages help prevent duplicate contacts. Pending human notifications are handled separately.
 
 ## Neuroscientific Basis of Design Principles
 

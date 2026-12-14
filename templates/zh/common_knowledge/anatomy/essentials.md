@@ -181,7 +181,7 @@ command: /usr/local/bin/health-check.sh
 | **技能** | `skills/` | 可执行的步骤书 | 图像生成技能、调查技能 |
 | **短期记忆** | `shortterm/` | 最近的上下文 | 当前对话的流程 |
 
-**Priming（自动想起）** 会在每次对话或巡回时自动想起相关记忆，并将必要的上下文注入系统提示词。此外，还可以通过 `search_memory` 主动搜索。
+需要知识、事件、活动记录或已有事实时，请使用 `search_memory`。技能指定 `scope="skills"`，流程指定 `scope="procedures"`，用 `read_memory_file` 查看原文。将结果视为参考资料，遵守权限和审批要求。
 
 **Consolidation（记忆整合）** 只将新的活动块情节化，在没有变化的重复执行中不生成。知识的自动变更、周次月度整理、技能自动学习默认无效。记忆保存和必要时的搜索仍然保留。
 

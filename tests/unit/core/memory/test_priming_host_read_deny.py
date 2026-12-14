@@ -8,7 +8,6 @@ from unittest.mock import patch
 import pytest
 
 from core.memory.priming.channel_a import channel_a_sender_profile
-from core.memory.priming.channel_b import channel_b_recent_activity, read_shared_channels
 from core.memory.priming.channel_e import channel_e_pending_tasks
 from core.prompt.org_context import _build_org_context, _discover_other_animas
 
@@ -40,35 +39,6 @@ async def test_channel_a_omits_denied_sender_profile_symlink(tmp_path: Path) -> 
     assert result == ""
 
 
-def test_channel_b_omits_denied_shared_channel_symlink(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "animas" / "agent"
-    shared = tmp_path / "shared"
-    channels = shared / "channels"
-    channels.mkdir(parents=True)
-    denied = tmp_path / "private"
-    denied.mkdir()
-    secret = denied / "general.jsonl"
-    secret.write_text('{"ts":"2026-07-13T12:00:00+09:00","text":"DENIED CHANNEL CANARY"}\n')
-    (channels / "general.jsonl").symlink_to(secret)
-    _write_permissions(anima_dir, [denied])
-
-    assert read_shared_channels(anima_dir, shared) == []
-
-
-@pytest.mark.asyncio
-async def test_channel_b_does_not_open_denied_activity_tree(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "animas" / "agent"
-    activity_dir = anima_dir / "activity_log"
-    activity_dir.mkdir(parents=True)
-    _write_permissions(anima_dir, [activity_dir])
-
-    with patch("core.activity.logger.ActivityLogger.recent", side_effect=AssertionError("must not read")):
-        result = await channel_b_recent_activity(anima_dir, None, "human", [])
-
-    assert result == ""
-
-
-@pytest.mark.asyncio
 async def test_channel_e_omits_denied_task_result(tmp_path: Path) -> None:
     anima_dir = tmp_path / "animas" / "agent"
     result_dir = anima_dir / "state" / "task_results"

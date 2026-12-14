@@ -22,7 +22,6 @@ import os
 import sys
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -323,16 +322,6 @@ class AnimaRunner:
             self._ready_event.set()
             logger.info("Anima process ready: %s", self.anima_name)
 
-            # Startup idle-compress: in-memory compaction timers are lost
-            # on process restart; run compress here so stale conversations
-            # don't block the next chat with a synchronous compress.
-            # Runs as a background task so a slow/hanging LLM call cannot
-            # block readiness and cause repeated startup timeouts.
-            spawn(
-                self._startup_idle_compress(),
-                name=f"startup-idle-compress-{self.anima_name}",
-            )
-
             if self._expects_startup_ack:
                 await self._wait_for_startup_ack()
                 if self.shutdown_event.is_set():
@@ -632,73 +621,6 @@ class AnimaRunner:
                             thread_id,
                             exc_info=True,
                         )
-
-    # ── Startup idle compress ──────────────────────────────────
-
-    _STARTUP_COMPRESS_TIMEOUT_SEC = 90
-
-    async def _startup_idle_compress(self) -> None:
-        """Compress idle conversation on process startup.
-
-        In-memory compaction timers (SessionCompactor) are lost on
-        process restart.  This checks whether the chat conversation
-        has been idle long enough and compresses it so the next chat
-        is not blocked by a synchronous compress.
-
-        Applies a timeout so a slow/hanging LLM backend cannot block
-        the process indefinitely.
-        """
-        if not self.anima:
-            return
-        try:
-            from core.memory.conversation.memory import ConversationMemory
-            from core.memory.conversation.models import SESSION_GAP_MINUTES
-
-            conv = ConversationMemory(self._anima_dir, self.anima.model_config)
-            state = conv.load()
-            if not state.turns:
-                return
-
-            from core.time_utils import ensure_aware, now_local
-
-            last_ts = datetime.fromisoformat(state.turns[-1].timestamp)
-            idle_sec = (now_local() - ensure_aware(last_ts)).total_seconds()
-            if idle_sec < SESSION_GAP_MINUTES * 60:
-                return
-
-            if not conv.needs_compression():
-                return
-
-            logger.info(
-                "Startup idle-compress for %s (idle %.0fs, %d turns)",
-                self.anima_name,
-                idle_sec,
-                len(state.turns),
-            )
-            from core.memory.conversation.compression import compress_if_needed
-
-            await asyncio.wait_for(
-                compress_if_needed(
-                    state,
-                    self.anima.model_config,
-                    conv._load_context_window_overrides,
-                    conv.save,
-                    anima_name=conv.anima_name,
-                ),
-                timeout=self._STARTUP_COMPRESS_TIMEOUT_SEC,
-            )
-        except TimeoutError:
-            logger.warning(
-                "Startup idle-compress timed out for %s after %ds — skipping",
-                self.anima_name,
-                self._STARTUP_COMPRESS_TIMEOUT_SEC,
-            )
-        except Exception:
-            logger.debug(
-                "Startup idle-compress failed for %s",
-                self.anima_name,
-                exc_info=True,
-            )
 
     # ── Orphan Process Cleanup ───────────────────────────────────
 

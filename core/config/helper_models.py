@@ -4,21 +4,10 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Single source of truth for helper-model selection.
+"""Memory and explicit asset jobs use their owner unless the role names a model.
 
-Background LLM work falls into two groups:
-
-* **Self roles** reflect on the Anima's own experience (episode summaries,
-  project/weekly consolidation).  They run on
-  the Anima's own main model and credential unless the role itself names a
-  model in ``status.json`` or ``config.json`` ``helper_models.<role>``.
-* **Helper roles** (fact extraction/reconcile, conversation compression, asset
-  reconcile) run on the configured helper chain.  Only when nothing is
-  configured for them do they use the Anima's own model instead of the
-  hard-coded ``DEFAULT_CONSOLIDATION_MODEL``.
-
-"Own model" is the main ``model``/``credential`` from the Anima's model config,
-never its ``background_model`` or main-lane fallbacks.
+Only fallbacks listed on that role are attempted. Generic one-shot settings
+and the main execution lane do not participate in retry selection.
 """
 
 import logging
@@ -37,24 +26,7 @@ from core.config.schemas import (
 
 logger = logging.getLogger("animaworks.config")
 
-HELPER_MODEL_ROLES: tuple[str, ...] = (
-    "episode_summary",
-    "fact_extraction",
-    "fact_reconcile",
-    "weekly_consolidation",
-    "project_consolidation",
-    "conversation_compression",
-    "asset_reconcile",
-)
-
-# Roles that reflect on the Anima's own experience and run on its own model.
-SELF_HELPER_ROLES: frozenset[str] = frozenset(
-    {
-        "episode_summary",
-        "project_consolidation",
-        "weekly_consolidation",
-    }
-)
+HELPER_MODEL_ROLES = ("episode_summary", "weekly_consolidation", "project_consolidation", "asset_reconcile")
 
 # Execution modes with a one-shot backend (LiteLLM, Agent SDK, Codex SDK).
 # An Anima in any other mode cannot serve its own helper calls.
@@ -62,8 +34,6 @@ ONE_SHOT_EXECUTION_MODES: frozenset[str] = frozenset({"A", "S", "C"})
 
 # ``source`` values of a resolution that runs on the Anima's own model.
 SELF_SOURCE = "anima.self"
-SELF_UNCONFIGURED_HELPER_SOURCE = "anima.self.unconfigured_helper"
-_SELF_SOURCES = frozenset({SELF_SOURCE, SELF_UNCONFIGURED_HELPER_SOURCE})
 
 
 @dataclass(frozen=True)
@@ -80,7 +50,7 @@ class ResolvedHelperModel:
     @property
     def is_self(self) -> bool:
         """True when the primary model is the Anima's own main model."""
-        return self.source in _SELF_SOURCES
+        return self.source == SELF_SOURCE
 
 
 @dataclass(frozen=True)
@@ -90,52 +60,10 @@ class _ModelCandidate:
     source: str
 
 
-# Legacy consolidation settings remain supported, but only for the roles whose
-# historical behavior used them. Each tuple is (model field, credential field).
-_ROLE_LEGACY_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
-    "fact_extraction": (
-        ("live_fact_model", "live_fact_credential"),
-        ("fact_reconcile_model", "fact_reconcile_credential"),
-        ("llm_model", "llm_credential"),
-    ),
-    "fact_reconcile": (
-        ("fact_reconcile_model", "fact_reconcile_credential"),
-        ("llm_model", "llm_credential"),
-    ),
-    "episode_summary": (("llm_model", "llm_credential"),),
-    "conversation_compression": (("llm_model", "llm_credential"),),
-    "asset_reconcile": (("llm_model", "llm_credential"),),
-    "weekly_consolidation": (
-        ("weekly_llm_model", "weekly_llm_credential"),
-        ("llm_model", "llm_credential"),
-    ),
-    "project_consolidation": (
-        ("weekly_llm_model", "weekly_llm_credential"),
-        ("llm_model", "llm_credential"),
-    ),
-}
-_ROLES_WITH_LEGACY_FALLBACK = frozenset(
-    {
-        "episode_summary",
-        "conversation_compression",
-        "asset_reconcile",
-    }
-)
-
-
 def _get(value: Any, name: str, default: Any = None) -> Any:
     if isinstance(value, Mapping):
         return value.get(name, default)
     return getattr(value, name, default)
-
-
-def _is_field_explicit(value: Any, name: str) -> bool:
-    if isinstance(value, Mapping):
-        return name in value
-    fields_set = getattr(value, "model_fields_set", None)
-    if fields_set is not None:
-        return name in fields_set
-    return hasattr(value, name)
 
 
 def _nonempty_string(value: Any) -> str | None:
@@ -156,51 +84,6 @@ def _role_config(value: Any, *, source: str) -> HelperModelRole | None:
     return None
 
 
-def _status_legacy_candidate(role: str, status: dict[str, Any], config: Any) -> _ModelCandidate | None:
-    if role not in {"fact_extraction", "fact_reconcile"}:
-        return None
-    model = _nonempty_string(status.get("extraction_model"))
-    if model is None:
-        return None
-
-    credential = _nonempty_string(status.get("extraction_credential"))
-    if credential is None:
-        # Preserve the old bare-model custom-endpoint behavior only when the
-        # configured consolidation model is exactly the same underlying model.
-        consolidation = _get(config, "consolidation")
-        legacy_model = _nonempty_string(_get(consolidation, "llm_model"))
-        legacy_credential = _nonempty_string(_get(consolidation, "llm_credential"))
-        if legacy_model and legacy_credential and legacy_model.split("/", 1)[-1] == model.split("/", 1)[-1]:
-            credential = legacy_credential
-
-    return _ModelCandidate(model, credential, "status.extraction_model")
-
-
-def _config_legacy_candidates(role: str, config: Any) -> list[_ModelCandidate]:
-    consolidation = _get(config, "consolidation")
-    candidates: list[_ModelCandidate] = []
-    for model_field, credential_field in _ROLE_LEGACY_FIELDS.get(role, ()):
-        if not _is_field_explicit(consolidation, model_field):
-            continue
-        model = _nonempty_string(_get(consolidation, model_field))
-        if model is None:
-            continue
-        credential = _nonempty_string(_get(consolidation, credential_field))
-        if model_field == "llm_model" and model == DEFAULT_CONSOLIDATION_MODEL and credential is None:
-            # save_config writes every field, so a saved config.json always
-            # carries llm_model at its schema default. With no credential it
-            # cannot be told apart from an unset key and is not a choice.
-            continue
-        candidates.append(
-            _ModelCandidate(
-                model,
-                credential,
-                f"config.consolidation.{model_field}",
-            )
-        )
-    return candidates
-
-
 def _configured_credential_for_model(model: str, config: Any) -> str | None:
     """Infer only from model-owned credential settings, never anima background settings."""
     try:
@@ -218,13 +101,6 @@ def _configured_credential_for_model(model: str, config: Any) -> str | None:
 
     family = _model_family(model)
     return _FAMILY_CREDENTIAL_MAP.get(family)
-
-
-def _role_field_value(role_config: HelperModelRole | None, name: str) -> tuple[bool, Any]:
-    if role_config is None:
-        return False, None
-    explicit = name in role_config.model_fields_set
-    return explicit, getattr(role_config, name, None)
 
 
 def _coerce_fallbacks(value: Any, config: Any) -> list[HelperModelFallback]:
@@ -255,17 +131,6 @@ def _coerce_fallbacks(value: Any, config: Any) -> list[HelperModelFallback]:
     return resolved
 
 
-def _field_from_layers(
-    layers: list[tuple[HelperModelRole | None, str]],
-    field: str,
-) -> tuple[bool, Any, str]:
-    for role_config, source in layers:
-        is_explicit, value = _role_field_value(role_config, field)
-        if is_explicit:
-            return True, value, source
-    return False, None, ""
-
-
 def _anima_self_candidate(anima_dir: Path | None, config: Any) -> _ModelCandidate | None:
     """Return the Anima's own main model when it can serve one-shot helper calls.
 
@@ -293,44 +158,13 @@ def _anima_self_candidate(anima_dir: Path | None, config: Any) -> _ModelCandidat
     return _ModelCandidate(model, _nonempty_string(resolved.credential), SELF_SOURCE)
 
 
-def _dedupe_fallbacks(
-    items: list[HelperModelFallback],
-    *,
-    exclude: tuple[str, str | None],
-) -> list[HelperModelFallback]:
-    seen: set[tuple[str, str | None]] = {exclude}
-    result: list[HelperModelFallback] = []
-    for item in items:
-        key = (item.model, item.credential)
-        if key in seen:
-            continue
-        seen.add(key)
-        result.append(item)
-    return result
-
-
 def resolve_helper_model(
     role: str,
     anima_dir: Path | None = None,
     *,
     config: Any | None = None,
 ) -> ResolvedHelperModel:
-    """Resolve one helper role.
-
-    The helper chain is the per-anima ``status.json`` role override, the
-    legacy status extraction keys, ``config.json`` role override, the role's
-    legacy config keys, ``helper_models.default``, then
-    ``DEFAULT_CONSOLIDATION_MODEL``.
-
-    Self roles (``SELF_HELPER_ROLES``) use the Anima's own main model unless
-    ``status.json`` or ``config.json`` ``helper_models.<role>.model`` is set;
-    a configured helper-chain model is then kept as the first fallback.
-    Helper roles use the helper chain, and the Anima's own model only when the
-    chain has nothing configured. The own model is possible only with an
-    *anima_dir* whose execution mode has a one-shot backend
-    (``ONE_SHOT_EXECUTION_MODES``). A self resolution allows the Agent SDK
-    fallback unless the role's own status/config layer sets it.
-    """
+    """Resolve a role override, the owning Anima, or the standalone default."""
     if role not in HELPER_MODEL_ROLES:
         raise ValueError(f"Unknown helper-model role: {role!r}")
 
@@ -354,135 +188,36 @@ def resolve_helper_model(
 
     helper_models = _get(config, "helper_models")
     config_role = _role_config(_get(helper_models, role), source=f"config.helper_models.{role}")
-    default_role = _role_config(_get(helper_models, "default"), source="config.helper_models.default")
+    layers = [item for item in (status_role, config_role) if item is not None]
 
-    status_legacy = _status_legacy_candidate(role, status, config)
-    config_legacy = _config_legacy_candidates(role, config)
+    def setting(key: str, default: Any = None) -> Any:
+        for layer in layers:
+            if key in layer.model_fields_set:
+                return getattr(layer, key)
+        return default
 
-    model_candidates: list[_ModelCandidate] = []
-    status_model = _nonempty_string(getattr(status_role, "model", None)) if status_role is not None else None
-    if status_model:
-        model_candidates.append(
-            _ModelCandidate(
-                status_model,
-                _nonempty_string(getattr(status_role, "credential", None)),
-                f"status.helper_models.{role}",
-            )
-        )
-    if status_legacy is not None:
-        model_candidates.append(status_legacy)
-
-    model = _nonempty_string(getattr(config_role, "model", None)) if config_role is not None else None
-    if model:
-        model_candidates.append(
-            _ModelCandidate(
-                model,
-                _nonempty_string(getattr(config_role, "credential", None)),
-                f"config.helper_models.{role}",
-            )
-        )
-    model_candidates.extend(config_legacy)
-
-    model = _nonempty_string(getattr(default_role, "model", None)) if default_role is not None else None
-    if model:
-        model_candidates.append(
-            _ModelCandidate(model, _nonempty_string(getattr(default_role, "credential", None)), "helper_models.default")
+    selected = None
+    for layer, source in ((status_role, "status"), (config_role, "config")):
+        if layer and (model := _nonempty_string(layer.model)):
+            credential = _nonempty_string(layer.credential) or _configured_credential_for_model(model, config)
+            selected = _ModelCandidate(model, credential, f"{source}.helper_models.{role}")
+            break
+    if selected is None:
+        selected = _anima_self_candidate(anima_dir, config)
+    if selected is None:
+        selected = _ModelCandidate(
+            DEFAULT_CONSOLIDATION_MODEL,
+            _configured_credential_for_model(DEFAULT_CONSOLIDATION_MODEL, config),
+            "code.DEFAULT_CONSOLIDATION_MODEL",
         )
 
-    if model_candidates:
-        selected = model_candidates[0]
-    else:
-        selected = _ModelCandidate(DEFAULT_CONSOLIDATION_MODEL, None, "code.DEFAULT_CONSOLIDATION_MODEL")
-
-    credential = _nonempty_string(getattr(status_role, "credential", None)) if status_role is not None else None
-    if credential is None and selected.source == "status.extraction_model" and status_legacy is not None:
-        credential = status_legacy.credential
-    if credential is None and config_role is not None:
-        credential = _nonempty_string(getattr(config_role, "credential", None))
-    if credential is None and selected.source.startswith("config.consolidation."):
-        credential = selected.credential
-    if credential is None:
-        credential = next(
-            (
-                candidate.credential
-                for candidate in config_legacy
-                if candidate.model == selected.model and candidate.credential
-            ),
-            None,
-        )
-    if credential is None and default_role is not None:
-        credential = _nonempty_string(getattr(default_role, "credential", None))
-    credential = credential or _configured_credential_for_model(selected.model, config)
-
-    layers = [
-        (status_role, f"status.helper_models.{role}"),
-        (config_role, f"config.helper_models.{role}"),
-        (default_role, "helper_models.default"),
-    ]
-    _fallback_is_explicit, fallback_value, _fallback_source = _field_from_layers(layers, "fallbacks")
-    if _fallback_is_explicit:
-        fallbacks = _coerce_fallbacks(fallback_value, config)
-    elif role in _ROLES_WITH_LEGACY_FALLBACK:
-        consolidation = _get(config, "consolidation")
-        legacy_fallback_model = _nonempty_string(_get(consolidation, "llm_fallback_model"))
-        if _is_field_explicit(consolidation, "llm_fallback_model") and legacy_fallback_model:
-            fallback_credential = _nonempty_string(_get(consolidation, "llm_fallback_credential"))
-            fallbacks = _coerce_fallbacks(
-                [{"model": legacy_fallback_model, "credential": fallback_credential}],
-                config,
-            )
-        else:
-            _default_fallback_set, default_fallbacks, _ = _field_from_layers([(default_role, "default")], "fallbacks")
-            fallbacks = _coerce_fallbacks(default_fallbacks, config) if _default_fallback_set else []
-    else:
-        _default_fallback_set, default_fallbacks, _ = _field_from_layers([(default_role, "default")], "fallbacks")
-        fallbacks = _coerce_fallbacks(default_fallbacks, config) if _default_fallback_set else []
-
-    allow_is_explicit, allow_value, _allow_source = _field_from_layers(layers, "allow_agent_sdk_fallback")
-    allow_agent_sdk_fallback = bool(allow_value) if allow_is_explicit else False
-
-    max_tokens_is_explicit, max_tokens_value, _max_tokens_source = _field_from_layers(layers, "max_output_tokens")
-    max_output_tokens: int | None = None
-    if max_tokens_is_explicit and max_tokens_value is not None:
-        try:
-            candidate_tokens = int(max_tokens_value)
-        except (TypeError, ValueError):
-            candidate_tokens = 0
-        if candidate_tokens > 0:
-            max_output_tokens = candidate_tokens
-
-    if role in SELF_HELPER_ROLES:
-        # Only a model named on the role itself opts a self role out.
-        use_self = not (status_model or _nonempty_string(getattr(config_role, "model", None)))
-    else:
-        use_self = not model_candidates
-    own = _anima_self_candidate(anima_dir, config) if use_self else None
-    if own is not None:
-        chain_fallbacks = list(fallbacks)
-        if role in SELF_HELPER_ROLES and model_candidates:
-            # Keep the configured helper as a fallback for a failed self call.
-            chain_fallbacks.insert(0, HelperModelFallback(model=selected.model, credential=credential))
-        # save_config writes helper_models.default in full, so its
-        # allow_agent_sdk_fallback=false is always "explicit" on disk. Only the
-        # role's own layers may turn the SDK off for a self resolution.
-        self_allow_is_explicit, self_allow_value, _ = _field_from_layers(layers[:2], "allow_agent_sdk_fallback")
-        return ResolvedHelperModel(
-            model=own.model,
-            credential=own.credential,
-            fallbacks=_dedupe_fallbacks(chain_fallbacks, exclude=(own.model, own.credential)),
-            allow_agent_sdk_fallback=bool(self_allow_value) if self_allow_is_explicit else True,
-            max_output_tokens=max_output_tokens,
-            source=SELF_SOURCE if role in SELF_HELPER_ROLES else SELF_UNCONFIGURED_HELPER_SOURCE,
-        )
-
-    # Do not list the selected model/credential a second time as a fallback.
-    fallbacks = [item for item in fallbacks if (item.model, item.credential) != (selected.model, credential)]
+    fallbacks = _coerce_fallbacks(setting("fallbacks", []), config)
     return ResolvedHelperModel(
         model=selected.model,
-        credential=credential,
-        fallbacks=fallbacks,
-        allow_agent_sdk_fallback=allow_agent_sdk_fallback,
-        max_output_tokens=max_output_tokens,
+        credential=selected.credential,
+        fallbacks=[f for f in fallbacks if (f.model, f.credential) != (selected.model, selected.credential)],
+        allow_agent_sdk_fallback=setting("allow_agent_sdk_fallback", selected.source == SELF_SOURCE),
+        max_output_tokens=setting("max_output_tokens"),
         source=selected.source,
     )
 
@@ -610,9 +345,7 @@ def validate_helper_model_credentials(
 __all__ = [
     "HELPER_MODEL_ROLES",
     "ONE_SHOT_EXECUTION_MODES",
-    "SELF_HELPER_ROLES",
     "SELF_SOURCE",
-    "SELF_UNCONFIGURED_HELPER_SOURCE",
     "ResolvedHelperModel",
     "resolve_helper_model",
     "validate_helper_model_credentials",

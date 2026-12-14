@@ -101,7 +101,6 @@ def test_variant_settings_do_not_mutate_schema_config() -> None:
     settings = variant_settings(config, "minimal")
 
     assert settings["rerank_enabled"] is False
-    assert settings["entity_registry_enabled"] is False
     assert not any("graph" in key or "spreading" in key for key in settings)
     assert config.rerank_enabled is True
     assert not hasattr(config, "enable_spreading_activation")

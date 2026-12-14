@@ -1192,7 +1192,7 @@ def create_assets_router() -> APIRouter:
                     import asyncio as _asyncio
 
                     prompt = await _asyncio.wait_for(
-                        _extract_prompt(anima_dir, style="realistic" if is_realistic else "anime"),
+                        _extract_prompt(anima_dir, style="realistic" if is_realistic else "anime", synthesize=True),
                         timeout=45.0,
                     )
                 except TimeoutError:

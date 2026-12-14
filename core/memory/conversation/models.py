@@ -53,9 +53,6 @@ _CHARS_PER_TOKEN = 4
 # Maximum number of turns to include in the chat prompt.
 _MAX_DISPLAY_TURNS = 15
 
-# Trigger compression when stored turns exceed this count.
-_MAX_TURNS_BEFORE_COMPRESS = 50
-
 # ── Tool record limits ─────────────────────────────────────
 _MAX_TOOL_INPUT_SUMMARY = 500
 _MAX_TOOL_RESULT_SUMMARY = 2000

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/retrieval.md -->
-<!-- i18n: source-sha256=cd9eb191d085ca1974053e1c223707420169fadf846459b8690a8f5b40695a92 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=b56cd17f6b45a905a8b0e34be932ba82b6479ba77916dd9666f385d13f5063d0 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 > Verified commit: 193a5e72
 
@@ -30,11 +30,11 @@ See the [Tool CLI Reference](../reference/tool-cli.md) for argument details and 
 5. After reranking, apply time range and entity corrections, then apply access history corrections.
 6. The confidence gate assesses result reliability, but candidates below the threshold are not discarded—they are shown as low confidence. If there are no candidates at all, no search results are returned.
 
-Even without an explicit time range, dates or time expressions in the query may be used to correct search candidates. Scope and rerank policies per trigger are described in [Automatic Recall](priming.md).
+Date and time expressions in the query can affect ranking even without an explicit time range.
 
 ## Atomic Facts and Entity Index
 
-`facts/` stores `FactRecord` of `core/memory/facts/store.py` as date-based JSONL files. Records include sentences, source/target entities, relation types, effective time and expiration, source episodes, confidence, and more. They are extracted from episodes and can be searched just like normal semantic memory.
+At session end, the episode summary also serves as the handoff. Separate compression runs only when the conversation exceeds its configured context budget during a session. Existing `facts/` remain searchable. Automatic fact extraction and reconciliation have been retired.
 
 `core/memory/facts/entity_index.py` builds `state/entity_registry.json` from facts and uses entity names and aliases for candidate correction during search. For RAG indexing, `core/memory/rag/indexer.py` chunks Markdown and facts, then registers them with metadata into the vector index. The index is derived data with file contents as the source of truth, and periodic processing reflects changes.
 

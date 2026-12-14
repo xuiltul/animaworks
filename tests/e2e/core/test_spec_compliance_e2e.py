@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
@@ -33,22 +32,8 @@ def anima_dir(tmp_path: Path) -> Path:
 # ── Fix 3: JSONL field names E2E ──────────────────────────────
 
 
-@pytest.mark.asyncio
-async def test_from_to_fields_in_priming_pipeline(anima_dir: Path, tmp_path: Path) -> None:
-    """Field name 'from'/'to' flows correctly through the full priming pipeline.
-
-    Records events with from_person/to_person, then verifies:
-    1. JSONL on disk uses 'from'/'to' keys
-    2. PrimingEngine._channel_b_recent_activity reads them correctly
-    3. Formatted output contains the person names
-    """
-    from core.memory.priming import PrimingEngine
-
-    shared_dir = tmp_path / "shared"
-    (shared_dir / "channels").mkdir(parents=True)
-    (shared_dir / "users").mkdir(parents=True)
-    common_skills = tmp_path / "common_skills"
-    common_skills.mkdir()
+def test_from_to_fields_in_activity_jsonl(anima_dir: Path) -> None:
+    """Activity JSONL on disk uses 'from'/'to' keys, not from_person/to_person."""
 
     # Record events
     al = ActivityLogger(anima_dir)
@@ -66,25 +51,6 @@ async def test_from_to_fields_in_priming_pipeline(anima_dir: Path, tmp_path: Pat
         if raw.get("type") == "dm_sent":
             assert raw["from"] == "sakura"
             assert raw["to"] == "kotoha"
-
-    # Verify priming pipeline reads correctly
-    with (
-        patch("core.paths.get_shared_dir", return_value=shared_dir),
-        patch("core.paths.get_common_skills_dir", return_value=common_skills),
-    ):
-        engine = PrimingEngine(anima_dir, shared_dir)
-        result = await engine._channel_b_recent_activity(
-            sender_name="taro",
-            keywords=[],
-        )
-
-    # Compact priming preserves the actual event and sender/recipient fields.
-    assert "kotoha" in result
-    # message_received single entry shows from_person
-    assert "taro" in result
-    assert "sakura" in result
-    assert "MSG> dm_sent" in result
-    assert "MSG< message_received" in result
 
 
 # ── Fix 2: memory_write event E2E ─────────────────────────────

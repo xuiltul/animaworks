@@ -104,7 +104,7 @@ class TestAnimaWorksConfig:
         assert "anthropic" in config.credentials
         assert config.animas == {}
         assert config.local_llm.default_model == DEFAULT_LOCAL_LLM_MODEL
-        assert config.prompt.skill_catalog_router_enabled is True
+        assert not hasattr(config.prompt, "skill_catalog_router_enabled")
         assert isinstance(config.skills, SkillsConfig)
         assert isinstance(config.skills.promotion, SkillPromotionConfig)
         assert config.skills.promotion.success_count_threshold == 3
@@ -359,9 +359,6 @@ class TestRAGConfig:
         rag = RAGConfig(min_retrieval_score=0.5)
         assert rag.min_retrieval_score == 0.5
 
-    def test_entity_registry_remains_enabled_for_fact_features(self) -> None:
-        assert RAGConfig().entity_registry_enabled is True
-
     def test_removed_graph_retrieval_settings_are_ignored(self, tmp_path: Path) -> None:
         retired_settings = {
             "enable_spreading_activation": True,
@@ -405,13 +402,6 @@ class TestRAGConfig:
         assert "entity_boost_enabled" not in rag.model_dump()
         assert "temporal_boost_enabled" not in rag.model_dump()
         assert "access_boost_enabled" not in rag.model_dump()
-
-    def test_fact_reconcile_defaults(self) -> None:
-        """Fact reconciliation defaults to high-threshold, bounded top-k behavior."""
-        rag = RAGConfig()
-        assert rag.facts_reconcile_enabled is True
-        assert rag.facts_reconcile_similarity_threshold == 0.82
-        assert rag.facts_reconcile_top_k == 5
 
     def test_shared_check_timing_defaults(self) -> None:
         rag = RAGConfig()
@@ -592,7 +582,7 @@ class TestLoadConfig:
         assert not hasattr(config.rag, "quick_check_timeout_seconds")
         assert not hasattr(config.background_task, "result_retention_hours")
         assert not hasattr(config.priming, "profile")
-        assert config.priming.compact_background_recall.episodes_max_items == 2
+        assert not hasattr(config.priming, "compact_background_recall")
         assert not hasattr(config, "channel_company_defaults")
         assert "channel_company_defaults" not in config.model_dump()
 

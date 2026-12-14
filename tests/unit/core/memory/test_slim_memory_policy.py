@@ -8,165 +8,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.config.schemas import (
-    CompactBackgroundRecallConfig,
     ConsolidationConfig,
     PrimingConfig,
     RAGConfig,
 )
 from core.memory.maintenance.consolidation import ConsolidationEngine
-from core.memory.priming.engine import PrimingEngine
 from core.memory.priming.policy import resolve_priming_policy
-
-
-def _mock_channels(engine: PrimingEngine) -> dict[str, AsyncMock]:
-    channels = {}
-    for name in (
-        "_channel_a_sender_profile",
-        "_channel_b_recent_activity",
-        "_channel_c0_important_knowledge",
-        "_channel_c_related_knowledge",
-        "_channel_e_pending_tasks",
-        "_collect_recent_outbound",
-        "_channel_f_episodes",
-        "_collect_pending_human_notifications",
-    ):
-        channels[name] = AsyncMock(return_value=("", "") if name == "_channel_c_related_knowledge" else "")
-        setattr(engine, name, channels[name])
-    return channels
-
-
-@pytest.mark.parametrize("channel,intent", [("heartbeat", ""), ("cron", ""), ("inbox", "report")])
-@pytest.mark.asyncio
-async def test_compact_background_event_runs_bounded_recall_without_activity_search(
-    tmp_path: Path, channel: str, intent: str
-):
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    channels["_channel_e_pending_tasks"].return_value = "Deadline: tomorrow; approval required"
-    channels["_collect_pending_human_notifications"].return_value = "Human decision pending " * 500
-    config = SimpleNamespace(priming=PrimingConfig())
-    with patch("core.config.models.load_config", return_value=config):
-        result = await engine.prime_memories("Routine result", channel=channel, intent=intent, max_tokens=200)
-    channels["_channel_b_recent_activity"].assert_awaited_once_with("human", ["Routine", "result"], channel=channel)
-    channels["_channel_c_related_knowledge"].assert_awaited_once()
-    channels["_channel_f_episodes"].assert_awaited_once()
-    channels["_channel_c0_important_knowledge"].assert_awaited_once_with([], trigger=channel, resident_only=True)
-    assert "approval required" in result.pending_tasks
-    assert result.pending_human_notifications == "Human decision pending " * 500
-
-
-@pytest.mark.asyncio
-async def test_compact_background_recall_skips_empty_message_and_can_be_disabled(tmp_path: Path):
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    config = SimpleNamespace(priming=PrimingConfig())
-    with patch("core.config.models.load_config", return_value=config):
-        await engine.prime_memories("  \n", channel="heartbeat")
-    channels["_channel_b_recent_activity"].assert_awaited_once_with("human", [], channel="heartbeat")
-    channels["_channel_c_related_knowledge"].assert_not_called()
-    channels["_channel_f_episodes"].assert_not_called()
-
-    config.priming.compact_background_recall_enabled = False
-    with patch("core.config.models.load_config", return_value=config):
-        await engine.prime_memories("heartbeat task", channel="heartbeat")
-    channels["_channel_b_recent_activity"].assert_awaited_once_with("human", [], channel="heartbeat")
-    channels["_channel_c_related_knowledge"].assert_not_called()
-    channels["_channel_f_episodes"].assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_compact_background_recall_respects_item_limits_and_trust_split(tmp_path: Path):
-    from core.memory.priming.items import ItemizedMemory, MemoryItem
-
-    settings = CompactBackgroundRecallConfig(
-        related_knowledge_max_items=2,
-        related_knowledge_max_tokens=500,
-        episodes_max_items=1,
-        episodes_max_tokens=500,
-    )
-    config = SimpleNamespace(priming=PrimingConfig(compact_background_recall=settings))
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    trusted_items = [
-        MemoryItem(source="related_knowledge", key=f"k{i}", text=f"trusted {i}", rank=10 - i) for i in range(3)
-    ]
-    untrusted_items = [
-        MemoryItem(source="related_knowledge_untrusted", key=f"u{i}", text=f"untrusted {i}", rank=1 - i)
-        for i in range(2)
-    ]
-    episode_items = [MemoryItem(source="episodes", key=f"e{i}", text=f"episode {i}", rank=10 - i) for i in range(3)]
-    channels["_channel_c_related_knowledge"].return_value = (
-        ItemizedMemory("", trusted_items),
-        ItemizedMemory("", untrusted_items),
-    )
-    channels["_channel_f_episodes"].return_value = ItemizedMemory("", episode_items)
-    with patch("core.config.models.load_config", return_value=config):
-        result = await engine.prime_memories("routine", channel="heartbeat")
-
-    assert result.related_knowledge.count("trusted ") == 2
-    assert result.related_knowledge_untrusted == ""
-    assert result.episodes == "episode 0"
-
-
-@pytest.mark.asyncio
-async def test_compact_background_recall_respects_token_budgets(tmp_path: Path):
-    from core.memory.priming.items import ItemizedMemory, MemoryItem
-
-    settings = CompactBackgroundRecallConfig(
-        related_knowledge_max_items=3,
-        related_knowledge_max_tokens=5,
-        episodes_max_items=2,
-        episodes_max_tokens=5,
-    )
-    config = SimpleNamespace(priming=PrimingConfig(compact_background_recall=settings))
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    too_large = "memory detail " * 100
-    channels["_channel_c_related_knowledge"].return_value = (
-        ItemizedMemory(too_large, [MemoryItem(source="related_knowledge", key="large", text=too_large)]),
-        ItemizedMemory("", []),
-    )
-    channels["_channel_f_episodes"].return_value = ItemizedMemory(
-        too_large, [MemoryItem(source="episodes", key="large", text=too_large)]
-    )
-    with patch("core.config.models.load_config", return_value=config):
-        result = await engine.prime_memories("cron task", channel="cron")
-
-    assert result.related_knowledge == ""
-    assert result.episodes == ""
-
-
-@pytest.mark.asyncio
-async def test_compact_question_keeps_trusted_and_untrusted_separate(tmp_path: Path):
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    channels["_channel_c_related_knowledge"].return_value = ("trusted pointer", "external pointer")
-    result = await engine.prime_memories("Customer policy?", channel="chat")
-    channels["_channel_c_related_knowledge"].assert_awaited_once()
-    assert "trusted pointer" in result.related_knowledge
-    assert result.related_knowledge_untrusted == "external pointer"
-    channels["_channel_f_episodes"].assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_compact_never_truncates_an_itemized_memory_pointer(tmp_path: Path):
-    from core.memory.priming.items import ItemizedMemory, MemoryItem
-
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    long_pointer = "details " * 1000 + ' read_memory_file(path="knowledge/complete-path.md")'
-    item = MemoryItem(source="related_knowledge", key="long", text=long_pointer)
-    channels["_channel_c_related_knowledge"].return_value = (ItemizedMemory(long_pointer, [item]), "")
-    result = await engine.prime_memories("policy?", channel="chat", max_tokens=200)
-    assert not result.related_knowledge.strip()
-
-
-@pytest.mark.asyncio
-async def test_compact_cap_applies_to_proportional_heartbeat_budget(tmp_path: Path):
-    engine = PrimingEngine(tmp_path)
-    engine._prime_compact = AsyncMock()
-    await engine.prime_memories("", channel="heartbeat", max_tokens=1200)
-    assert engine._prime_compact.call_args.args[4] == 1200
 
 
 def test_priming_policy_uses_global_token_budget_only():
@@ -177,72 +24,10 @@ def test_priming_policy_uses_global_token_budget_only():
     assert not hasattr(policy, "profile")
 
 
-def test_compact_background_recall_defaults_are_bounded():
+def test_priming_config_has_no_automatic_recall_settings():
     config = PrimingConfig()
-    limits = config.compact_background_recall
-
-    assert config.compact_background_recall_enabled is True
-    assert limits.related_knowledge_max_items == 3
-    assert limits.related_knowledge_max_tokens == 180
-    assert limits.episodes_max_items == 2
-    assert limits.episodes_max_tokens == 400
-    assert limits.recent_activity_max_items == 5
-    assert limits.recent_activity_max_tokens == 300
-
-
-@pytest.mark.asyncio
-async def test_compact_recent_activity_is_newest_first_and_bounded(tmp_path: Path):
-    from core.memory.priming.items import ItemizedMemory, MemoryItem
-    from core.text.tokens import estimate_tokens
-
-    settings = CompactBackgroundRecallConfig(
-        recent_activity_max_items=5,
-        recent_activity_max_tokens=300,
-    )
-    config = SimpleNamespace(priming=PrimingConfig(compact_background_recall=settings))
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    entries = tuple(
-        MemoryItem(
-            source="recent_activity",
-            key=f"entry-{index}",
-            text=f"activity {index}",
-            updated=f"2026-09-28T10:{index:02}:00+09:00",
-            rank=float(index),
-        )
-        for index in range(8)
-    )
-    channels["_channel_b_recent_activity"].return_value = ItemizedMemory("", entries)
-
-    with patch("core.config.models.load_config", return_value=config):
-        result = await engine.prime_memories("", channel="heartbeat")
-
-    lines = result.recent_activity.splitlines()
-    assert len(lines) == 5
-    assert lines[0] == "activity 7"
-    assert lines[-1] == "activity 3"
-    assert "activity 2" not in result.recent_activity
-    assert estimate_tokens(result.recent_activity) <= 300
-    channels["_channel_b_recent_activity"].assert_awaited_once_with("human", [], channel="heartbeat")
-
-
-@pytest.mark.asyncio
-async def test_compact_recent_activity_zero_disables_it_and_chat_is_unchanged(tmp_path: Path):
-    engine = PrimingEngine(tmp_path)
-    channels = _mock_channels(engine)
-    settings = CompactBackgroundRecallConfig(recent_activity_max_items=0)
-    config = SimpleNamespace(priming=PrimingConfig(compact_background_recall=settings))
-
-    with patch("core.config.models.load_config", return_value=config):
-        result = await engine.prime_memories("routine", channel="heartbeat")
-    assert not result.recent_activity
-    channels["_channel_b_recent_activity"].assert_not_called()
-
-    chat_engine = PrimingEngine(tmp_path / "chat")
-    chat_channels = _mock_channels(chat_engine)
-    with patch("core.config.models.load_config", return_value=config):
-        await chat_engine.prime_memories("hello", channel="chat")
-    chat_channels["_channel_b_recent_activity"].assert_not_called()
+    assert not hasattr(config, "compact_background_recall")
+    assert not hasattr(config, "recent_facts_enabled")
 
 
 def test_defaults_keep_storage_without_nightly_rewriters():
@@ -257,7 +42,8 @@ def test_defaults_keep_storage_without_nightly_rewriters():
     ):
         assert not hasattr(config, removed)
     assert RAGConfig().enabled and RAGConfig().repair_enabled
-    assert RAGConfig().rerank_enabled and RAGConfig().facts_extraction_enabled
+    assert RAGConfig().rerank_enabled
+    assert not hasattr(RAGConfig(), "facts_extraction_enabled")
 
 
 def test_episode_checkpoint_processes_only_new_inputs_and_preserves_source(tmp_path: Path):

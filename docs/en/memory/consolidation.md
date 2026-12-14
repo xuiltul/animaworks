@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/consolidation.md -->
-<!-- i18n: source-sha256=18722d7fe7aaa796d90d31013facd973706236bacd00d6c617169123f71a30e9 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=7523a263e39b4211362ffd8afdf388b9737621e1e45efdf9505ca6646b880d2e generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 > Confirmed commit: 193a5e72
 
@@ -11,11 +11,11 @@ Memory consolidation consists of judgment by Anima and candidate collection and 
 
 `server/supervisor/_mgr_scheduler.py` registers the daily job, and `_handle_daily_consolidation` in `core/lifecycle/system_consolidation.py` selects the target Anima. Depending on inactivity periods or the number of records in the last 24 hours, execution may be skipped.
 
-The Anima's `run_consolidation` summarizes the previous day's activity log into date-tagged episodes and extracts atomic facts from the summary. In the subsequent framework post-processing, `ForgettingEngine.synaptic_downscaling` marks low-activity candidates on the index. There is no nightly processing that rewrites the body of knowledge or procedure files.
+Daily processing summarizes activity logs into dated episodes. It marks low-activity candidates in the index and preserves knowledge and procedure files.
 
 ## Weekly Processing
 
-The weekly Anima cycle is handled by `_run_weekly_consolidation` in `core/anima/lifecycle.py`. `ConsolidationEngine` prepares merges, conflicts between facts, and forgetting candidates, while `hygiene.py` reports candidates for format or size checks on knowledge files. These are included in the weekly prompt, and the Anima judges the content and updates and stores memory files. The hygiene scan itself does not move or delete memory files.
+Weekly consolidation lets the Anima review merge and archival candidates, file format and size before deciding what to update or archive.
 
 ## Forgetting Candidates and Thresholds
 

@@ -331,9 +331,8 @@ async def test_memory_usage_baseline(anima_dir_with_data, memory_tracker):
         initial_mem = memory_tracker.current_usage_mb()
 
         # Run 100 priming operations
-        for i in range(100):
+        for _ in range(100):
             await engine.prime_memories(
-                message=f"Test message {i}",
                 sender_name="system",
                 channel="chat",
             )
@@ -391,7 +390,6 @@ async def test_concurrent_priming(tmp_path):
     # Run concurrent priming
     async def prime_one(engine, index):
         return await engine.prime_memories(
-            message=f"Test message for anima {index}",
             sender_name="system",
             channel="chat",
         )
@@ -411,8 +409,8 @@ async def test_concurrent_priming(tmp_path):
     for _i, result in enumerate(results):
         # Each result should be valid (not necessarily non-empty)
         assert isinstance(result.sender_profile, str)
-        assert isinstance(result.recent_activity, str)
-        assert isinstance(result.related_knowledge, str)
+        assert isinstance(result.pending_tasks, str)
+        assert isinstance(result.recent_outbound, str)
 
 
 @pytest.mark.performance
@@ -517,24 +515,12 @@ async def test_priming_latency_percentiles(anima_dir_with_data):
     with patch("core.paths.get_shared_dir", return_value=anima_dir_with_data.parent / "shared"):
         engine = PrimingEngine(anima_dir_with_data)
 
-        # Test messages
-        messages = [
-            "タスクを実行",
-            "進捗を確認",
-            "報告を作成",
-            "ドキュメントを更新",
-            "レビューを依頼",
-        ]
-
         latencies = []
 
         # Run 100 priming operations
-        for i in range(100):
-            message = messages[i % len(messages)]
-
+        for _ in range(100):
             start = time.perf_counter()
             await engine.prime_memories(
-                message=message,
                 sender_name="system",
                 channel="chat",
             )
@@ -583,7 +569,6 @@ async def test_empty_cache_vs_warm_cache(anima_dir_with_data):
         # Cold cache run
         start = time.perf_counter()
         await engine.prime_memories(
-            message="Test cold cache",
             sender_name="system",
             channel="chat",
         )
@@ -595,7 +580,6 @@ async def test_empty_cache_vs_warm_cache(anima_dir_with_data):
         for _ in range(10):
             start = time.perf_counter()
             await engine.prime_memories(
-                message="Test warm cache",
                 sender_name="system",
                 channel="chat",
             )
@@ -627,26 +611,26 @@ async def test_budget_allocation_performance(anima_dir_with_data):
     with patch("core.paths.get_shared_dir", return_value=anima_dir_with_data.parent / "shared"):
         engine = PrimingEngine(anima_dir_with_data)
 
-        # Small budget (greeting)
+        # Small budget
         small_budget_times = []
         for _ in range(20):
             start = time.perf_counter()
             await engine.prime_memories(
-                message="こんにちは",
                 sender_name="system",
                 channel="chat",
+                max_tokens=500,
             )
             end = time.perf_counter()
             small_budget_times.append(end - start)
 
-        # Large budget (complex request)
+        # Large budget
         large_budget_times = []
         for _ in range(20):
             start = time.perf_counter()
             await engine.prime_memories(
-                message="過去の全ての記録を参照して、詳細な分析結果を提供してください。",
                 sender_name="system",
                 channel="chat",
+                max_tokens=3000,
             )
             end = time.perf_counter()
             large_budget_times.append(end - start)

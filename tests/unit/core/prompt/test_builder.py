@@ -356,10 +356,10 @@ class TestBuildSystemPrompt:
             result = build_system_prompt(memory)
             prompt = result.system_prompt
             assert "スキルと手順書" not in prompt
-            assert "skills/coding/SKILL.md: Write code" in prompt
+            assert "skills/coding/SKILL.md: Write code" not in prompt
             # Common skills are found with search_memory, not listed.
             assert "common_skills/deploy/SKILL.md" not in prompt
-            assert "<available_skills>" in prompt
+            assert "<available_skills>" not in prompt
 
     def test_memory_guide_only_receives_absolute_root(self, tmp_path, data_dir):
         """memory_guide omits irrelevant counts and receives the absolute root."""
