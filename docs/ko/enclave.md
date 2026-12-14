@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/enclave.md -->
-<!-- i18n: source-sha256=43d22463efb9e718e7ba08bafab461149512a1b81bd631a59c84cc9c64e053a0 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=b35f7e9a19033be63a62e573f02dbffdf43a79783bbb78de0d439d2a1d379856 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인한 커밋: f448d7b0
+> 확인한 커밋: d6bad2fc4
 
 # Enclave 구축 및 운영
 
@@ -11,15 +11,15 @@ Enclave는 SaaS의 개인 정보 등을 다루는 Anima를 본체의 실행 환�
 
 ```mermaid
 flowchart LR
-    H[本体側 Anima] -->|enclave_ask| S[Unix ソケット]
-    S --> G[隔離側 gateway]
+    H[Host Anima] -->|enclave_ask| S[Unix socket]
+    S --> G[Isolated gateway]
     G --> A[entry anima]
-    A -->|enclave_records_search / get| D[(設定済み JSONL)]
-    A -->|取得結果| R[(隔離 raw ディレクトリ)]
-    A -->|回答| E[egress パイプライン]
-    E -->|検査済み facts| G
-    G -->|監査 ID と facts| H
-    E --> Q[(監査ログ)]
+    A -->|enclave_records_search / get| D[(Configured JSONL)]
+    A -->|Results| R[(Isolated raw directory)]
+    A -->|Answer| E[Egress pipeline]
+    E -->|Checked facts| G
+    G -->|Audit ID and facts| H
+    E --> Q[(Audit log)]
 ```
 
 격리 측의 `enclave_records_search` 및 `enclave_records_get`는 설정된 데이터셋만 읽고, 검색한 레코드와 각종 도구의 전체 내용을 `raw_dir`에 저장한 뒤 `raw_path`를 반환한다. 검색 결과는 `records`에, 단건 조회 결과는 `record`에 저장된다. 저장 위치는 기본적으로 `ANIMAWORKS_DATA_DIR/raw/YYYYMMDD`이며, 디렉터리 mode는 `0700`, 파일 mode는 `0600`이다. 데이터셋 경로는 `ANIMAWORKS_DATA_DIR` 내부로 제한된다. 호스트 측에는 JSONL 본문을 반환하지 않으며, Web UI에는 연결 상태와 당일 성공·차단 건수만 표시한다.

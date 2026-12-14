@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # タスク管理
 
@@ -19,3 +19,20 @@ TaskStore の schema と実装は `core/tasks/board/tasks.py`、一覧の投影�
 Anima から別の Anima へ仕事を渡す場合は `delegate_task` を使う。委任先の実行結果は alias からたどれる。時間のかかる `animaworks-tool` 操作は `submit` で別 background task として起動でき、その状態・結果は `state/background_tasks/` に保存される。完了時は依頼元へ通知される。引数の一覧は[ツール CLI リファレンス](../reference/tool-cli.md)を参照する。
 
 外部タスク collector は GitHub、Slack、Chatwork、Gmail などの連携先からタスク候補を収集し、source 別の状態とともに snapshot として提供する。これは Anima の実行 TaskStore とは別の読み取り用データである。
+
+## 待機を解除する条件
+
+`waiting_for.kind` は待機理由を表す。待機中の状態は `pending` のまま。判定は `core/tasks/waiting.py` と `core/tasks/board/tasks.py` を参照。
+
+```mermaid
+flowchart LR
+    W[Pending with wait] --> T{Condition met?}
+    T -->|No| W
+    T -->|Yes| R{Saved input?}
+    R -->|Yes| Q[Requeue]
+    R -->|No| N[Notify owner]
+```
+
+- `task` は参照先の完了・取消で解除する。再開時に成功したかを確かめる。
+- `time` は指定時刻で解除する。`external` のうちローカルジョブ（`job:` と16進32桁）は終了か ISO 形式の `until` の早い方で解除する。
+- `message` と一般の外部待ちは TaskStore だけでは自動再開しない。[確認手順](../operations/recovery.md)で担当と返答先を確認する。

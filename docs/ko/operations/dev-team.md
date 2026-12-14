@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/operations/dev-team.md -->
-<!-- i18n: source-sha256=33c335399f699ae80e7322151309867c19a8b99faaf967e288e2a3e7f863b69f generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=cf80f73c60a34073090bad29dcee0d4a01d7476dbb31239187156e9dd97da798 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: 581e20f1
+> 확인한 커밋: d6bad2fc4
 
 # 개발 팀 구성
 
@@ -17,15 +17,16 @@ AnimaWorks에는 개발 팀을 위한 역할 템플릿이 포함되어 있다. �
 
 역할의 인원수나 계층은 고정이 아니다. 소규모 팀에서는 한 사람이 여러 책임을 맡지 않고, 필요한 담당만 생성한다.
 
-## 생성
+## 구성원 만들기
+
+템플릿으로 구성원 한 명을 만들어 본다.
 
 ```sh
 animaworks anima create --name lead --template dev-lead
-animaworks anima create --name engineer --template dev-engineer --supervisor lead
-animaworks anima create --name researcher --template dev-researcher --supervisor lead
+animaworks anima info lead
 ```
 
-이름은 예시이다. 생성 후에는 조직도, 모델, 권한, heartbeat/cron 설정을 확인하고, 템플릿의 지침이 팀의 승인·리뷰 기준과 일치하도록 조정한다. Anima 생성 방법은 [CLI 참조](../reference/cli.md)를 참조한다.
+CLI에서 `--template`에 `--supervisor`를 추가해도 직속 관계는 저장되지 않는다. 팀을 만들 때는 [첫 팀 만들기](../guides/first-team.md)의 `--from-md` 방식을 사용한다. 템플릿 역할과 각 담당자의 `Supervisor`를 따로 확인한다.
 
 ## 개발 파이프라인과의 연결
 

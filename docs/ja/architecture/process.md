@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # プロセス構成と通信
 
@@ -6,11 +6,11 @@
 
 ```mermaid
 flowchart LR
-    Server[server / Process Supervisor] -->|起動・監視| Root[Anima root]
-    Server <-->|制御 IPC| Root
-    Root -->|IPC v2 の要求| Runner[task runner]
-    Runner -->|進捗・結果| Root
-    Runner -->|HTTP の記憶 URL| Memory[記憶サービス]
+    Server[server / Process Supervisor] -->|Start and monitor| Root[Anima root]
+    Server <-->|Control IPC| Root
+    Root -->|IPC v2 request| Runner[task runner]
+    Runner -->|Progress and results| Root
+    Runner -->|Memory URL over HTTP| Memory[Memory service]
 ```
 
 ## 起動と IPC

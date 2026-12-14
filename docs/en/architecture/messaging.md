@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/messaging.md -->
-<!-- i18n: source-sha256=7b5156d6ca77e6c807668ff8869468b2dda236b2cbf5d567bdd70c6292eb48d1 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=fd83b2af8333a01337b1f6722e5adff729545142eaaabe7b8515c763d46719ec generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Messaging
 
@@ -22,3 +22,5 @@ On the receive side, `core/runtime/inbox_rate_limiter.py` monitors file change n
 `call_human` is the path for sending notifications and confirmation requests to humans. There is a mode that requires a per-session confirmation key, which is confirmed using the key issued at runtime. See the [CLI reference](../reference/tool-cli.md) for CLI / tool usage.
 
 External message sending supports configured Slack, Chatwork, and Discord destinations, while Zoom is used for meeting audio integration. See the [integration guide](../integrations/index.md) for channel configuration and individual integration procedures.
+
+[Meeting participation and transcripts](../integrations/meetings.md)

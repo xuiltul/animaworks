@@ -1,11 +1,11 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/retrieval.md -->
-<!-- i18n: source-sha256=b56cd17f6b45a905a8b0e34be932ba82b6479ba77916dd9666f385d13f5063d0 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=56a9ca572a2f70cda9ee9e788aa9362e6c8df2789d2f96dfb8c7686c406dbbe1 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: 193a5e72
+> 확인한 커밋: d6bad2fc4
 
 # 의도적 회상과 검색
 
-Anima는 자동 회상으로 부족한 정보를 `search_memory`로 명시적으로 찾고, 필요에 따라 `read_memory_file`로 원본 파일을 읽는다. 도구 정의는 `core/tooling/schemas/memory.py`, 인자 처리는 `core/tooling/handler_memory.py`에 있다.
+지식이나 과거 대화는 `search_memory`로 찾고 `read_memory_file`로 원문을 확인한다. 정의는 `core/tooling/policy/schemas/memory.py`, 처리는 `core/tooling/handler_memory.py`를 참조한다.
 
 ## `search_memory`의 인자
 

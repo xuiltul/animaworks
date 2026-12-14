@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/prompt.md -->
-<!-- i18n: source-sha256=40aeb69c6ff3739fec6248383b5f62ab1ea6a521566bce3258d4adc6ec28dd27 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=1383d64cb937181b63dc3d1c56643108606e15747685bb8bc098f189373ab001 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: b304b7dc
+> 확인한 커밋: d6bad2fc4
 
 # System prompt 구축
 
@@ -18,7 +18,7 @@
 5. **메타 설정** — chat 시의 emotion 지침이나 특정 engine용 응답 규칙.
 6. **현재 상황** — 현재 시각, `current_state.md`, 최근 resolution, priming, 해당하는 인간 알림, 단기 기억.
 
-그룹 3에는 turn마다 변하는 정보가 모인다. 선행 그룹을 안정된 prefix로 취급함으로써 provider의 prompt cache를 재사용하기 쉽게 한다. context window가 작은 경우에는 prompt tier에 따라 일부 환경 정보나 optional section을 생략한다.
+변동 정보를 마지막에 배치하면 제공자가 앞부분의 캐시를 재사용하기 쉽다. 예산이 작으면 선택 항목을 생략한다.
 
 ## 스킬과 tool guide
 

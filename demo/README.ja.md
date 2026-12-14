@@ -1,173 +1,63 @@
-# AnimaWorks デモ — 60秒で体験
+# AnimaWorks のデモを試す
 
-**[English version](README.md)**
+[日本語 README](../README_ja.md) · [English guide](README.md)
 
-3体の自律AIエージェントが働くオフィスを、設定なし・ウィザードなしで起動。リポジトリと認証済みCLIだけあれば始められます。
+デモの3人には、あらかじめ3日分の架空の活動記録が入っています。新しく依頼した仕事には実際のモデルを使います。返答内容や所要時間は変わり、契約に応じて利用枠や料金が発生します。
 
-3日分のアクティビティ履歴が同梱されているため、ダッシュボードを開いた瞬間から「生きた組織」を体験できます。
+## 準備と初回起動
 
-## クイックスタート
+Git と [uv](https://docs.astral.sh/uv/) が使える環境で、Claude Code（`claude`）か Codex（`codex login`）にログインします。認証は `ANTHROPIC_API_KEY`、Claude Code、Codex の順に検出します。
 
-**リポジトリルート**で実行（`scripts/setup.sh` でクローンしたか、`git clone` ＋ `uv sync --all-extras` の後）:
+リポジトリをまだ取得していなければ、次を実行します。
 
-```bash
-uv run animaworks demo
+```sh
+git clone https://github.com/xuiltul/animaworks.git
+cd animaworks
+uv sync --all-extras
 ```
 
-**http://localhost:18501** を開けば準備完了。
+リポジトリ直下で、ムービーの3人を起動します。
 
-> **APIキーは不要** — **Claude Code** か **Codex** にログイン済みなら認証は自動検出されます（この優先順）:
->
-> 1. `ANTHROPIC_API_KEY`（持っていればexport）
-> 2. **Claude Code** ログイン（`claude` でログイン）
-> 3. **Codex** ログイン（`codex login` を実行）
->
-> どれも無ければ、案内文を表示して終了します。
-
----
-
-## 何が見えるか
-
-ダッシュボードを開くと、3人のチームがすでに稼働しています:
-
-| エージェント | 役割 | やること |
-|-------------|------|---------|
-| **Kaito** | プロダクトマネージャー（リーダー） | 優先度設定、タスク委譲、進捗レビュー |
-| **Sora** | リードエンジニア | 機能実装、技術的課題の調査 |
-| **Hina** | チームアシスタント | スケジュール管理、コミュニケーションのハブ役 |
-
-Kaitoがリーダーで、SoraとHinaはKaitoに報告します。この階層は完全に機能します — Kaitoはタスクを委譲し、進捗を確認でき、部下は自律的に報告します。
-
-> **Note:** デフォルトプリセットは `en-business`（英語・リアル）です。日本語プリセットを使うには:
-> ```bash
-> uv run animaworks demo --preset ja-business
-> ```
-
-### 試してみること
-
-- **Kaitoとチャット** — チームの進捗を聞いたり、新しい指示を出す
-- **Activityフィードを見る** — エージェント同士のリアルタイムのやり取り
-- **Boardを確認** — #generalチャネルでチームの議論が進行中
-- **3D Workspaceを開く** — キャラクターがデスクに座り、動き回る様子
-- **Soraに直接話しかける** — 技術的な質問をしてみる
-- **5分待つ** — ハートビートが発火し、エージェントが自律的に動き始める
-
-### 事前ロード済みの履歴
-
-デモには3日分のシミュレートされたアクティビティが含まれています（日付は今日基準に自動調整）:
-
-- 過去の会話や意思決定を含むアクティビティログ
-- 進行中のタスク
-- 共有 #general チャネルのメッセージ
-
-ダッシュボードが空の状態にならず、コンテキストと履歴を持つチームを最初から体験できます。
-
----
-
-## プリセット
-
-言語とキャラクタースタイルの組み合わせで4つのプリセットがあります:
-
-| プリセット | 言語 | スタイル | キャラクター |
-|-----------|------|---------|-------------|
-| `en-business`（デフォルト） | 英語 | リアル・プロフェッショナル | Alex, Kai, Nova |
-| `en-anime` | 英語 | アニメ風カジュアル | Alex, Kai, Nova |
-| `ja-business` | 日本語 | リアル・プロフェッショナル | Kaito, Sora, Hina |
-| `ja-anime` | 日本語 | アニメ風カジュアル | Kaito, Sora, Hina |
-
-プリセットの切り替えは `--preset` フラグで:
-
-```bash
-uv run animaworks demo --preset ja-anime
+```sh
+uv run --no-sync animaworks demo --preset ja-anime --host 127.0.0.1 --data-dir ~/.animaworks-demo-ja-anime
 ```
 
-> **注意:** プリセットは初回起動時のみ適用されます。切り替えるにはサーバーを停止して `--reset` 付きで再実行してください:
->
-> ```bash
-> uv run animaworks demo --reset --preset ja-business
-> ```
+[デモを開く](http://127.0.0.1:18501) と、チームの活動履歴が表示されます。ポートが使用中なら、起動コマンドの末尾に `--port 18502` を追加し、ブラウザでも同じポートを指定します。
 
----
+## Kaito に最初の仕事を頼む
 
-## データとリセット
+| Kaito · プロダクトマネージャー | Hina · アシスタント | Sora · リードエンジニア |
+|:---:|:---:|:---:|
+| ![Kaito](presets/ja-anime/assets/kaito/avatar_chibi.png) | ![Hina](presets/ja-anime/assets/hina/avatar_chibi.png) | ![Sora](presets/ja-anime/assets/sora/avatar_chibi.png) |
+| 仕事を分け、決めることを整理 | 利用者の視点で確認 | 技術的なリスクを検討 |
 
-デモデータは **`~/.animaworks-demo`** に保存されます — 本番の `~/.animaworks` とは分離されているため、実際のインストールと干渉しません。ポートは **18501**（デフォルトの18500と被らないよう+1）を使います。
+Kaito とのチャットに次の依頼を送ります。
 
-完全にやり直す場合は `--reset` を指定 — デモデータを消去して再初期化します:
+> 保存した文章をそのまま再送する機能を検討しています。Hina には利用者が気にする点を、Sora にはテストすべき点を聞いてください。二人の回答を待って、私が決めることを一つに絞ってください。今回は提案だけで、コードの変更や外部への送信はしないでください。
 
-```bash
-uv run animaworks demo --reset
+1. **活動履歴**で、依頼後に誰が動いたかを見ます。以前のサンプルと区別するには時刻を確認します。
+2. **タスクボード**で担当と状態を確認します。会話だけで回答した場合は「Hina と Sora に個別に委任して、各自の回答を示して」と頼めます。
+3. **チャット**で「送信前に本文を確認できるようにしたい」と伝え、二人の意見がどう反映されたかを聞いてみます。
+
+## 別のチームや画風を選ぶ
+
+| `--preset` | 言語・画風 | メンバー |
+|---|---|---|
+| `ja-anime` | 日本語・アニメ | Kaito / Hina / Sora |
+| `ja-business` | 日本語・実写風 | Kaito / Hina / Sora |
+| `en-anime` | 英語・アニメ | Alex / Nova / Kai |
+| `en-business`（既定） | 英語・実写風 | Alex / Nova / Kai |
+
+ターミナルで Ctrl+C を押して終了します。実写風の3人を試すには、別の保存先で起動します。
+
+```sh
+uv run --no-sync animaworks demo --preset ja-business --host 127.0.0.1 --data-dir ~/.animaworks-demo-ja-business
 ```
 
----
+画像と設定は初回起動時にコピーされます。再起動時は同じ保存先の履歴と画像を使います。以前のチームを残して新しい画像を試すには、未使用のディレクトリを指定してください。保存先を省くと `~/.animaworks-demo` です。**`--reset` は指定先の初期化済みデータをディレクトリごと削除します。**
 
-## デモの仕組み
+## 次に試すこと
 
-初回起動時、`animaworks demo` コマンドが以下を実行します:
+[自分のチームを作る](../README_ja.md) · [仕事の委任](../docs/ja/architecture/tasks.md) · [定期実行](../docs/ja/architecture/lifecycle.md) · [権限](../docs/ja/security.md)
 
-1. AnimaWorksランタイムを初期化
-2. 選択されたプリセットのキャラクターシートから3体のエージェントを作成
-3. プリセット固有の設定を適用（ハートビート間隔・ロケールなど）
-4. キャラクターアセット（アバター）をコピー
-5. 3日分のサンプルアクティビティデータをタイムスタンプ自動調整付きでロード
-6. 認証を検出してサーバーを起動
-
-2回目以降の起動では初期化をスキップし、`~/.animaworks-demo` 内の既存データを使用します。
-
-### 自律動作
-
-起動後、エージェントは自律的に動作します:
-
-- **ハートビート** — 5分間隔（デモ設定）で、各エージェントが状況を確認し次の行動を判断
-- **Cronタスク** — エージェントごとに定義されたスケジュールタスク（日次まとめ、監視など）
-- **委譲チェーン** — KaitoがSora/Hinaにタスクを委譲、実行後に報告
-- **Board活動** — エージェントが共有チャネルに進捗を投稿
-
-何もしなくても動きます。見ているだけでもいいし、新しい指示を出すこともできます。
-
----
-
-## トラブルシューティング
-
-### 認証が見つからない
-
-`ANTHROPIC_API_KEY`、**Claude Code** ログイン、**Codex** ログインのいずれかが必要です。`codex login`（または `claude`）でログインするか、キーをexportしてください:
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-uv run animaworks demo
-```
-
-### ポート18501が使用中
-
-別のサービスがポートを使っています。停止するか、`--port` で別のポートを指定:
-
-```bash
-uv run animaworks demo --port 9000   # http://localhost:9000 でアクセス
-```
-
-### エージェントが応答しない
-
-- 認証が有効か確認（[console.anthropic.com](https://console.anthropic.com/) でキーをテスト、または `codex login` を再実行）
-- APIクレジットの残高を確認
-
-### すべてリセットしたい
-
-```bash
-uv run animaworks demo --reset
-```
-
----
-
-## 次のステップ
-
-自分のAI組織を作る準備ができましたか？
-
-- **フルインストール** — リポジトリルートで `uv run animaworks start` を実行し、自分のチーム用にセットアップウィザードを起動
-- **自分のエージェントを作る** — Markdownでキャラクターシートを書くだけで、フレームワークが残りを処理
-- **他のLLMを追加** — AnimaWorksはClaude、GPT、Gemini、ローカルモデル等に対応
-- **ドキュメント** — [設計思想](../docs/ja/vision.md) · [記憶システム](../docs/ja/memory/index.md) · [セキュリティ](../docs/ja/security.md)
-
----
-
-*このデモは [AnimaWorks](https://github.com/xuiltul/animaworks) の一部です — 自律型AI組織を構築するためのオープンソースフレームワーク。*
+[最初のチームを作る](../docs/ja/guides/first-team.md) · [仕事の引き継ぎと再検証](../docs/ja/guides/handoffs.md) · [定期業務を設計する](../docs/ja/guides/routine-work.md)

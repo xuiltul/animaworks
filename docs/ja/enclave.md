@@ -1,4 +1,4 @@
-> 確認したコミット: f448d7b0
+> 確認したコミット: d6bad2fc4
 
 # Enclave の構築と運用
 
@@ -8,15 +8,15 @@ Enclave は、SaaS の個人情報などを扱う Anima を本体の実行環境
 
 ```mermaid
 flowchart LR
-    H[本体側 Anima] -->|enclave_ask| S[Unix ソケット]
-    S --> G[隔離側 gateway]
+    H[Host Anima] -->|enclave_ask| S[Unix socket]
+    S --> G[Isolated gateway]
     G --> A[entry anima]
-    A -->|enclave_records_search / get| D[(設定済み JSONL)]
-    A -->|取得結果| R[(隔離 raw ディレクトリ)]
-    A -->|回答| E[egress パイプライン]
-    E -->|検査済み facts| G
-    G -->|監査 ID と facts| H
-    E --> Q[(監査ログ)]
+    A -->|enclave_records_search / get| D[(Configured JSONL)]
+    A -->|Results| R[(Isolated raw directory)]
+    A -->|Answer| E[Egress pipeline]
+    E -->|Checked facts| G
+    G -->|Audit ID and facts| H
+    E --> Q[(Audit log)]
 ```
 
 隔離側の `enclave_records_search` と `enclave_records_get` は設定済みデータセットだけを読み、取得レコードと各種ツールの全文を `raw_dir` に保存して `raw_path` を返す。検索結果は `records`、単件取得結果は `record` に格納される。保存先は既定で `ANIMAWORKS_DATA_DIR/raw/YYYYMMDD`、ディレクトリ mode `0700`・ファイル mode `0600` である。データセットのパスは `ANIMAWORKS_DATA_DIR` 内に制限される。ホスト側には JSONL の本文を返さず、Web UI には接続状態と当日の成功・遮断件数だけを表示する。

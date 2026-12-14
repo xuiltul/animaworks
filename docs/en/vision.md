@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/vision.md -->
-<!-- i18n: source-sha256=648d7564f35cd1ef72ce7d941f78e3e67170e7d1e96203125376a6cc080e6d6b generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=91167181dd0c26f616571f868b7d1a74078ae88f81dd49538d6eaae2afb9a2a5 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: 581e20f1
+> Confirmed commit: d6bad2fc4
 
 # Design Philosophy of Digital Anima
 
@@ -31,7 +31,7 @@ Combines hierarchical supervision and delegation, shared channels, DMs, and task
 
 ## Choosing the Right Model for the Job
 
-You can select different models and execution engines for each Anima. The current execution modes are Claude Agent SDK `S`, Codex `C`, Grok Build `X`, Cursor Agent `D`, Gemini CLI `G`, and LiteLLM-based `A`. In addition to automatic resolution from model names, you can configure the execution mode per Anima. For details and priority order, see [Model Execution](architecture/execution.md) and the [Configuration Reference](reference/config.md).
+Choose a model for each role. See [model resolution](architecture/execution.md) and [configuration](reference/config.md).
 
 Rather than building your organization with only the most powerful models, balance capability, response time, and cost according to the nature of the work. You can also set a different background model for heartbeats and cron jobs.
 

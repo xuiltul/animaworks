@@ -1,11 +1,11 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/retrieval.md -->
-<!-- i18n: source-sha256=b56cd17f6b45a905a8b0e34be932ba82b6479ba77916dd9666f385d13f5063d0 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=56a9ca572a2f70cda9ee9e788aa9362e6c8df2789d2f96dfb8c7686c406dbbe1 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Verified commit: 193a5e72
+> Confirmed commit: d6bad2fc4
 
 # Intentional Recall and Search
 
-Anima explicitly searches for missing information using `search_memory` when automatic recall is insufficient, and reads the original file with `read_memory_file` as needed. Tool definitions are in `core/tooling/schemas/memory.py`, and argument handling is in `core/tooling/handler_memory.py`.
+Look up knowledge or past conversations with `search_memory` and verify the original with `read_memory_file`. See `core/tooling/policy/schemas/memory.py` for definitions and `core/tooling/handler_memory.py` for handling.
 
 ## Arguments for `search_memory`
 
