@@ -268,7 +268,7 @@ send_message(
 ### 対処手順
 
 1. **スキルでツールの使い方を確認する**
-   - `read_memory_file` でシステムプロンプトのスキルカタログに示されたパス（例: `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`）を指定し、手順の全文を取得する
+   - `search_memory` でスキルや手順を探し、見つかったパスを `read_memory_file` で読む。例として `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md` がある。
    - B-mode で外部ツールが許可されている場合、`Bash: animaworks-tool <ツール> <サブコマンド>` で呼び出しが可能
 
 2. **権限を確認する**

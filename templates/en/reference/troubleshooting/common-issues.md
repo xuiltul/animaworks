@@ -268,7 +268,7 @@ There is no such state as "waiting until conditions are met" or "blocked" (`bloc
 ### Handling Procedure
 
 1. **Check how to use the tool in the skill**
-   - Specify the path shown in the skill catalog of the system prompt with `read_memory_file` (e.g., `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`) and retrieve the full text of the procedure
+   - Find skills and procedures with `search_memory`. Open the matching path with `read_memory_file`. Example paths include `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`.
    - If external tools are allowed in B-mode, they can be called with `Bash: animaworks-tool <ツール> <サブコマンド>`
 
 2. **Check permissions**

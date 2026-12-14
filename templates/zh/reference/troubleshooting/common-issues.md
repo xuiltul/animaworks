@@ -268,7 +268,7 @@ send_message(
 ### 处理步骤
 
 1. **通过技能确认工具的使用方法**
-   - 在 `read_memory_file` 中指定系统提示词技能目录中所示的路径（例: `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`），获取步骤全文
+   - 使用 `search_memory` 查找技能和流程，然后使用 `read_memory_file` 读取匹配的路径，例如 `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`。
    - 在 B-mode 中允许外部工具时，可通过 `Bash: animaworks-tool <ツール> <サブコマンド>` 调用
 
 2. **确认权限**

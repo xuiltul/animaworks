@@ -272,7 +272,7 @@ send_message(
 ### 대처 절차
 
 1. **스킬에서 도구 사용법을 확인한다**
-   - `read_memory_file`에서 시스템 프롬프트의 스킬 카탈로그에 표시된 경로(예: `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`)를 지정하고 절차의 전문을 획득한다
+   - `search_memory`로 스킬과 절차를 찾고 `read_memory_file`로 해당 경로를 읽는다. 예시 경로는 `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md` 등이다.
    - B-mode에서 외부 도구가 허용된 경우 `Bash: animaworks-tool <ツール> <サブコマンド>`로 호출이 가능하다
 
 2. **권한을 확인한다**
