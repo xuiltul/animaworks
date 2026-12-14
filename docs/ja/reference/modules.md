@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: b1dbd8076af718d69506bab694b1695bf255338d1d947831d432a9ab4417f437 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: d35ae3c3fa137bd9400b8183f99c278bfe7a1d3854862891b4f39e8c15b8d64c -->
 
 # モジュール一覧
 
@@ -639,7 +639,7 @@ Model Context Protocol サーバーとクライアント。
 | `core.memory.rag.shared_check_registry` | 140 | — |
 | `core.memory.rag.shared_meta` | 162 | — |
 | `core.memory.rag.sqlite_health` | 359 | — |
-| `core.memory.rag.store` | 808 | — |
+| `core.memory.rag.store` | 811 | — |
 | `core.memory.rag.vector_client` | 497 | — |
 | `core.memory.rag.vector_ops` | 88 | Conversion between vector API requests and the MemoryService wire format. |
 | `core.memory.rag.vector_registry` | 160 | — |
