@@ -97,7 +97,10 @@ def _send_and_wake(
     ("source", "intent", "meta", "expected"),
     [
         ("anima", "report", {}, True),
-        ("anima", "", {"event": "task_completed"}, True),
+        ("anima", "", {"event": "task_completed"}, False),
+        ("human", "report", {}, False),
+        ("anima", "report", {"deadline": "soon"}, False),
+        ("system", "report", {"urgent": True}, False),
         ("anima", "question", {}, False),
     ],
 )
@@ -247,5 +250,21 @@ async def test_malformed_inbox_json_triggers_immediately(tmp_path: Path, monkeyp
         limiter._inbox_wake_event.set()
         await asyncio.wait_for(inbox_ran.wait(), timeout=0.25)
         assert run_batches == [1]
+    finally:
+        await _stop_watcher(limiter, task)
+
+
+@pytest.mark.asyncio
+async def test_report_burst_is_one_run_and_incident_flushes(tmp_path, monkeypatch):
+    limiter, _, sender, batches, ran = _make_limiter(tmp_path, monkeypatch, quiet_seconds=3, max_wait_seconds=5)
+    task = await _start_watcher(limiter)
+    try:
+        _send_and_wake(limiter, sender, intent="report", thread_id="a", content="started")
+        _send_and_wake(limiter, sender, intent="report", thread_id="a", content="progress")
+        await asyncio.sleep(0.05)
+        assert not batches
+        _send_and_wake(limiter, sender, intent="report", thread_id="a", content="障害")
+        await asyncio.wait_for(ran.wait(), timeout=1)
+        assert batches == [3]
     finally:
         await _stop_watcher(limiter, task)

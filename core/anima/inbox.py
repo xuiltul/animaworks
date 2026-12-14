@@ -25,6 +25,7 @@ from core.execution.fallback_activity import run_with_model_fallback
 from core.i18n import t
 from core.llm.guard.error_classifier import classify_llm_error
 from core.memory.conversation.streaming_journal import StreamingJournal
+from core.messaging.inbox_quiet_window import report_key
 from core.messaging.messenger import InboxItem
 from core.paths import load_prompt
 from core.platform.state_writer import get_state_writer
@@ -978,6 +979,9 @@ class InboxMixin:
         # External body is trust-boundary wrapped; reply_instruction stays outside.
         prompt_parts: list[str] = []
         lines: list[str] = []
+        # Fold progress only in the prompt. Keep every original for audit, retries and replies.
+        last_report = None
+        last_content = None
         for item in inbox_items:
             m = item.msg
             count = _read_counts.get(item.path.name, 1)
@@ -992,6 +996,13 @@ class InboxMixin:
                 origin=_origin,
                 sender=m.external_user_id or None,
             )
+            key = report_key(m) if count == 1 else None
+            if key and key == last_report:
+                if m.content != last_content:
+                    lines[-1] += f"\n  ↳ {_body}"
+                    last_content = m.content
+                continue
+            last_report, last_content = key, m.content
             line = f"{prefix}{_body}"
             if m.source in ("slack", "chatwork", "discord") and m.external_channel_id:
                 reply_instr = _build_reply_instruction(m)

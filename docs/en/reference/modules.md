@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=5902886e79f8095ced2e2fb5770b80e51356bbd87e79f3ae5036d8125d8a8455 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=d3b277b95fd6a8f71b5e6676285b4593bad3a62cd65aa23dc3846f9a3652782f generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 # Module List
 
@@ -162,7 +162,7 @@ Digital Anima lifecycle and runtime objects.
 | `core.anima.heartbeat_inputs` | 522 | — |
 | `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
-| `core.anima.inbox` | 1116 | — |
+| `core.anima.inbox` | 1127 | — |
 | `core.anima.inbox_overflow` | 100 | — |
 | `core.anima.initiatives` | 476 | — |
 | `core.anima.lifecycle` | 1597 | — |
@@ -432,7 +432,7 @@ Translation catalogs and language selection.
 | `core.i18n.strings.supervisor` | 140 | Domain-specific i18n strings. |
 | `core.i18n.strings.tmp` | 74 | — |
 | `core.i18n.strings.tooling` | 175 | Domain-specific i18n strings (tool prompts and tooling). |
-| `core.i18n.strings.tooling_schema` | 533 | Domain-specific i18n strings (schema.*). |
+| `core.i18n.strings.tooling_schema` | 529 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
 | `core.i18n.strings.zoom` | 239 | — |
@@ -729,7 +729,7 @@ Message delivery between animas and with the outside world.
 | `core.messaging.board_reads` | 306 | — |
 | `core.messaging.discord_webhooks` | 296 | — |
 | `core.messaging.flows` | 676 | — |
-| `core.messaging.inbox_quiet_window` | 38 | — |
+| `core.messaging.inbox_quiet_window` | 57 | — |
 | `core.messaging.mentions` | 32 | — |
 | `core.messaging.messenger` | 1070 | — |
 | `core.messaging.outbound` | 408 | — |
@@ -941,7 +941,7 @@ Task registration, status management, and execution control.
 | `core.tasks.board.models` | 39 | Pydantic models for the single TaskBoard view (read straight from TaskStore). |
 | `core.tasks.board.notices` | 120 | — |
 | `core.tasks.board.readiness` | 31 | Read-only boundary between legacy task files and canonical execution. |
-| `core.tasks.board.tasks` | 1621 | Durable execution records; the single source of truth for the TaskBoard. |
+| `core.tasks.board.tasks` | 1632 | Durable execution records; the single source of truth for the TaskBoard. |
 | `core.tasks.board.view` | 119 | Single TaskBoard view built directly from the canonical TaskStore. |
 | `core.tasks.dispatch` | 539 | — |
 | `core.tasks.external.collector` | 211 | Multi-source external tasks collector with per-source fault isolation. |
@@ -953,7 +953,7 @@ Task registration, status management, and execution control.
 | `core.tasks.external.store` | 51 | Atomic JSON snapshot store for external tasks. |
 | `core.tasks.pending_executor` | 1707 | Execute claimed TaskStore work in background lanes. |
 | `core.tasks.queue` | 516 | — |
-| `core.tasks.waiting` | 81 | — |
+| `core.tasks.waiting` | 90 | — |
 | `core.tasks.wake` | 70 | Cross-process wake fan-out for the PendingTaskExecutor. |
 
 ## `core.tasks.board`
@@ -1002,7 +1002,7 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.handler` | 895 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
-| `core.tooling.handler_comms` | 1046 | — |
+| `core.tooling.handler_comms` | 1048 | — |
 | `core.tooling.handler_create_anima` | 101 | — |
 | `core.tooling.handler_delegation` | 310 | — |
 | `core.tooling.handler_exec` | 374 | — |
@@ -1012,7 +1012,7 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
-| `core.tooling.handler_skills` | 865 | — |
+| `core.tooling.handler_skills` | 861 | — |
 | `core.tooling.handler_subordinate_control` | 457 | — |
 | `core.tooling.handler_workspace` | 279 | — |
 | `core.tooling.org_helpers` | 158 | — |
@@ -1031,7 +1031,7 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 278 | — |
+| `core.tooling.policy.schemas.task` | 280 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 102 | — |
 | `core.tooling.policy.surface` | 271 | — |

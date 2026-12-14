@@ -28,7 +28,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("animaworks.tool_handler")
 
-_INSTRUCTION_TRUNCATE_LEN = 120
+
+def _preview(text: str) -> str:
+    return text[:96] + "…" if len(text) > 96 else text
 
 
 class SkillsToolsMixin:
@@ -765,45 +767,39 @@ class SkillsToolsMixin:
         from core.tasks.queue import TaskQueueManager, mark_executability
 
         manager = TaskQueueManager(self._anima_dir, read_only=True)
-        status_filter = args.get("status")
-        detail = args.get("detail", False)
-        tasks = manager.list_tasks(status=status_filter)
-        result = [t.model_dump() for t in tasks]
-        if not detail:
-            _META_SUMMARY_KEYS = {
-                "last_run_stop_kind",
-                "last_run_note",
-                "depends_on",
-                "batch_id",
-                "waiting_for",
+        status = args.get("status")
+        if task_id := args.get("task_id"):
+            task = manager.get_task_by_id(task_id)
+            tasks = [task] if task and (not status or task.status == status) else []
+        else:
+            tasks = manager.list_tasks(status=status)
+        if since := args.get("updated_after"):
+            from datetime import datetime
+
+            cutoff = datetime.fromisoformat(since).astimezone(UTC)
+            tasks = [t for t in tasks if datetime.fromisoformat(t.updated_at).astimezone(UTC) > cutoff]
+
+        result = []
+        for task in tasks:
+            if task_id or args.get("detail"):
+                result.append(task.model_dump())
+                continue
+            item = task.model_dump(include={"task_id", "status", "assignee", "source", "updated_at"})
+            item["summary"] = _preview(task.summary or task.original_instruction)
+            if wait := task.meta.get("waiting_for"):
+                item["waiting_for"] = dict(wait)
+                if wait.get("kind") in ("external", "message"):
+                    item["waiting_for"]["ref"] = _preview(wait.get("ref", ""))
+            meta = {
+                k: task.meta[k]
+                for k in ("last_run_stop_kind", "depends_on", "batch_id", "subject", "version")
+                if task.meta.get(k)
             }
-            projected: list[dict[str, Any]] = []
-            for item in result:
-                meta = item.get("meta") or {}
-                meta_subset = {k: v for k, v in meta.items() if k in _META_SUMMARY_KEYS}
-
-                def _truncate(value: str) -> str:
-                    if len(value) > _INSTRUCTION_TRUNCATE_LEN:
-                        return value[:_INSTRUCTION_TRUNCATE_LEN] + "..."
-                    return value
-
-                truncated = {
-                    "task_id": item.get("task_id", ""),
-                    "status": item.get("status", ""),
-                    "summary": _truncate(item.get("summary", "")),
-                    "original_instruction": _truncate(item.get("original_instruction", "")),
-                    "assignee": item.get("assignee", ""),
-                    "source": item.get("source", ""),
-                    "updated_at": item.get("updated_at", ""),
-                }
-                if meta_subset:
-                    truncated["meta"] = meta_subset
-                if meta.get("waiting_for") is not None:
-                    truncated["waiting_for"] = meta["waiting_for"]
-                projected.append(truncated)
-            result = projected
+            if meta:
+                item["meta"] = meta
+            result.append(item)
         mark_executability(result, self._anima_dir)
-        return _json.dumps(result, ensure_ascii=False)
+        return _json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
     # ── submit_tasks handler (DAG batch submission) ────────────
 
