@@ -812,11 +812,11 @@ class TaskStore:
                     (anima, task_id, kind, ref_anima, ref_task_id, None, now_iso()),
                 )
                 self._wake_if_ref_ended(db, anima, task_id)
-            elif kind == "time":
+            elif kind == "time" or (kind == "external" and waiting_for["ref"].startswith("job:")):
                 db.execute(
                     "INSERT INTO task_waits(anima,task_id,kind,ref_anima,ref_task_id,until,created_at) "
                     "VALUES(?,?,?,?,?,?,?)",
-                    (anima, task_id, kind, None, None, str(waiting_for["until"]), now_iso()),
+                    (anima, task_id, kind, None, waiting_for.get("ref"), str(waiting_for["until"]), now_iso()),
                 )
 
     def clear_waiting_for(self, anima: str, task_id: str) -> bool:
@@ -845,8 +845,8 @@ class TaskStore:
                 dict(row) for row in db.execute("SELECT * FROM task_waits WHERE anima=? ORDER BY created_at", (anima,))
             ]
 
-    def satisfy_due_time_waits(self, anima: str, *, now: datetime | None = None) -> int:
-        """Wake pending tasks whose declared time wait has passed. Returns count."""
+    def satisfy_due_time_waits(self, anima: str, *, now: datetime | None = None, jobs: Path | None = None) -> int:
+        """Wake at the deadline or earlier if a local job has exited."""
         if not self.has_database:
             return 0
         current = now or datetime.now(UTC)
@@ -854,11 +854,15 @@ class TaskStore:
         woken = 0
         with self.transaction() as db:
             for row in db.execute(
-                "SELECT * FROM task_waits WHERE anima=? AND kind='time' ORDER BY created_at", (anima,)
+                "SELECT * FROM task_waits WHERE anima=? AND kind IN ('time','external') ORDER BY created_at", (anima,)
             ).fetchall():
                 until = _parse_iso(row["until"])
                 if until is None or until > current:
-                    continue
+                    if row["kind"] != "external" or jobs is None:
+                        continue
+                    key = str(row["ref_task_id"]).removeprefix("job:")
+                    if not key.isalnum() or not (jobs / key / "exit").is_file():
+                        continue
                 if self._wake_waiter(db, dict(row)):
                     woken += 1
         return woken
@@ -913,6 +917,8 @@ class TaskStore:
         waiting_for = entry.get("meta", {}).get("waiting_for") if isinstance(entry.get("meta"), dict) else None
         if isinstance(entry.get("meta"), dict):
             entry["meta"].pop("waiting_for", None)
+        if wait_row["kind"] == "external":
+            entry["meta"]["job_result"] = wait_row["ref_task_id"].removeprefix("job:")
         resumable = bool(row["input_json"])
         if resumable:
             db.execute(
@@ -1034,6 +1040,11 @@ class TaskStore:
             for key in ("last_run_stop_kind", "last_run_ended_at", "last_run_note", "last_run_declared_pending"):
                 entry.meta.pop(key, None)
             entry.meta.pop("waiting_for", None)
+            if job := entry.meta.pop("job_result", None):
+                payload["context"] = (
+                    f"{payload.get('context') or ''}\nJob state/jobs/{job}/: check exit and output before proceeding. "
+                    "Missing exit means deadline reached, not completion. Do not relaunch blindly."
+                )
             db.execute("DELETE FROM task_waits WHERE anima=? AND task_id=?", (anima, task_id))
             db.execute(
                 "INSERT INTO task_attempts(token,anima,task_id,number,identity_json,started_at) VALUES(?,?,?,?,?,?)",

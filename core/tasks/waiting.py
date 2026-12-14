@@ -6,6 +6,7 @@ from __future__ import annotations
 
 """Validation and presentation helpers for task ``waiting_for`` declarations."""
 
+import re
 from datetime import datetime
 from typing import Any
 
@@ -46,11 +47,19 @@ def normalize_waiting_for(value: Any, status: str | None) -> dict[str, str]:
     ref = value.get("ref")
     if not isinstance(ref, str) or not ref.strip():
         raise ValueError("waiting_for.ref is required")
-    return {"kind": str(kind), "ref": ref.strip()}
+    ref = ref.strip()
+    if kind == "external" and ref.startswith("job:"):
+        if not re.fullmatch(r"job:[a-f0-9]{32}", ref):
+            raise ValueError("Invalid job ref")
+        return {"kind": kind, "ref": ref, "until": _iso(until)}
+    return {"kind": str(kind), "ref": ref}
 
 
 def is_wakeable(waiting_for: Any) -> bool:
-    return isinstance(waiting_for, dict) and waiting_for.get("kind") in _WAKE_KINDS
+    return isinstance(waiting_for, dict) and (
+        waiting_for.get("kind") in _WAKE_KINDS
+        or (waiting_for.get("kind") == "external" and str(waiting_for.get("ref")).startswith("job:"))
+    )
 
 
 def _time_label(value: Any) -> str:

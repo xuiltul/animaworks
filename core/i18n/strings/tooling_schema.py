@@ -318,16 +318,12 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Status to filter by (omit for all tasks)",
     },
     "schema.list_tasks.desc": {
-        "ja": (
-            "タスクキューの一覧を取得する。デフォルトはアクティブタスク（pending/in_progress/delegated）のみ。statusで特定ステータスをフィルタ可能。"
-        ),
-        "en": (
-            "List tasks in the task queue. Defaults to active tasks (pending/in_progress/delegated). Use status to filter by specific status."
-        ),
+        "ja": "稼働中の要約一覧。…は省略。task_id で完了分も含め1件の全文、updated_after で指定日時より後の更新。",
+        "en": "Active summaries. task_id returns one full record including closed work. updated_after filters by ISO time.",
     },
     "schema.list_tasks.detail": {
-        "ja": "trueで全フィールド（original_instruction全文含む）を返す。デフォルトはfalse（instruction先頭200文字）",
-        "en": ("If true, return all fields including full original_instruction. Default false (first 200 chars)."),
+        "ja": "全件の全文（通常は task_id で絞る）",
+        "en": "Full records for all matches. Prefer task_id.",
     },
     "schema.list_tasks.status": {
         "ja": "フィルタするステータス（省略時はアクティブタスクのみ）",

@@ -377,3 +377,44 @@ def test_invalid_wait_rejects_whole_cron_batch(anima_dir, wait):
     tasks = [payload("first", waiting_for={"kind": "external", "ref": "CI complete"}), payload("bad", waiting_for=wait)]
     assert json.loads(handler._handle_submit_tasks({"batch_id": "q", "tasks": tasks}))["status"] == "error"
     assert not TaskQueueManager(anima_dir).store.read(anima_dir.name)
+
+
+@pytest.mark.parametrize("code", [0, 7])
+def test_job_exit_wakes_once_after_finish(anima_dir, code):
+    import time
+
+    from scripts.aw_job import start
+
+    manager = TaskQueueManager(anima_dir)
+    publish_tasks(anima_dir, [payload("waiter")])
+    store = manager.store
+    attempt = store.claim("worker", "waiter", {"pid": 1})
+    wait = start(anima_dir, ["sh", "-c", f"echo ready; exit {code}"])
+    jobs = anima_dir / "state/jobs"
+    job = jobs / wait["ref"][4:]
+    _declare_wait(manager, "waiter", wait)
+    for _ in range(200):
+        if (job / "exit").exists():
+            break
+        time.sleep(0.01)
+    assert (job / "exit").read_text().strip() == str(code)
+    assert (job / "output").read_text().strip() == "ready"
+    assert store.satisfy_due_time_waits("worker", jobs=jobs) == 0
+    assert store.finish(attempt["_attempt_token"], status="pending", stop_kind="normal", wakeup=False)
+    assert store.satisfy_due_time_waits("worker", jobs=jobs) == 1
+    assert store.satisfy_due_time_waits("worker", jobs=jobs) == 0
+    assert _snapshot(manager, "waiter")["ready"] == 1
+    resumed = store.claim("worker", "waiter", {"pid": 1})
+    assert job.name in resumed["context"]
+
+
+def test_job_deadline_and_invalid_ref(anima_dir):
+    manager = TaskQueueManager(anima_dir)
+    publish_tasks(anima_dir, [payload("waiter")])
+    now = datetime.now(UTC)
+    wait = {"kind": "external", "ref": "job:" + "a" * 32, "until": now.isoformat()}
+    with pytest.raises(ValueError):
+        _declare_wait(manager, "waiter", {**wait, "ref": "job:../bad"})
+    _declare_wait(manager, "waiter", wait)
+    assert manager.store.satisfy_due_time_waits("worker", now=now - timedelta(seconds=1)) == 0
+    assert manager.store.satisfy_due_time_waits("worker", now=now) == 1

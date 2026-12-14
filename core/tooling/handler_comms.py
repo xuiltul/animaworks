@@ -247,6 +247,8 @@ class CommsToolsMixin:
             reply_to=args.get("reply_to") or "",
             thread_id=args.get("thread_id") or "",
         )
+        if intent == "report" and getattr(self, "_trigger", "").startswith("task:"):
+            message_meta = {**(message_meta or {}), "report_task": self._trigger[5:]}
         msg = self._messenger.send(
             to=internal_to,
             content=content,

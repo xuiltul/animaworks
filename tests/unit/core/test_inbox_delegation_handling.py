@@ -305,3 +305,23 @@ class TestMessageMeta:
         }
         msg = Message(**raw)
         assert msg.meta == {}
+
+
+@pytest.mark.asyncio
+async def test_progress_reports_fold_only_within_task(tmp_path):
+    from core.anima.inbox import InboxMixin
+
+    stub = MagicMock(name="worker")
+    stub.name = "bob"
+    stub._activity.alog = AsyncMock()
+    stub.anima_dir = _setup_anima_dir(tmp_path)
+    items = [
+        _make_inbox_item(_make_message(content=body, intent="report", meta={"report_task": ref}), tmp_path)
+        for ref, body in [("a", "step1"), ("a", "step1"), ("a", "step2"), ("b", "step2"), ("b", "至急")]
+    ]
+    stub.messenger.receive_with_paths.return_value = items
+    result = await InboxMixin._process_inbox_messages(stub, track_retries=True)
+    prompt = "".join(result.prompt_parts)
+    assert prompt.count("step1") == 1 and prompt.count("step2") == 2
+    assert prompt.count("↳") == 1 and "至急" in prompt
+    assert result.inbox_items == items and result.unread_count == 5

@@ -2667,10 +2667,9 @@ class TestListTasksCompact:
         assert "relay_chain" not in item
         assert "ts" not in item
         assert "executable_note" in item
-        assert item["original_instruction"].endswith("...")
-        assert len(item["original_instruction"]) == 123
+        assert "original_instruction" not in item
         assert item["meta"]["last_run_stop_kind"] == "normal"
-        assert item["meta"]["last_run_note"] == "note"
+        assert "last_run_note" not in item["meta"]
         assert item["meta"]["depends_on"] == ["a"]
         assert item["meta"]["batch_id"] == "batch"
         assert "task_desc" not in item["meta"]
@@ -2697,7 +2696,7 @@ class TestListTasksCompact:
         assert item["original_instruction"] == "instr"
         assert item["task_id"] == "t1"
 
-    def test_short_instruction_not_truncated(self, anima_dir: Path, memory: MagicMock):
+    def test_single_task_includes_instruction(self, anima_dir: Path, memory: MagicMock):
         from core.tasks.queue import TaskQueueManager
 
         tqm = TaskQueueManager(anima_dir)
@@ -2709,7 +2708,7 @@ class TestListTasksCompact:
             task_id="t2",
         )
         h = ToolHandler(anima_dir=anima_dir, memory=memory, tool_registry=[])
-        result = h._handle_list_tasks({})
+        result = h._handle_list_tasks({"task_id": "t2"})
         item = json.loads(result)[0]
         assert item["original_instruction"] == "short"
 
