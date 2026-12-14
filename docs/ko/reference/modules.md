@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=0287cfb28941f224a046322ff3c07a5bf68c5d57b92cb694aca44ae579139f48 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=5902886e79f8095ced2e2fb5770b80e51356bbd87e79f3ae5036d8125d8a8455 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 # 모듈 목록
 
@@ -1031,7 +1031,7 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 280 | — |
+| `core.tooling.policy.schemas.task` | 278 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 102 | — |
 | `core.tooling.policy.surface` | 271 | — |
