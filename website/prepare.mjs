@@ -108,7 +108,7 @@ for (const name of ['kaito', 'hina', 'sora']) {
 }
 put(
   'index.md',
-  '---\nlayout: page\nhead:\n  - - meta\n    - http-equiv: refresh\n      content: "0; url=/ja/"\n---\n\n[日本語](/ja/) · [English](/en/) · [한국어](/ko/)\n',
+  '---\nlayout: page\nhead:\n  - - meta\n    - http-equiv: refresh\n      content: "0; url=./ja/"\n---\n\n[日本語](/ja/) · [English](/en/) · [한국어](/ko/)\n',
 )
 put('public/.nojekyll', '')
 put('.vitepress/sections.json', JSON.stringify(sections))

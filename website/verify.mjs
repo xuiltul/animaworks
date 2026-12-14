@@ -52,6 +52,8 @@ try {
       await request.abort()
     }
   })
+  await page.goto(origin + base)
+  await page.waitForURL(origin + base + 'ja/')
   for (const [i, lang] of languages.entries()) {
     await page.goto(origin + base + lang + '/', { waitUntil: 'networkidle' })
     await page.locator('.advance').click()
