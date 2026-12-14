@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/prompt.md -->
-<!-- i18n: source-sha256=40aeb69c6ff3739fec6248383b5f62ab1ea6a521566bce3258d4adc6ec28dd27 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=1383d64cb937181b63dc3d1c56643108606e15747685bb8bc098f189373ab001 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Building the system prompt
 
@@ -18,7 +18,7 @@ Runtime settings, permissions, tools, organization and response settings precede
 5. **Meta configuration** — emotion instructions during chat, and response rules for specific engines.
 6. **Current situation** — current time, `current_state.md`, recent resolution, priming, applicable human notifications, short-term memory.
 
-Group 3 gathers information that changes per turn. By treating the preceding groups as a stable prefix, the provider's prompt cache is easier to reuse. When the context window is small, some environment information and optional sections are omitted according to the prompt tier.
+Putting changing information last helps providers reuse a cached prefix. Small budgets can omit optional sections.
 
 ## Skills and tool guide
 

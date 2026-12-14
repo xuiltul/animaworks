@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # メッセージング
 
@@ -19,3 +19,5 @@ Anima 間のメッセージは `send_message` で宛先へ届ける。`intent` �
 `call_human` は人間への通知・確認依頼を送る経路である。セッションごとの確認キーを求めるモードがあり、実行時に発行されたキーを使って確認する。CLI / tool の利用方法は[CLI リファレンス](../reference/tool-cli.md)を参照する。
 
 外部へのメッセージ送信は設定した Slack、Chatwork、Discord の宛先に対応し、Zoom は会議の音声連携に利用する。channel の設定と個別連携手順は[連携ガイド](../integrations/index.md)を参照する。
+
+[会議参加と文字起こしの違い](../integrations/meetings.md)

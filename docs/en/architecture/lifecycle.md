@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/lifecycle.md -->
-<!-- i18n: source-sha256=d7c192cd9f539a0c0ddea724cc79608c33077c8e984c3fad725d8a2574a8a054 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=edfd856a85266810089a307db89e0fb5a8c9a6cec75b1b8c2d065245f62c4e2d generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Startup Triggers and Lifecycle
 
@@ -39,3 +39,17 @@ On first startup, `core/anima/bootstrap_state.py` checks the definition status o
 ## Design Decisions
 
 - **Cron is each Anima's internal clock.** It is not an organization-wide scheduler; just as a person has their own daily routines, each Anima has its own habits.
+
+## Choosing a trigger
+
+```mermaid
+flowchart TD
+    Start[Start work] -->|Incoming request| Inbox[Inbox]
+    Start -->|Check for changes| Heartbeat[Heartbeat]
+    Start -->|Scheduled report| Cron[Cron]
+    Inbox --> Runner[Task runner]
+    Heartbeat --> Runner
+    Cron --> Runner
+```
+
+Multiple triggers for the same report can duplicate work. [Choose one reporting condition](../guides/routine-work.md).

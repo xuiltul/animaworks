@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/enclave.md -->
-<!-- i18n: source-sha256=43d22463efb9e718e7ba08bafab461149512a1b81bd631a59c84cc9c64e053a0 generated=2026-11-29 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=b35f7e9a19033be63a62e573f02dbffdf43a79783bbb78de0d439d2a1d379856 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: f448d7b0
+> Confirmed commit: d6bad2fc4
 
 # Building and Operating an Enclave
 
@@ -11,15 +11,15 @@ An enclave is a mechanism that isolates Anima, which handles personal informatio
 
 ```mermaid
 flowchart LR
-    H[本体側 Anima] -->|enclave_ask| S[Unix ソケット]
-    S --> G[隔離側 gateway]
+    H[Host Anima] -->|enclave_ask| S[Unix socket]
+    S --> G[Isolated gateway]
     G --> A[entry anima]
-    A -->|enclave_records_search / get| D[(設定済み JSONL)]
-    A -->|取得結果| R[(隔離 raw ディレクトリ)]
-    A -->|回答| E[egress パイプライン]
-    E -->|検査済み facts| G
-    G -->|監査 ID と facts| H
-    E --> Q[(監査ログ)]
+    A -->|enclave_records_search / get| D[(Configured JSONL)]
+    A -->|Results| R[(Isolated raw directory)]
+    A -->|Answer| E[Egress pipeline]
+    E -->|Checked facts| G
+    G -->|Audit ID and facts| H
+    E --> Q[(Audit log)]
 ```
 
 On the isolated side, `enclave_records_search` and `enclave_records_get` read only configured datasets, save retrieved records and the full text of various tools to `raw_dir`, and return `raw_path`. Search results are stored in `records`, and single-record retrieval results in `record`. The default save location is `ANIMAWORKS_DATA_DIR/raw/YYYYMMDD`, with directory mode `0700` and file mode `0600`. Dataset paths are restricted to `ANIMAWORKS_DATA_DIR`. The host receives no JSONL contents, and the Web UI displays only the connection status and the number of successful and blocked operations for the current day.

@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/vision.md -->
-<!-- i18n: source-sha256=648d7564f35cd1ef72ce7d941f78e3e67170e7d1e96203125376a6cc080e6d6b generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=91167181dd0c26f616571f868b7d1a74078ae88f81dd49538d6eaae2afb9a2a5 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: 581e20f1
+> 확인한 커밋: d6bad2fc4
 
 # Digital Anima의 설계 이념
 
@@ -31,7 +31,7 @@ Anima는 대화 기록을 그대로 모두 읽는 것이 아니라, 필요에 �
 
 ## 적재적소의 모델 선택
 
-Anima마다 다른 모델과 실행 엔진을 선택할 수 있다. 현재의 실행 모드는 Claude Agent SDK의 `S`, Codex의 `C`, Grok Build의 `X`, Cursor Agent의 `D`, Gemini CLI의 `G`, LiteLLM을 사용하는 `A`이다. 모델 이름에서의 자동 해석에 더해, Anima 단위로 실행 모드를 설정할 수 있다. 상세 내용과 우선순위는 [모델 실행](architecture/execution.md)과 [설정 참조](reference/config.md)를 참조한다.
+역할마다 모델을 고를 수 있다. [모델 결정 순서](architecture/execution.md)와 [설정](reference/config.md)을 참조한다.
 
 강력한 모델만으로 조직을 구성하는 것이 아니라, 작업의 성격에 따라 능력·응답 시간·비용의 균형을 맞춘다. heartbeat나 cron에 다른 백그라운드 모델을 설정할 수도 있다.
 

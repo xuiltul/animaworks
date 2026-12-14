@@ -1,168 +1,61 @@
-# AnimaWorks Demo — Try It in 60 Seconds
+# Try the AnimaWorks demo
 
-**[日本語版はこちら](README.ja.md)**
+[AnimaWorks](../README.md) · [日本語ガイド](README.ja.md)
 
-Spin up a fully working AI office with 3 autonomous agents — no setup wizard, no configuration. Just the repository and an authenticated CLI.
+The demo starts with three days of fictional activity. New requests and scheduled work use a real model and count toward your subscription or API bill.
 
-The demo comes pre-loaded with 3 days of activity history, so you'll see a living organization from the moment you open the dashboard.
+## First run
 
-## Quick Start
+Install Git and [uv](https://docs.astral.sh/uv/). Sign in to Claude Code with `claude` or Codex with `codex login`. The demo checks for `ANTHROPIC_API_KEY` first, then Claude Code, then Codex.
 
-Run this from the **repository root** (after cloning with `scripts/setup.sh`, or `git clone` + `uv sync --all-extras`):
+If you haven't cloned the repository yet, run the following commands.
 
-```bash
-uv run animaworks demo
+```sh
+git clone https://github.com/xuiltul/animaworks.git
+cd animaworks
+uv sync --all-extras
 ```
 
-Open **http://localhost:18501** and you're in.
+From the repository root, launch the Japanese team from the animation.
 
-> **No API key needed** if you're already logged into **Claude Code** or **Codex** — authentication is detected automatically, in this order:
->
-> 1. `ANTHROPIC_API_KEY` (export it if you have one)
-> 2. **Claude Code** login (just log in with `claude`)
-> 3. **Codex** login (run `codex login`)
->
-> If none are available, the command prints a helpful guide and exits.
-
----
-
-## What You'll See
-
-When the dashboard loads, you'll find a 3-person team already at work:
-
-| Agent | Role | What They Do |
-|-------|------|-------------|
-| **Alex** | Product Manager (leader) | Sets priorities, delegates tasks, reviews progress |
-| **Kai** | Lead Engineer | Implements features, investigates technical issues |
-| **Nova** | Team Coordinator | Manages schedules, keeps communication flowing |
-
-Alex is in charge. Kai and Nova report to Alex. This hierarchy is fully functional — Alex can delegate tasks to them, check their status, and they report back autonomously.
-
-### Things to try
-
-- **Chat with Alex** — Ask about the team's progress or give a new directive
-- **Watch the Activity feed** — See agents communicating in real-time
-- **Check the Board** — #general channel has ongoing team discussions
-- **Open the 3D Workspace** — See characters sitting at desks and moving around
-- **Talk to Kai directly** — Ask him a technical question
-- **Wait 5 minutes** — Heartbeats fire and agents start acting on their own
-
-### Pre-loaded history
-
-The demo includes 3 days of simulated activity (auto-adjusted to today's date):
-
-- Activity logs showing past conversations and decisions
-- Current tasks in progress
-- Messages on the shared #general channel
-
-This means the dashboard won't be empty — you'll see a team with context, history, and ongoing work from the first moment.
-
----
-
-## Presets
-
-Four presets are available, combining language and personality style:
-
-| Preset | Language | Style | Characters |
-|--------|----------|-------|------------|
-| `en-business` (default) | English | Realistic professional | Alex, Kai, Nova |
-| `en-anime` | English | Anime-inspired casual | Alex, Kai, Nova |
-| `ja-business` | Japanese | Realistic professional | Kaito, Sora, Hina |
-| `ja-anime` | Japanese | Anime-style casual | Kaito, Sora, Hina |
-
-Switch presets with the `--preset` flag:
-
-```bash
-uv run animaworks demo --preset ja-anime
+```sh
+uv run --no-sync animaworks demo --preset ja-anime --host 127.0.0.1 --data-dir ~/.animaworks-demo-ja-anime
 ```
 
-> **Note:** The preset is applied on first run only. To switch presets, stop the server and re-run with `--reset`:
->
-> ```bash
-> uv run animaworks demo --reset --preset ja-business
-> ```
+[Open the demo](http://127.0.0.1:18501). If the port is busy, append `--port 18502` to the command and use the same port in your browser. For an English workspace, use the [English preset](#choose-a-team) below.
 
----
+## Give Kaito a task
 
-## Data & Reset
+| Kaito · Product manager | Hina · Assistant | Sora · Lead engineer |
+|:---:|:---:|:---:|
+| ![Kaito](presets/ja-anime/assets/kaito/avatar_chibi.png) | ![Hina](presets/ja-anime/assets/hina/avatar_chibi.png) | ![Sora](presets/ja-anime/assets/sora/avatar_chibi.png) |
+| Delegates and gathers decisions | Checks the user experience | Investigates technical risks |
 
-Demo data lives in **`~/.animaworks-demo`** — separate from your production `~/.animaworks`, so it never interferes with a real install. It uses port **18501** (one above the default 18500).
+Send this to Kaito. For the English team, address Alex and replace Hina and Sora with Nova and Kai.
 
-To start completely fresh, pass `--reset` — it wipes the demo data directory and re-initializes:
+> We want people to resend saved text without changing it. Ask Hina what users will want to check and Sora what we should test. Wait for both replies, then bring me one decision. Just a proposal, please. Don't edit code or contact anyone outside the team.
 
-```bash
-uv run animaworks demo --reset
+1. Look at the **activity feed**. Check timestamps to distinguish new work from sample history.
+2. Check the **task board** for owners and progress. If the manager answers directly, ask for separate assignments and each person's findings.
+3. Return to **chat**. Say “Let people preview the text before resending.” Ask how each teammate's feedback changed the plan.
+
+## Choose a team
+
+| Preset | Language and style | Team |
+|---|---|---|
+| `ja-anime` | Japanese, illustrated | Kaito / Hina / Sora |
+| `ja-business` | Japanese, realistic | Kaito / Hina / Sora |
+| `en-anime` | English, illustrated | Alex / Nova / Kai |
+| `en-business` (default) | English, realistic | Alex / Nova / Kai |
+
+Press Ctrl+C in the terminal to stop the demo. To try the English team without changing the first workspace, use a different directory.
+
+```sh
+uv run --no-sync animaworks demo --preset en-business --host 127.0.0.1 --data-dir ~/.animaworks-demo-en-business
 ```
 
----
+The first launch copies the settings and artwork. Subsequent launches reuse the same data, including the portraits. Choose an unused directory to try new artwork without losing your history. The default directory is `~/.animaworks-demo`. **The `--reset` option deletes the entire initialized directory you select.**
 
-## How the Demo Works
+[Start your own team](../README.md) · [Delegation](../docs/en/architecture/tasks.md) · [Schedules](../docs/en/architecture/lifecycle.md) · [Permissions](../docs/en/security.md)
 
-On first launch, the `animaworks demo` command:
-
-1. Initializes the AnimaWorks runtime
-2. Creates 3 agents from the selected preset's character sheets
-3. Applies preset-specific configuration (heartbeat interval, locale, etc.)
-4. Copies pre-built character assets (avatars)
-5. Loads 3 days of example activity data with auto-adjusted timestamps
-6. Detects your authentication and starts the server
-
-Subsequent launches skip initialization and reuse the existing data in `~/.animaworks-demo`.
-
-### Autonomous Behavior
-
-Once running, the agents operate autonomously:
-
-- **Heartbeat** — Every 5 minutes (demo interval), each agent reviews their situation and decides what to do
-- **Cron tasks** — Scheduled tasks defined per agent (daily summaries, monitoring, etc.)
-- **Delegation chains** — Alex delegates to Kai/Nova, they execute and report back
-- **Board activity** — Agents post updates to shared channels
-
-You don't need to do anything — just watch. Or jump in and give them new instructions.
-
----
-
-## Troubleshooting
-
-### No authentication found
-
-You need one of `ANTHROPIC_API_KEY`, a **Claude Code** login, or a **Codex** login. Log in with `codex login` (or `claude`), or export your key:
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-uv run animaworks demo
-```
-
-### Port 18501 already in use
-
-Another service is using that port. Stop it, or pass `--port` to use a different one:
-
-```bash
-uv run animaworks demo --port 9000   # access via http://localhost:9000
-```
-
-### Agents aren't responding
-
-- Verify your authentication is valid (test your key at [console.anthropic.com](https://console.anthropic.com/), or re-run `codex login`)
-- Check that your account has API credits available
-
-### Want to reset everything
-
-```bash
-uv run animaworks demo --reset
-```
-
----
-
-## Next Steps
-
-Ready to build your own AI organization?
-
-- **Full install** — Run `uv run animaworks start` from the repository root to launch the setup wizard for your own team
-- **Create your own agents** — Write a character sheet in Markdown and the framework does the rest
-- **Add more LLMs** — AnimaWorks supports Claude, GPT, Gemini, local models, and more
-- **Explore the docs** — [Design Philosophy](../docs/vision.md) · [Memory System](../docs/memory.md) · [Security](../docs/security.md)
-
----
-
-*This demo is part of [AnimaWorks](https://github.com/xuiltul/animaworks) — an open-source framework for building autonomous AI organizations.*
+[Build your first team](../docs/en/guides/first-team.md) · [Hand off and verify work](../docs/en/guides/handoffs.md) · [Schedule recurring work](../docs/en/guides/routine-work.md)

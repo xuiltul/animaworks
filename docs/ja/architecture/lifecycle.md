@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # 起動トリガーとライフサイクル
 
@@ -36,3 +36,17 @@ heartbeat の基本間隔は全体設定で 30 分が既定であり、`status.j
 ## 設計判断
 
 - **cron は各 Anima の内部時計である。** 組織全体のスケジューラーではなく、人が自分の日課を持つのと同じく、各 Anima が自分の習慣として持つ。
+
+## どこに仕事を書くか
+
+```mermaid
+flowchart TD
+    Start[Start work] -->|Incoming request| Inbox[Inbox]
+    Start -->|Check for changes| Heartbeat[Heartbeat]
+    Start -->|Scheduled report| Cron[Cron]
+    Inbox --> Runner[Task runner]
+    Heartbeat --> Runner
+    Cron --> Runner
+```
+
+同じ報告を複数の契機に書くと重複しやすい。[定期業務の実習](../guides/routine-work.md)で報告条件を一つに絞る。

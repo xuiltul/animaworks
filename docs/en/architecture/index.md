@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/index.md -->
-<!-- i18n: source-sha256=18da910af6fa2d8159875d19dec5df901e0d3af2207b6c79d7b4b968ac8a1571 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=fbd7cf225014edb4654f1a16173201b060215e3b07e5f46dd1d4ee9d520b329c generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Architecture
 
@@ -9,18 +9,18 @@ AnimaWorks consists of a server that provides an HTTP API and Web UI, a supervis
 
 ```mermaid
 flowchart TD
-    UI[Web UI / CLI] <--> Server[server: API・WebSocket]
+    UI[Web UI / CLI] <--> Server[server: API / WebSocket]
     Server --> Supervisor[Process Supervisor]
     Supervisor <-->|IPC: Unix socket / loopback TCP| Root[Anima root process]
-    Root --> Scheduler[Scheduler・inbox dispatch]
-    Root -->|IPC v2| Runner[分離された task runner]
-    Runner -->|HTTP service URLs| Memory[記憶・ベクトルサービス]
+    Root --> Scheduler[Scheduler / inbox dispatch]
+    Root -->|IPC v2| Runner[Isolated task runner]
+    Runner -->|HTTP service URLs| Memory[Memory and vector services]
     Root --> Memory
     Root --> Store[(Anima memory store)]
-    Runner --> Engine[Execution 中間層]
-    Engine --> Engines[Claude / Codex / Grok / Cursor / Gemini / LiteLLM]
+    Runner --> Engine[Execution layer]
+    Engine --> Engines[Claude / Codex / Grok / Cursor / Gemini / Antigravity / LiteLLM]
     Memory --> Store
-    Runner --> Tasks[(共有 TaskStore)]
+    Runner --> Tasks[(Shared TaskStore)]
     Server --> Tasks
 ```
 

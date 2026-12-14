@@ -1,11 +1,11 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/execution.md -->
-<!-- i18n: source-sha256=dc706c803aa27d2b8b296c056e63e9b928e46ad6c645d16d576bde53c3d44278 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=f7e1d78cc83b5ccfdf03228d3fd17438da9ced2cf5808bcdfcbc918b1477ba3e generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Model Execution
 
-Resolve the execution mode from the model name and per-anima configuration, then pass it to the SDK, CLI, or API call for each engine. S, C, X, D, and G use dedicated engines, while A runs API models through LiteLLM.
+S, C, X, D, G and Y use dedicated engines. A calls APIs through LiteLLM.
 
 ## Execution Modes
 
@@ -16,6 +16,7 @@ Resolve the execution mode from the model name and per-anima configuration, then
 | X | `grok/*` | Grok Build CLI | Grok CLI authentication | Standardizes events and execution results via the CLI's ACP stream. |
 | D | `cursor/*` | Cursor Agent CLI | Cursor CLI login information | Uses the CLI's session and tool execution. |
 | G | `gemini/*` | Gemini CLI | Google-side CLI authentication | Treats CLI execution results as common events. |
+| Y | `agy/*` | Antigravity CLI | agy CLI | stream-json + MCP |
 | A | `openai/*`, `azure/*`, `bedrock/*`, `google/*`, `vertex_ai/*`, etc. | LiteLLM loop | Provider API key or cloud credentials | Executes LiteLLM's function/tool call via AnimaWorks' handler. |
 
 The resolution order from the model name is: explicit per-anima specification in `status.json`, model-specific fallback in `models.json` and `config.json`, and the default pattern in `core/config/model_mode.py`. Models that match none of these resolve to A. See the [configuration reference](../reference/config.md) for individual configuration items.
@@ -30,7 +31,7 @@ In addition to the main model, `fallback_model` or `fallback_models` can be spec
 
 ## Context Management
 
-Context compression methods differ by engine. S saves a baseline amount of conversation to track changes, using the SDK's compression features and idle-time compression. C discards the current thread at a threshold and starts a new thread. X and D record the number of resume turns, rotating sessions every 10 turns. A summarizes the conversation when approaching input limits or on overflow, then retries with shortened history. G follows the dedicated CLI's session behavior and does not perform common session persistence with turn limits.
+An episode summary carries context into the next conversation. History is compressed during processing when it exceeds the budget. Engines also manage their own sessions.
 
 The default per-anima context threshold is 0.50, and the absolute ceiling is 0.75. The default compaction token threshold for task execution is 0, with a default maximum count of 6. Model-specific compaction thresholds can also be specified in `models.json`.
 

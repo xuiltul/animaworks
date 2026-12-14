@@ -1,8 +1,8 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # モデル実行
 
-モデル名と per-anima の設定から実行モードを解決し、エンジンごとの SDK、CLI、または API 呼び出しに渡す。S、C、X、D、G は専用エンジンを使い、A は LiteLLM を通じて API モデルを実行する。
+S、C、X、D、G、Y は専用エンジンを使い、A は LiteLLM を通じて API を呼ぶ。
 
 ## 実行モード
 
@@ -13,6 +13,7 @@
 | X | `grok/*` | Grok Build CLI | Grok CLI の認証 | CLI の ACP stream を介し、イベントと実行結果を共通化する。 |
 | D | `cursor/*` | Cursor Agent CLI | Cursor CLI のログイン情報 | CLI の session と tool 実行を利用する。 |
 | G | `gemini/*` | Gemini CLI | Google 側の CLI 認証 | CLI の実行結果を共通イベントとして扱う。 |
+| Y | `agy/*` | Antigravity CLI | agy CLI | stream-json + MCP |
 | A | `openai/*`、`azure/*`、`bedrock/*`、`google/*`、`vertex_ai/*` など | LiteLLM loop | provider の API key または cloud credential | LiteLLM の function/tool call を AnimaWorks の handler で実行する。 |
 
 モデル名からの解決順は、`status.json` の明示的な per-anima 指定、`models.json`、`config.json` のモデル別 fallback、`core/config/model_mode.py` の既定パターンである。いずれにも一致しないモデルは A に解決される。個別の設定項目は[設定リファレンス](../reference/config.md)を参照する。
@@ -27,7 +28,7 @@ watchdog は engine event が 1200 秒間届かなかった場合に idle と判
 
 ## コンテキストの管理
 
-コンテキストの圧縮方法はエンジンごとに異なる。S は会話の基準量を保存して変化を追跡し、SDK の圧縮機能と idle 時の圧縮を利用する。C は閾値で現在の thread を破棄して新しい thread を開始する。X と D は再開 turn 数を記録し、10 turn で session をローテーションする。A は入力上限への接近や overflow 時に会話を要約し、短縮した履歴で再試行する。G は専用 CLI の session 動作に従い、共通の turn 制限付き session 保存は行わない。
+次回の会話にはエピソード要約を引き継ぐ。処理中の圧縮は履歴が予算を超えた場合に行う。エンジン独自のセッション管理は別に働く。
 
 per-anima の context threshold の既定値は 0.50、absolute ceiling は 0.75 である。タスク実行向けの compaction token threshold は 0 が既定で、上限回数の既定値は 6 である。モデル別の compaction threshold は `models.json` でも指定できる。
 

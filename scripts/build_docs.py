@@ -1,184 +1,95 @@
 #!/usr/bin/env python3
+"""Build the allowlisted VitePress site, or check the public documentation."""
 
-# AnimaWorks - Digital Anima Framework
-# Copyright (C) 2026 AnimaWorks Authors
-# SPDX-License-Identifier: Apache-2.0
-"""docs/ ディレクトリを走査して mkdocs.yml の nav を自動生成し、mkdocs build を実行する。
-
-Usage:
-    ./scripts/build_docs.py             # nav更新 + ビルド
-    ./scripts/build_docs.py --dry-run   # nav更新のみ（ビルドしない）
-    ./scripts/build_docs.py --diff      # 差分表示のみ（変更しない）
-"""
 from __future__ import annotations
 
+import argparse
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DOCS_DIR = PROJECT_ROOT / "docs"
-MKDOCS_YML = PROJECT_ROOT / "mkdocs.yml"
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "website"
+# Each entry ties an implementation boundary to the article that explains it.
+TOPICS = [
+    ("実行モード", "core/config/model_mode.py core/execution", "architecture/execution", "7モードとモデル解決順"),
+    ("記憶と検索", "core/memory core/prompt core/activity", "memory/index", "検索と自動で渡す情報の区別"),
+    ("定期業務", "core/runtime", "architecture/lifecycle", "受信・定期確認・時刻指定"),
+    ("待機と再開", "core/tasks", "architecture/tasks", "解除条件と再投入"),
+    ("組織", "core/org", "guides/first-team", "直属関係と委任先"),
+    ("連絡", "core/messaging", "architecture/messaging", "直接連絡と共有先"),
+    ("会議", "deploy/meeting", "integrations/meetings", "参加環境と文字起こし"),
+    ("権限", "core/trust.py core/tooling/policy", "security", "情報の由来と実行権限"),
+    ("運用", "cli", "operations/recovery", "状態の確認と再実行の判断"),
+    ("リファレンス", "server/routes scripts/gen_reference.py", "reference/api", "経路ごとの表と GET・HEAD"),
+]
 
 
-# ── Title Extraction ──────────────────────────────────────
-
-def _extract_title(md_path: Path) -> str:
-    """Markdown ファイルから最初の # 見出しを抽出する。"""
-    try:
-        with open(md_path, encoding="utf-8") as f:
-            for line in f:
-                m = re.match(r"^#\s+(.+)", line)
-                if m:
-                    return m.group(1).strip()
-    except (OSError, UnicodeDecodeError):
-        pass
-    # フォールバック: ファイル名からタイトル生成
-    stem = md_path.stem
-    stem = re.sub(r"^\d{8}_", "", stem)
-    stem = re.sub(r"^\d{4}-\d{2}-\d{2}_", "", stem)
-    return stem.replace("_", " ").replace("-", " ")
+def review() -> None:
+    print("## 実装と文書の対応表\n")
+    print("直近7日間に変更された実装を数え、見直す記事の候補を示す。件数は重複を除いたファイル数。\n")
+    print("| 領域 | 実装 | 記事 | 確認する内容 | 変更数 |")
+    print("|---|---|---|---|---:|")
+    for topic, paths, article, detail in TOPICS:
+        changed = subprocess.check_output(
+            ["git", "log", "--since=7 days ago", "--name-only", "--pretty=format:", "--", *paths.split()],
+            cwd=ROOT,
+            text=True,
+        )
+        count = len(set(changed.splitlines()) - {""})
+        print(f"| {topic} | `{paths}` | `docs/ja/{article}.md` | {detail} | {count} |")
 
 
-# ── Nav Tree Builder ──────────────────────────────────────
+def check() -> None:
+    sys.path.insert(0, str(ROOT))
+    from cli.parser import build_parser
+    from core.config.model_mode import CANONICAL_MODES
 
-def _build_nav_tree(base_dir: Path, rel_to: Path) -> list[dict]:
-    """ディレクトリを再帰的に走査して nav ツリーを構築する。"""
-    if not base_dir.is_dir():
-        return []
-
-    entries: list[dict] = []
-    files = sorted(
-        [f for f in base_dir.iterdir() if f.is_file() and f.suffix == ".md"],
-        key=lambda p: p.name.lower(),
-    )
-    dirs = sorted(
-        [d for d in base_dir.iterdir() if d.is_dir()],
-        key=lambda p: p.name.lower(),
-    )
-
-    # index.md を先頭に配置
-    for f in files:
-        if f.name == "index.md":
-            title = _extract_title(f)
-            entries.append({title: str(f.relative_to(rel_to))})
-            break
-
-    # その他の .md ファイル
-    for f in files:
-        if f.name == "index.md":
-            continue
-        title = _extract_title(f)
-        entries.append({title: str(f.relative_to(rel_to))})
-
-    # サブディレクトリ
-    for d in dirs:
-        children = _build_nav_tree(d, rel_to)
-        if children:
-            entries.append({d.name + "/": children})
-
-    return entries
+    parser = build_parser()
+    seen = set()
+    for _, paths, key, _ in TOPICS:
+        for item in paths.split() + [f"docs/ja/{key}.md"]:
+            if not (ROOT / item).exists():
+                raise ValueError(item)
+    for lang in ("ja", "en", "ko"):
+        root = ROOT / "docs" / lang
+        execution = (root / "architecture/execution.md").read_text()
+        modes = set(re.findall(r"^\| ([A-Z]) \|", execution, re.M))
+        if modes != CANONICAL_MODES:
+            raise ValueError(f"{lang} execution modes differ: {modes ^ CANONICAL_MODES}")
+        for file in root.rglob("*.md"):
+            text = file.read_text()
+            for src in re.findall(r"`((?:core|server|cli|scripts|templates)/[\w/_.-]+\.py)`", text):
+                if not (ROOT / src).is_file():
+                    raise ValueError(f"{file}: missing {src}")
+            for block in re.findall(r"^```(?:sh|bash|shell)\n(.*?)^```", text, re.M | re.S):
+                for line in block.replace("\\\n", " ").splitlines():
+                    cmd = re.match(r"^(?:uv run (?:--no-sync )?)?animaworks (.+)", line.strip())
+                    if cmd and cmd[1] not in seen:
+                        # Parse only. Never dispatch commands found in Markdown.
+                        parser.parse_args(shlex.split(cmd[1], comments=True))
+                        seen.add(cmd[1])
+    if not seen:
+        raise ValueError("No CLI examples found")
+    print(f"Verified {len(seen)} distinct CLI examples and {len(CANONICAL_MODES)} execution modes.")
 
 
-# ── YAML Generation ───────────────────────────────────────
-
-def _yaml_quote(s: str) -> str:
-    """YAML 特殊文字を含む文字列をクォートする。"""
-    if re.search(r"[:\[\]{}#&*!|>'\"%@`]", s):
-        escaped = s.replace("\\", "\\\\").replace('"', '\\"')
-        return f'"{escaped}"'
-    return s
-
-
-def _nav_to_yaml_lines(nav: list[dict], indent: int = 2) -> list[str]:
-    """nav ツリーを YAML テキスト行に変換する。"""
-    lines: list[str] = []
-    prefix = " " * indent
-
-    for entry in nav:
-        for title, value in entry.items():
-            quoted_title = _yaml_quote(title)
-            if isinstance(value, str):
-                lines.append(f"{prefix}- {quoted_title}: {value}")
-            elif isinstance(value, list):
-                lines.append(f"{prefix}- {quoted_title}:")
-                lines.extend(_nav_to_yaml_lines(value, indent + 4))
-
-    return lines
-
-
-# ── mkdocs.yml Update ────────────────────────────────────
-
-def _replace_nav_section(original: str, nav_lines: list[str]) -> str:
-    """mkdocs.yml テキスト内の nav セクションのみを置換する。"""
-    nav_text = "nav:\n" + "\n".join(nav_lines) + "\n"
-
-    # nav: セクション開始位置
-    nav_match = re.search(r"^nav:\s*\n", original, re.MULTILINE)
-    if not nav_match:
-        # nav がなければ先頭に追加
-        return nav_text + "\n" + original
-
-    # 次のトップレベルキー (インデントなしの非空行) を探す
-    after_nav = original[nav_match.end():]
-    next_key = re.search(r"^\S", after_nav, re.MULTILINE)
-
-    if next_key:
-        end_pos = nav_match.end() + next_key.start()
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--check", action="store_true", help="Validate code references, modes and CLI syntax")
+    action.add_argument("--dry-run", action="store_true", help="Prepare public Markdown and diagrams only")
+    action.add_argument("--diff", action="store_true", help="Print a seven-day implementation review")
+    args = parser.parse_args()
+    if args.diff:
+        review()
+    elif args.check:
+        check()
     else:
-        end_pos = len(original)
-
-    return original[: nav_match.start()] + nav_text + "\n" + original[end_pos:]
-
-
-# ── Main ─────────────────────────────────────────────────
-
-def main() -> int:
-    diff_only = "--diff" in sys.argv
-    dry_run = "--dry-run" in sys.argv or diff_only
-
-    # nav ツリー構築
-    nav = _build_nav_tree(DOCS_DIR, DOCS_DIR)
-    nav_lines = _nav_to_yaml_lines(nav)
-
-    original = MKDOCS_YML.read_text(encoding="utf-8")
-    updated = _replace_nav_section(original, nav_lines)
-
-    if diff_only:
-        if original == updated:
-            print("nav is up to date.")
-        else:
-            # 簡易 diff 表示
-            old_lines = original.splitlines()
-            new_lines = updated.splitlines()
-            import difflib
-
-            diff = difflib.unified_diff(
-                old_lines, new_lines, fromfile="mkdocs.yml (current)", tofile="mkdocs.yml (generated)", lineterm=""
-            )
-            for line in diff:
-                print(line)
-        return 0
-
-    # mkdocs.yml 書き込み
-    MKDOCS_YML.write_text(updated, encoding="utf-8")
-    file_count = sum(1 for line in nav_lines if not line.rstrip().endswith(":"))
-    print(f"nav updated: {file_count} files")
-
-    if dry_run:
-        print("(dry-run: skipping mkdocs build)")
-        return 0
-
-    # mkdocs build
-    result = subprocess.run(["mkdocs", "build"], cwd=PROJECT_ROOT, capture_output=True, text=True)
-    if result.returncode != 0:
-        print(f"mkdocs build failed:\n{result.stderr}", file=sys.stderr)
-        return 1
-
-    print("mkdocs build completed")
-    return 0
+        subprocess.run(["npm", "run", "prepare:docs" if args.dry_run else "build"], check=True, cwd=SITE)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

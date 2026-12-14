@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # 機能概観
 
@@ -14,7 +14,7 @@ Anima は定義ファイルと状態を持ち、chat、受信メッセージ、h
 
 ## マルチモデル実行
 
-モデル名と per-anima 設定から6種類の実行モードを選び、SDK、CLI、または API で呼び出す。エンジンと fallback の概要は[モデル実行](architecture/execution.md)にまとめている。
+モデル名と個別設定から[実行モード](architecture/execution.md)を選ぶ。
 
 ## 組織
 
@@ -30,7 +30,7 @@ Anima 間の DM、共有 Board、外部サービス経由の連絡を扱う。In
 
 ## スキルとツール
 
-MCP は trigger に応じて利用可能なツールを絞り、Anima ごとのスキル catalog は依頼に合わせて選択する。prompt と tool guide の構成は[prompt 構築](architecture/prompt.md)、`animaworks-tool` の引数は[ツール CLI リファレンス](reference/tool-cli.md)を参照する。
+起動のきっかけによって使えるツールが変わる。スキルは必要時に検索し、有効化したスレッドで使う。[プロンプトの構成](architecture/prompt.md)と[ツールの引数](reference/tool-cli.md)を参照。
 
 ## Web UI
 
@@ -62,4 +62,4 @@ server と supervisor が Anima root、task runner の起動、通信、再起�
 
 ## MCP
 
-MCP の許可リスト `MCP_TOOL_NAMES` とトリガー・役割に応じた `resolve_tool_surface` は `core/tooling/surface.py` に集約されている。実際に公開される一覧はトリガーと Anima の実行条件によって異なる。
+MCP の許可リスト `MCP_TOOL_NAMES` とトリガー・役割に応じた `resolve_tool_surface` は `core/tooling/policy/surface.py` に集約されている。実際に公開される一覧はトリガーと Anima の実行条件によって異なる。

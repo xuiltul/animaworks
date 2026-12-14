@@ -50,22 +50,21 @@ adjust_file() {
         return
     fi
     # Two-pass replacement to avoid cascade (e.g. D3→TODAY then TODAY→YESTERDAY)
-    sed -i \
+    sed \
         -e "s/${ORIG_D10}/__PLACEHOLDER_D10__/g" \
         -e "s/${ORIG_D5}/__PLACEHOLDER_D5__/g" \
         -e "s/${ORIG_D4}/__PLACEHOLDER_D4__/g" \
         -e "s/${ORIG_D3}/__PLACEHOLDER_D3__/g" \
         -e "s/${ORIG_D2}/__PLACEHOLDER_D2__/g" \
         -e "s/${ORIG_D1}/__PLACEHOLDER_D1__/g" \
-        "$file"
-    sed -i \
         -e "s/__PLACEHOLDER_D10__/${WEEK_LATER}/g" \
         -e "s/__PLACEHOLDER_D5__/${DAY_AFTER}/g" \
         -e "s/__PLACEHOLDER_D4__/${TOMORROW}/g" \
         -e "s/__PLACEHOLDER_D3__/${TODAY}/g" \
         -e "s/__PLACEHOLDER_D2__/${YESTERDAY}/g" \
         -e "s/__PLACEHOLDER_D1__/${DAY_BEFORE}/g" \
-        "$file"
+        "$file" > "$file.adjusted"
+    mv "$file.adjusted" "$file"
 }
 
 rename_and_adjust() {
@@ -104,6 +103,7 @@ for char_dir in "$EXAMPLES_DIR"/*/; do
     rename_and_adjust "$char_dir/episodes" "md"
     rename_and_adjust "$char_dir/knowledge" "md"
 
+    adjust_file "$char_dir/state/current_state.md"
     adjust_file "$char_dir/state/current_task.md"
     adjust_file "$char_dir/state/conversation.json"
     adjust_file "$char_dir/state/task_queue.jsonl"

@@ -530,11 +530,17 @@ def extract_api() -> tuple[str, Any, list[str]]:
         "",
         "FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルートから生成しています。",
         "",
-        "| メソッド | パス | 認証区分 | 概要 | 定義位置 |",
-        "|---|---|---|---|---|",
     ]
     for source_file in sorted(groups):
-        lines.extend(["", f"## `{source_file}`", ""])
+        lines.extend(
+            [
+                "",
+                f"## `{source_file}`",
+                "",
+                "| メソッド | パス | 認証区分 | 概要 | 定義位置 |",
+                "|---|---|---|---|---|",
+            ]
+        )
         for item in groups[source_file]:
             lines.append(
                 f"| {item['method']} | `{item['path']}` | {item['auth']} | {_markdown_cell(item['description'])} | `{item['source']}` |"

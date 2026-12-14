@@ -1,11 +1,11 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/activity-log.md -->
-<!-- i18n: source-sha256=79f543a7c8e5b8a683d0ba6b2184927f6350431ed966bd2ffeea5a2991768cf6 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=ad8f3019d84b0a0b9d8f556b4bd3c74e0a08a92384cc02353589afc3ff1aed3d generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: 193a5e72
+> Confirmed commit: d6bad2fc4
 
 # Activity Log
 
-`core/memory/activity/` records Anima's messages, executions, memory operations, and more in chronological order. The public API is `core/memory/activity/logger.py`'s `ActivityLogger`, and records are appended to `{anima_dir}/activity_log/{date}.jsonl`.
+`core/activity/` records Anima's messages, executions, memory operations, and more in chronological order. The public API is `core/activity/logger.py`'s `ActivityLogger`, and records are appended to `{anima_dir}/activity_log/{date}.jsonl`.
 
 ## Entries
 
@@ -16,9 +16,9 @@ There is no closed enum for event types; the caller records them according to th
 | Category | Event Examples |
 |---|---|
 | Conversation and communication | `message_received`, `response_sent`, `message_sent`, `channel_post`, `channel_read`, `human_notify`, `human_reply` |
-| Execution and status | `tool_use`, `tool_result`, `error`, `heartbeat_start`, `heartbeat_end`, `heartbeat_reflection`, `cron_executed`, `inbox_processing_start`, `inbox_processing_end` |
-| Memory and integration | `memory_write`, `issue_resolved`, `knowledge_outcome`, `knowledge_reconsolidated`, `procedure_reconsolidated`, `consolidation_start`, `consolidation_end` |
-| Tasks and skills | `task_created`, `task_updated`, `task_exec_start`, `task_exec_end`, `skill_auto_created`, `skill_autolearn_summary` |
+| Execution and status | `tool_use`, `tool_result`, `error`, `heartbeat_start`, `heartbeat_end`, `cron_executed`, `inbox_processing_start`, `inbox_processing_end` |
+| Memory and integration | `memory_write`, `issue_resolved`, `knowledge_outcome`, `consolidation_start`, `consolidation_end` |
+| Tasks and skills | `task_created`, `task_updated`, `task_exec_start`, `task_exec_end`, `task_wait_resumed` |
 
 Old `dm_sent` and `dm_received` are treated as `message_sent` and `message_received`, respectively, at load time.
 

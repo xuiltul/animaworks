@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/security.md -->
-<!-- i18n: source-sha256=ee45e223668f7d5fc4077d6187f1bf3e606e8dafa0fca4557bf71e7ad61943c6 generated=2026-11-10 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=c6acb1c66574ddb9e3ef3b64f8f6cc7f642306a4622645c92dd4d55a0f612596 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: 581e20f1
+> 확인한 커밋: d6bad2fc4
 
 # 보안
 
@@ -15,7 +15,7 @@ AnimaWorks는 외부 입력을 명령으로 신뢰하지 않으며, 권한 경�
 
 ## 신뢰 경계와 데이터의 출처
 
-`core/execution/_sanitize.py`이 출처에서 신뢰도를 해결한다. 출처의 연쇄가 있는 경우, 연쇄상의 가장 낮은 신뢰도를 이어받는다. 알 수 없는 출처도 낮은 쪽으로 분류하고, 출처를 생략한 데이터를 신뢰된 것으로 간주하지 않는다.
+`core/trust.py`이 출처에서 신뢰도를 해결한다. 출처의 연쇄가 있는 경우, 연쇄상의 가장 낮은 신뢰도를 이어받는다. 알 수 없는 출처도 낮은 쪽으로 분류하고, 출처를 생략한 데이터를 신뢰된 것으로 간주하지 않는다.
 
 | 신뢰도 | 출처의 예 | 취급 |
 |---|---|---|
@@ -37,7 +37,7 @@ AnimaWorks는 외부 입력을 명령으로 신뢰하지 않으며, 권한 경�
 
 ### Bash 명령
 
-`core/tooling/command_policy.py`의 순수 함수 `evaluate_command`이 명령을 일원 판정한다. ToolHandler, Claude Agent SDK hook, Codex hook은 같은 정책을 호출한다. 평가에는 셸 인젝션 감지, 모든 Anima 공통의 금지 규칙, 재귀 검색 가드(Layer 2.6), Anima별 deny와 allowlist, 경로 트래버설 검사, 다른 Anima 디렉터리에 대한 쓰기 방지가 포함된다. 재귀 검색 가드는 런타임 전체나 대규모 로그 영역을 일괄 스캔하는 조작을 거부하고, 대상을 좁힌 검색을 유도한다.
+`core/tooling/policy/command_policy.py`의 순수 함수 `evaluate_command`이 명령을 일원 판정한다. ToolHandler, Claude Agent SDK hook, Codex hook은 같은 정책을 호출한다. 평가에는 셸 인젝션 감지, 모든 Anima 공통의 금지 규칙, 재귀 검색 가드(Layer 2.6), Anima별 deny와 allowlist, 경로 트래버설 검사, 다른 Anima 디렉터리에 대한 쓰기 방지가 포함된다. 재귀 검색 가드는 런타임 전체나 대규모 로그 영역을 일괄 스캔하는 조작을 거부하고, 대상을 좁힌 검색을 유도한다.
 
 공통 정책을 읽을 수 없는 경우, 호출자도 오류로 거부한다. 실행 엔진을 바꿔도 판정이 달라지지 않게 한다.
 
@@ -96,3 +96,16 @@ AnimaWorks는 외부 입력을 명령으로 신뢰하지 않으며, 권한 경�
 - [메시징](architecture/messaging.md)
 - [Anima의 파일](architecture/anima-files.md)
 - [프로세스 구성](architecture/process.md)
+
+## 자료와 실행 권한
+
+```mermaid
+flowchart LR
+    Input[External content] --> Origin[Track provenance]
+    Origin --> Read[Use as data]
+    Action[Proposed action] --> Policy{Permitted?}
+    Policy -->|No| Stop[Stop]
+    Policy -->|Yes| Run[Execute within scope]
+```
+
+회의 발언에 전송 요청이 있어도 권한이 부여되지는 않는다. 발언자와 수신자, 승인 범위를 확인한다.

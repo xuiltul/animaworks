@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/anima-files.md -->
-<!-- i18n: source-sha256=55b82aac73f8908843de4a8ce75c5ce2d5ac3323dfee2ee456625e5b71b0726d generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=4c3c1e14f104d256384a7bed8efc524909e635d02fc1de9ad52e7028ac335b6f generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인한 커밋: b304b7dc
+> 확인한 커밋: d6bad2fc4
 
 # Anima 파일
 
@@ -83,3 +83,15 @@ Anima의 장기 기억, 대화 기록, 스킬 등은 용도별 하위 디렉터�
 - **기억은 Markdown 파일로 보관한다.** AI가 자연스럽게 읽고 쓸 수 있으며 grep과도 잘 맞는다. JSON은 설정과 상태에만 사용한다.
 - **아카이브형 기억을 채택한다.** 최근 N건을 prompt에 넣는 절삭형 방식은 기억량에 한계가 생긴다. 필요한 내용을 검색해 떠올리는 아카이브형이라면 기억이 계속 늘어나도 괜찮다.
 - **권한은 시야를 제한하는 것이다.** 모르는 것이 있기에 다른 사람에게 묻는다. 모두가 모든 것을 볼 수 있다면 조직은 의미를 잃는다.
+
+## 역할과 작업의 저장 위치
+
+```mermaid
+flowchart TD
+    A[Anima] --> I[IDENTITY.md and SOUL.md]
+    A --> S[HEARTBEAT.md and cron.md]
+    A --> M[Knowledge and episodes]
+    A -->|Assigned work| T[(Shared TaskStore)]
+```
+
+역할을 바꿀 때 [조직 사례](../case-studies/team.md)를 참고하여 미완료 작업과 인수자를 확인한다.

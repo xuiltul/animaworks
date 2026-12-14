@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/process.md -->
-<!-- i18n: source-sha256=e6b11623e2b03592045b7e02748eaa29ee57557f00231db8bfd2f942f4b702d9 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=c5c90cc16dea6a9e59720a7e7a5f5d1600f4e5dcf41ba703c6ea4c813d71bfa0 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: b304b7dc
+> 확인한 커밋: d6bad2fc4
 
 # 프로세스 구성과 통신
 
@@ -9,11 +9,11 @@
 
 ```mermaid
 flowchart LR
-    Server[server / Process Supervisor] -->|起動・監視| Root[Anima root]
-    Server <-->|制御 IPC| Root
-    Root -->|IPC v2 の要求| Runner[task runner]
-    Runner -->|進捗・結果| Root
-    Runner -->|HTTP の記憶 URL| Memory[記憶サービス]
+    Server[server / Process Supervisor] -->|Start and monitor| Root[Anima root]
+    Server <-->|Control IPC| Root
+    Root -->|IPC v2 request| Runner[task runner]
+    Runner -->|Progress and results| Root
+    Runner -->|Memory URL over HTTP| Memory[Memory service]
 ```
 
 ## 시작 및 IPC

@@ -1,11 +1,11 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/activity-log.md -->
-<!-- i18n: source-sha256=79f543a7c8e5b8a683d0ba6b2184927f6350431ed966bd2ffeea5a2991768cf6 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=ad8f3019d84b0a0b9d8f556b4bd3c74e0a08a92384cc02353589afc3ff1aed3d generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: 193a5e72
+> 확인한 커밋: d6bad2fc4
 
 # 활동 로그
 
-`core/memory/activity/`은 Anima의 메시지, 실행, 메모리 작업 등을 시간 순서대로 기록한다. 공개 API는 `core/memory/activity/logger.py`의 `ActivityLogger`이며, 기록은 `{anima_dir}/activity_log/{date}.jsonl`에 추가된다.
+`core/activity/`은 Anima의 메시지, 실행, 메모리 작업 등을 시간 순서대로 기록한다. 공개 API는 `core/activity/logger.py`의 `ActivityLogger`이며, 기록은 `{anima_dir}/activity_log/{date}.jsonl`에 추가된다.
 
 ## 항목
 
@@ -16,9 +16,9 @@
 | 분류 | 이벤트 예 |
 |---|---|
 | 대화·통신 | `message_received`, `response_sent`, `message_sent`, `channel_post`, `channel_read`, `human_notify`, `human_reply` |
-| 실행·상태 | `tool_use`, `tool_result`, `error`, `heartbeat_start`, `heartbeat_end`, `heartbeat_reflection`, `cron_executed`, `inbox_processing_start`, `inbox_processing_end` |
-| 메모리·통합 | `memory_write`, `issue_resolved`, `knowledge_outcome`, `knowledge_reconsolidated`, `procedure_reconsolidated`, `consolidation_start`, `consolidation_end` |
-| 작업·스킬 | `task_created`, `task_updated`, `task_exec_start`, `task_exec_end`, `skill_auto_created`, `skill_autolearn_summary` |
+| 실행·상태 | `tool_use`, `tool_result`, `error`, `heartbeat_start`, `heartbeat_end`, `cron_executed`, `inbox_processing_start`, `inbox_processing_end` |
+| 메모리·통합 | `memory_write`, `issue_resolved`, `knowledge_outcome`, `consolidation_start`, `consolidation_end` |
+| 작업·스킬 | `task_created`, `task_updated`, `task_exec_start`, `task_exec_end`, `task_wait_resumed` |
 
 오래된 `dm_sent`와 `dm_received`은 읽을 때 각각 `message_sent`, `message_received`로 처리된다.
 
