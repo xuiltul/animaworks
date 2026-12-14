@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: f25c93019a1e67a9f359705a8c2d911b7bf39eec4085d8e2ea2b46f0cda89b80 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: a227681265b3e531b6bd768815c758b70cb565ed63bb81ce630a8e7fdbc1a561 -->
 
 # モジュール一覧
 
@@ -1031,7 +1031,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 280 | — |
+| `core.tooling.policy.schemas.task` | 278 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 102 | — |
 | `core.tooling.policy.surface` | 271 | — |

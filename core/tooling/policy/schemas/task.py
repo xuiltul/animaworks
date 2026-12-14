@@ -48,7 +48,6 @@ def _submit_tasks_tools() -> list[dict[str, Any]]:
                 "properties": {
                     "batch_id": {
                         "type": "string",
-                        "description": "Unique identifier for this batch of tasks",
                     },
                     "tasks": {
                         "type": "array",
@@ -87,12 +86,11 @@ def _submit_tasks_tools() -> list[dict[str, Any]]:
                                 },
                                 "context": {
                                     "type": "string",
-                                    "description": "Background context for the task executor",
                                     "default": "",
                                 },
                                 "reply_to": {
                                     "type": "string",
-                                    "description": "Name of the Anima to notify on completion (default: submitter)",
+                                    "description": "Notify on completion (default: submitter)",
                                 },
                                 "model": {
                                     "type": "string",
@@ -100,7 +98,7 @@ def _submit_tasks_tools() -> list[dict[str, Any]]:
                                 },
                                 "workspace": {
                                     "type": "string",
-                                    "description": "Workspace alias or alias#hash for the task's working directory",
+                                    "description": "Workspace alias or alias#hash",
                                     "default": "",
                                 },
                             },
