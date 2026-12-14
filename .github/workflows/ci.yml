@@ -83,7 +83,9 @@ jobs:
           ruff format --check core/ cli/ server/
 
       - name: Check generated reference docs are fresh
-        run: python scripts/gen_reference.py all --check
+        run: |
+          python scripts/gen_reference.py all --check
+          python scripts/build_docs.py --check
 
       - name: Run unit tests
         run: |

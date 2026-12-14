@@ -1,4 +1,4 @@
-> 確認したコミット: 581e20f1
+> 確認したコミット: d6bad2fc4
 
 # Digital Anima の設計理念
 
@@ -28,7 +28,7 @@ Anima は会話履歴をそのまま全て読み込むのではなく、必要�
 
 ## 適材適所のモデル選択
 
-Anima ごとに異なるモデルと実行エンジンを選べる。現行の実行モードは Claude Agent SDK の `S`、Codex の `C`、Grok Build の `X`、Cursor Agent の `D`、Gemini CLI の `G`、LiteLLM を使う `A` である。モデル名からの自動解決に加え、Anima 単位で実行モードを設定できる。詳細と優先順位は[モデル実行](architecture/execution.md)と[設定リファレンス](reference/config.md)を参照する。
+担当ごとにモデルを選べる。解決順は[モデル実行](architecture/execution.md)、設定項目は[設定リファレンス](reference/config.md)を参照する。
 
 強力なモデルだけで組織を構成するのではなく、仕事の性質に応じて能力・応答時間・費用のバランスを取る。heartbeat や cron に別の背景モデルを設定することもできる。
 

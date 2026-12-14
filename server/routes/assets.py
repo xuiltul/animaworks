@@ -733,7 +733,8 @@ def create_assets_router() -> APIRouter:
             headers={"Cache-Control": "public, max-age=0, must-revalidate"},
         )
 
-    @router.api_route("/animas/{name}/assets/{filename}", methods=["GET", "HEAD"])
+    @router.head("/animas/{name}/assets/{filename}")
+    @router.get("/animas/{name}/assets/{filename}")
     def get_asset(
         name: str,
         filename: str,
@@ -794,7 +795,8 @@ def create_assets_router() -> APIRouter:
             headers={"Cache-Control": cache_control, "ETag": etag},
         )
 
-    @router.api_route("/animas/{name}/attachments/{filename}", methods=["GET", "HEAD"])
+    @router.head("/animas/{name}/attachments/{filename}")
+    @router.get("/animas/{name}/attachments/{filename}")
     async def get_attachment(
         name: str,
         filename: str,

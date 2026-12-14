@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # System prompt の構築
 
@@ -15,7 +15,7 @@
 5. **メタ設定** — chat 時の emotion 指示や、特定 engine 向け応答ルール。
 6. **現在の状況** — 現在時刻、`current_state.md`、最近の resolution、priming、該当する人間通知、短期記憶。
 
-グループ3には turn で変わる情報がまとまる。先行するグループを安定した prefix として扱うことで、provider の prompt cache を再利用しやすくする。context window が小さい場合は prompt tier に応じて一部の環境情報や optional section を省く。
+最後に変動する情報を置くと、プロバイダーが先頭部分のキャッシュを再利用しやすい。予算が小さい場合は任意の節を省く。
 
 ## スキルと tool guide
 

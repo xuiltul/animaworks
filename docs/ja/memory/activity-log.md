@@ -1,8 +1,8 @@
-> 確認したコミット: 193a5e72
+> 確認したコミット: d6bad2fc4
 
 # アクティビティログ
 
-`core/memory/activity/` は、Anima のメッセージ、実行、記憶操作などを時系列に記録する。公開 API は `core/memory/activity/logger.py` の `ActivityLogger` であり、記録は `{anima_dir}/activity_log/{date}.jsonl` に追記される。
+`core/activity/` は、Anima のメッセージ、実行、記憶操作などを時系列に記録する。公開 API は `core/activity/logger.py` の `ActivityLogger` であり、記録は `{anima_dir}/activity_log/{date}.jsonl` に追記される。
 
 ## エントリ
 
@@ -13,9 +13,9 @@
 | 分類 | イベント例 |
 |---|---|
 | 会話・通信 | `message_received`、`response_sent`、`message_sent`、`channel_post`、`channel_read`、`human_notify`、`human_reply` |
-| 実行・状態 | `tool_use`、`tool_result`、`error`、`heartbeat_start`、`heartbeat_end`、`heartbeat_reflection`、`cron_executed`、`inbox_processing_start`、`inbox_processing_end` |
-| 記憶・統合 | `memory_write`、`issue_resolved`、`knowledge_outcome`、`knowledge_reconsolidated`、`procedure_reconsolidated`、`consolidation_start`、`consolidation_end` |
-| タスク・スキル | `task_created`、`task_updated`、`task_exec_start`、`task_exec_end`、`skill_auto_created`、`skill_autolearn_summary` |
+| 実行・状態 | `tool_use`、`tool_result`、`error`、`heartbeat_start`、`heartbeat_end`、`cron_executed`、`inbox_processing_start`、`inbox_processing_end` |
+| 記憶・統合 | `memory_write`、`issue_resolved`、`knowledge_outcome`、`consolidation_start`、`consolidation_end` |
+| タスク・スキル | `task_created`、`task_updated`、`task_exec_start`、`task_exec_end`、`task_wait_resumed` |
 
 古い `dm_sent` と `dm_received` は読み込み時にそれぞれ `message_sent`、`message_received` として扱われる。
 

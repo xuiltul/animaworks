@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/messaging.md -->
-<!-- i18n: source-sha256=7b5156d6ca77e6c807668ff8869468b2dda236b2cbf5d567bdd70c6292eb48d1 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=fd83b2af8333a01337b1f6722e5adff729545142eaaabe7b8515c763d46719ec generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: b304b7dc
+> 확인한 커밋: d6bad2fc4
 
 # 메시징
 
@@ -22,3 +22,5 @@ Anima 간의 메시지는 `send_message`로 수신처에 전달한다. `intent`�
 `call_human`은 인간에게 알림·확인 요청을 보내는 경로이다. 세션별 확인 키를 요구하는 모드가 있으며, 런타임에 발급된 키를 사용하여 확인한다. CLI / tool의 사용 방법은 [CLI 참조](../reference/tool-cli.md)를 참조한다.
 
 외부로의 메시지 전송은 설정된 Slack, Chatwork, Discord의 대상에 대응하며, Zoom은 회의의 음성 연동에 사용한다. channel의 설정과 개별 연동 절차는 [연동 가이드](../integrations/index.md)를 참조한다.
+
+[회의 참여와 전사의 차이](../integrations/meetings.md)

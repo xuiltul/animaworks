@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=f26dfa1d65c2997deb6ead9a83f563905cc03f63670947ed90cc05372a162d19 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=5bf6bd02388a606f6180f4ca4df98b8284284542f1e93ed2591505a6fbc69abd generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
 # Module List
 
@@ -1142,7 +1142,7 @@ Voice input/output and voice dialogue.
 | `server.routes` | 67 | — |
 | `server.routes.animas` | 1299 | — |
 | `server.routes.approve` | 89 | — |
-| `server.routes.assets` | 1738 | — |
+| `server.routes.assets` | 1740 | — |
 | `server.routes.attachment_preview` | 741 | — |
 | `server.routes.auth` | 147 | — |
 | `server.routes.channels` | 971 | — |

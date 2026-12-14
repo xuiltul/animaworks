@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/overview.md -->
-<!-- i18n: source-sha256=f595d1acb48049d421a5181d012ee14ad061f4d04e7ba9d4f5697e84f26d48ea generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=0ff6fad6302fbd1380ea702f5b8afaf38f5b7f8b19c78358dc11d1206bfea6a0 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Feature Overview
 
@@ -17,7 +17,7 @@ Conversation history, current work status, long-term memory, and shared knowledg
 
 ## Multi-Model Execution
 
-Six execution modes are selected from model names and per-anima configuration, and invoked via SDK, CLI, or API. For an overview of engines and fallback, see [model execution](architecture/execution.md).
+The model name and individual settings determine the [execution mode](architecture/execution.md).
 
 ## Organization
 
@@ -33,7 +33,7 @@ Tasks are persisted in a shared TaskStore, and delegation, attempts, leases, and
 
 ## Skills and Tools
 
-MCP narrows down available tools based on triggers, and the skill catalog for each Anima is selected according to requests. For prompt and tool guide structure, see [prompt construction](architecture/prompt.md); for arguments of `animaworks-tool`, see [tool CLI reference](reference/tool-cli.md).
+Available tools depend on the trigger. Find skills on demand and use them in the thread where they were enabled. See [prompt assembly](architecture/prompt.md) and [tool arguments](reference/tool-cli.md).
 
 ## Web UI
 
@@ -65,4 +65,4 @@ Provides startup preparation, log checking, data maintenance, and troubleshootin
 
 ## MCP
 
-The MCP allowlist `MCP_TOOL_NAMES` and the trigger- and role-based `resolve_tool_surface` are consolidated in `core/tooling/surface.py`. The list that is actually published varies depending on the trigger and Anima execution conditions.
+The MCP allowlist `MCP_TOOL_NAMES` and the trigger- and role-based `resolve_tool_surface` are consolidated in `core/tooling/policy/surface.py`. The list that is actually published varies depending on the trigger and Anima execution conditions.

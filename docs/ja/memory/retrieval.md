@@ -1,8 +1,8 @@
-> 確認したコミット: 193a5e72
+> 確認したコミット: d6bad2fc4
 
 # 意図的想起と検索
 
-Anima は自動想起で足りない情報を `search_memory` で明示的に探し、必要に応じて `read_memory_file` で元ファイルを読む。ツール定義は `core/tooling/schemas/memory.py`、引数の処理は `core/tooling/handler_memory.py` にある。
+知識や過去のやり取りが必要なら `search_memory` で検索し、`read_memory_file` で原文を確かめる。定義は `core/tooling/policy/schemas/memory.py`、処理は `core/tooling/handler_memory.py` を参照。
 
 ## `search_memory` の引数
 

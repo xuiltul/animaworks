@@ -1,8 +1,22 @@
-> 確認したコミット: 9984ccc15
+> 確認したコミット: d6bad2fc4
 
-# ドキュメント索引
+# AnimaWorks ガイド
 
-`docs/ja/` は公開ドキュメントの日本語正本である。英語版と韓国語版は R22 の翻訳パイプラインで生成し、`docs/en/`・`docs/ko/` は直接編集しない。`docs/ja/reference/` も R21 がコードから生成するため、直接編集しない。
+初めてなら[デモ](../../demo/README.ja.md)（[英語](../../demo/README.md)）で3人のチームを試す。すでに動いている仕事を追うには[タスク管理](architecture/tasks.md)と[活動履歴](memory/activity-log.md)を開く。
+
+## チームを作り、仕事を任せる
+
+|実習|できるようになること|
+|---|---|
+|1. [最初のチームを作る](guides/first-team.md)|役割と直属関係を確認し、二人の回答をまとめてもらう。|
+|2. [仕事を引き継ぎ、結果を確かめる](guides/handoffs.md)|仕様の不合格から修正、再確認までを追う。|
+|3. [定期業務を設計する](guides/routine-work.md)|変化を見つける目標と週次の振り返りを設定する。|
+
+## 目的から探す
+
+- **運営する**　[設定](operations/configuration.md) · [会社と所属](operations/company.md) · [権限](security.md) · [運用一覧](operations/index.md)
+- **外部と連携する**　[連携一覧](integrations/index.md) · [Zoom の文字起こしを受け取る](integrations/zoom.md) · [会議に参加する](../../deploy/meeting/README.md)
+- **仕組みを調べる**　[全体構成](architecture/index.md) · [記憶の検索](memory/retrieval.md) · [リファレンス一覧](reference/README.md)
 
 ## 文書構成
 
@@ -40,16 +54,19 @@
 | [設定リファレンス](reference/config.md) | 設定項目と既定値の自動生成リファレンス。 |
 | [モジュールリファレンス](reference/modules.md) | `core/` の構成から生成したモジュール案内。 |
 
-## 読む順番
+## 設計と現場の判断
 
-- **はじめて触る人**: [機能概観](overview.md) → [アーキテクチャ全体](architecture/index.md) → [記憶システム](memory/index.md)。動作の流れは[ライフサイクル](architecture/lifecycle.md)を読む。
-- **設計に関心がある人**: [設計理念](vision.md) → [脳科学との対応](brain-mapping.md) → [アーキテクチャ全体](architecture/index.md) → 記憶の各章。
-- **運用者**: [設定](operations/configuration.md) → [セキュリティ](security.md) → [CLI リファレンス](reference/cli.md)・[設定リファレンス](reference/config.md)。個別の連携は[Slack](integrations/slack.md)・[Zoom](integrations/zoom.md)・[AnimaWorks Hub](integrations/hub.md)を参照する。
+- [8人の分担と三つの判断](case-studies/team.md)
+- [設計の理由](concepts/decisions.md)
+- [会議への参加と文字起こし](integrations/meetings.md)
+- [止まった仕事を調べる](operations/recovery.md)
 
 ## 執筆者向け
 
+`docs/ja/` は公開ドキュメントの日本語正本である。英語版と韓国語版は R22 の翻訳パイプラインで生成し、`docs/en/`・`docs/ko/` は直接編集しない。`docs/ja/reference/` も R21 がコードから生成するため、直接編集しない。
+
 - 文体は「である」調とする。各ファイルの先頭に `> 確認したコミット: <短縮 sha>` を置き、内容を照合したコードの時点を示す。
-- コードへの参照は `core/memory/priming/engine.py` の `_prime_compact` のように、パスとシンボル名で記す。行番号は書かない。
+- コードへの参照は `core/memory/priming/engine.py` の `prime_memories` のように、パスとシンボル名で記す。行番号は書かない。
 - 識別子・設定キー・パス・コマンドはバッククォートで囲み、翻訳時に保護できるようにする。
 - 設定キーの一覧表は本文に作らず、[設定リファレンス](reference/config.md)へリンクする。本文では挙動の説明に必要なキーだけに触れる。
 - 撤廃済みの機能や過去の実装経緯は記載しない。変更履歴は CHANGELOG の役割である。

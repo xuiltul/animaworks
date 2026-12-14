@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/lifecycle.md -->
-<!-- i18n: source-sha256=d7c192cd9f539a0c0ddea724cc79608c33077c8e984c3fad725d8a2574a8a054 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=edfd856a85266810089a307db89e0fb5a8c9a6cec75b1b8c2d065245f62c4e2d generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: b304b7dc
+> 확인한 커밋: d6bad2fc4
 
 # 시작 트리거와 라이프사이클
 
@@ -39,3 +39,17 @@ heartbeat의 기본 간격은 전체 설정에서 기본값이 30분이며, `sta
 ## 설계 판단
 
 - **cron은 각 Anima의 내부 시계이다.** 조직 전체의 스케줄러가 아니라, 사람이 자신의 일과를 가지는 것과 같이 각 Anima가 자신의 습관으로 가진다.
+
+## 실행 계기 선택
+
+```mermaid
+flowchart TD
+    Start[Start work] -->|Incoming request| Inbox[Inbox]
+    Start -->|Check for changes| Heartbeat[Heartbeat]
+    Start -->|Scheduled report| Cron[Cron]
+    Inbox --> Runner[Task runner]
+    Heartbeat --> Runner
+    Cron --> Runner
+```
+
+같은 보고를 여러 계기에 등록하면 중복되기 쉽다. [정기 업무 실습](../guides/routine-work.md)에서 보고 조건을 하나로 정한다.

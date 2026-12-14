@@ -28,9 +28,18 @@ def test_cli_extraction_contains_real_command_paths_only():
     assert "config export-sections" not in command_paths
 
 
+@pytest.mark.filterwarnings("error:Duplicate Operation ID")
 def test_api_extraction_includes_setup_websocket_and_auth_classes():
     body, _, _ = gen_reference.extract_api()
 
+    sections = body.split("\n## ")[1:]
+    assert sections
+    for section in sections:
+        assert section.splitlines()[2].startswith("| メソッド |")
+        assert section.splitlines()[4].startswith("| ")
+    for kind in ("assets", "attachments"):
+        for method in ("GET", "HEAD"):
+            assert f"| {method} | `/api/animas/{{name}}/{kind}/{{filename}}` |" in body
     assert "/api/setup/environment" in body
     assert "| WS | `/ws` |" in body
     assert gen_reference._auth_classification("POST", "/api/auth/login") == "不要（除外一覧）"

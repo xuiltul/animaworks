@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/operations/dev-team.md -->
-<!-- i18n: source-sha256=33c335399f699ae80e7322151309867c19a8b99faaf967e288e2a3e7f863b69f generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=cf80f73c60a34073090bad29dcee0d4a01d7476dbb31239187156e9dd97da798 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: 581e20f1
+> Verified commit: d6bad2fc4
 
 # Development Team Structure
 
@@ -17,15 +17,16 @@ AnimaWorks includes role templates for development teams. Templates serve as a s
 
 The number of roles and the hierarchy are not fixed. In small teams, one person should not hold multiple responsibilities; create only the necessary roles.
 
-## Creation
+## Create members
+
+Try a single member from a template.
 
 ```sh
 animaworks anima create --name lead --template dev-lead
-animaworks anima create --name engineer --template dev-engineer --supervisor lead
-animaworks anima create --name researcher --template dev-researcher --supervisor lead
+animaworks anima info lead
 ```
 
-The name is an example. After creation, review the organization chart, model, permissions, and heartbeat/cron configuration, and adjust the template instructions to align with the team's approval and review standards. For how to create an Anima, refer to the [CLI reference](../reference/cli.md).
+Using `--template` with `--supervisor` in the CLI does not save a reporting line. To create a team, follow [your first team](../guides/first-team.md) using `--from-md`. Check each member’s `Supervisor` separately from the template role.
 
 ## Connecting to the Development Pipeline
 
