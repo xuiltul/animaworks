@@ -49,13 +49,13 @@ def _make_agent(anima_dir: Path, model: str = "claude-sonnet-4-20250514"):
     return agent
 
 
-def _make_priming_result(*, sender_profile: str = "", recent_activity: str = ""):
+def _make_priming_result(*, sender_profile: str = "", pending_tasks: str = ""):
     """Create a mock PrimingResult."""
     from core.memory.priming import PrimingResult
 
     return PrimingResult(
         sender_profile=sender_profile,
-        recent_activity=recent_activity,
+        pending_tasks=pending_tasks,
     )
 
 
@@ -89,7 +89,6 @@ class TestPrimingTierMinimal:
             )
             assert notifications == "approval pending"
             assert "profile" not in mock_pe.return_value.prime_memories.call_args.kwargs
-            assert mock_pe.return_value.prime_memories.call_args.kwargs["include_related"] is False
 
 
 # ── T5 Micro: priming skipped (same as minimal) ──────────
@@ -122,7 +121,6 @@ class TestPrimingTierMicro:
             )
             assert notifications == "approval pending"
             assert "profile" not in mock_pe.return_value.prime_memories.call_args.kwargs
-            assert mock_pe.return_value.prime_memories.call_args.kwargs["include_related"] is False
 
 
 # ── T3 Light: sender_profile only ─────────────────────────
@@ -136,7 +134,7 @@ class TestPrimingTierLight:
         agent = _make_agent(tmp_path)
         priming_result = _make_priming_result(
             sender_profile="This is sender info",
-            recent_activity="",
+            pending_tasks="",
         )
         priming_result.pending_tasks = "Deadline tomorrow"
 
@@ -153,14 +151,13 @@ class TestPrimingTierLight:
         assert "This is sender info" in section
         assert "yamada" in section
         assert "Deadline tomorrow" in section
-        assert mock_engine.prime_memories.call_args.kwargs["include_related"] is False
 
     @pytest.mark.asyncio
     async def test_light_empty_profile_does_not_drop_task_context(self, tmp_path):
         agent = _make_agent(tmp_path)
         priming_result = _make_priming_result(
             sender_profile="",
-            recent_activity="Some activity",
+            pending_tasks="Some activity",
         )
 
         mock_engine = AsyncMock()
@@ -187,7 +184,7 @@ class TestPrimingTierStandard:
         agent = _make_agent(tmp_path)
         priming_result = _make_priming_result(
             sender_profile="x" * 2000,
-            recent_activity="y" * 3000,
+            pending_tasks="y" * 3000,
         )
 
         mock_engine = AsyncMock()
@@ -236,7 +233,7 @@ class TestPrimingTierFull:
         agent = _make_agent(tmp_path)
         priming_result = _make_priming_result(
             sender_profile="x" * 2000,
-            recent_activity="y" * 3000,
+            pending_tasks="y" * 3000,
         )
 
         mock_engine = AsyncMock()

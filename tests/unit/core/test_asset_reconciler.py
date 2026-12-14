@@ -265,7 +265,7 @@ class TestExtractPrompt:
             patch("core.config.models.load_model_config", return_value=mock_model_config),
             patch("litellm.acompletion", new_callable=AsyncMock, return_value=mock_response),
         ):
-            result = await _extract_prompt(anima_dir)
+            result = await _extract_prompt(anima_dir, synthesize=True)
 
         assert result == "1girl, black hair, red eyes, full body, standing, white background"
 
@@ -297,7 +297,7 @@ class TestExtractPrompt:
             patch("core.config.models.load_model_config", return_value=mock_model_config),
             patch("litellm.acompletion", new_callable=AsyncMock, return_value=mock_response),
         ):
-            await _extract_prompt(anima_dir)
+            await _extract_prompt(anima_dir, synthesize=True)
 
         cache_file = anima_dir / "assets" / "prompt.txt"
         assert cache_file.exists()
@@ -330,7 +330,7 @@ class TestExtractPrompt:
                 side_effect=RuntimeError("Agent SDK error"),
             ),
         ):
-            result = await _extract_prompt(anima_dir)
+            result = await _extract_prompt(anima_dir, synthesize=True)
 
         assert result is None
 
@@ -346,7 +346,7 @@ class TestExtractPrompt:
             encoding="utf-8",
         )
         with patch("core.anima.asset_reconciler._synthesize_prompt_via_llm", new_callable=AsyncMock, return_value=None):
-            result = await _extract_prompt(anima_dir)
+            result = await _extract_prompt(anima_dir, synthesize=True)
         assert result is None
 
     def test_prompt_synthesis_model_uses_code_default_when_anima_cannot_run(self, tmp_path: Path) -> None:
@@ -371,7 +371,7 @@ class TestExtractPrompt:
 
         assert result == ("claude-sonnet-5-5", "anthropic")
 
-    def test_prompt_synthesis_model_uses_legacy_helper_model_and_credential(self, tmp_path: Path) -> None:
+    def test_prompt_synthesis_model_ignores_legacy_helper_model_and_credential(self, tmp_path: Path) -> None:
         from core.anima.asset_reconciler import _resolve_prompt_synthesis_model
         from core.config.schemas import AnimaWorksConfig
 
@@ -384,7 +384,7 @@ class TestExtractPrompt:
         with patch("core.config.io.load_config", return_value=config):
             result = _resolve_prompt_synthesis_model(anima_dir)
 
-        assert result == ("openai/qwen3.6-35b-a3b", "vllm-lb")
+        assert result == (config.anima_defaults.model, "anthropic")
 
     def test_prompt_synthesis_model_uses_anima_model_when_no_helper_is_configured(self, tmp_path: Path) -> None:
         from core.anima.asset_reconciler import _resolve_prompt_synthesis_model
@@ -470,7 +470,7 @@ class TestReconcileAnimaAssets:
         assert first_result["reason"] == "no_prompt"
         assert second_result["skipped"] is True
         assert second_result["reason"] == "previous_failure"
-        synthesize.assert_awaited_once()
+        synthesize.assert_not_awaited()
         messages = [record.message for record in caplog.records if "No prompt available" in record.message]
         assert len(messages) == 1
         assert not any(record.levelno >= logging.WARNING for record in caplog.records)
@@ -730,7 +730,8 @@ def test_asset_helper_prefers_configured_helper_over_codex_anima_model(tmp_path)
     config.credentials["openai"] = CredentialConfig(type="codex_login")
     config.anima_defaults.model = "codex/account-model"
     config.anima_defaults.credential = "openai"
-    config.helper_models.default.model = "ollama/helper"
-    config.helper_models.default.credential = "anthropic"
+    from core.config.schemas import HelperModelRole
+
+    config.helper_models.asset_reconcile = HelperModelRole(model="ollama/helper", credential="anthropic")
     with patch("core.config.io.load_config", return_value=config):
         assert _resolve_prompt_synthesis_model(tmp_path) == ("ollama/helper", "anthropic")

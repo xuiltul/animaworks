@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/brain-mapping.md -->
-<!-- i18n: source-sha256=7dcc78847528444765320f4b4c5136301eba11e1e31df7999f11faa067f64b19 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=a73c31a76f0d39e87684d8fe7d2b9c18bfd386ea5ab696246997beb2d08f6d55 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 > 확인된 커밋: 193a5e72
 
@@ -23,7 +23,7 @@ AnimaWorks는 정신과 임상에서 관찰되는 기억·주의·실행 기능�
 
 ## 자동 회상과 선택적 주의
 
-자동 회상은 단서에 따라 관련 기억을 컨텍스트에 내놓는 메커니즘으로, 뇌의 연합적 재활성화에 비유된다. 구현은 `compact`을 기본으로 하고, 현재 실행에 필요한 정보로 한정한다. 채널이나 검색 조건의 자세한 내용은 [자동 회상](memory/priming.md)을 참조한다.
+사람과 채팅할 때는 발신자 프로필을 읽습니다. 채팅, Inbox, Heartbeat, Cron에는 미완료 작업을 전달합니다. 최근 발신 기록으로 중복 연락을 방지합니다. 사람에게 아직 보내지 않은 알림은 별도로 처리합니다.
 
 ## 설계 원칙의 신경과학적 근거
 

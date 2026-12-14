@@ -53,9 +53,14 @@ def test_episode_summary_candidates_use_configured_fallbacks() -> None:
         consolidation=ConsolidationConfig(
             llm_model="anthropic/claude-sonnet-4-6",
             llm_credential="anthropic",
-            llm_fallback_model="openai/gpt-4.1",
-            llm_fallback_credential="openai",
         ),
+        helper_models={
+            "episode_summary": {
+                "model": "anthropic/claude-sonnet-4-6",
+                "credential": "anthropic",
+                "fallbacks": [{"model": "openai/gpt-4.1", "credential": "openai"}],
+            }
+        },
     )
     base = ModelConfig(
         model="chat-model",
@@ -82,12 +87,14 @@ def test_episode_summary_candidates_skip_cli_only_fallbacks() -> None:
         ),
         helper_models={
             "episode_summary": {
+                "model": "anthropic/claude-sonnet-4-6",
+                "credential": "anthropic",
                 "fallbacks": [
                     {"model": "grok/grok-4.7"},
                     {"model": "cursor/composer-2"},
                     {"model": "gemini/gemini-3-pro"},
                     {"model": "openai/gpt-4.1"},
-                ]
+                ],
             }
         },
     )
@@ -215,8 +222,6 @@ async def test_daily_episode_summary_backfills_bounded_older_days(max_days, dead
             input_profile=None,
         ):
             self.recorded.append(day)
-
-        extract_facts_from_text_outcome = AsyncMock(return_value=SimpleNamespace(facts_extracted=0, facts_failed=0))
 
     engine = FakeEngine()
     owner = SimpleNamespace(

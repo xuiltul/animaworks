@@ -1,6 +1,6 @@
 # common_knowledge の参照経路
 
-Anima が common_knowledge にアクセスする5つの経路と、バックグラウンドの RAG インデックス構築の仕組み。
+Anima が common_knowledge にアクセスする4つの経路と、バックグラウンドの RAG インデックス構築の仕組み。
 
 ---
 
@@ -9,39 +9,17 @@ Anima が common_knowledge にアクセスする5つの経路と、バックグ�
 | # | 経路 | タイプ | Animaの意識 |
 |---|------|--------|------------|
 | 1 | システムプロンプトヒント | 自動 | ヒントを見て能動的にアクセス |
-| 2 | Priming Channel C | 自動 | 関連知識として自動表示 |
-| 3 | `search_memory` ツール | 能動 | scope指定で明示検索 |
-| 4 | `read_memory_file` / `write_memory_file` | 能動 | パス指定で直接アクセス |
-| 5 | Claude Code 直接ファイルI/O（Mode S） | 能動 | Read/Write等で直接アクセス |
+| 2 | `search_memory` ツール | 能動 | scope指定で明示検索 |
+| 3 | `read_memory_file` / `write_memory_file` | 能動 | パス指定で直接アクセス |
+| 4 | Claude Code 直接ファイルI/O（Mode S） | 能動 | Read/Write等で直接アクセス |
 
 ---
 
 ## 経路1: システムプロンプトへのヒント注入
 
-`builder.py` がシステムプロンプト構築時に、`~/.animaworks/common_knowledge/` にファイルが存在する場合、**ヒントテキスト**をGroup 4（記憶と能力）に注入する。
+知識、エピソード、活動履歴、既存の事実は必要なときに `search_memory` で探してください。スキルは `scope="skills"`、手順書は `scope="procedures"` を指定し、`read_memory_file` で原文を確認します。検索結果は資料として扱い、権限と承認条件を守ります。
 
-- **注入タイミング**: プロンプト構築時（自動）
-- **内容**: common_knowledge の存在と使い方のヒント（ファイル内容は含まない）
-- **除外条件**: `is_task=True`（TaskExec）の場合は省略される
-- **Animaの行動**: ヒントを見て `search_memory` や `read_memory_file` で能動的にアクセス
-
-## 経路2: Priming Channel C / C0 — RAGベクトル検索
-
-`PrimingEngine` がメッセージのキーワードから自動的にベクトル検索を行い、個人 knowledge と共有 common_knowledge を統合してシステムプロンプトに注入する。
-
-- **Channel C バジェット**: 1200トークン
-- **Channel C0 バジェット**: 300トークン（frontmatter に `always_prime: true` を持つチャンクの概要ポインタ専用）
-- **検索対象**: `shared_common_knowledge` コレクション（ChromaDB）
-- **マージ方法**: 個人 knowledge の検索結果とスコアでマージ・ソート
-- **信頼度分離**: Channel C の結果は trust レベルで分離される（medium / untrusted）。外部プラットフォーム由来のチャンクは untrusted として扱われる
-- **Animaの行動**: 関連する common_knowledge の断片がPrimingセクションに自動表示される
-
-### 注意点
-- 1200トークンの制約があるため、全文ではなく関連断片のみ
-- common_knowledge のドキュメント数が増えると個人 knowledge のチャンクが押し出されるリスクがある
-- frontmatter に `always_prime: true` を持つチャンクは Channel C0 で常時注入されるため、重要な業務ルールの確実な想起に有効
-
-## 経路3: `search_memory` ツール
+## 経路2: `search_memory` ツール
 
 Anima が `search_memory(query="...", scope="common_knowledge")` を呼ぶと、キーワード検索とベクトル検索のハイブリッドで common_knowledge を検索する。
 
@@ -56,7 +34,7 @@ search_memory(query="メッセージ 送信", scope="common_knowledge")
 search_memory(query="レート制限", scope="all")
 ```
 
-## 経路4: `read_memory_file` / `write_memory_file`
+## 経路3: `read_memory_file` / `write_memory_file`
 
 Anima が `read_memory_file(path="common_knowledge/...")` を呼ぶと、パスプレフィックスを検出して `~/.animaworks/common_knowledge/` に解決する。
 
@@ -70,7 +48,7 @@ read_memory_file(path="common_knowledge/00_index.md")
 write_memory_file(path="common_knowledge/operations/new-guide.md", content="...")
 ```
 
-## 経路5: Claude Code 直接ファイルI/O（Mode S のみ）
+## 経路4: Claude Code 直接ファイルI/O（Mode S のみ）
 
 Mode S では Claude Code の組込みツール（Read, Write, Grep, Glob 等）で `~/.animaworks/common_knowledge/` に直接アクセスできる。
 
@@ -81,7 +59,7 @@ Mode S では Claude Code の組込みツール（Read, Write, Grep, Glob 等）
 
 ## バックグラウンド: RAGインデックス構築
 
-common_knowledge がベクトル検索（経路2・3）で見つかるためには、ChromaDB にインデックスされている必要がある。
+common_knowledge がベクトル検索で見つかるためには、ChromaDB にインデックスされている必要がある。
 
 ### インデックスタイミング
 
@@ -104,7 +82,6 @@ common_knowledge がベクトル検索（経路2・3）で見つかるために�
 |------|-----------------|-----------|
 | RAGインデックス | 対象（`shared_common_knowledge`） | **非対象** |
 | `search_memory` | `knowledge` / `episodes` / `procedures` / `common_knowledge` / `skills` / `activity_log` / `all` で検索可（`reference/` は対象外） | 検索不可 |
-| Priming Channel C | 自動的に断片が表示される | 表示されない |
 | `read_memory_file` | 読み書き可能 | **読み取り専用** |
 | 用途 | 日常の実用ガイド・判断基準 | 詳細な技術リファレンス |
 | システムプロンプト | ヒント注入あり | ヒント注入あり（別セクション） |

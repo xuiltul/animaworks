@@ -1,8 +1,4 @@
-"""E2E tests for inbox-as-chat-equivalent prompt building.
-
-Verifies that inbox trigger produces a system prompt with the same key
-sections as a chat trigger, using the real build_system_prompt pipeline.
-"""
+"""Check shared context and trigger-specific prompt limits through the real builder."""
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
@@ -71,22 +67,24 @@ def _build_with_trigger(tmp_path: Path, trigger: str, *, framework_target_tokens
 
 
 @pytest.mark.e2e
-class TestInboxChatEquivalentE2E:
+class TestInboxChatE2E:
     """Inbox prompt must match chat prompt in key sections."""
 
-    def test_inbox_and_chat_both_include_specialty(self, tmp_path):
-        """Both inbox and chat should include the specialty prompt."""
+    def test_only_human_chat_includes_specialty(self, tmp_path):
+        """Keep the specialty prompt out of routine work."""
         sp = "## Specialty\nExpert in Kubernetes cluster management."
 
         chat_prompt = _build_with_trigger(tmp_path, trigger="", specialty=sp)
         inbox_prompt = _build_with_trigger(tmp_path, trigger="inbox:alice", specialty=sp)
 
         assert "Kubernetes cluster management" in chat_prompt
-        assert "Kubernetes cluster management" in inbox_prompt
+        assert "Kubernetes cluster management" not in inbox_prompt
 
-    def test_inbox_and_chat_both_include_full_state(self, tmp_path):
-        """Neither trigger imposes a 500-char cap when the state fits its budget."""
-        long_state = "Resolved ECS migration issue. " * 30  # ~900 chars
+    def test_inbox_and_chat_keep_active_state(self, tmp_path):
+        """Keep current work and the latest update, skipping the intervening journal."""
+        long_state = (
+            "Active task\n## 2026-01-01\n" + "Resolved ECS migration issue. " * 30 + "\n## 2026-01-02\nAwaiting review"
+        )
 
         chat_prompt = _build_with_trigger(
             tmp_path, trigger="", current_state=long_state, framework_target_tokens=20_000
@@ -95,9 +93,10 @@ class TestInboxChatEquivalentE2E:
             tmp_path, trigger="inbox:alice", current_state=long_state, framework_target_tokens=20_000
         )
 
-        chat_resolved_count = chat_prompt.count("Resolved ECS")
-        inbox_resolved_count = inbox_prompt.count("Resolved ECS")
-        assert inbox_resolved_count == chat_resolved_count == 30
+        for prompt in (chat_prompt, inbox_prompt):
+            assert "Active task" in prompt
+            assert "Awaiting review" in prompt
+            assert "Resolved ECS" not in prompt
 
     def test_heartbeat_still_excludes_specialty(self, tmp_path):
         """Heartbeat should NOT include specialty (regression check)."""
@@ -123,5 +122,5 @@ class TestInboxChatEquivalentE2E:
         for prompt in (chat_prompt, inbox_prompt):
             assert '<section name="identity">' in prompt
             assert "I am test_anima." in prompt
-            assert '<section name="specialty">' in prompt
-            assert "DevOps expert." in prompt
+        assert "DevOps expert." in chat_prompt
+        assert "DevOps expert." not in inbox_prompt

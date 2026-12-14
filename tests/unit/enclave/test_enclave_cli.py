@@ -72,7 +72,7 @@ def test_doctor_passes_when_checks_are_healthy(
         server_socket.bind(str(socket_path))
         os.chmod(socket_path, 0o660)
         server_socket.close()
-        socket_group = grp.getgrgid(os.getegid()).gr_name
+        socket_group = grp.getgrgid(socket_path.stat().st_gid).gr_name
         _write_config(data_dir, socket_path, socket_group=socket_group)
         monkeypatch.setattr("core.enclave.guards.collect_enclave_violations", lambda *args, **kwargs: [])
         monkeypatch.setattr("core.enclave.ops.check_gateway_health", lambda *args, **kwargs: True)

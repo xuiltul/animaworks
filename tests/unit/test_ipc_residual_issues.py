@@ -200,14 +200,3 @@ class TestCallersSendAnimaName:
             mock_retriever.return_value.search.return_value = []
             engine._find_merge_candidates()
             mock_gvs.assert_called_once_with("sakura")
-
-    def test_priming_passes_anima_name(self):
-        """PrimingEngine uses get_vector_store(anima_name) via RetrieverCache."""
-        import inspect
-
-        from core.memory.priming.utils import RetrieverCache
-
-        # get_or_create only takes the lock; the store lookup moved into
-        # _get_or_create_locked.
-        source = inspect.getsource(RetrieverCache._get_or_create_locked)
-        assert "get_vector_store(anima_name)" in source

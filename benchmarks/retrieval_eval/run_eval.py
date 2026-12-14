@@ -19,10 +19,7 @@ from benchmarks.retrieval_eval.build_dataset import _default_data_dir
 VARIANT_OVERRIDES: dict[str, dict[str, bool]] = {
     "baseline": {},
     "no_rerank": {"rerank_enabled": False},
-    "minimal": {
-        "rerank_enabled": False,
-        "entity_registry_enabled": False,
-    },
+    "minimal": {"rerank_enabled": False},
 }
 # minimal pipeline with the cross-encoder rerank kept on
 VARIANT_OVERRIDES["minimal_rerank"] = {**VARIANT_OVERRIDES["minimal"], "rerank_enabled": True}

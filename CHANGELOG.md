@@ -7,6 +7,13 @@ adhering to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- Session finalization reuses the episode summary for the next chat. Idle and startup processing no longer request a separate compression pass. Mid-chat compression follows the conversation token budget.
+- Automatic fact extraction, reconciliation, activity and semantic recall, and skill catalogs in system prompts have been removed. Files, indexes and explicit searches remain available, including `search_memory(scope="facts")`. Move mandatory operational instructions into AGENTS.md or permissions rather than relying on recall. Active chat skills remain scoped to their thread.
+- Episode summaries, mid-chat compression and weekly or project jobs use the owner's supported model by default. Set explicit role overrides and fallbacks under `helper_models` if needed. The shared default, legacy weekly and fallback settings, fact roles and separate compression role no longer select models. Background asset checks use cached or explicit appearance prompts. Only an explicit generation request can synthesize one.
+
+
 ## [0.19.0] - 2026-11-29
 
 ### Upgrade notes

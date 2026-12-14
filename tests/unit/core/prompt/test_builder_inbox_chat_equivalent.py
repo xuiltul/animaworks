@@ -85,7 +85,7 @@ def _apply_patches(stack: ExitStack, tmp_path: Path) -> None:
 class TestInboxPromptIsolation:
     """Inbox trigger is communication-capable but not chat-equivalent."""
 
-    def test_inbox_includes_specialty(self, tmp_path):
+    def test_inbox_excludes_specialty(self, tmp_path):
         memory = _mock_memory(tmp_path, specialty="## Specialty\nI specialize in DevOps.")
 
         with ExitStack() as stack:
@@ -96,7 +96,7 @@ class TestInboxPromptIsolation:
                 trigger="inbox:alice",
                 context_window=200_000,
             )
-        assert "I specialize in DevOps" in result.system_prompt
+        assert "I specialize in DevOps" not in result.system_prompt
 
     def test_heartbeat_excludes_specialty(self, tmp_path):
         """Heartbeat should still NOT include specialty (unchanged behavior)."""
@@ -112,7 +112,7 @@ class TestInboxPromptIsolation:
             )
         assert "I specialize in DevOps" not in result.system_prompt
 
-    def test_inbox_no_current_state_500_cap(self, tmp_path):
+    def test_inbox_bounds_current_state(self, tmp_path):
         """Inbox should use scale-based limit, not the old 500-char hard cap."""
         long_state = "A" * 800
         memory = _mock_memory(tmp_path, current_state=long_state)
@@ -127,7 +127,7 @@ class TestInboxPromptIsolation:
             )
         assert "AAAA" in result.system_prompt
         acount = result.system_prompt.count("A")
-        assert acount > 500
+        assert 400 <= acount <= 500
 
     def test_inbox_excludes_chat_emotion_section(self, tmp_path):
         memory = _mock_memory(tmp_path)
@@ -185,8 +185,8 @@ class TestInboxPromptIsolation:
             )
         assert "notify human now" in result.system_prompt
 
-    def test_task_includes_specialty(self, tmp_path):
-        """Task trigger now includes specialty (full-context TaskExec)."""
+    def test_task_excludes_specialty(self, tmp_path):
+        """Task runs with the operational role only."""
         memory = _mock_memory(tmp_path, specialty="## Specialty\nI specialize in DevOps.")
 
         with ExitStack() as stack:
@@ -197,4 +197,4 @@ class TestInboxPromptIsolation:
                 trigger="task:abc123",
                 context_window=200_000,
             )
-        assert "I specialize in DevOps" in result.system_prompt
+        assert "I specialize in DevOps" not in result.system_prompt

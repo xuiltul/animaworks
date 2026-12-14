@@ -64,33 +64,20 @@ async def test_prime_memories_keeps_japanese_channels_within_token_budgets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     anima_dir = tmp_path / "animas" / "mei"
-    (anima_dir / "knowledge").mkdir(parents=True)
-    (anima_dir / "episodes").mkdir()
+    (anima_dir / "state").mkdir(parents=True)
     engine = PrimingEngine(anima_dir)
 
     async def empty(*args, **kwargs):
         return ""
 
-    async def activity(*args, **kwargs):
-        return "活動記録です。\n" * 250
+    async def tasks(*args, **kwargs):
+        return "タスクの説明です。\n" * 400
 
-    async def knowledge(*args, **kwargs):
-        return ("根拠となる知識です。\n" * 200, "")
-
-    monkeypatch.setattr(engine, "_channel_a_sender_profile", empty)
-    monkeypatch.setattr(engine, "_channel_b_recent_activity", activity)
-    monkeypatch.setattr(engine, "_channel_c0_important_knowledge", empty)
-    monkeypatch.setattr(engine, "_channel_c_related_knowledge", knowledge)
-    monkeypatch.setattr(engine, "_channel_e_pending_tasks", empty)
+    monkeypatch.setattr(engine, "_channel_e_pending_tasks", tasks)
     monkeypatch.setattr(engine, "_collect_recent_outbound", empty)
-    monkeypatch.setattr(engine, "_channel_f_episodes", empty)
     monkeypatch.setattr(engine, "_collect_pending_human_notifications", empty)
 
-    result = await engine.prime_memories("根拠を教えて", channel="heartbeat")
+    result = await engine.prime_memories(channel="heartbeat")
 
-    assert result.recent_activity
-    assert result.related_knowledge
-    # The single max_tokens budget bounds each channel; pointer cues are small
-    # so the resident surface stays minimal.
-    assert estimate_tokens(result.recent_activity) <= _DEFAULT_MAX_PRIMING_TOKENS
-    assert estimate_tokens(result.related_knowledge) <= _DEFAULT_MAX_PRIMING_TOKENS
+    assert result.pending_tasks
+    assert estimate_tokens(result.pending_tasks) <= _DEFAULT_MAX_PRIMING_TOKENS

@@ -623,6 +623,8 @@ def _extract_appearance_field(text: str) -> str | None:
 async def _extract_prompt(
     anima_dir: Path,
     style: str = "anime",
+    *,
+    synthesize: bool = False,
 ) -> str | None:
     """Try to extract a generation prompt from the anima's files.
 
@@ -635,7 +637,7 @@ async def _extract_prompt(
          (searches IDENTITY.md, then character_sheet.md)
       2. Cached ``assets/prompt.txt`` (or ``prompt_realistic.txt``)
          from a previous LLM synthesis
-      3. LLM synthesis — pass the full character document to LLM which
+      3. Only on an explicit generation request, LLM synthesis — pass the full character document to LLM which
          extracts visual appearance and converts to tags.
          Tries character_sheet.md first, then IDENTITY.md.
     """
@@ -668,6 +670,9 @@ async def _extract_prompt(
             anima_dir.name,
         )
         return cached
+
+    if not synthesize:
+        return None
 
     # Step 3: Pass the richest available document to LLM for synthesis.
     # Prefer character_sheet.md (has appearance info), fall back to IDENTITY.md.

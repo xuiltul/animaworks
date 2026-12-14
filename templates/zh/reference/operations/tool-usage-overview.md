@@ -130,7 +130,7 @@ description: "工具体系全貌与使用指南"
 | **create_skill** | 创建 `skills/{name}/SKILL.md` 或 `common_skills/{name}/SKILL.md`。可根据需要设置 `allowed_tools`、信任・来源・分类・policy・routing 辅助元数据 |
 
 
-技能正文・程序全文通过 **`read_memory_file`** 指定相对路径读取（系统提示词的技能目录中会显示 `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` 等路径）。
+使用 `search_memory` 查找技能和流程，然后使用 `read_memory_file` 读取匹配的路径，例如 `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...`。
 创建新技能前先阅读 **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`**，通过 `write_memory_file` 不要只创建 `skills/foo.md`，而应使用 `create_skill`。
 
 ### 程序・知识的反馈

@@ -47,26 +47,14 @@ Web 検索結果、メール、Slack メッセージ等の外部ソースには�
 プライミング（自動想起）データも同様。チャネルごとに信頼レベルが決まる:
 
 ```xml
-<priming source="recent_activity" trust="untrusted">
-（最近のアクティビティ要約）
-</priming>
-```
-
-`origin` 属性が付与される場合がある（related_knowledge が consolidation 由来のとき等）:
-
-```xml
-<priming source="related_knowledge" trust="medium" origin="consolidation">
-（RAG 検索結果）
+<priming source="pending_tasks" trust="medium">
+（未完了タスク）
 </priming>
 ```
 
 | source | trust | 説明 |
 |--------|-------|------|
 | sender_profile | medium | 送信者のユーザープロファイル |
-| recent_activity | untrusted | アクティビティログからの統一タイムライン |
-| related_knowledge | medium | RAG 検索結果（内部・consolidation 由来） |
-| related_knowledge_external | untrusted | RAG 検索結果（外部プラットフォーム由来） |
-| episodes | medium | エピソード記憶の RAG 検索結果 |
 | pending_tasks | medium | タスクキュー要約 |
 | recent_outbound | trusted | 直近の送信履歴 |
 

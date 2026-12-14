@@ -129,7 +129,7 @@ Mode A의 스키마에서는 **PascalCase 이름**입니다. `ToolHandler` 내�
 | **todo_write** | 세션 내의 짧은 ToDo 목록(Mode A의 계획 보조) |
 | **create_skill** | `skills/{name}/SKILL.md` 또는 `common_skills/{name}/SKILL.md`을 생성. `allowed_tools`, 신뢰·출처·분류·policy·routing 보조 메타데이터도 필요에 따라 설정 가능 |
 
-스킬 본문·절차의 전문은 **`read_memory_file`**으로 상대 경로를 지정하여 읽어들인다(시스템 프롬프트의 스킬 카탈로그에 `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` 등의 경로가 표시된다).
+`search_memory`로 스킬과 절차를 찾고 `read_memory_file`로 해당 경로를 읽는다. 예시 경로는 `skills/.../SKILL.md`, `common_skills/.../SKILL.md`, `procedures/...` 등이다.
 신규 스킬을 만들기 전에 **`read_memory_file(path="common_skills/skill-creator/SKILL.md")`**을 읽고, `write_memory_file`로 `skills/foo.md`만 만들지 않고 `create_skill`을 사용한다.
 
 ### 절차·지식의 피드백

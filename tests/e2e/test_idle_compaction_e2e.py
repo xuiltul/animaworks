@@ -13,7 +13,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.agent.session_compactor import SessionCompactor, run_idle_compaction
-from core.memory.conversation.compression import CompressionResult
 from core.schemas import CycleResult
 from core.tooling.handler import active_session_type
 
@@ -81,25 +80,20 @@ async def test_timer_scheduled_after_process_message_and_fires_compaction(anima,
 
     anima.agent.run_cycle_streaming = mock_stream
 
-    # Mock ConversationMemory.compress_if_needed_detailed to avoid LLM calls.
-    # Patch must extend through timer fire (run_idle_compaction uses it).
-    compress_called = asyncio.Event()
+    finalized = asyncio.Event()
 
-    async def mock_compress():
-        compress_called.set()
-        return CompressionResult(
-            status="skipped_no_compression_needed",
-            performed=False,
-        )
+    async def mock_finalize():
+        finalized.set()
+        return True
 
     mock_conv = MagicMock()
-    mock_conv.compress_if_needed_detailed = AsyncMock(side_effect=mock_compress)
+    mock_conv.compress_if_needed_detailed = AsyncMock()
     mock_conv.build_structured_messages = MagicMock(return_value=[])
     mock_conv.append_turn = MagicMock()
     mock_conv.save = MagicMock()
     mock_conv.write_transcript = MagicMock()
     mock_conv.load = MagicMock(return_value=MagicMock(turns=[], compressed_summary=""))
-    mock_conv.finalize_if_session_ended = AsyncMock()
+    mock_conv.finalize_if_session_ended = AsyncMock(side_effect=mock_finalize)
 
     mock_conv_cls = MagicMock(return_value=mock_conv)
 
@@ -114,14 +108,10 @@ async def test_timer_scheduled_after_process_message_and_fires_compaction(anima,
         key = ("test-anima", "default")
         assert key in anima._session_compactor._timers
 
-        # Fast-forward: wait for timer to fire (0.01 min = 0.6 s)
-        await asyncio.sleep(1.0)
-
-        # Timer callback creates task for run_idle_compaction; give it time
-        await asyncio.sleep(0.5)
-
-        # Verify compaction ran (compress_if_needed_detailed was called by run_idle_compaction)
-        assert compress_called.is_set()
+        # The idle timer reuses the episode without a separate compression pass.
+        await asyncio.wait_for(finalized.wait(), timeout=5)
+        mock_conv.finalize_if_session_ended.assert_awaited_once()
+        mock_conv.compress_if_needed_detailed.assert_not_awaited()
 
 
 # ── Test 2: Timer cancelled when new message arrives ───────────────────────

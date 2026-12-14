@@ -19,7 +19,6 @@ from typing import Any
 from core.i18n import t
 from core.memory.conversation.models import (
     _MAX_DISPLAY_TURNS,
-    _MAX_TURNS_BEFORE_COMPRESS,
     ConversationState,
     ConversationTurn,
 )
@@ -29,6 +28,12 @@ logger = logging.getLogger("animaworks.conversation_memory")
 
 _DETERMINISTIC_SUMMARY_MAX_CHARS = 12_000
 _DETERMINISTIC_TURN_EXCERPT_CHARS = 500
+
+# Hard bound for the compressed history carried into the next conversation.
+# Session finalization reuses the session episode summary instead of making a
+# second LLM call, so the merge must stay deterministic and bounded.
+_MAX_COMPRESSED_SUMMARY_CHARS = 12_000
+_MAX_RETAINED_TURNS_EXCERPT_CHARS = 4_000
 
 
 @dataclass(frozen=True)
@@ -100,15 +105,50 @@ async def _call_compression_llm(
         system,
         user_content,
         max_tokens=2000,
-        helper_role="conversation_compression",
+        helper_role="episode_summary",
         anima_dir=anima_dir,
     )
 
 
 def _truncate_text(text: str, limit: int) -> str:
+    if limit <= 0:
+        return ""
     if len(text) <= limit:
         return text
-    return text[:limit].rstrip() + " ...[truncated]"
+    marker = " ...[truncated]"
+    if limit <= len(marker):
+        return text[:limit]
+    return text[: limit - len(marker)].rstrip() + marker
+
+
+def _format_retained_turns_for_summary(turns: list[ConversationTurn]) -> str:
+    """Render already-finalized raw turns that still need folding into history."""
+    if not turns:
+        return ""
+    lines: list[str] = []
+    for turn in turns:
+        content = " ".join((turn.content or "").split())
+        excerpt = _truncate_text(content, _DETERMINISTIC_TURN_EXCERPT_CHARS)
+        lines.append(f"- [{turn.timestamp}] {turn.role}: {excerpt}")
+        if turn.tool_records:
+            tools = ", ".join(tr.tool_name for tr in turn.tool_records[:5])
+            lines.append(f"  Tools: {tools}")
+    return _truncate_text("\n".join(lines), _MAX_RETAINED_TURNS_EXCERPT_CHARS)
+
+
+def _merge_compressed_history(
+    previous_summary: str,
+    session_summary: str,
+    retained_turns: list[ConversationTurn] | None = None,
+) -> str:
+    """Keep the newest handoff and the most recent previous context that fits."""
+    current = _truncate_text(session_summary.strip(), _MAX_COMPRESSED_SUMMARY_CHARS)
+    retained = _format_retained_turns_for_summary(retained_turns or [])
+    history = "\n\n".join(p for p in (previous_summary.strip(), retained) if p)
+    remaining = _MAX_COMPRESSED_SUMMARY_CHARS - len(current) - 2
+    if remaining <= 0 or not history:
+        return current
+    return "\n\n".join(p for p in (history[-remaining:].lstrip(), current) if p)
 
 
 def _build_deterministic_summary(
@@ -155,9 +195,9 @@ async def _generate_compression_summary(
     *,
     anima_dir: Path | None = None,
 ) -> tuple[str, str, str, str]:
-    """Use the conversation-compression role, then deterministic compression only."""
-    # The helper registry picks the model; it uses the Anima's own model only
-    # when no conversation_compression helper is configured.
+    """Use the episode-summary role, then deterministic compression only."""
+    # The helper registry picks the model; mid-chat compression shares the
+    # episode_summary helper role so it does not need a separate configuration.
     del model_config
     try:
         summary = await _call_compression_llm(old_summary, turn_text, anima_dir=anima_dir)
@@ -180,13 +220,9 @@ def needs_compression(
     model_config: Any,
     load_context_window_overrides_fn: Callable[[], dict[str, int] | None],
 ) -> bool:
-    """Check whether conversation history exceeds the compression threshold."""
+    """Check whether conversation history is near the context-window limit."""
     if len(state.turns) < 4:
         return False
-
-    # Turn-count trigger: force compression regardless of token estimate
-    if len(state.turns) > _MAX_TURNS_BEFORE_COMPRESS:
-        return True
 
     from core.prompt.context import resolve_context_window
 

@@ -325,11 +325,6 @@ class ConversationMemory:
         )
 
     async def finalize_if_session_ended(self) -> bool:
-        async def _compress_inner() -> CompressionResult:
-            from core.memory.conversation.compression import _compress
-
-            return await _compress(self.load(), self.model_config, self.asave, self.anima_name, self.anima_dir)
-
         async def _finalize_inner() -> bool:
             return await _finalize_session(
                 self.anima_dir,
@@ -342,8 +337,6 @@ class ConversationMemory:
             self._finalize_lock,
             self.load,
             self.asave,
-            self.needs_compression,
-            _compress_inner,
             _finalize_inner,
             self.anima_name,
         )

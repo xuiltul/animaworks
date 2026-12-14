@@ -93,8 +93,13 @@ class TestHeartbeatPromptCleanup:
 class TestBuilderTruncation:
     """Verify builder.py's existing _CURRENT_STATE_MAX_CHARS defense."""
 
-    def test_constant_exists(self):
-        """_CURRENT_STATE_MAX_CHARS is defined and equals 3000."""
-        from core.prompt.builder import _CURRENT_STATE_MAX_CHARS
+    def test_current_work_preserves_both_ends_under_chat_budget(self):
+        from core.prompt.builder import _CURRENT_STATE_MAX_CHARS, _current_entry
 
-        assert _CURRENT_STATE_MAX_CHARS == 3000
+        assert _CURRENT_STATE_MAX_CHARS == 600
+        state = "Active task" + "x" * 3000 + "Latest update"
+        excerpt = _current_entry(state, _CURRENT_STATE_MAX_CHARS)
+        assert excerpt.startswith("Active task")
+        assert excerpt.endswith("Latest update")
+        assert "state/current_state.md" in excerpt
+        assert excerpt.count("x") < _CURRENT_STATE_MAX_CHARS

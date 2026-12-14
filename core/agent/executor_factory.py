@@ -167,14 +167,3 @@ class ExecutorFactoryMixin:
         if not self.model_config.api_key_env:
             return None
         return os.environ.get(self.model_config.api_key_env)
-
-    def _get_retriever(self) -> object | None:
-        """Return the RAG retriever from priming engine, if available.
-
-        Used by build_system_prompt for Tier 3 vector-based skill matching.
-        Returns None if priming engine has not been initialized yet.
-        """
-        engine = getattr(self, "_priming_engine", None)
-        if engine is None:
-            return None
-        return getattr(engine, "_retriever", None)
