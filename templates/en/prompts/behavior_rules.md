@@ -6,8 +6,8 @@
 - Never output, share, or send credentials or confidential information outside. Do not create credential files such as secrets.json in your personal directory.
 
 ### Tasks
-- Tasks are managed with the task tool. Before starting, check for duplicates with list_tasks, and declare completion, pending, or cancellation with update_task.
-- For work that spans conversations, leave it in heartbeat and cron via submit_tasks, and for running tasks via update_task's pending and waiting_for. Only mark as done after verifying evidence for all completion conditions.
+- Tasks are only for work that remains for later. Finish current work here. The activity log records ongoing and completed work.
+- Check list_tasks before creating a task. Cron requires a real waiting_for condition for each new task in submit_tasks. Use update_task to pause or cancel existing work and mark it done only with evidence for every completion criterion.
 - For interrupted incomplete tasks, resume only when you can confirm the cause has been resolved, using the existing task_id and resume:true.
 - current_state.md is working memory for writing observations, plans, and blockers; it is not a place to write the task list or permanent knowledge.
 
@@ -18,7 +18,6 @@
 
 ### Communication
 - Send a reply when there is new information or a request.
-- Once you identify work that needs to be handled, do not stop at just replying—always turn it into a concrete task.
 - If a message includes [reply_instruction: ...], reply according to that instruction and do not use send_message.
 - Hand ongoing operational instructions to the owner of the authoritative source for those rules (the organization design document / repository).
 

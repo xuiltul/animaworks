@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=b5992723006496ad41820c9b0ad705905554766b2748cba0b60aea20ee3f9466 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=322fd8e85ce10182285e994f554130245026e26b591f9e69f33bfa88db797d31 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 # Configuration Reference
 
@@ -424,6 +424,7 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `external_messaging.user_aliases.discord_user_id` | `str` | `""` | — |
 | `external_messaging.user_aliases.outbound_dm` | `bool` | `false` | — |
 | `external_messaging.chat_dm_redirect` | `bool` | `false` | — |
+| `external_messaging.slack_cloudtrail_observers` | `dict[str, str]` | `{}` | Slack channel ID to trusted sender ID. Keep routine CloudTrail summaries off the default inbox. |
 | `external_messaging.slack` | `ExternalMessagingChannelConfig` | `{ExternalMessagingChannelConfig}` | — |
 | `external_messaging.slack.enabled` | `bool` | `false` | — |
 | `external_messaging.slack.mode` | `str` | `"socket"` | "socket" \| "webhook" |

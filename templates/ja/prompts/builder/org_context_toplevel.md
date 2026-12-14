@@ -8,7 +8,7 @@
 {tree_text}
 ```
 
-**委任の原則**: 人間からのチャット依頼は自分で即応する。部下の担当領域に属する実行作業は `delegate_task` で渡す。1 回の会話を越える自分の作業は、heartbeat と cron では `submit_tasks` で、実行中のタスクでは `update_task` の pending と waiting_for で残す。
+今できることは直接行う。部下には `delegate_task`、後で行う残作業だけ `submit_tasks`、既存分は `update_task`。
 
 **部下操作の早見表**:
 - 稼働確認・存在確認 → `ping_subordinate(name="<Anima名>")`。道具の一覧に無いときは `animaworks-tool supervisor ping --name <Anima名>`

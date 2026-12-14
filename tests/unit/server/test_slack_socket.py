@@ -834,3 +834,66 @@ class TestSlackHumanTimeline:
             via="slack",
             ref="msg-1",
         )
+
+
+def test_only_known_cloudtrail_envelope_is_quiet():
+    from core.config.schemas import ExternalMessagingConfig
+    from server.gateways.slack_socket import _routine_cloudtrail
+
+    cfg = ExternalMessagingConfig(slack_cloudtrail_observers={"C123": "U456"})
+    text = ":information_source: AWS API Call via CloudTrail | ap-northeast-1 | Account: 123456789012"
+    event = dict(channel="C123", user="U456", text=text, thread_ts="1.2")
+    assert _routine_cloudtrail(event, cfg)
+    assert not _routine_cloudtrail(event, ExternalMessagingConfig())
+    for change in (
+        dict(user="U999"),
+        dict(channel="D123"),
+        dict(channel="C999"),
+        dict(text=text + " needs review"),
+        dict(text="<@U456> " + text),
+        dict(text=":warning: " + text),
+        dict(text="Please check"),
+    ):
+        assert not _routine_cloudtrail(event | change, cfg)
+
+
+@pytest.mark.parametrize("shared", [False, True])
+async def test_routine_cloudtrail_preserves_board_and_reply_routing(shared, tmp_path):
+    from server.gateways import slack_socket as slack
+    from core.config.schemas import ExternalMessagingConfig
+
+    cfg = ExternalMessagingConfig(slack={"default_anima": "worker"}, slack_cloudtrail_observers={"C123": "U456"})
+    app = MagicMock()
+    handlers = {}
+    app.event.side_effect = lambda name: lambda fn: handlers.setdefault(name, fn)
+    mgr = slack.SlackSocketModeManager()
+    mgr._bot_user_ids = {"worker": "UBOT", "__shared__": "USHARED"}
+    event = dict(
+        user="U456",
+        channel="C123",
+        ts="14.03",
+        thread_ts="12.03",
+        text=":information_source: AWS API Call via CloudTrail | ap-northeast-1 | Account: 123456789012",
+    )
+    with (
+        patch.object(slack, "get_data_dir", return_value=tmp_path),
+        patch.object(slack, "load_config", return_value=SimpleNamespace(external_messaging=cfg)),
+        patch.object(slack, "get_credential", return_value=""),
+        patch.object(mgr, "_get_per_anima_credential", return_value=""),
+        patch.object(slack, "_is_duplicate_ts", return_value=False),
+        patch.object(slack, "_load_alias_user_ids", return_value=set()),
+        patch.object(slack, "_resolve_channel_name", return_value="alerts"),
+        patch.object(slack, "_fetch_thread_context", return_value="previous message"),
+        patch.object(slack, "resolve_slack_mentions", side_effect=lambda text, token: text),
+        patch.object(slack, "_route_to_board") as board,
+        patch.object(slack, "Messenger") as inbox,
+        patch("core.notification.reply_routing.route_thread_reply", return_value=False) as route,
+    ):
+        if shared:
+            mgr._register_shared_handler(app, "USHARED")
+        else:
+            mgr._register_per_anima_handler(app, "worker", "UBOT")
+        await handlers["message"](event=event, say=AsyncMock())
+        route.assert_awaited_once()
+        board.assert_called_once()
+        inbox.assert_not_called()

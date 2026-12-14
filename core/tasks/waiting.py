@@ -38,7 +38,7 @@ def normalize_waiting_for(value: Any, status: str | None) -> dict[str, str]:
     if not isinstance(value, dict):
         raise ValueError("waiting_for must be an object")
     kind = value.get("kind")
-    if kind not in WAITING_KINDS:
+    if not isinstance(kind, str) or kind not in WAITING_KINDS:
         raise ValueError("waiting_for.kind must be one of task, time, message, external")
     until = value.get("until")
     if kind == "time":
