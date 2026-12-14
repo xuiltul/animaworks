@@ -419,6 +419,22 @@ _board_dedup_ts: collections.OrderedDict[str, float] = collections.OrderedDict()
 _BOARD_DEDUP_TTL_SEC = 10
 
 
+def _routine_cloudtrail(event: dict, messaging: Any) -> bool:
+    """Match only a configured sender's exact informational envelope, never thread context."""
+    channel = event.get("channel", "")
+    sender = event.get("user")
+    observers = getattr(messaging, "slack_cloudtrail_observers", {})
+    return bool(
+        sender
+        and channel.startswith(("C", "G"))
+        and observers.get(channel) == sender
+        and re.fullmatch(
+            r":information_source: AWS API Call via CloudTrail \| [a-z]+(?:-[a-z]+)+-\d+ \| Account: \d{12}",
+            event.get("text") or "",
+        )
+    )
+
+
 def _route_to_board(
     channel_id: str,
     text: str,
@@ -828,6 +844,9 @@ class SlackSocketModeManager:
                     external_kind="bot" if event.get("bot_id") else "user",
                 )
 
+            if is_default and _routine_cloudtrail(event, cfg.external_messaging):
+                return
+
             if should_deliver:
                 has_mention = bool(mention_intent)
                 annotation = _build_slack_annotation(
@@ -1084,6 +1103,13 @@ class SlackSocketModeManager:
                     channel_id,
                     ", ".join(plain_targets),
                 )
+                return
+
+            if (
+                not mention_intent
+                and channel_id not in slack_cfg.anima_mapping
+                and _routine_cloudtrail(event, cfg.external_messaging)
+            ):
                 return
 
             has_mention = bool(mention_intent)
