@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=d3b277b95fd6a8f71b5e6676285b4593bad3a62cd65aa23dc3846f9a3652782f generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=f26dfa1d65c2997deb6ead9a83f563905cc03f63670947ed90cc05372a162d19 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 # 모듈 목록
 
@@ -639,7 +639,7 @@ Model Context Protocol 서버와 클라이언트.
 | `core.memory.rag.shared_check_registry` | 140 | — |
 | `core.memory.rag.shared_meta` | 162 | — |
 | `core.memory.rag.sqlite_health` | 359 | — |
-| `core.memory.rag.store` | 808 | — |
+| `core.memory.rag.store` | 811 | — |
 | `core.memory.rag.vector_client` | 497 | — |
 | `core.memory.rag.vector_ops` | 88 | Conversion between vector API requests and the MemoryService wire format. |
 | `core.memory.rag.vector_registry` | 160 | — |

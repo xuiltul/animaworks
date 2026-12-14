@@ -450,12 +450,15 @@ class ChromaVectorStore(VectorStore):
             )
             return False
 
-        coll.upsert(
-            ids=ids,
-            documents=contents,
-            embeddings=cast(Any, embeddings),
-            metadatas=cast(Any, metadatas),
-        )
+        limit = self.client.get_max_batch_size()
+        for start in range(0, len(ids), limit):
+            batch = slice(start, start + limit)
+            coll.upsert(
+                ids=ids[batch],
+                documents=contents[batch],
+                embeddings=cast(Any, embeddings[batch]),
+                metadatas=cast(Any, metadatas[batch]),
+            )
 
         logger.debug("Upserted %d documents to collection '%s'", len(documents), collection)
         return True
