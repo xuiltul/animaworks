@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/tasks.md -->
-<!-- i18n: source-sha256=2eafe0a8d1b890d7718379c0b58fba494ea12cf38ee02587bbcd8c19cd559a58 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=02ca01c6feb3d85c878d7289cdb20c67268c503d0e5a5a9163f24028e600a333 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Confirmed commit: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Task Management
 
@@ -22,3 +22,20 @@ The TaskStore schema and implementation are in `core/tasks/board/tasks.py`, and 
 To hand work from one Anima to another, use `delegate_task`. The execution result of the delegate can be traced from the alias. Long-running `animaworks-tool` operations can be started as separate background tasks via `submit`, and their status and results are stored in `state/background_tasks/`. Upon completion, the requester is notified. For the list of arguments, see the [Tool CLI reference](../reference/tool-cli.md).
 
 The external task collector gathers task candidates from integrations such as GitHub, Slack, Chatwork, and Gmail, and provides them as a snapshot along with per-source status. This is separate read-only data from Anima's runtime TaskStore.
+
+## When a wait ends
+
+`waiting_for.kind` identifies why a task remains `pending`. See `core/tasks/waiting.py` and `core/tasks/board/tasks.py`.
+
+```mermaid
+flowchart LR
+    W[Pending with wait] --> T{Condition met?}
+    T -->|No| W
+    T -->|Yes| R{Saved input?}
+    R -->|Yes| Q[Requeue]
+    R -->|No| N[Notify owner]
+```
+
+- `task` clears on completion or cancellation. Check the outcome on resumption.
+- `time` clears at the specified time. For a local `external` job (`job:` plus 32 hex digits), the earlier of job exit and the ISO deadline `until` ends the wait.
+- TaskStore alone does not resume `message` or general external waits. [Check ownership and the reply path](../operations/recovery.md).

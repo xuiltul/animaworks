@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # Anima のファイル
 
@@ -80,3 +80,15 @@ Anima の長期記憶、会話履歴、スキルなどは用途別のサブデ�
 - **記憶は Markdown ファイルで持つ。** AI が自然に読み書きでき、grep とも相性がよい。JSON は設定と状態に限る。
 - **書庫型の記憶を採る。** 直近 N 件を prompt に詰める切り詰め型では記憶量に上限ができる。必要なものを検索して想起する書庫型なら、記憶は増え続けてよい。
 - **権限は視野の制限である。** 知らないことがあるから他者に尋ねる。全員が全てを見られると組織は意味を失う。
+
+## 役割と仕事の保存先
+
+```mermaid
+flowchart TD
+    A[Anima] --> I[IDENTITY.md and SOUL.md]
+    A --> S[HEARTBEAT.md and cron.md]
+    A --> M[Knowledge and episodes]
+    A -->|Assigned work| T[(Shared TaskStore)]
+```
+
+担当を変えるときは[組織の事例](../case-studies/team.md)を参考に、未完了の仕事と引き継ぎ先も確認する。

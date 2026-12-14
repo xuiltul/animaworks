@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/anima-files.md -->
-<!-- i18n: source-sha256=55b82aac73f8908843de4a8ce75c5ce2d5ac3323dfee2ee456625e5b71b0726d generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=4c3c1e14f104d256384a7bed8efc524909e635d02fc1de9ad52e7028ac335b6f generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Commit checked: b304b7dc
+> Confirmed commit: d6bad2fc4
 
 # Anima Files
 
@@ -83,3 +83,15 @@ Anima’s long-term memory, conversation history, skills, and other data are sep
 - **Memory is kept in Markdown files.** AI can read and write them naturally, and they work well with grep. JSON is limited to configuration and status.
 - **An archive-style memory is used.** A truncation-based approach that packs the most recent N items into the prompt imposes a limit on memory size. With an archive-style approach that searches for and recalls what is needed, memory can continue to grow.
 - **Permissions limit visibility.** When people do not know something, they ask others. An organization loses its meaning if everyone can see everything.
+
+## Where roles and work live
+
+```mermaid
+flowchart TD
+    A[Anima] --> I[IDENTITY.md and SOUL.md]
+    A --> S[HEARTBEAT.md and cron.md]
+    A --> M[Knowledge and episodes]
+    A -->|Assigned work| T[(Shared TaskStore)]
+```
+
+When roles change, review open work and its next owner. See [team examples](../case-studies/team.md).

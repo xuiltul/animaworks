@@ -1,4 +1,4 @@
-> 確認したコミット: 581e20f1
+> 確認したコミット: d6bad2fc4
 
 # 開発チームの構成
 
@@ -16,13 +16,14 @@ AnimaWorks には、開発チーム向けの役割テンプレートが含まれ
 
 ## 作成
 
+テンプレートを単独で試す例である。
+
 ```sh
 animaworks anima create --name lead --template dev-lead
-animaworks anima create --name engineer --template dev-engineer --supervisor lead
-animaworks anima create --name researcher --template dev-researcher --supervisor lead
+animaworks anima info lead
 ```
 
-名前は例である。作成後は組織図、モデル、権限、heartbeat/cron の設定を確認し、テンプレートの指示がチームの承認・レビュー基準と一致するよう調整する。Anima 作成方法は[CLI リファレンス](../reference/cli.md)を参照する。
+CLI で `--template` に `--supervisor` を加えても、直属関係は保存されない。チームとして作る場合は[最初のチーム](../guides/first-team.md)の `--from-md` を使い、各担当の `Supervisor` を確認する。テンプレートの役割と、組織内の報告先は別々に確認する。
 
 ## 開発パイプラインとの接続
 

@@ -5,11 +5,11 @@
 
 FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルートから生成しています。
 
-| メソッド | パス | 認証区分 | 概要 | 定義位置 |
-|---|---|---|---|---|
 
 ## `server/app.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/` | 不要 | — | `server/app.py:_serve_index` |
 | GET | `/_v/{version}/{path:path}` | 不要 | — | `server/app.py:_serve_versioned_static` |
 | GET | `/api/workspace/pixel/assets/{path:path}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/app.py:_pixel_workspace_asset` |
@@ -27,6 +27,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/animas.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/animas` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | 利用可能な anima の一覧を取得します。 | `server/routes/animas.py:list_animas` |
 | POST | `/api/animas/reload-all` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Hot-reload ModelConfig for all running animas. | `server/routes/animas.py:reload_all_anima_configs` |
 | DELETE | `/api/animas/{name}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Stop and delete an anima entirely (process + files). | `server/routes/animas.py:delete_anima` |
@@ -62,11 +64,15 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/approve.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/approve/{callback_id}` | 不要（除外一覧） | Serve the approval page for a given callback_id. | `server/routes/approve.py:get_approval_page` |
 | POST | `/api/approve/{callback_id}` | 不要（除外一覧） | Process an approval decision from the web page. | `server/routes/approve.py:submit_approval` |
 
 ## `server/routes/assets.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/animas/{name}/assets` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | List available assets for an anima. | `server/routes/assets.py:list_assets` |
 | GET | `/api/animas/{name}/assets/face/{emotion}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Serve a cached square crop of an Anima's bustup expression. | `server/routes/assets.py:get_face_asset` |
 | POST | `/api/animas/{name}/assets/generate` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Trigger character asset generation pipeline. | `server/routes/assets.py:generate_assets` |
@@ -87,12 +93,16 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/auth.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | POST | `/api/auth/login` | 不要（除外一覧） | 認証情報を検証し、セッションを開始します。 | `server/routes/auth.py:login` |
 | POST | `/api/auth/logout` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/auth.py:logout` |
 | GET | `/api/auth/me` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/auth.py:me` |
 
 ## `server/routes/channels.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/channels` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | List all shared channels with metadata including ACL info. | `server/routes/channels.py:list_channels` |
 | GET | `/api/channels/{name}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Get messages from a specific channel. | `server/routes/channels.py:get_channel_messages` |
 | POST | `/api/channels/{name}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Post a message to a channel (human-originated). | `server/routes/channels.py:post_to_channel` |
@@ -107,6 +117,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/chat.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | POST | `/api/animas/{name}/chat` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/chat.py:chat` |
 | POST | `/api/animas/{name}/chat/compact` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Manually compact a chat thread's context on demand. | `server/routes/chat.py:compact_session` |
 | POST | `/api/animas/{name}/chat/stream` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Stream chat response via SSE over IPC. | `server/routes/chat.py:chat_stream` |
@@ -116,11 +128,15 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/chat_ui_state.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/chat/ui-state` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Get persisted dashboard chat UI state for current user. | `server/routes/chat_ui_state.py:get_chat_ui_state` |
 | PUT | `/api/chat/ui-state` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Persist dashboard chat UI state for current user. | `server/routes/chat_ui_state.py:put_chat_ui_state` |
 
 ## `server/routes/config_routes.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/discord/channel-members` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return all Discord channel membership mappings. | `server/routes/config_routes.py:get_discord_channel_members` |
 | PUT | `/api/discord/channel-members/{channel_id}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Update Anima members for a Discord channel. | `server/routes/config_routes.py:put_discord_channel_members` |
 | GET | `/api/discord/channels` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | List Discord guild channels with membership info. | `server/routes/config_routes.py:get_discord_channels` |
@@ -136,16 +152,22 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/external_tasks.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/external-tasks` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Get external tasks for the widget from the snapshot store. | `server/routes/external_tasks.py:get_external_tasks` |
 
 ## `server/routes/hub.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/hub/info` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/hub.py:hub_info` |
 | GET | `/api/hub/members` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/hub.py:list_hub_members` |
 | GET | `/api/hub/members/{member_id}/avatar` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/hub.py:hub_member_avatar` |
 
 ## `server/routes/internal.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | POST | `/api/internal/anima/create` | 内部 | Create an anima outside sandbox EROFS constraints. | `server/routes/internal.py:internal_anima_create` |
 | POST | `/api/internal/animas/{target}/control` | 内部 | Persist subordinate control settings after verifying the token owner. | `server/routes/internal.py:internal_anima_control` |
 | POST | `/api/internal/animas/{target}/prompt-settings` | 内部 | Apply an authorized IDENTITY/SOUL/AGENTS change through the root owner. | `server/routes/internal.py:internal_update_anima_prompt_setting` |
@@ -188,6 +210,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/logs_routes.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/system/logs` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | List available log files. | `server/routes/logs_routes.py:list_logs` |
 | GET | `/api/system/logs/file/read` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Read log file by basename or relative path from list endpoint. | `server/routes/logs_routes.py:read_log_by_ref` |
 | GET | `/api/system/logs/stream` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | SSE endpoint for real-time log streaming (tail -f style). | `server/routes/logs_routes.py:stream_logs` |
@@ -195,6 +219,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/memory_routes.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | DELETE | `/api/animas/{name}/conversation` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Clear conversation history for a fresh start. | `server/routes/memory_routes.py:clear_conversation` |
 | GET | `/api/animas/{name}/conversation` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | View current conversation state. | `server/routes/memory_routes.py:get_conversation` |
 | POST | `/api/animas/{name}/conversation/compress` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Manually trigger conversation compression. | `server/routes/memory_routes.py:compress_conversation` |
@@ -212,6 +238,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/phone.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/webhooks/twilio/audio/{token}.wav` | 不要（除外一覧） | Serve an unexpired synthesized WAV by its unguessable token. | `server/routes/phone.py:audio` |
 | POST | `/api/webhooks/twilio/pin` | 不要（除外一覧） | Validate the PIN and issue a one-use credential for the phone stream. | `server/routes/phone.py:pin` |
 | POST | `/api/webhooks/twilio/status` | 不要（除外一覧） | Handle Twilio call status callbacks and release terminal sessions. | `server/routes/phone.py:status` |
@@ -219,10 +247,14 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/phone_stream.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | WS | `/api/webhooks/twilio/stream` | 不要（除外一覧） | — | `server/routes/phone_stream.py:phone_media_stream` |
 
 ## `server/routes/sessions.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/animas/{name}/conversation/bg` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Load background activity for one collapsed feed group. | `server/routes/sessions.py:get_conversation_background` |
 | POST | `/api/animas/{name}/conversation/calls` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Persist a completed voice call in the Anima's conversation history. | `server/routes/sessions.py:record_voice_call` |
 | GET | `/api/animas/{name}/conversation/feed` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Get user-centered chat history with lazy background activity groups. | `server/routes/sessions.py:get_conversation_feed` |
@@ -236,6 +268,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/setup.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | POST | `/api/setup/codex/device-login` | 不要（除外一覧） | Return browser-based device auth instructions for Codex login. | `server/routes/setup.py:start_codex_device_login` |
 | POST | `/api/setup/complete` | 不要（除外一覧） | Finalize setup: save config, create anima, mark complete. | `server/routes/setup.py:complete_setup` |
 | GET | `/api/setup/detect-locale` | 不要（除外一覧） | Detect locale from Accept-Language header. | `server/routes/setup.py:detect_locale` |
@@ -244,6 +278,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/skills.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/animas/{name}/skills` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | List visible skills for an anima and mark thread-local active entries. | `server/routes/skills.py:list_skills` |
 | GET | `/api/animas/{name}/skills/active` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return the active skills currently configured for a chat thread. | `server/routes/skills.py:get_active_skills` |
 | PUT | `/api/animas/{name}/skills/active` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Replace active skills for a chat thread. | `server/routes/skills.py:update_active_skills` |
@@ -251,6 +287,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/system.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/activity/group` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return one complete trigger-based activity group by stable ID. | `server/routes/system.py:get_activity_group` |
 | GET | `/api/activity/recent` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return recent activity events from unified ActivityLogger. | `server/routes/system.py:get_recent_activity` |
 | GET | `/api/activity/running-tasks` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return active TaskExec workers and other busy lanes grouped by Anima. | `server/routes/system.py:get_running_activity_tasks` |
@@ -275,12 +313,16 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/taskboard.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/task-board` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return the unified TaskBoard view read straight from the canonical TaskStore. | `server/routes/taskboard.py:list_task_board` |
 | GET | `/api/task-board/summary` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return TaskBoard summary counts for dashboard use. | `server/routes/taskboard.py:get_task_board_summary` |
 | POST | `/api/task-board/{anima_name}/{task_id}/cancel` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Explicitly cancel a task, overriding any outstanding lease (human operation). | `server/routes/taskboard.py:cancel_task` |
 
 ## `server/routes/timeline.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/internal/timeline` | 内部 | Return the caller company's timeline for the Anima CLI. | `server/routes/timeline.py:internal_timeline` |
 | POST | `/api/internal/timeline/add` | 内部 | Append a timeline item on behalf of the verified caller. | `server/routes/timeline.py:internal_timeline_add` |
 | GET | `/api/timeline` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return the company timeline newest first, with the caller's read flags. | `server/routes/timeline.py:get_timeline` |
@@ -288,12 +330,16 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/usage_routes.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/usage` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return combined Claude + OpenAI + nanoGPT usage data. | `server/routes/usage_routes.py:get_usage` |
 | POST | `/api/usage/claude/relogin` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/usage_routes.py:relogin_claude` |
 | POST | `/api/usage/openai/relogin` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/usage_routes.py:relogin_openai` |
 
 ## `server/routes/users.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/users` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | List all users (without password hashes). | `server/routes/users.py:list_users` |
 | POST | `/api/users` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Add a new user (owner only). | `server/routes/users.py:add_user` |
 | PUT | `/api/users/me/password` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Change (or initially set) the current user's password. | `server/routes/users.py:change_password` |
@@ -301,6 +347,8 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/vault_routes.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | POST | `/api/vault/check` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_check` |
 | POST | `/api/vault/hub-members/{member_id}/reissue-token` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_reissue_hub_token` |
 | POST | `/api/vault/migrate-config` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/vault_routes.py:vault_migrate_config` |
@@ -313,11 +361,15 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/voice.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | GET | `/api/voice/meeting-profile/{name}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | What the meeting page needs from the Anima's ``meeting.json``: name, wake words, picture. | `server/routes/voice.py:meeting_profile` |
 | WS | `/ws/voice/{name}` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Voice conversation WebSocket for a specific Anima. | `server/routes/voice.py:voice_websocket` |
 
 ## `server/routes/webhooks.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | POST | `/api/webhooks/chatwork` | 不要（除外一覧） | Handle Chatwork Webhook notifications. | `server/routes/webhooks.py:chatwork_webhook` |
 | POST | `/api/webhooks/github` | 不要（除外一覧） | Authenticate and enqueue a GitHub webhook event. | `server/routes/webhooks.py:github_webhook` |
 | POST | `/api/webhooks/slack/events` | 不要（除外一覧） | Handle Slack Event Subscriptions. | `server/routes/webhooks.py:slack_events` |
@@ -326,4 +378,6 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 
 ## `server/routes/websocket_route.py`
 
+| メソッド | パス | 認証区分 | 概要 | 定義位置 |
+|---|---|---|---|---|
 | WS | `/ws` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | — | `server/routes/websocket_route.py:websocket_endpoint` |

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -85,6 +87,29 @@ def test_codex_login_init(
     assert kai_status["model"] == "codex/gpt-5.4"
     nova_status = json.loads((data_dir / "animas" / "nova" / "status.json").read_text(encoding="utf-8"))
     assert nova_status["model"] == "codex/gpt-5.4-mini"
+
+
+@pytest.mark.parametrize("preset", ["ja-anime", "ja-business"])
+def test_japanese_demo_installs_portraits_and_current_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, preset: str,
+) -> None:
+    before = date.today()
+    _run_with(monkeypatch, tmp_path, preset=preset)
+    today = date.today()
+    assets = Path(__file__).resolve().parents[2] / "demo" / "presets" / preset / "assets"
+    suffix = "_realistic" if preset == "ja-business" else ""
+    for member in ("kaito", "hina", "sora"):
+        workspace = tmp_path / "animas" / member
+        for filename in ("avatar_chibi.png", f"avatar_bustup{suffix}.png", f"avatar_fullbody{suffix}.png"):
+            source = assets / member / filename
+            assert (workspace / "assets" / filename).read_bytes() == source.read_bytes()
+        if shutil.which("bash"):
+            logs = sorted((workspace / "activity_log").glob("*.jsonl"))
+            assert len(logs) == 3
+            assert date.fromisoformat(logs[-1].stem) in (before, today)
+            for log in logs:
+                first = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+                assert first["ts"][:10] == log.stem
 
 
 def test_no_auth_exits_with_code_1(

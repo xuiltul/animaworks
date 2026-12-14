@@ -1,4 +1,4 @@
-> 確認したコミット: b304b7dc
+> 確認したコミット: d6bad2fc4
 
 # アーキテクチャ
 
@@ -6,18 +6,18 @@ AnimaWorks は、HTTP API と Web UI を提供する server、各 Anima のプ�
 
 ```mermaid
 flowchart TD
-    UI[Web UI / CLI] <--> Server[server: API・WebSocket]
+    UI[Web UI / CLI] <--> Server[server: API / WebSocket]
     Server --> Supervisor[Process Supervisor]
     Supervisor <-->|IPC: Unix socket / loopback TCP| Root[Anima root process]
-    Root --> Scheduler[Scheduler・inbox dispatch]
-    Root -->|IPC v2| Runner[分離された task runner]
-    Runner -->|HTTP service URLs| Memory[記憶・ベクトルサービス]
+    Root --> Scheduler[Scheduler / inbox dispatch]
+    Root -->|IPC v2| Runner[Isolated task runner]
+    Runner -->|HTTP service URLs| Memory[Memory and vector services]
     Root --> Memory
     Root --> Store[(Anima memory store)]
-    Runner --> Engine[Execution 中間層]
-    Engine --> Engines[Claude / Codex / Grok / Cursor / Gemini / LiteLLM]
+    Runner --> Engine[Execution layer]
+    Engine --> Engines[Claude / Codex / Grok / Cursor / Gemini / Antigravity / LiteLLM]
     Memory --> Store
-    Runner --> Tasks[(共有 TaskStore)]
+    Runner --> Tasks[(Shared TaskStore)]
     Server --> Tasks
 ```
 

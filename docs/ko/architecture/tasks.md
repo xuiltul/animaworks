@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/tasks.md -->
-<!-- i18n: source-sha256=2eafe0a8d1b890d7718379c0b58fba494ea12cf38ee02587bbcd8c19cd559a58 generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=02ca01c6feb3d85c878d7289cdb20c67268c503d0e5a5a9163f24028e600a333 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: b304b7dc
+> 확인한 커밋: d6bad2fc4
 
 # 작업 관리
 
@@ -22,3 +22,20 @@ TaskStore의 schema와 구현은 `core/tasks/board/tasks.py`, 목록의 투영�
 Anima에서 다른 Anima로 작업을 넘길 경우 `delegate_task`을 사용한다. 위임 대상의 실행 결과는 alias에서 추적할 수 있다. 시간이 걸리는 `animaworks-tool` 작업은 `submit`으로 별도 background task로 시작할 수 있으며, 그 상태·결과는 `state/background_tasks/`에 저장된다. 완료 시 요청 원본에 알림이 간다. 인자 목록은 [도구 CLI 참조](../reference/tool-cli.md)를 참조한다.
 
 외부 작업 collector는 GitHub, Slack, Chatwork, Gmail 등의 연동처에서 작업 후보를 수집하고, source별 상태와 함께 snapshot으로 제공한다. 이는 Anima의 실행 TaskStore와는 별개의 읽기용 데이터이다.
+
+## 대기 해제 조건
+
+`waiting_for.kind`는 작업이 `pending`으로 남은 이유다. `core/tasks/waiting.py`와 `core/tasks/board/tasks.py`를 참조한다.
+
+```mermaid
+flowchart LR
+    W[Pending with wait] --> T{Condition met?}
+    T -->|No| W
+    T -->|Yes| R{Saved input?}
+    R -->|Yes| Q[Requeue]
+    R -->|No| N[Notify owner]
+```
+
+- `task`는 대상이 완료되거나 취소되면 해제된다. 재개할 때 성공 여부를 확인한다.
+- `time`은 지정 시각에 해제된다. 로컬 `external` 작업(`job:` 및 16진수 32자리)은 종료와 ISO 형식의 `until` 중 빠른 시점에 해제된다.
+- TaskStore만으로는 `message` 및 일반 외부 대기를 자동 재개하지 않는다. [담당자와 회신 경로를 확인한다](../operations/recovery.md).

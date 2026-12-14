@@ -1,0 +1,18 @@
+{
+  "name": "animaworks-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:docs": "node check-links.mjs && node prepare.mjs",
+    "build": "npm run prepare:docs && vitepress build content && node verify.mjs",
+    "preview": "vitepress preview content",
+    "dev": "npm run prepare:docs && vitepress dev content"
+  },
+  "devDependencies": {
+    "markdown-it": "14.3.3",
+    "mermaid": "11.17.2",
+    "playwright": "1.66.0",
+    "vitepress": "1.6.4",
+    "vue": "3.5.47"
+  }
+}

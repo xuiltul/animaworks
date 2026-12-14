@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/security.md -->
-<!-- i18n: source-sha256=ee45e223668f7d5fc4077d6187f1bf3e606e8dafa0fca4557bf71e7ad61943c6 generated=2026-11-10 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=c6acb1c66574ddb9e3ef3b64f8f6cc7f642306a4622645c92dd4d55a0f612596 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> Verified commit: 581e20f1
+> Confirmed commit: d6bad2fc4
 
 # Security
 
@@ -15,7 +15,7 @@ Rather than relying solely on the model's response, the host records the origin 
 
 ## Trust Boundaries and Data Provenance
 
-`core/execution/_sanitize.py` resolves trust from provenance. When a chain of provenance exists, the lowest trust level in the chain is inherited. Unknown provenance is also classified on the low side, and data with omitted provenance is not considered trusted.
+`core/trust.py` resolves trust from provenance. When a chain of provenance exists, the lowest trust level in the chain is inherited. Unknown provenance is also classified on the low side, and data with omitted provenance is not considered trusted.
 
 | Trust Level | Example of Provenance | Handling |
 |---|---|---|
@@ -37,7 +37,7 @@ If a problem occurs while loading configuration, validating the schema, or loadi
 
 ### Bash Commands
 
-The pure function `evaluate_command` in `core/tooling/command_policy.py` evaluates commands centrally. ToolHandler, the Claude Agent SDK hook, and the Codex hook all call the same policy. Evaluation includes shell-injection detection, rules that prohibit actions across all Anima, a recursive-search guard (Layer 2.6), Anima-specific deny rules and allowlists, path-traversal checks, and protection against writes to other Anima’s directories. The recursive-search guard denies operations that scan the entire runtime or large log areas at once, encouraging more targeted searches.
+The pure function `evaluate_command` in `core/tooling/policy/command_policy.py` evaluates commands centrally. ToolHandler, the Claude Agent SDK hook, and the Codex hook all call the same policy. Evaluation includes shell-injection detection, rules that prohibit actions across all Anima, a recursive-search guard (Layer 2.6), Anima-specific deny rules and allowlists, path-traversal checks, and protection against writes to other Anima’s directories. The recursive-search guard denies operations that scan the entire runtime or large log areas at once, encouraging more targeted searches.
 
 If the shared policy cannot be loaded, the caller also denies the request with an error. This ensures that changing the execution engine does not change the decision.
 
@@ -96,3 +96,16 @@ This combines input origin display via boundary tags, per-Anima tool permissions
 - [Messaging](architecture/messaging.md)
 - [Anima Files](architecture/anima-files.md)
 - [Process Architecture](architecture/process.md)
+
+## Evidence and permissions
+
+```mermaid
+flowchart LR
+    Input[External content] --> Origin[Track provenance]
+    Origin --> Read[Use as data]
+    Action[Proposed action] --> Policy{Permitted?}
+    Policy -->|No| Stop[Stop]
+    Policy -->|Yes| Run[Execute within scope]
+```
+
+A request in a meeting transcript does not confer permission to send. Check the speaker, recipients and scope of approval.

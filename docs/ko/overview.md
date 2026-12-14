@@ -1,7 +1,7 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/overview.md -->
-<!-- i18n: source-sha256=f595d1acb48049d421a5181d012ee14ad061f4d04e7ba9d4f5697e84f26d48ea generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=0ff6fad6302fbd1380ea702f5b8afaf38f5b7f8b19c78358dc11d1206bfea6a0 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
 
-> 확인된 커밋: b304b7dc
+> 확인한 커밋: d6bad2fc4
 
 # 기능 개요
 
@@ -17,7 +17,7 @@ Anima는 정의 파일과 상태를 가지며, chat, 수신 메시지, heartbeat
 
 ## 멀티 모델 실행
 
-모델 이름과 per-anima 설정에서 6가지 실행 모드를 선택하고, SDK, CLI 또는 API로 호출한다. 엔진과 fallback 개요는 [모델 실행](architecture/execution.md)에 정리되어 있다.
+모델 이름과 개별 설정으로 [실행 모드](architecture/execution.md)를 선택한다.
 
 ## 조직
 
@@ -33,7 +33,7 @@ Anima 간의 DM, 공유 Board, 외부 서비스를 통한 연락을 처리한다
 
 ## 스킬과 도구
 
-MCP는 trigger에 따라 사용 가능한 도구를 추리고, Anima별 스킬 catalog는 요청에 맞춰 선택한다. prompt와 tool guide 구성은 [prompt 구축](architecture/prompt.md), `animaworks-tool`의 인자는 [도구 CLI 참조](reference/tool-cli.md)를 참조한다.
+실행 계기에 따라 도구가 달라진다. 필요할 때 스킬을 검색하고 활성화한 스레드에서 사용한다. [프롬프트 구성](architecture/prompt.md)과 [도구 인수](reference/tool-cli.md)를 참조한다.
 
 ## Web UI
 
@@ -65,4 +65,4 @@ server와 supervisor가 Anima root, task runner 시작, 통신, 재시작을 관
 
 ## MCP
 
-MCP의 허용 목록 `MCP_TOOL_NAMES`과 트리거·역할에 따른 `resolve_tool_surface`은 `core/tooling/surface.py`에 집약되어 있다. 실제로 공개되는 목록은 트리거와 Anima의 실행 조건에 따라 다르다.
+MCP의 허용 목록 `MCP_TOOL_NAMES`과 트리거·역할에 따른 `resolve_tool_surface`은 `core/tooling/policy/surface.py`에 집약되어 있다. 실제로 공개되는 목록은 트리거와 Anima의 실행 조건에 따라 다르다.

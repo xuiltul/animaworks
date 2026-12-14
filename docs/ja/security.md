@@ -1,4 +1,4 @@
-> 確認したコミット: 581e20f1
+> 確認したコミット: d6bad2fc4
 
 # セキュリティ
 
@@ -12,7 +12,7 @@ AnimaWorks は、外部入力を命令として信頼せず、権限境界を実
 
 ## 信頼境界とデータの出自
 
-`core/execution/_sanitize.py` が、由来から信頼度を解決する。由来の連鎖がある場合は、連鎖上の最も低い信頼度を引き継ぐ。未知の由来も低い側に分類し、由来を省略したデータを信頼済みとはみなさない。
+`core/trust.py` が、由来から信頼度を解決する。由来の連鎖がある場合は、連鎖上の最も低い信頼度を引き継ぐ。未知の由来も低い側に分類し、由来を省略したデータを信頼済みとはみなさない。
 
 | 信頼度 | 由来の例 | 扱い |
 |---|---|---|
@@ -34,7 +34,7 @@ AnimaWorks は、外部入力を命令として信頼せず、権限境界を実
 
 ### Bash コマンド
 
-`core/tooling/command_policy.py` の純粋関数 `evaluate_command` がコマンドを一元判定する。ToolHandler、Claude Agent SDK hook、Codex hook は同じポリシーを呼び出す。評価には、シェルインジェクション検知、全 Anima 共通の禁止ルール、再帰検索ガード（Layer 2.6）、Anima ごとの deny と allowlist、パストラバーサル検査、他 Anima ディレクトリへの書込み防止が含まれる。再帰検索ガードはランタイム全体や大規模ログ領域を一括走査する操作を拒否し、対象を絞った検索を促す。
+`core/tooling/policy/command_policy.py` の純粋関数 `evaluate_command` がコマンドを一元判定する。ToolHandler、Claude Agent SDK hook、Codex hook は同じポリシーを呼び出す。評価には、シェルインジェクション検知、全 Anima 共通の禁止ルール、再帰検索ガード（Layer 2.6）、Anima ごとの deny と allowlist、パストラバーサル検査、他 Anima ディレクトリへの書込み防止が含まれる。再帰検索ガードはランタイム全体や大規模ログ領域を一括走査する操作を拒否し、対象を絞った検索を促す。
 
 共通ポリシーを読み込めない場合、呼出元もエラーとして拒否する。実行エンジンを変えても判定が異ならないようにする。
 
@@ -93,3 +93,16 @@ AnimaWorks は、外部入力を命令として信頼せず、権限境界を実
 - [メッセージング](architecture/messaging.md)
 - [Anima のファイル](architecture/anima-files.md)
 - [プロセス構成](architecture/process.md)
+
+## 資料と実行権限
+
+```mermaid
+flowchart LR
+    Input[External content] --> Origin[Track provenance]
+    Origin --> Read[Use as data]
+    Action[Proposed action] --> Policy{Permitted?}
+    Policy -->|No| Stop[Stop]
+    Policy -->|Yes| Run[Execute within scope]
+```
+
+例として、会議の発言に送信依頼が含まれても、それだけで送信を許可しない。発言者、宛先、承認の範囲を確認する。

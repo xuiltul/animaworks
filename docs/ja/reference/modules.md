@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: d35ae3c3fa137bd9400b8183f99c278bfe7a1d3854862891b4f39e8c15b8d64c -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 11a47a08f6d402877dc57b157c68b1451cc7a87b95a34a9616eefb0e365593a4 -->
 
 # モジュール一覧
 
@@ -1142,7 +1142,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes` | 67 | — |
 | `server.routes.animas` | 1299 | — |
 | `server.routes.approve` | 89 | — |
-| `server.routes.assets` | 1738 | — |
+| `server.routes.assets` | 1740 | — |
 | `server.routes.attachment_preview` | 741 | — |
 | `server.routes.auth` | 147 | — |
 | `server.routes.channels` | 971 | — |
