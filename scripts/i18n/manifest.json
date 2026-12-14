@@ -7233,16 +7233,16 @@
       "translator_version": "2"
     },
     "templates/en/reference/operations/memory-writing-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "53a55818ff65197b30c6a3896b8a2b076d7b9d7f54a63e273e9568a876896f9b",
-        "1e23a4229d8d13a71a68e52badc8860886e121e98f111fda8ca03ff642dc31fe",
+        "011a4994756de4e50a450685be163806b9af682a14ed713ec13c8ab8fdecdd10",
         "1821851e6abf86ca79b0d563f353bec4fc9b50dbea44a54a5267bac9bd978eef"
       ],
       "source": "templates/ja/reference/operations/memory-writing-guide.md",
-      "source_sha256": "ad0b5e896b1951966091da766c01c655cc3aec7db111e5260b705099dd2f9f82",
+      "source_sha256": "cd9aa3dd2622cfe5976de1227b6de746a7be519ac0cc5bd349e1a31f70e3baaf",
       "statuses": [
         "translated",
         "translated",
@@ -7501,9 +7501,9 @@
       "translator_version": "2"
     },
     "templates/en/reference/operations/tool-usage-overview.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "74c21f90db8ea2ce1fadeddac5071937a3580d519402ec9aa7d5e6c7c1023a4e",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
@@ -7518,7 +7518,7 @@
         "32d656f1bb62c7677673dba88b50361b5e2c47259b13b235c441d1adb712c323",
         "6cb521c154ddf41be61590aba8402f7b571e18c7c68a34a7d6bab75ea5a66a4b",
         "4f8768a17473e4d50190a93e5276894f019357022d71d5bc41d5e95fff0f7578",
-        "1f3e726887445c8e0e59f0696677cda28ad4530a966f31d167e20558f4e14ccb",
+        "6649a4d0f8f441895f84a6ba63f0dfe2aa8b846c3fb7f224e4955089f2122874",
         "0e755e33764a3d77f7ab7296108b17aa361996c67a891501f06917a8336f7046",
         "9fc295a560c0cc2221a5bc8f79f211bb37c0259931019f630a21a41f3c4e78e5",
         "c05b74b54a3f667ef03383653d040bffdaba2a3e7d3442cba161450ea7fb4dc3",
@@ -7526,7 +7526,7 @@
         "02b1504dd7dbc5fbcecd4b7dc955624b292603f76e846a5229d80588e768da64"
       ],
       "source": "templates/ja/reference/operations/tool-usage-overview.md",
-      "source_sha256": "65728d901876f727384fc1f06d0512f25f5f44dff24ccd1449f4f6fa5fdbe267",
+      "source_sha256": "823896c7895e036a4c55bf08d938658ac0465daf93b94d39381c2c405d250540",
       "statuses": [
         "translated",
         "translated",
@@ -7767,7 +7767,7 @@
         "b88fef9b35157293cfbf1edfaf68cdb82f651da617203384944f01d639241156",
         "b5954dfde14823ddedaa202a6f0aee3dfd0f82709bfc83eed84cee8cb88ced75",
         "a364efec0bdb2627797c09b8f553dc9042c81bb9dc8f9af093e82c79f864de32",
-        "3d14c0cd233866506a313260d2dc735a6a7a4cdd89a35cc20c913797516c3d38",
+        "3a5427719aba78adb5988836d1c0c6a8bc4004aa2819540b9838ae1c4d64e596",
         "90bee78dd3b36e1827120ab4898436c3a758a578e3a2be7b308c6dc6df22367e",
         "1152db9ac89fda5e79b7374735f08021577fd41a037a7b67fd04c3f3c6fd55b4",
         "118b82ba99a269ff7c093937868d4fc7cb170ce7b9c02a41e6cd51df94383510",
@@ -7792,7 +7792,7 @@
         "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "b7febcaaeb3923bd57e584feafe72c9517ad029dd42c4fcb0e1356c5bfc2a352",
+      "source_sha256": "667a6ba8201b601de7a3885c6808bae0d2e40b8bac6dbe588b06b44a0c64a5f2",
       "statuses": [
         "translated",
         "translated",
@@ -12965,16 +12965,16 @@
       "translator_version": "2"
     },
     "templates/ko/reference/operations/memory-writing-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "53a55818ff65197b30c6a3896b8a2b076d7b9d7f54a63e273e9568a876896f9b",
-        "1e23a4229d8d13a71a68e52badc8860886e121e98f111fda8ca03ff642dc31fe",
+        "011a4994756de4e50a450685be163806b9af682a14ed713ec13c8ab8fdecdd10",
         "1821851e6abf86ca79b0d563f353bec4fc9b50dbea44a54a5267bac9bd978eef"
       ],
       "source": "templates/ja/reference/operations/memory-writing-guide.md",
-      "source_sha256": "ad0b5e896b1951966091da766c01c655cc3aec7db111e5260b705099dd2f9f82",
+      "source_sha256": "cd9aa3dd2622cfe5976de1227b6de746a7be519ac0cc5bd349e1a31f70e3baaf",
       "statuses": [
         "translated",
         "translated",
@@ -13233,9 +13233,9 @@
       "translator_version": "2"
     },
     "templates/ko/reference/operations/tool-usage-overview.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "74c21f90db8ea2ce1fadeddac5071937a3580d519402ec9aa7d5e6c7c1023a4e",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
@@ -13250,7 +13250,7 @@
         "32d656f1bb62c7677673dba88b50361b5e2c47259b13b235c441d1adb712c323",
         "6cb521c154ddf41be61590aba8402f7b571e18c7c68a34a7d6bab75ea5a66a4b",
         "4f8768a17473e4d50190a93e5276894f019357022d71d5bc41d5e95fff0f7578",
-        "1f3e726887445c8e0e59f0696677cda28ad4530a966f31d167e20558f4e14ccb",
+        "6649a4d0f8f441895f84a6ba63f0dfe2aa8b846c3fb7f224e4955089f2122874",
         "0e755e33764a3d77f7ab7296108b17aa361996c67a891501f06917a8336f7046",
         "9fc295a560c0cc2221a5bc8f79f211bb37c0259931019f630a21a41f3c4e78e5",
         "c05b74b54a3f667ef03383653d040bffdaba2a3e7d3442cba161450ea7fb4dc3",
@@ -13258,7 +13258,7 @@
         "02b1504dd7dbc5fbcecd4b7dc955624b292603f76e846a5229d80588e768da64"
       ],
       "source": "templates/ja/reference/operations/tool-usage-overview.md",
-      "source_sha256": "65728d901876f727384fc1f06d0512f25f5f44dff24ccd1449f4f6fa5fdbe267",
+      "source_sha256": "823896c7895e036a4c55bf08d938658ac0465daf93b94d39381c2c405d250540",
       "statuses": [
         "translated",
         "translated",
@@ -13499,7 +13499,7 @@
         "b88fef9b35157293cfbf1edfaf68cdb82f651da617203384944f01d639241156",
         "b5954dfde14823ddedaa202a6f0aee3dfd0f82709bfc83eed84cee8cb88ced75",
         "a364efec0bdb2627797c09b8f553dc9042c81bb9dc8f9af093e82c79f864de32",
-        "3d14c0cd233866506a313260d2dc735a6a7a4cdd89a35cc20c913797516c3d38",
+        "3a5427719aba78adb5988836d1c0c6a8bc4004aa2819540b9838ae1c4d64e596",
         "90bee78dd3b36e1827120ab4898436c3a758a578e3a2be7b308c6dc6df22367e",
         "1152db9ac89fda5e79b7374735f08021577fd41a037a7b67fd04c3f3c6fd55b4",
         "118b82ba99a269ff7c093937868d4fc7cb170ce7b9c02a41e6cd51df94383510",
@@ -13524,7 +13524,7 @@
         "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "b7febcaaeb3923bd57e584feafe72c9517ad029dd42c4fcb0e1356c5bfc2a352",
+      "source_sha256": "667a6ba8201b601de7a3885c6808bae0d2e40b8bac6dbe588b06b44a0c64a5f2",
       "statuses": [
         "translated",
         "translated",
@@ -18697,16 +18697,16 @@
       "translator_version": "2"
     },
     "templates/zh/reference/operations/memory-writing-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "53a55818ff65197b30c6a3896b8a2b076d7b9d7f54a63e273e9568a876896f9b",
-        "1e23a4229d8d13a71a68e52badc8860886e121e98f111fda8ca03ff642dc31fe",
+        "011a4994756de4e50a450685be163806b9af682a14ed713ec13c8ab8fdecdd10",
         "1821851e6abf86ca79b0d563f353bec4fc9b50dbea44a54a5267bac9bd978eef"
       ],
       "source": "templates/ja/reference/operations/memory-writing-guide.md",
-      "source_sha256": "ad0b5e896b1951966091da766c01c655cc3aec7db111e5260b705099dd2f9f82",
+      "source_sha256": "cd9aa3dd2622cfe5976de1227b6de746a7be519ac0cc5bd349e1a31f70e3baaf",
       "statuses": [
         "translated",
         "translated",
@@ -18965,9 +18965,9 @@
       "translator_version": "2"
     },
     "templates/zh/reference/operations/tool-usage-overview.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "74c21f90db8ea2ce1fadeddac5071937a3580d519402ec9aa7d5e6c7c1023a4e",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
@@ -18982,7 +18982,7 @@
         "32d656f1bb62c7677673dba88b50361b5e2c47259b13b235c441d1adb712c323",
         "6cb521c154ddf41be61590aba8402f7b571e18c7c68a34a7d6bab75ea5a66a4b",
         "4f8768a17473e4d50190a93e5276894f019357022d71d5bc41d5e95fff0f7578",
-        "1f3e726887445c8e0e59f0696677cda28ad4530a966f31d167e20558f4e14ccb",
+        "6649a4d0f8f441895f84a6ba63f0dfe2aa8b846c3fb7f224e4955089f2122874",
         "0e755e33764a3d77f7ab7296108b17aa361996c67a891501f06917a8336f7046",
         "9fc295a560c0cc2221a5bc8f79f211bb37c0259931019f630a21a41f3c4e78e5",
         "c05b74b54a3f667ef03383653d040bffdaba2a3e7d3442cba161450ea7fb4dc3",
@@ -18990,7 +18990,7 @@
         "02b1504dd7dbc5fbcecd4b7dc955624b292603f76e846a5229d80588e768da64"
       ],
       "source": "templates/ja/reference/operations/tool-usage-overview.md",
-      "source_sha256": "65728d901876f727384fc1f06d0512f25f5f44dff24ccd1449f4f6fa5fdbe267",
+      "source_sha256": "823896c7895e036a4c55bf08d938658ac0465daf93b94d39381c2c405d250540",
       "statuses": [
         "translated",
         "translated",
@@ -19231,7 +19231,7 @@
         "b88fef9b35157293cfbf1edfaf68cdb82f651da617203384944f01d639241156",
         "b5954dfde14823ddedaa202a6f0aee3dfd0f82709bfc83eed84cee8cb88ced75",
         "a364efec0bdb2627797c09b8f553dc9042c81bb9dc8f9af093e82c79f864de32",
-        "3d14c0cd233866506a313260d2dc735a6a7a4cdd89a35cc20c913797516c3d38",
+        "3a5427719aba78adb5988836d1c0c6a8bc4004aa2819540b9838ae1c4d64e596",
         "90bee78dd3b36e1827120ab4898436c3a758a578e3a2be7b308c6dc6df22367e",
         "1152db9ac89fda5e79b7374735f08021577fd41a037a7b67fd04c3f3c6fd55b4",
         "118b82ba99a269ff7c093937868d4fc7cb170ce7b9c02a41e6cd51df94383510",
@@ -19256,7 +19256,7 @@
         "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "b7febcaaeb3923bd57e584feafe72c9517ad029dd42c4fcb0e1356c5bfc2a352",
+      "source_sha256": "667a6ba8201b601de7a3885c6808bae0d2e40b8bac6dbe588b06b44a0c64a5f2",
       "statuses": [
         "translated",
         "translated",
