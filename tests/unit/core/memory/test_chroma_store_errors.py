@@ -61,3 +61,16 @@ def test_get_all_does_not_pass_an_empty_where_filter() -> None:
 
     assert [result.document.id for result in results] == ["doc-1"]
     collection.get.assert_called_once_with(limit=100_000, include=["documents", "metadatas"])
+
+
+def test_upsert_respects_client_limit_and_keeps_fields_aligned():
+    store = ChromaVectorStore.__new__(ChromaVectorStore)
+    store.client = MagicMock()
+    store.client.get_max_batch_size.return_value = 2
+    upsert = store.client.get_or_create_collection.return_value.upsert
+    docs = [Document(str(i), f"text{i}", metadata={"n": i}, embedding=[float(i)]) for i in range(5)]
+    assert store.upsert("test_collection", docs)
+    batches = [call.kwargs for call in upsert.call_args_list]
+    assert [len(batch["ids"]) for batch in batches] == [2, 2, 1]
+    for key, field in (("ids", "id"), ("documents", "content"), ("embeddings", "embedding"), ("metadatas", "metadata")):
+        assert [v for batch in batches for v in batch[key]] == [getattr(d, field) for d in docs]
