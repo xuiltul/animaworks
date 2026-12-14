@@ -334,3 +334,46 @@ def test_time_wait_is_not_woken_while_attempt_runs(anima_dir):
     assert manager.store.finish(attempt["_attempt_token"], status="pending", stop_kind="normal", wakeup=False)
     assert manager.store.satisfy_due_time_waits("worker") == 1
     assert _snapshot(manager, "waiter")["ready"] == 1
+
+
+@pytest.mark.parametrize("trigger", ["cron", "cron:review"])
+def test_cron_does_not_enqueue_current_work(anima_dir, trigger):
+    handler = _handler(anima_dir)
+    handler._trigger = trigger
+    result = json.loads(handler._handle_submit_tasks({"batch_id": "now", "tasks": [payload("review")]}))
+    assert result["error_type"] == "InvalidArguments"
+    assert not TaskQueueManager(anima_dir).store.read(anima_dir.name)
+
+
+def test_cron_waits_atomically_and_only_wakes_once(anima_dir, monkeypatch):
+    handler = _handler(anima_dir)
+    handler._trigger = "cron:daily"
+    wake = MagicMock()
+    monkeypatch.setattr("core.tasks.wake.request_wake", wake)
+    later = datetime.now(UTC) + timedelta(hours=1)
+    wait = {"kind": "time", "until": later.isoformat()}
+    args = {"batch_id": "next", "tasks": [payload("later", waiting_for=wait)]}
+    result = json.loads(handler._handle_submit_tasks(args))
+    assert result["status"] == "submitted", result
+    wake.assert_not_called()
+    manager = TaskQueueManager(anima_dir)
+    assert _snapshot(manager, "later")["ready"] == 0
+    assert _snapshot(manager, "later")["entry"]["meta"]["waiting_for"] == wait
+    assert "waiting_for" not in manager.store.get_input(anima_dir.name, "later")
+    assert manager.store.satisfy_due_time_waits(anima_dir.name, now=later) == 1
+    assert _snapshot(manager, "later")["ready"] == 1
+    handler._handle_submit_tasks(args)
+    assert _snapshot(manager, "later")["ready"] == 1
+    assert _wait_count(manager) == 0
+
+
+@pytest.mark.parametrize(
+    "wait",
+    [{"kind": "time", "until": "2000-01-01T00:00:00Z"}, {"kind": "message", "ref": ""}, {"kind": "task", "ref": "bad"}],
+)
+def test_invalid_wait_rejects_whole_cron_batch(anima_dir, wait):
+    handler = _handler(anima_dir)
+    handler._trigger = "cron:review"
+    tasks = [payload("first", waiting_for={"kind": "external", "ref": "CI complete"}), payload("bad", waiting_for=wait)]
+    assert json.loads(handler._handle_submit_tasks({"batch_id": "q", "tasks": tasks}))["status"] == "error"
+    assert not TaskQueueManager(anima_dir).store.read(anima_dir.name)

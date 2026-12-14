@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=9353d94bf4c889e28f79af3f1183bba236f9cc09092cece2f571d0b432a964b3 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=5902886e79f8095ced2e2fb5770b80e51356bbd87e79f3ae5036d8125d8a8455 generated=2026-12-14 engine=offline model=offline translator=2 -->
 
 # Module List
 
@@ -218,7 +218,7 @@ Application configuration schema, loading, validation, and migration.
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
 | `core.config.resolver` | 160 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1540 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.schemas` | 1544 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -282,7 +282,7 @@ Tool execution, command execution, and safety controls.
 | `core.execution.cli_stream` | 328 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
-| `core.execution.engines.claude._sdk_hooks（非公開）` | 632 | — |
+| `core.execution.engines.claude._sdk_hooks（非公開）` | 633 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
 | `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
@@ -432,7 +432,7 @@ Translation catalogs and language selection.
 | `core.i18n.strings.supervisor` | 140 | Domain-specific i18n strings. |
 | `core.i18n.strings.tmp` | 74 | — |
 | `core.i18n.strings.tooling` | 175 | Domain-specific i18n strings (tool prompts and tooling). |
-| `core.i18n.strings.tooling_schema` | 542 | Domain-specific i18n strings (schema.*). |
+| `core.i18n.strings.tooling_schema` | 533 | Domain-specific i18n strings (schema.*). |
 | `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
 | `core.i18n.strings.zoom` | 239 | — |
@@ -941,9 +941,9 @@ Task registration, status management, and execution control.
 | `core.tasks.board.models` | 39 | Pydantic models for the single TaskBoard view (read straight from TaskStore). |
 | `core.tasks.board.notices` | 120 | — |
 | `core.tasks.board.readiness` | 31 | Read-only boundary between legacy task files and canonical execution. |
-| `core.tasks.board.tasks` | 1619 | Durable execution records; the single source of truth for the TaskBoard. |
+| `core.tasks.board.tasks` | 1621 | Durable execution records; the single source of truth for the TaskBoard. |
 | `core.tasks.board.view` | 119 | Single TaskBoard view built directly from the canonical TaskStore. |
-| `core.tasks.dispatch` | 521 | — |
+| `core.tasks.dispatch` | 539 | — |
 | `core.tasks.external.collector` | 211 | Multi-source external tasks collector with per-source fault isolation. |
 | `core.tasks.external.models` | 47 | Data models for the external tasks snapshot store. |
 | `core.tasks.external.sources.chatwork` | 228 | Chatwork external tasks collector (open my-tasks + unreplied To). |
@@ -1012,7 +1012,7 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
-| `core.tooling.handler_skills` | 864 | — |
+| `core.tooling.handler_skills` | 865 | — |
 | `core.tooling.handler_subordinate_control` | 457 | — |
 | `core.tooling.handler_workspace` | 279 | — |
 | `core.tooling.org_helpers` | 158 | — |
@@ -1031,9 +1031,9 @@ Tool schemas, permissions, and execution infrastructure.
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 275 | — |
+| `core.tooling.policy.schemas.task` | 278 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
-| `core.tooling.policy.submit_tasks` | 91 | — |
+| `core.tooling.policy.submit_tasks` | 102 | — |
 | `core.tooling.policy.surface` | 271 | — |
 | `core.tooling.policy.tool_content` | 42 | — |
 | `core.tooling.skill_creator` | 120 | — |
@@ -1130,7 +1130,7 @@ Voice input/output and voice dialogue.
 | `server.gateways.github_gateway` | 534 | — |
 | `server.gateways.slack_channel_sync` | 515 | — |
 | `server.gateways.slack_interactive` | 239 | — |
-| `server.gateways.slack_socket` | 1243 | — |
+| `server.gateways.slack_socket` | 1269 | — |
 | `server.gateways.zoom_gateway` | 700 | — |
 
 ## `server.routes`

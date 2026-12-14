@@ -1,1 +1,1 @@
-투입된 작업은 자신의 TaskExec가 실행한다. 직속 부하에게는 delegate_task를 사용한다. 신규에는 task_id·title·description와 필요한 문맥·제약·의존 관계·workspace를 전달한다. 같은 작업을 중복 생성하지 말고, 필요에 따라 list_tasks로 확인한다. 작업과 입력은 일괄로 영속화되며, 재배포는 멱등적이며 재시도가 아니다. 중단 이유를 해소한 미종료 작업은 기존 task_id와 resume=true로 명시적으로 재개한다. 저장된 입력을 재구성하지 않는다. 가동 중·종료된 작업을 재개하지 않는다.
+나중에 할 남은 일에 task_id, title, description을 지정한다. Cron에서 각 새 태스크는 waiting_for가 필수다. task와 time(시간대 포함 미래 시각)은 자동 재개된다. message와 external은 조건을 확인한 후 기존 task_id와 resume=true로 재개한다. 실행 중이거나 종료된 일은 재개하지 않는다. 부하에게는 delegate_task를 쓴다.

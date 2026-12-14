@@ -541,6 +541,10 @@ class ExternalMessagingConfig(BaseModel):
     # the sender matches a user_alias. Off by default: aliases also serve
     # inbound trust elevation, which must not force outbound redirection.
     chat_dm_redirect: bool = False
+    slack_cloudtrail_observers: dict[str, str] = Field(
+        default_factory=dict,
+        description="Slack channel ID to trusted sender ID. Keep routine CloudTrail summaries off the default inbox.",
+    )
     slack: ExternalMessagingChannelConfig = ExternalMessagingChannelConfig()
     chatwork: ExternalMessagingChannelConfig = ExternalMessagingChannelConfig()
     discord: ExternalMessagingChannelConfig = ExternalMessagingChannelConfig()
