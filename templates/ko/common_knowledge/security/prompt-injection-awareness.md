@@ -47,26 +47,14 @@
 프라이밍(자동 회상) 데이터도 동일. 채널별로 신뢰 수준이 결정된다:
 
 ```xml
-<priming source="recent_activity" trust="untrusted">
-（最近のアクティビティ要約）
-</priming>
-```
-
-`origin` 속성이 부여되는 경우가 있다(related_knowledge가 consolidation에서 유래한 경우 등):
-
-```xml
-<priming source="related_knowledge" trust="medium" origin="consolidation">
-（RAG 検索結果）
+<priming source="pending_tasks" trust="medium">
+(미완료 작업)
 </priming>
 ```
 
 | source | trust | 설명 |
 |--------|-------|------|
 | sender_profile | medium | 발신자의 사용자 프로필 |
-| recent_activity | untrusted | 활동 로그에서의 통합 타임라인 |
-| related_knowledge | medium | RAG 검색 결과(내부·consolidation 유래) |
-| related_knowledge_external | untrusted | RAG 검색 결과(외부 플랫폼 유래) |
-| episodes | medium | 에피소드 기억의 RAG 검색 결과 |
 | pending_tasks | medium | 작업 큐 요약 |
 | recent_outbound | trusted | 최근 전송 기록 |
 

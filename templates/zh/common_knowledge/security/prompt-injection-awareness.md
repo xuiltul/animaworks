@@ -47,26 +47,14 @@ Web 搜索结果、邮件、Slack 消息等外部来源中，可能有意或偶�
 预激活（自动想起）数据同理。信任级别按频道决定：
 
 ```xml
-<priming source="recent_activity" trust="untrusted">
-（最近のアクティビティ要約）
-</priming>
-```
-
-有时会附加 `origin` 属性（例如 related_knowledge 来自 consolidation 时）：
-
-```xml
-<priming source="related_knowledge" trust="medium" origin="consolidation">
-（RAG 検索結果）
+<priming source="pending_tasks" trust="medium">
+（待处理任务）
 </priming>
 ```
 
 | source | trust | 说明 |
 |--------|-------|------|
 | sender_profile | medium | 发送者的用户画像 |
-| recent_activity | untrusted | 来自活动日志的统一时间线 |
-| related_knowledge | medium | RAG 搜索结果（内部、consolidation 来源） |
-| related_knowledge_external | untrusted | RAG 搜索结果（外部平台来源） |
-| episodes | medium | 情节记忆的 RAG 搜索结果 |
 | pending_tasks | medium | 任务队列摘要 |
 | recent_outbound | trusted | 最近的发送历史 |
 

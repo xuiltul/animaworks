@@ -3649,15 +3649,15 @@
       "translator_version": "2"
     },
     "templates/en/common_knowledge/anatomy/what-is-anima.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "bd7494ec0f0ceeed623ab5de4948e9befa4779ada3c132933f14b732858cfa28",
         "1397b0c1ad19bc65e17461c0c46d9af2170459cb20f3c1ae0bf938bf2566ffb0",
         "1f72971c943b069cead447a85706cf92849fa33c7cf6c6b07ed8dec538711b0c",
         "a7bb4d0b54239a9e0af6f08074a8f44bfbcce9d97efc9c4dfd21a5e585a087c5",
-        "394389eee9abeeff1766d834df40208c57666683c0592b45c4d7029b39a52754",
+        "cc41dab9000b77f4755bff952bf02d3571f5b1895bb9edaaf1a76820e4706df7",
         "59e28d73ac79cf9bc776b8214f5c63f38d0f6f3b035db86af85115a5c57fb5e6",
         "cc4db5425bc2cfd6683c22d69d46fc3424b49297445fd64785177f2105f785fc",
         "8006a2ebc4f5c0a27749d00e438df2821e589355f8af93f9205b391157bf0ab5",
@@ -3668,7 +3668,7 @@
         "6b5ff38970ff5b3217661ba659711051c956950fb5b490b8eda2d97b736db02f"
       ],
       "source": "templates/ja/common_knowledge/anatomy/what-is-anima.md",
-      "source_sha256": "b5f8c3a8e57a32dd2261af5f879ba9b90522d9574090e421d9c7f9264e3925d6",
+      "source_sha256": "99267f074460e7f635b2d5c03bb051ca5263d02401a4bbdc18575e5137576b2b",
       "statuses": [
         "translated",
         "translated",
@@ -4123,15 +4123,15 @@
       "translator_version": "2"
     },
     "templates/en/common_knowledge/security/prompt-injection-awareness.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "f65d0904a3d1e85e844ddf9071cb8d43a57be3455c8d3639fdc906441c38a781",
         "6bd6a04f074a4a89b2ad39a208860d93edd60d6c2daa95f5056b16bee1134965",
         "8deac7db1d48dba7c5b1b663e4c9ec3b0a79866404abe1295cffd5d9c98e552a",
         "ee2134593e3fd5876625196501a01531e40e740b2f7dbdc8850d536721e8f136",
-        "668dc9fe0cdf86a0188fd6eb0cfe1f8fb08afe4dc859dcc0d36fa6732f77bb70",
+        "c65b6d01e84c7656a40df138f95f6254c490e8cec11bbe4840d9496af91547e7",
         "d5a62cdd370a6583a092a5c002679c10204e70b5f31ff1ce157ec194525551a3",
         "895d979fd30c89ec8032fe68ed758d896f0a0489c7bfec33d839b79823d7edd9",
         "36038bbbf7225cd75f05ac135008cc01d59299804df786fef8bcd0cc0370f7f6",
@@ -4145,7 +4145,7 @@
         "adca3acde5fd20f1270609dc60b07e6bd336e49c21ba79e9138a83e2b7129b02"
       ],
       "source": "templates/ja/common_knowledge/security/prompt-injection-awareness.md",
-      "source_sha256": "5f4f353e9e774911580ab077c048206d1cb66552bfb0f3c0e73d12555c6963c4",
+      "source_sha256": "fa61377cd0e08b811ee5a1f8ededfec09dc707a77de5e6d55171c3a49bdac4c8",
       "statuses": [
         "translated",
         "translated",
@@ -7065,31 +7065,27 @@
       "translator_version": "2"
     },
     "templates/en/reference/internals/common-knowledge-access-paths.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "4824e9a0adea4ab8529a7945e27a43f9a1121fbcf3bbe0d2f0fe8df28842fab8",
-        "319575b907bb0331d857fab1a57affdf0b81e31c0a7de986c671fae873c798e7",
-        "53ee49bdb8540beecbc7955db605a7e58e8ce487ad0b9041608591f283b23e93",
-        "7455a16a50471deaf13fc17bcac1d03f713bdffdfe0e5feab9e371e834cd149e",
-        "d4b635d0c32253f0eb6c1497d011b41a7ebf8689b332b2a763835a493bb1536b",
-        "215c2c4386d1463c2908cb04bd75e1549876a15360555c6004ab45f362f98c14",
+        "ee025db9a509e116734491638800cc730578b321d6c05a7d52e9ed45525239db",
+        "83612c9713376914d671d33f51eb0f25ed93d6ddbddae28c960da98a07fcb295",
+        "3192ab5f16b7de142b334b754a5b9f174d34b679cc787cf82a8f26f7ea096bdf",
+        "157e3491f02aa7e2d570fa13de3c39866b7202e9f1101889eff08cf4c330dfdd",
         "0d04ea85ad9b9d4a405f30d7f0ca645c3065b10762b1777e0b25d161aab47220",
-        "2f17af4ec76bf79176366a4244c74717ce94a273806529f790ffcdc8353ab18f",
+        "6fcdadf39d0e751b03b424994a9caedb615c4ca2ac41c06d23cf2d9e0695df60",
         "9b7f8007dd5f9e345c67a8e6532e67305b10a9c5b62386ba936029892f5aae6a",
-        "0bfbc0eae263d94afdf58bfdb116dd6b6925c5c18153036ef55e0e086a088d9a",
-        "273ffc65a71ab0a04b6b63932e1d4157b21248c766f6fa691680e76098aab6b7",
+        "7bc55694e41e3f40cdd57571404d3e05ca2f095e197287ea2b86d9c449307cbe",
+        "0af79d1740c3d80e31ad9ead2cc7bb33f820fdee1871f3a9ac248602c9a76f9f",
         "41e82d76d61b5c60eae30108506d1ac18aaabc15eaf3e47321f8efe0303aaf26",
         "405529ffe280d25994ea1cc6204b4ae8cd65351ab3fe84c08293b94f937a8e8e",
         "55ef900f0b6602aa83e5f94375d3979be378d5cc77b66141b09131f247890099",
-        "a1db46f5452302317161d6770e51f59f9dcd40cc5a60404db0952d73b39b8919"
+        "1d875df56293e4bddfb107a7d63a6eeb35cfc9c3d7ca7f8d346f4007883f06cb"
       ],
       "source": "templates/ja/reference/internals/common-knowledge-access-paths.md",
-      "source_sha256": "b1b0badbcbb560bb7eb35724046509e8a36fff82fd23b5867b1531d30f50be1f",
+      "source_sha256": "828b4ae092699893ae6b50ef16b1e360d592e6f5fcc8e31d2ef1d5506b6a825f",
       "statuses": [
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -7745,9 +7741,9 @@
       "translator_version": "2"
     },
     "templates/en/reference/troubleshooting/common-issues.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "4bdc4edc5263d5c3796c8be96d2534ce8c3e3681b7b721d5ac7f7da6684515f3",
         "827674e588de548d628235a013350b346b1cf6552dfe015cc960dc19bf717338",
@@ -7786,7 +7782,7 @@
         "25716169104522f1dab7d3a06c691b49c2795bd82d9ea061991984a1add9927d",
         "4da74495d835a36781c3d37979f61b06f424542d7fc6d442ccb69f9ef972bf46",
         "57541b25f1f1702f95d1eb7efafc8e2ce5b3fc51670d6fabc7d13156cee29750",
-        "beb19e09711be534d83a9686d64df666179eec729ac602e4e08390cf9bb16df0",
+        "647a5704600d1381f704c5ad02f6fc5f8215dd6b9bcaa1bf8678104c96b9b792",
         "7ccfcb7dad4a69be2f50dea0f36956434e5a1dcfe2aa82e3f1a263365bc15631",
         "3c76da7617415e6c715dfe3987377aaf19c388de84b60f867bea71426dd85279",
         "9c77411b14283129c73b30f31ed07e847adc1a0814155ffbba8665e5539bb788",
@@ -7796,7 +7792,7 @@
         "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "7859b51a6c97bae1ca73f2114b698c33a2e6f93b0a1a9b5eb66e3d0064d8aaf1",
+      "source_sha256": "b7febcaaeb3923bd57e584feafe72c9517ad029dd42c4fcb0e1356c5bfc2a352",
       "statuses": [
         "translated",
         "translated",
@@ -9385,15 +9381,15 @@
       "translator_version": "2"
     },
     "templates/ko/common_knowledge/anatomy/what-is-anima.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "bd7494ec0f0ceeed623ab5de4948e9befa4779ada3c132933f14b732858cfa28",
         "1397b0c1ad19bc65e17461c0c46d9af2170459cb20f3c1ae0bf938bf2566ffb0",
         "1f72971c943b069cead447a85706cf92849fa33c7cf6c6b07ed8dec538711b0c",
         "a7bb4d0b54239a9e0af6f08074a8f44bfbcce9d97efc9c4dfd21a5e585a087c5",
-        "394389eee9abeeff1766d834df40208c57666683c0592b45c4d7029b39a52754",
+        "cc41dab9000b77f4755bff952bf02d3571f5b1895bb9edaaf1a76820e4706df7",
         "59e28d73ac79cf9bc776b8214f5c63f38d0f6f3b035db86af85115a5c57fb5e6",
         "cc4db5425bc2cfd6683c22d69d46fc3424b49297445fd64785177f2105f785fc",
         "8006a2ebc4f5c0a27749d00e438df2821e589355f8af93f9205b391157bf0ab5",
@@ -9404,7 +9400,7 @@
         "6b5ff38970ff5b3217661ba659711051c956950fb5b490b8eda2d97b736db02f"
       ],
       "source": "templates/ja/common_knowledge/anatomy/what-is-anima.md",
-      "source_sha256": "b5f8c3a8e57a32dd2261af5f879ba9b90522d9574090e421d9c7f9264e3925d6",
+      "source_sha256": "99267f074460e7f635b2d5c03bb051ca5263d02401a4bbdc18575e5137576b2b",
       "statuses": [
         "translated",
         "translated",
@@ -9859,15 +9855,15 @@
       "translator_version": "2"
     },
     "templates/ko/common_knowledge/security/prompt-injection-awareness.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "f65d0904a3d1e85e844ddf9071cb8d43a57be3455c8d3639fdc906441c38a781",
         "6bd6a04f074a4a89b2ad39a208860d93edd60d6c2daa95f5056b16bee1134965",
         "8deac7db1d48dba7c5b1b663e4c9ec3b0a79866404abe1295cffd5d9c98e552a",
         "ee2134593e3fd5876625196501a01531e40e740b2f7dbdc8850d536721e8f136",
-        "668dc9fe0cdf86a0188fd6eb0cfe1f8fb08afe4dc859dcc0d36fa6732f77bb70",
+        "c65b6d01e84c7656a40df138f95f6254c490e8cec11bbe4840d9496af91547e7",
         "d5a62cdd370a6583a092a5c002679c10204e70b5f31ff1ce157ec194525551a3",
         "895d979fd30c89ec8032fe68ed758d896f0a0489c7bfec33d839b79823d7edd9",
         "36038bbbf7225cd75f05ac135008cc01d59299804df786fef8bcd0cc0370f7f6",
@@ -9881,7 +9877,7 @@
         "adca3acde5fd20f1270609dc60b07e6bd336e49c21ba79e9138a83e2b7129b02"
       ],
       "source": "templates/ja/common_knowledge/security/prompt-injection-awareness.md",
-      "source_sha256": "5f4f353e9e774911580ab077c048206d1cb66552bfb0f3c0e73d12555c6963c4",
+      "source_sha256": "fa61377cd0e08b811ee5a1f8ededfec09dc707a77de5e6d55171c3a49bdac4c8",
       "statuses": [
         "translated",
         "translated",
@@ -12801,31 +12797,27 @@
       "translator_version": "2"
     },
     "templates/ko/reference/internals/common-knowledge-access-paths.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "4824e9a0adea4ab8529a7945e27a43f9a1121fbcf3bbe0d2f0fe8df28842fab8",
-        "319575b907bb0331d857fab1a57affdf0b81e31c0a7de986c671fae873c798e7",
-        "53ee49bdb8540beecbc7955db605a7e58e8ce487ad0b9041608591f283b23e93",
-        "7455a16a50471deaf13fc17bcac1d03f713bdffdfe0e5feab9e371e834cd149e",
-        "d4b635d0c32253f0eb6c1497d011b41a7ebf8689b332b2a763835a493bb1536b",
-        "215c2c4386d1463c2908cb04bd75e1549876a15360555c6004ab45f362f98c14",
+        "ee025db9a509e116734491638800cc730578b321d6c05a7d52e9ed45525239db",
+        "83612c9713376914d671d33f51eb0f25ed93d6ddbddae28c960da98a07fcb295",
+        "3192ab5f16b7de142b334b754a5b9f174d34b679cc787cf82a8f26f7ea096bdf",
+        "157e3491f02aa7e2d570fa13de3c39866b7202e9f1101889eff08cf4c330dfdd",
         "0d04ea85ad9b9d4a405f30d7f0ca645c3065b10762b1777e0b25d161aab47220",
-        "2f17af4ec76bf79176366a4244c74717ce94a273806529f790ffcdc8353ab18f",
+        "6fcdadf39d0e751b03b424994a9caedb615c4ca2ac41c06d23cf2d9e0695df60",
         "9b7f8007dd5f9e345c67a8e6532e67305b10a9c5b62386ba936029892f5aae6a",
-        "0bfbc0eae263d94afdf58bfdb116dd6b6925c5c18153036ef55e0e086a088d9a",
-        "273ffc65a71ab0a04b6b63932e1d4157b21248c766f6fa691680e76098aab6b7",
+        "7bc55694e41e3f40cdd57571404d3e05ca2f095e197287ea2b86d9c449307cbe",
+        "0af79d1740c3d80e31ad9ead2cc7bb33f820fdee1871f3a9ac248602c9a76f9f",
         "41e82d76d61b5c60eae30108506d1ac18aaabc15eaf3e47321f8efe0303aaf26",
         "405529ffe280d25994ea1cc6204b4ae8cd65351ab3fe84c08293b94f937a8e8e",
         "55ef900f0b6602aa83e5f94375d3979be378d5cc77b66141b09131f247890099",
-        "a1db46f5452302317161d6770e51f59f9dcd40cc5a60404db0952d73b39b8919"
+        "1d875df56293e4bddfb107a7d63a6eeb35cfc9c3d7ca7f8d346f4007883f06cb"
       ],
       "source": "templates/ja/reference/internals/common-knowledge-access-paths.md",
-      "source_sha256": "b1b0badbcbb560bb7eb35724046509e8a36fff82fd23b5867b1531d30f50be1f",
+      "source_sha256": "828b4ae092699893ae6b50ef16b1e360d592e6f5fcc8e31d2ef1d5506b6a825f",
       "statuses": [
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -13481,9 +13473,9 @@
       "translator_version": "2"
     },
     "templates/ko/reference/troubleshooting/common-issues.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "4bdc4edc5263d5c3796c8be96d2534ce8c3e3681b7b721d5ac7f7da6684515f3",
         "827674e588de548d628235a013350b346b1cf6552dfe015cc960dc19bf717338",
@@ -13522,7 +13514,7 @@
         "25716169104522f1dab7d3a06c691b49c2795bd82d9ea061991984a1add9927d",
         "4da74495d835a36781c3d37979f61b06f424542d7fc6d442ccb69f9ef972bf46",
         "57541b25f1f1702f95d1eb7efafc8e2ce5b3fc51670d6fabc7d13156cee29750",
-        "beb19e09711be534d83a9686d64df666179eec729ac602e4e08390cf9bb16df0",
+        "647a5704600d1381f704c5ad02f6fc5f8215dd6b9bcaa1bf8678104c96b9b792",
         "7ccfcb7dad4a69be2f50dea0f36956434e5a1dcfe2aa82e3f1a263365bc15631",
         "3c76da7617415e6c715dfe3987377aaf19c388de84b60f867bea71426dd85279",
         "9c77411b14283129c73b30f31ed07e847adc1a0814155ffbba8665e5539bb788",
@@ -13532,7 +13524,7 @@
         "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "7859b51a6c97bae1ca73f2114b698c33a2e6f93b0a1a9b5eb66e3d0064d8aaf1",
+      "source_sha256": "b7febcaaeb3923bd57e584feafe72c9517ad029dd42c4fcb0e1356c5bfc2a352",
       "statuses": [
         "translated",
         "translated",
@@ -15121,15 +15113,15 @@
       "translator_version": "2"
     },
     "templates/zh/common_knowledge/anatomy/what-is-anima.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "bd7494ec0f0ceeed623ab5de4948e9befa4779ada3c132933f14b732858cfa28",
         "1397b0c1ad19bc65e17461c0c46d9af2170459cb20f3c1ae0bf938bf2566ffb0",
         "1f72971c943b069cead447a85706cf92849fa33c7cf6c6b07ed8dec538711b0c",
         "a7bb4d0b54239a9e0af6f08074a8f44bfbcce9d97efc9c4dfd21a5e585a087c5",
-        "394389eee9abeeff1766d834df40208c57666683c0592b45c4d7029b39a52754",
+        "cc41dab9000b77f4755bff952bf02d3571f5b1895bb9edaaf1a76820e4706df7",
         "59e28d73ac79cf9bc776b8214f5c63f38d0f6f3b035db86af85115a5c57fb5e6",
         "cc4db5425bc2cfd6683c22d69d46fc3424b49297445fd64785177f2105f785fc",
         "8006a2ebc4f5c0a27749d00e438df2821e589355f8af93f9205b391157bf0ab5",
@@ -15140,7 +15132,7 @@
         "6b5ff38970ff5b3217661ba659711051c956950fb5b490b8eda2d97b736db02f"
       ],
       "source": "templates/ja/common_knowledge/anatomy/what-is-anima.md",
-      "source_sha256": "b5f8c3a8e57a32dd2261af5f879ba9b90522d9574090e421d9c7f9264e3925d6",
+      "source_sha256": "99267f074460e7f635b2d5c03bb051ca5263d02401a4bbdc18575e5137576b2b",
       "statuses": [
         "translated",
         "translated",
@@ -15595,15 +15587,15 @@
       "translator_version": "2"
     },
     "templates/zh/common_knowledge/security/prompt-injection-awareness.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "f65d0904a3d1e85e844ddf9071cb8d43a57be3455c8d3639fdc906441c38a781",
         "6bd6a04f074a4a89b2ad39a208860d93edd60d6c2daa95f5056b16bee1134965",
         "8deac7db1d48dba7c5b1b663e4c9ec3b0a79866404abe1295cffd5d9c98e552a",
         "ee2134593e3fd5876625196501a01531e40e740b2f7dbdc8850d536721e8f136",
-        "668dc9fe0cdf86a0188fd6eb0cfe1f8fb08afe4dc859dcc0d36fa6732f77bb70",
+        "c65b6d01e84c7656a40df138f95f6254c490e8cec11bbe4840d9496af91547e7",
         "d5a62cdd370a6583a092a5c002679c10204e70b5f31ff1ce157ec194525551a3",
         "895d979fd30c89ec8032fe68ed758d896f0a0489c7bfec33d839b79823d7edd9",
         "36038bbbf7225cd75f05ac135008cc01d59299804df786fef8bcd0cc0370f7f6",
@@ -15617,7 +15609,7 @@
         "adca3acde5fd20f1270609dc60b07e6bd336e49c21ba79e9138a83e2b7129b02"
       ],
       "source": "templates/ja/common_knowledge/security/prompt-injection-awareness.md",
-      "source_sha256": "5f4f353e9e774911580ab077c048206d1cb66552bfb0f3c0e73d12555c6963c4",
+      "source_sha256": "fa61377cd0e08b811ee5a1f8ededfec09dc707a77de5e6d55171c3a49bdac4c8",
       "statuses": [
         "translated",
         "translated",
@@ -18537,31 +18529,27 @@
       "translator_version": "2"
     },
     "templates/zh/reference/internals/common-knowledge-access-paths.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
-        "4824e9a0adea4ab8529a7945e27a43f9a1121fbcf3bbe0d2f0fe8df28842fab8",
-        "319575b907bb0331d857fab1a57affdf0b81e31c0a7de986c671fae873c798e7",
-        "53ee49bdb8540beecbc7955db605a7e58e8ce487ad0b9041608591f283b23e93",
-        "7455a16a50471deaf13fc17bcac1d03f713bdffdfe0e5feab9e371e834cd149e",
-        "d4b635d0c32253f0eb6c1497d011b41a7ebf8689b332b2a763835a493bb1536b",
-        "215c2c4386d1463c2908cb04bd75e1549876a15360555c6004ab45f362f98c14",
+        "ee025db9a509e116734491638800cc730578b321d6c05a7d52e9ed45525239db",
+        "83612c9713376914d671d33f51eb0f25ed93d6ddbddae28c960da98a07fcb295",
+        "3192ab5f16b7de142b334b754a5b9f174d34b679cc787cf82a8f26f7ea096bdf",
+        "157e3491f02aa7e2d570fa13de3c39866b7202e9f1101889eff08cf4c330dfdd",
         "0d04ea85ad9b9d4a405f30d7f0ca645c3065b10762b1777e0b25d161aab47220",
-        "2f17af4ec76bf79176366a4244c74717ce94a273806529f790ffcdc8353ab18f",
+        "6fcdadf39d0e751b03b424994a9caedb615c4ca2ac41c06d23cf2d9e0695df60",
         "9b7f8007dd5f9e345c67a8e6532e67305b10a9c5b62386ba936029892f5aae6a",
-        "0bfbc0eae263d94afdf58bfdb116dd6b6925c5c18153036ef55e0e086a088d9a",
-        "273ffc65a71ab0a04b6b63932e1d4157b21248c766f6fa691680e76098aab6b7",
+        "7bc55694e41e3f40cdd57571404d3e05ca2f095e197287ea2b86d9c449307cbe",
+        "0af79d1740c3d80e31ad9ead2cc7bb33f820fdee1871f3a9ac248602c9a76f9f",
         "41e82d76d61b5c60eae30108506d1ac18aaabc15eaf3e47321f8efe0303aaf26",
         "405529ffe280d25994ea1cc6204b4ae8cd65351ab3fe84c08293b94f937a8e8e",
         "55ef900f0b6602aa83e5f94375d3979be378d5cc77b66141b09131f247890099",
-        "a1db46f5452302317161d6770e51f59f9dcd40cc5a60404db0952d73b39b8919"
+        "1d875df56293e4bddfb107a7d63a6eeb35cfc9c3d7ca7f8d346f4007883f06cb"
       ],
       "source": "templates/ja/reference/internals/common-knowledge-access-paths.md",
-      "source_sha256": "b1b0badbcbb560bb7eb35724046509e8a36fff82fd23b5867b1531d30f50be1f",
+      "source_sha256": "828b4ae092699893ae6b50ef16b1e360d592e6f5fcc8e31d2ef1d5506b6a825f",
       "statuses": [
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -19217,9 +19205,9 @@
       "translator_version": "2"
     },
     "templates/zh/reference/troubleshooting/common-issues.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "offline",
+      "generated": "2026-12-14",
+      "model": "offline",
       "section_hashes": [
         "4bdc4edc5263d5c3796c8be96d2534ce8c3e3681b7b721d5ac7f7da6684515f3",
         "827674e588de548d628235a013350b346b1cf6552dfe015cc960dc19bf717338",
@@ -19258,7 +19246,7 @@
         "25716169104522f1dab7d3a06c691b49c2795bd82d9ea061991984a1add9927d",
         "4da74495d835a36781c3d37979f61b06f424542d7fc6d442ccb69f9ef972bf46",
         "57541b25f1f1702f95d1eb7efafc8e2ce5b3fc51670d6fabc7d13156cee29750",
-        "beb19e09711be534d83a9686d64df666179eec729ac602e4e08390cf9bb16df0",
+        "647a5704600d1381f704c5ad02f6fc5f8215dd6b9bcaa1bf8678104c96b9b792",
         "7ccfcb7dad4a69be2f50dea0f36956434e5a1dcfe2aa82e3f1a263365bc15631",
         "3c76da7617415e6c715dfe3987377aaf19c388de84b60f867bea71426dd85279",
         "9c77411b14283129c73b30f31ed07e847adc1a0814155ffbba8665e5539bb788",
@@ -19268,7 +19256,7 @@
         "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "7859b51a6c97bae1ca73f2114b698c33a2e6f93b0a1a9b5eb66e3d0064d8aaf1",
+      "source_sha256": "b7febcaaeb3923bd57e584feafe72c9517ad029dd42c4fcb0e1356c5bfc2a352",
       "statuses": [
         "translated",
         "translated",
