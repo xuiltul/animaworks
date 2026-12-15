@@ -266,7 +266,9 @@
   color: var(--aw-color-text-primary);
 }
 
-.home-work-row button:hover strong, .home-work-row a {
+.home-work-row button:hover strong,
+.home-work-row button:active strong,
+.home-work-row a {
   color: var(--aw-color-accent);
   text-decoration: underline;
 }
