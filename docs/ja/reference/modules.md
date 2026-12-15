@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 2835618e264e58798dd79ece08c5b45cd529a60cea66d50f00a3cd90e390cbed -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 8b999af08c4a182a78d4fdffe4386a9e51dd347e16922836dff7e6ca403cb74e -->
 
 # モジュール一覧
 
@@ -943,7 +943,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tasks.board.readiness` | 31 | Read-only boundary between legacy task files and canonical execution. |
 | `core.tasks.board.tasks` | 1724 | Durable execution records; the single source of truth for the TaskBoard. |
 | `core.tasks.board.view` | 169 | Single TaskBoard view built directly from the canonical TaskStore. |
-| `core.tasks.dispatch` | 565 | — |
+| `core.tasks.dispatch` | 554 | — |
 | `core.tasks.external.collector` | 211 | Multi-source external tasks collector with per-source fault isolation. |
 | `core.tasks.external.models` | 47 | Data models for the external tasks snapshot store. |
 | `core.tasks.external.sources.chatwork` | 228 | Chatwork external tasks collector (open my-tasks + unreplied To). |
