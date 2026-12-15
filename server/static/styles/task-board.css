@@ -355,7 +355,8 @@ button.taskboard-anima {
   overflow-wrap: anywhere;
 }
 
-button.taskboard-anima:hover {
+button.taskboard-anima:hover,
+button.taskboard-anima:active {
   text-decoration: underline;
 }
 

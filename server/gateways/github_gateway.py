@@ -478,12 +478,12 @@ class GitHubWebhookManager:
 
     def _waiting_owners(self, repo: str, number: int) -> dict[str, list[str]]:
         from core.config.anima_registry import read_anima_company_checked
-        from core.tasks.board.tasks import TaskStore
+        from core.tasks.board.tasks import open_task_store
 
         shared = self._require_shared_dir()
         animas = shared.parent / "animas"
         try:
-            store = TaskStore.open(shared / "taskboard.sqlite3", read_only=True)
+            store = open_task_store(shared / "taskboard.sqlite3", read_only=True)
             matches = store.matching_waits("external", {f"{repo}#{number}".casefold()})
             if not matches:
                 return {}
