@@ -714,7 +714,7 @@ class SkillsToolsMixin:
             return _error_result("InvalidArguments", "scope_note must be a non-empty string")
         if waiting_for is not None:
             try:
-                normalize_waiting_for(waiting_for, status)
+                waiting_for = normalize_waiting_for(waiting_for, status)
             except ValueError as e:
                 return _error_result("InvalidArguments", str(e))
 
@@ -768,11 +768,37 @@ class SkillsToolsMixin:
 
         manager = TaskQueueManager(self._anima_dir, read_only=True)
         status = args.get("status")
-        if task_id := args.get("task_id"):
-            task = manager.get_task_by_id(task_id)
-            tasks = [task] if task and (not status or task.status == status) else []
+        task_id = args.get("task_id")
+        ids = args.get("task_ids")
+        if ids is not None:
+            if (
+                task_id
+                or not isinstance(ids, list)
+                or not 1 <= len(ids) <= 50
+                or any(not isinstance(key, str) or not key.strip() for key in ids)
+            ):
+                return _error_result("InvalidArguments", t("schema.list_tasks.invalid_ids"))
+            ids = list(dict.fromkeys(ids))
+        elif task_id:
+            ids = [task_id]
+        snapshot = manager.list_for_tool(ids, getattr(self, "_session_id", ""), getattr(self, "_task_snapshot", None))
+        self._task_snapshot = snapshot if snapshot.revision else None
+        if ids is not None:
+            tasks = [snapshot.entries[key] for key in ids if key in snapshot.entries]
         else:
-            tasks = manager.list_tasks(status=status)
+            tasks = list(snapshot.entries.values())
+            if not status:
+                tasks = [task for task in tasks if task.status in ("pending", "in_progress", "delegated")]
+        if status:
+            tasks = [task for task in tasks if task.status == status]
+        if ref := args.get("waiting_ref"):
+            tasks = [
+                task
+                for task in tasks
+                if (wait := task.meta.get("waiting_for")) and ref in (wait.get("ref"), wait.get("pr"))
+            ]
+        if isinstance(args.get("waiting"), bool):
+            tasks = [task for task in tasks if bool(task.meta.get("waiting_for")) == args["waiting"]]
         if since := args.get("updated_after"):
             from datetime import datetime
 
@@ -792,13 +818,22 @@ class SkillsToolsMixin:
                     item["waiting_for"]["ref"] = _preview(wait.get("ref", ""))
             meta = {
                 k: task.meta[k]
-                for k in ("last_run_stop_kind", "depends_on", "batch_id", "subject", "version")
+                for k in (
+                    "last_run_stop_kind",
+                    "depends_on",
+                    "batch_id",
+                    "subject",
+                    "version",
+                    "delegated_to",
+                    "delegated_task_id",
+                    "delegated_status",
+                )
                 if task.meta.get(k)
             }
             if meta:
                 item["meta"] = meta
             result.append(item)
-        mark_executability(result, self._anima_dir)
+        mark_executability(result, self._anima_dir, descriptor_set=snapshot.executable)
         return _json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
     # ── submit_tasks handler (DAG batch submission) ────────────

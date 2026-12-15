@@ -23,6 +23,7 @@ from typing import Any
 
 from core.platform.env import get_env
 from core.schemas import TaskEntry
+from core.tasks.waiting import github_wait_key
 from core.time_utils import now_iso
 
 logger = logging.getLogger(__name__)
@@ -369,6 +370,51 @@ class TaskStore:
             owner, task_id = self._resolve(db, viewer, alias)
         return (owner, task_id) if owner != viewer else None
 
+    def matching_waits(self, kind: str, refs: set[str], *, anima: str | None = None) -> dict[str, list[str]]:
+        """Group matching task IDs by owner for external notifications."""
+        matches: dict[str, list[str]] = {}
+        for row in self.wait_candidates(kind, refs, anima=anima):
+            matches.setdefault(row["anima"], []).append(row["task_id"])
+        return matches
+
+    def wait_candidates(self, kind: str, refs: set[str], *, anima: str | None = None) -> list[sqlite3.Row]:
+        """Project only pending matches, without loading instructions or delegated copies."""
+        if not refs or not self.has_database:
+            return []
+        query = (
+            "SELECT anima,task_id,json_extract(entry_json,'$.meta.waiting_for.ref') AS ref, "
+            "json_extract(entry_json,'$.meta.waiting_for.pr') AS pr, "
+            "substr(json_extract(entry_json,'$.summary'),1,80) AS summary "
+            "FROM tasks WHERE archived=0 AND json_extract(entry_json,'$.status')='pending' "
+            "AND json_extract(entry_json,'$.meta.waiting_for.kind')=?"
+        )
+        args = [kind]
+        if anima is not None:
+            query += " AND anima=?"
+            args.append(anima)
+        if kind == "message":
+            query += " AND ref IN (SELECT value FROM json_each(?))"
+            args.append(_json(sorted(refs)))
+        with self.reader() as db:
+            rows = db.execute(query, args).fetchall()
+        if kind == "external":
+            # Existing waits may have only a condition containing one qualified PR.
+            return [row for row in rows if (row["pr"] or github_wait_key(str(row["ref"] or ""))) in refs]
+        return rows if kind == "message" else [row for row in rows if row["ref"] in refs]
+
+    def recent_result_refs(self, anima: str, *, since: datetime) -> list[tuple[str, str]]:
+        """Read just this owner's recent accepted result references, including compacted tasks."""
+        if not self.has_database:
+            return []
+        with self.reader() as db:
+            rows = db.execute(
+                "SELECT task_id,json_extract(entry_json,'$.meta.last_attempt_token') AS token "
+                "FROM tasks WHERE anima=? AND json_extract(entry_json,'$.status')='done' "
+                "AND julianday(json_extract(entry_json,'$.updated_at')) >= julianday(?)",
+                (anima, since.isoformat()),
+            )
+            return [(row["task_id"], row["token"]) for row in rows if isinstance(row["token"], str)]
+
     def read(self, anima: str, *, archived: bool = False) -> dict[str, TaskEntry]:
         if not self.has_database:
             return {}
@@ -450,16 +496,18 @@ class TaskStore:
                 (anima, entry.task_id, _json(entry.model_dump())),
             )
 
-    def get(self, anima: str, task_id: str) -> TaskEntry | None:
+    def get(self, anima: str, task_id: str, *, include_archived: bool = True) -> TaskEntry | None:
         """Primary-key lookup, including archived work and requester aliases."""
         if not self.has_database:
             return None
         with self.reader() as db:
             owner, resolved = self._resolve(db, anima, task_id)
-            row = db.execute("SELECT entry_json FROM tasks WHERE anima=? AND task_id=?", (owner, resolved)).fetchone()
-            if row is None:
+            row = db.execute(
+                "SELECT entry_json,archived FROM tasks WHERE anima=? AND task_id=?", (owner, resolved)
+            ).fetchone()
+            if row is None or (row["archived"] and not include_archived):
                 return None
-            entry = TaskEntry(**json.loads(row[0]))
+            entry = TaskEntry(**json.loads(row["entry_json"]))
             # 受け側フォールバック（owner == anima のまま resolved だけが変わる）では self-delegated にしない。
             if owner != anima:
                 entry.meta = {
@@ -472,6 +520,30 @@ class TaskStore:
                 if entry.status in {"pending", "in_progress"}:
                     entry.status = "delegated"
             return entry
+
+    def read_selection(self, anima: str, ids: list[str] | None) -> tuple[dict[str, TaskEntry], set[str]]:
+        """Read the rows and execution flags from one consistent snapshot."""
+        if not self.has_database:
+            return {}, set()
+        with self.reader() as db:
+            if ids is None:
+                return self.read(anima), self.executable_ids(anima)
+            # Fetch owned rows in one statement. A viewer's alias takes precedence
+            # even when a local task has the same ID (see _resolve).
+            rows = db.execute(
+                "SELECT task_id,entry_json,input_json IS NOT NULL AND archived=0 AS executable "
+                "FROM tasks t WHERE anima=? AND task_id IN (SELECT value FROM json_each(?)) "
+                "AND NOT EXISTS (SELECT 1 FROM task_aliases WHERE viewer=? AND alias=t.task_id)",
+                (anima, _json(ids), anima),
+            ).fetchall()
+            entries = {row["task_id"]: TaskEntry(**json.loads(row["entry_json"])) for row in rows}
+            executable = {row["task_id"] for row in rows if row["executable"]}
+            for key in ids:
+                if key not in entries and (entry := self.get(anima, key)) is not None:
+                    entries[key] = entry
+                    if entry.status in {"pending", "in_progress"}:
+                        executable.update(self.executable_ids(anima, ids=[entry.task_id]))
+            return entries, executable
 
     def acquire_lease(self, anima: str, task_id: str, holder: str, ttl_seconds: int) -> dict[str, str] | None:
         """Acquire or renew a task lease, atomically rejecting another live holder."""
@@ -531,6 +603,18 @@ class TaskStore:
             return None
         return dict(row)
 
+    def _unmet_dependencies(self, db: sqlite3.Connection, anima: str, dependencies: list[str]) -> list[str]:
+        """Use the same owner resolution and completion condition as claim()."""
+        unmet = []
+        for dependency in dependencies:
+            row = db.execute(
+                "SELECT json_extract(entry_json,'$.status'),current_attempt FROM tasks WHERE anima=? AND task_id=?",
+                self._resolve(db, anima, dependency),
+            ).fetchone()
+            if not row or row[0] != "done" or row[1]:
+                unmet.append(dependency)
+        return unmet
+
     def board_rows(
         self, anima: str | None = None, viewer: str | None = None, all_viewers: bool = False
     ) -> list[dict[str, Any]]:
@@ -551,9 +635,11 @@ class TaskStore:
                 where += " AND t.anima=?"
                 params.append(anima)
             query = (
-                "SELECT t.anima,t.task_id,t.entry_json, "
+                "SELECT t.anima,t.task_id,t.entry_json,t.ready,t.input_json IS NOT NULL AS executable, "
+                "json_extract(t.input_json,'$.depends_on') AS dependencies, w.kind AS wake_kind, "
                 "a.started_at,a.ended_at,a.stop_kind "
-                "FROM tasks t LEFT JOIN task_attempts a ON a.token=("
+                "FROM tasks t LEFT JOIN task_waits w ON w.anima=t.anima AND w.task_id=t.task_id "
+                "LEFT JOIN task_attempts a ON a.token=("
                 "SELECT token FROM task_attempts x WHERE x.anima=t.anima AND x.task_id=t.task_id "
                 "ORDER BY x.number DESC LIMIT 1) "
                 f"{where} ORDER BY t.anima,t.task_id"
@@ -566,6 +652,12 @@ class TaskStore:
                         "anima": row["anima"],
                         "canonical_task_id": row["task_id"],
                         "waiting": False,
+                        "ready": bool(row["ready"]),
+                        "executable": bool(row["executable"]),
+                        "wake_kind": row["wake_kind"],
+                        "blocked_by": self._unmet_dependencies(
+                            db, row["anima"], json.loads(row["dependencies"] or "[]")
+                        ),
                         "started_at": row["started_at"],
                         "ended_at": row["ended_at"],
                         "stop_kind": row["stop_kind"],
@@ -972,16 +1064,16 @@ class TaskStore:
             ).fetchall()
             return [json.loads(row[0]) for row in rows]
 
-    def executable_ids(self, anima: str) -> set[str]:
-        if not self.has_database:
+    def executable_ids(self, anima: str, *, ids: list[str] | None = None) -> set[str]:
+        if not self.has_database or ids == []:
             return set()
+        query = "SELECT task_id FROM tasks WHERE anima=? AND input_json IS NOT NULL AND archived=0"
+        args = [anima]
+        if ids is not None:
+            query += " AND task_id IN (SELECT value FROM json_each(?))"
+            args.append(_json(ids))
         with self.reader() as db:
-            return {
-                row[0]
-                for row in db.execute(
-                    "SELECT task_id FROM tasks WHERE anima=? AND input_json IS NOT NULL AND archived=0", (anima,)
-                )
-            }
+            return {row[0] for row in db.execute(query, args)}
 
     def claim(
         self, anima: str, task_id: str, identity: dict[str, Any], *, max_active: int = 1

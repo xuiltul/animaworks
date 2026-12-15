@@ -107,39 +107,34 @@ STRINGS: dict[str, dict[str, str]] = {
     "schema.update_task.desc": {
         "ja": (
             "タスクのステータスを更新する。完了時は status='done'、中断時は status='cancelled' に設定する。委譲したタスクには status='cancelled'（取り下げ）だけ指定できる。"
-            "待ちは pending のまま持ち、waiting_for に、何がそろえば進むかを書く（タスク・時刻・返事・GitHub で確かめられる条件）。task と time は自動で再開し、返事と GitHub の条件は heartbeat で確かめる。"
+            "待ちは pending と waiting_for で記録。返事やPR更新が届いたら条件を確認する。"
             "範囲を狭める・広げる・分ける時は scope_note に書くと依頼元に伝わる。"
         ),
         "en": (
             "Update a task's status. Set status='done' on completion, status='cancelled' on abort. For a task you delegated, only status='cancelled' (withdraw the request) is allowed. "
-            "Keep a wait as pending and write in waiting_for what must be true for it to move (a task, a time, a reply, or a condition you can check on GitHub). Task and time waits resume automatically; reply and GitHub conditions are checked in the heartbeat. "
+            "Keep waits pending with waiting_for. Verify replies and PR updates before proceeding. "
             "When narrowing, widening, or splitting the scope, write it in scope_note to inform the requester."
         ),
         "ko": (
             "작업 상태를 업데이트한다. 완료 시 status='done', 중단 시 status='cancelled'로 설정한다. 위임한 작업에는 status='cancelled'(요청 철회)만 지정할 수 있다. "
-            "대기는 pending으로 유지하고 waiting_for에 무엇이 갖춰지면 진행되는지 적는다(태스크·시각·회신·GitHub에서 확인할 수 있는 조건). task와 time은 자동으로 재개되고, 회신과 GitHub 조건은 heartbeat에서 확인한다. "
+            "대기는 pending과 waiting_for로 기록한다. 회신이나 PR 업데이트가 오면 조건을 확인한다. "
             "범위를 좁히거나 넓히거나 나눌 때는 scope_note에 적으면 요청자에게 전달된다."
         ),
     },
     "schema.update_task.waiting_for": {
-        "ja": "task/time と aw_job.py の返した external は自動再開。他は手動確認。",
-        "en": "Task, time and aw_job.py external waits auto-resume. Check others manually.",
-        "ko": "task/time과 aw_job.py의 external은 자동 재개. 그 외는 직접 확인.",
+        "ja": "自動再開は task（ref=ID）・time（until=ISO日時）・aw_jobの返値。message は ref=thread:送信ID を優先。external は ref=条件、PR更新は pr=owner/repo#番号。",
+        "en": "Auto-resume task (ref=ID), time (until=ISO timestamp) and aw_job waits. For message prefer ref=thread:sentID. For external use ref=condition and pr=owner/repo#number for PR updates.",
+        "ko": "task(ref=ID), time(until=ISO 시각), aw_job은 자동 재개. message는 ref=thread:송신ID 우선. external은 ref=조건, PR 변경은 pr=owner/repo#번호.",
     },
-    "schema.update_task.waiting_for_kind": {
-        "ja": "待ちの種類（task=タスク完了, time=時刻, message=返事, external=GitHub などで確かめられる条件）",
-        "en": "Wait kind (task=task finished, time=timestamp, message=reply, external=a condition you can check, e.g. on GitHub)",
-        "ko": "대기 종류(task=태스크 완료, time=시각, message=회신, external=GitHub 등에서 확인할 수 있는 조건)",
+    "schema.update_task.waiting_for_pr": {
+        "ja": "追跡するPR（owner/repo#番号 または GitHub のPR URL）",
+        "en": "PR to watch (owner/repo#number or a GitHub pull request URL)",
+        "ko": "추적할 PR(owner/repo#번호 또는 GitHub PR URL)",
     },
-    "schema.update_task.waiting_for_ref": {
-        "ja": "待つ対象（task はタスクID、message は相手、external は自由文字列）",
-        "en": "What to wait for (task ID for task, person for message, free text for external)",
-        "ko": "기다리는 대상(task는 태스크 ID, message는 상대, external은 자유 문자열)",
-    },
-    "schema.update_task.waiting_for_until": {
-        "ja": "待つ期限の ISO8601 時刻（kind=time では必須）",
-        "en": "ISO8601 timestamp to wait until (required for kind=time)",
-        "ko": "대기 기한의 ISO8601 시각(kind=time에서 필수)",
+    "cli.task_waiting_ref": {
+        "ja": "待ちの相手名・スレッド参照・PR（完全一致）",
+        "en": "Exact wait reference, e.g. sender, thread or PR",
+        "ko": "대기 중인 상대 이름, 스레드 참조 또는 PR과 정확히 일치",
     },
     "schema.update_task.scope_note": {
         "ja": "受け手が決めた範囲メモ（狭める・広げる・分ける内容）。履歴に追記され、依頼元に1通通知される。",

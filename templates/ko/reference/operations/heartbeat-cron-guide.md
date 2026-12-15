@@ -125,7 +125,7 @@ Chat(인간과의 대화)과 TaskExec(실작업)은 메인 모델을 유지한�
 
 - **크래시 복구**: 이전 하트비트가 실패한 경우, `state/recovery_note.md`에 오류 정보가 저장된다. 다음 시작 시 프롬프트에 주입되고, 복구 후 파일은 삭제된다.
 - **이전으로부터의 변화**: activity_log·cron 로그·작업 상태에서 발신자별 메시지, cron의 시작·스킵·실패, 작업 상태의 변화, 해소된 대기, 사람의 답장, fallback을 모아서 프롬프트에 넣는다(크기에 상한 있음).
-- **자발 안건**: `heartbeat_done`에서 등록·기록한 자발 안건은 `state/initiatives.jsonl`에 남는다(open은 10건까지). 주 1회 평가(상급자의 `review_initiative`, GitHub의 상태, 7일간의 무반응)로 accepted／ignored／rejected가 붙고, 수용 비율이 다음 하트비트에 나온다.
+- **자발 안건** 자발 안건은 `state/initiatives.jsonl`에 남는다(open 최대 10건). 상급자의 `review_initiative`와 주간 GitHub 확인으로 평가한다. 반응이 없으면 미평가로 둔다.
 - **세션 시간 제한**(`config.json`의 `heartbeat`): `soft_timeout_seconds`(기본 300초) 경과 시 랩업용 리마인더를 주입하고, `hard_timeout_seconds`을 설정하면 해당 초 수로 세션을 강제 종료한다(기본 0＝무효).
 - **아이들 시 자동 컴팩트**: `heartbeat.idle_compaction_minutes`(기본 10분) — 스트림 종료 후 이 시간이 경과하면 아이들 자동 컴팩션이 실행된다(실행 엔진 측 설정).
 

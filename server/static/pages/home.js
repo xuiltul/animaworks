@@ -2,6 +2,7 @@
 import { t } from "/shared/i18n.js";
 import { basePath } from "/shared/base-path.js";
 import { api } from "../modules/api.js";
+import { presence } from "../modules/anima-presence.js";
 import { escapeHtml, escapeAttr, timeStr } from "../modules/state.js";
 import {
   animaHashColor,
@@ -49,6 +50,17 @@ export function render(container) {
           <div class="loading-placeholder">${t("common.loading")}</div>
         </div>
       </div>
+    </div>
+
+    <div class="home-work" id="homeWork">
+      <section class="card">
+        <div class="card-header">${t("home.decisions")}</div>
+        <div class="card-body" id="homeDecisions">${t("common.loading")}</div>
+      </section>
+      <section class="card">
+        <div class="card-header">${t("home.outcomes")}</div>
+        <div class="card-body" id="homeOutcomes">${t("common.loading")}</div>
+      </section>
     </div>
 
     <div class="usage-panel-header">
@@ -130,6 +142,12 @@ export function render(container) {
     </div>
   `;
 
+  container.querySelector("#homeWork")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-work-owner]");
+    if (!button) return;
+    presence.requestOpen(button.dataset.workOwner, button.dataset.notificationTs);
+    window.location.hash = "#/chat";
+  });
   _loadAll();
   _loadUsage();
   _initExternalTasksWidget();
@@ -166,6 +184,7 @@ async function _loadAll() {
   _loadSystemStatus();
   _loadServerStatus();
   _loadTaskboardSummary();
+  _loadWork();
   _loadOrgChart();
   _loadActivity();
   _loadExternalTasks();
@@ -182,7 +201,7 @@ async function _loadAll() {
  */
 export function attentionSummaryChips(summary, extCount = 0, translate = t) {
   const s = summary && typeof summary === "object" ? summary : {};
-  const pending = Number(s.pending) || 0;
+  const pending = Number(s.ready ?? s.pending) || 0;
   const inProgress = Number(s.in_progress) || 0;
   const ext = Number(extCount) || 0;
   const chips = [
@@ -201,6 +220,16 @@ export function attentionSummaryChips(summary, extCount = 0, translate = t) {
       emphasis: false,
     },
   ];
+  for (const key of ["automatic", "message", "external", "backlog", "blocked"]) {
+    const count = Number(s[key]) || 0;
+    if (count > 0) {
+      chips.push({
+        key: "state_" + key,
+        label: translate("taskboard.state_" + key) + " " + count,
+        count, href: "#/task-board", emphasis: false,
+      });
+    }
+  }
   // Open items from connected services (GitHub, Slack, Gmail...). A fresh
   // install has none, and a bare "External 0" only raises questions.
   if (ext > 0) {
@@ -231,6 +260,41 @@ export function attentionChipsHtml(chips) {
       return `<a class="${cls}" href="${escapeAttr(c.href)}" data-attention="${escapeAttr(c.key)}"${title}>${escapeHtml(c.label)}</a>`;
     })
     .join("");
+}
+
+export function workItemsHtml(items, decisions = false) {
+  if (!items) return escapeHtml(t("common.load_failed"));
+  if (!items.length) return escapeHtml(t(decisions ? "home.no_decisions" : "home.no_outcomes"));
+  return items.map((item) => {
+    const title = decisions ? item.subject || item.preview : item.title;
+    const detail = decisions ? item.preview : item.result;
+    const when = new Date(item.ts).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
+    const artifact = item.artifact || "";
+    const github = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(pull|issues)\/\d+\/?$/i.test(artifact);
+    return `<div class="home-work-row">
+      <button type="button" data-work-owner="${escapeAttr(item.owner)}" data-notification-ts="${escapeAttr(decisions ? item.ts : "")}">
+        <small>${escapeHtml(item.owner)} · ${escapeHtml(when)}${item.kind === "initiative" ? " · " + t("home.initiative") : ""}</small>
+        <strong>${escapeHtml(title || item.id || item.owner)}</strong>
+        ${detail && detail !== title ? `<span>${escapeHtml(detail)}</span>` : ""}
+      </button>
+      ${github ? `<a href="${escapeAttr(artifact)}" target="_blank" rel="noopener noreferrer">${escapeHtml(artifact)}</a>` : escapeHtml(artifact)}
+    </div>`;
+  }).join("");
+}
+
+async function _loadWork() {
+  const decisions = document.getElementById("homeDecisions");
+  const outcomes = document.getElementById("homeOutcomes");
+  if (!decisions || !outcomes) return;
+  const [requests, work] = await Promise.all([
+    api("/api/notifications/awaiting").catch(() => null),
+    api("/api/task-board/outcomes").catch(() => null),
+  ]);
+  const waiting = requests && Object.entries(requests.items || {})
+    .flatMap(([owner, rows]) => rows.map((row) => ({ ...row, owner })))
+    .sort((a, b) => b.ts.localeCompare(a.ts));
+  decisions.innerHTML = workItemsHtml(waiting, true);
+  outcomes.innerHTML = workItemsHtml(work?.items);
 }
 
 async function _loadTaskboardSummary() {

@@ -139,17 +139,30 @@ def test_evaluator_maps_mocked_github_states(tmp_path: Path) -> None:
     assert records[reviewed.id].evaluation["source"] == "review"
 
 
-def test_evaluator_marks_silent_initiatives_ignored_after_seven_days(tmp_path: Path) -> None:
+def test_silence_is_not_a_verdict(tmp_path: Path, monkeypatch) -> None:
     ledger = InitiativeLedger(tmp_path)
+    old = (now_local() - timedelta(days=30)).isoformat()
+    monkeypatch.setattr("core.anima.initiatives.now_iso", lambda: old)
     quiet = ledger.open(objective="nobody reacted")
-    counts = evaluate_initiatives(tmp_path, github_state=None, now=now_local() + timedelta(days=3))
-    assert counts["ignored"] == 0
-    counts = evaluate_initiatives(tmp_path, github_state=None, now=now_local() + timedelta(days=8))
-    assert counts["ignored"] == 1
-    assert ledger.get(quiet.id).evaluation["verdict"] == "ignored"
-    # A later GitHub signal upgrades an automatic "ignored".
+    ledger.record_step(quiet.id, step="published", artifacts=["faq.md"], state="done")
+    counts = evaluate_initiatives(tmp_path, github_state=None)
+    assert counts["unchanged"] == 1
+    assert ledger.get(quiet.id).evaluation is None
+
+
+def test_legacy_silence_is_excluded_but_review_and_github_stand(tmp_path: Path) -> None:
+    ledger = InitiativeLedger(tmp_path)
+    quiet = ledger.open(objective="old automatic vote")
+    ledger.evaluate(quiet.id, verdict="ignored", source="no_signal")
+    assert ledger.get(quiet.id).evaluation is None
+    assert ledger.acceptance() == (0, 0)
+    assert "no_signal" in ledger.path.read_text()
+    explicit = ledger.open(objective="reviewed")
+    ledger.evaluate(explicit.id, verdict="ignored", source="review")
+    assert ledger.acceptance() == (0, 1)
     ledger.record_step(quiet.id, step="pr", artifacts=["https://github.com/o/r/pull/9"])
     counts = evaluate_initiatives(tmp_path, github_state=lambda *_: "merged")
+    assert counts["accepted"] == 1
     assert ledger.get(quiet.id).evaluation["verdict"] == "accepted"
 
 

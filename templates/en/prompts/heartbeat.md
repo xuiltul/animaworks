@@ -14,4 +14,5 @@ Today, messages to send to people on your own initiative (call_human): {human_qu
 
 {steps}
 
-Keep waiting items as pending, and write in `waiting_for` what needs to be in place for them to proceed (task, time, reply, conditions verifiable on GitHub). task and time resume automatically, while reply and GitHub conditions are checked by heartbeat. Close them when a conclusion is reached (done) and when the work is no longer needed (cancelled).
+Keep waits pending with `waiting_for`. Task, time and job waits with saved input resume automatically. For replies use thread:messageID from send_message in ref. For PRs set pr to owner/repo#number and ref to the condition. Verify updates before proceeding. Use done for completed work and cancelled for unnecessary work.
+Act within your authority. Ask the owner via send_message(intent="question") when blocked. Use call_human for decisions or approval requiring a human and for urgent alerts

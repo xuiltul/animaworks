@@ -29,7 +29,7 @@ from core.messaging.inbox_quiet_window import report_key
 from core.messaging.messenger import InboxItem
 from core.paths import load_prompt
 from core.platform.state_writer import get_state_writer
-from core.schemas import CycleResult
+from core.schemas import CycleResult, Message
 from core.time_utils import now_local
 from core.trust import (
     ORIGIN_ANIMA,
@@ -108,6 +108,43 @@ def _record_board_mention_picks(shared_dir: Any, anima_name: str, items: list[In
                 exc,
                 exc_info=True,
             )
+
+
+def _message_wait_hint(anima_dir: Path, messages: list[Message]) -> str:
+    """Attach possible follow-ups to this Inbox run, without clearing or executing a wait."""
+    from core.tasks.board.tasks import TaskStore, task_database_path
+
+    threads: dict[str, set[str]] = {}
+    for message in messages:
+        if message.type == "ack" or message.source != "anima":
+            continue
+        threads.setdefault(message.from_person, set()).update(
+            f"thread:{key}" for key in (message.reply_to, message.thread_id) if key
+        )
+    if not threads:
+        return ""
+    try:
+        store = TaskStore.open(task_database_path(anima_dir), read_only=True)
+        refs = set(threads).union(*threads.values())
+        rows = store.wait_candidates("message", refs, anima=anima_dir.name)
+        exact = {row["ref"] for row in rows if row["ref"].startswith("thread:")}
+        lines = []
+        if exact:
+            items = [[row["task_id"], row["ref"], row["summary"]] for row in rows if row["ref"] in exact]
+            lines.append(t("task_wait.inbox_matches", items=json.dumps(items, ensure_ascii=False)))
+        # A sender can own several unrelated conversations. Never expand these
+        # to task IDs, and skip even the count if a thread resolved this sender.
+        counts: dict[str, int] = {}
+        for row in rows:
+            sender = row["ref"]
+            if sender in threads and threads[sender].isdisjoint(exact):
+                counts[sender] = counts.get(sender, 0) + 1
+        if counts:
+            lines.append(t("task_wait.sender_counts", counts=json.dumps(counts, ensure_ascii=False)))
+        return "\n".join(lines)
+    except Exception:
+        logger.debug("Could not match Inbox messages to pending tasks", exc_info=True)
+    return ""
 
 
 def _record_inbox_answers(items: list[InboxItem], anima_name: str, text: str) -> None:
@@ -1027,6 +1064,8 @@ class InboxMixin:
                 lines.append(line)
         summary = "\n".join(lines)
         prompt_parts.append(load_prompt("unread_messages", summary=summary))
+        if hint := await asyncio.to_thread(_message_wait_hint, self.anima_dir, messages):
+            prompt_parts.append(hint)
 
         # Record received message content to episodes so that
         # inter-Anima communications survive in episodic memory.

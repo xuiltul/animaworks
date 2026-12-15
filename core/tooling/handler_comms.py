@@ -278,6 +278,8 @@ class CommsToolsMixin:
             logger.exception("on_message_sent callback failed")
 
         base = f"Message sent to {internal_to} (id: {msg.id}, thread: {msg.thread_id})"
+        if intent == "question":
+            base += f"\nwaiting_for.ref=thread:{msg.id}"
         extras = [
             line
             for line in (self._build_recipient_busy_notice(internal_to), self._build_send_feedback(internal_to))

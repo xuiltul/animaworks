@@ -95,6 +95,8 @@ test("pending open is taken once", () => {
   const s = createPresenceStore();
   s.requestOpen("sakura");
   assert.equal(s.takePendingOpen(), "sakura");
+  s.requestOpen("rin", "2026-12-15T08:00:00+09:00");
+  assert.deepEqual(s.takePendingOpen(), {name: "rin", ts: "2026-12-15T08:00:00+09:00"});
   assert.equal(s.takePendingOpen(), null);
 });
 

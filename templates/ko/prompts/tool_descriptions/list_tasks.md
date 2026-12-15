@@ -1,1 +1,1 @@
-작업 큐 목록을 가져온다. 상태로 필터링할 수 있다. 작업을 만들기 전(delegate_task / submit_tasks)과 만든 후의 재조회, heartbeat의 진행 상황 확인에 사용한다. summary의 맨 앞에 있는 `[PR #N]` 등으로 같은 대상의 중복을 찾는다.
+기존 상태를 재사용한다. task_ids로 묶어 조회하거나 task_id로 한 건의 전체 내용을 확인한다(완료 포함). waiting=false는 대기 제외, waiting_ref는 상대명 또는 참조와 일치, updated_after는 지정 시각 이후 갱신.

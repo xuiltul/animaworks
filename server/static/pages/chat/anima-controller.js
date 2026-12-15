@@ -10,6 +10,7 @@ import { resolveActiveThreadId } from "../../shared/chat/thread-logic.js";
 import { animaStatusLabel } from "../../shared/anima-status.js";
 import { bustupCandidates, resolveCachedAvatar } from "../../modules/avatar-resolver.js";
 import { companyColor } from "../../shared/avatar-utils.js";
+import { jumpToMessage } from "./waiting-list.js";
 import { openCallScreen } from "./call-screen.js";
 import { presence, displayStatus } from "../../modules/anima-presence.js";
 
@@ -422,7 +423,7 @@ export function createAnimaController(ctx) {
       state.activeThreadByAnima[name] = state.activeThreadByAnima[name] || "default";
     }
     renderAnimaTabs();
-    selectAnima(name);
+    return selectAnima(name);
   }
 
   function closeAnimaTab(name) {
@@ -516,7 +517,13 @@ export function createAnimaController(ctx) {
 
       const paneState = state.paneHost?.getPaneState?.(state.paneIdx);
       const known = new Set(state.animas.map(a => a.name));
-      if (paneState?.anima && known.has(paneState.anima)) {
+      const pending = presence.takePendingOpen();
+      const target = pending?.name || pending;
+      if (target && known.has(target)) {
+        if (pending.ts) state.activeThreadByAnima[target] = "default";
+        await openOrSelectAnima(target);
+        if (pending.ts && state.selectedAnima === target) await jumpToMessage(ctx, pending.ts);
+      } else if (paneState?.anima && known.has(paneState.anima)) {
         state.selectedAnima = null;
         if (!isTabOpen(ctx, paneState.anima)) {
           state.animaTabs.push({ name: paneState.anima, unreadStar: false });
@@ -532,10 +539,6 @@ export function createAnimaController(ctx) {
       } else if (state.selectedAnima) {
         selectAnima(state.selectedAnima);
       }
-
-      // A toast "reply" asked for a conversation before this page existed.
-      const pending = presence.takePendingOpen();
-      if (pending && known.has(pending)) openOrSelectAnima(pending);
     } catch (err) {
       logger.error("Failed to load animas", err);
     }

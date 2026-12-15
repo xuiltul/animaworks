@@ -1,1 +1,1 @@
-タスクキューの一覧を取得する。ステータスでフィルタリング可能。タスクを作る前（delegate_task / submit_tasks）と作った後の読み戻し、heartbeat の進捗確認に使う。summary の先頭の `[PR #N]` 等で同じ対象の重複を見つける。
+既知の状態は再利用。task_ids で不足分を一括取得、task_id は1件の全文（完了含む）。waiting=false は待ち除外、waiting_ref は相手名・参照先の完全一致、updated_after は更新時刻で絞る。

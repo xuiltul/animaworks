@@ -125,7 +125,7 @@ Chat（与人类的对话）与 TaskExec（实际作业）维持主模型。
 
 - **崩溃恢复**：如果上次心跳失败，错误信息会保存到 `state/recovery_note.md`。下次启动时会注入到提示词中，恢复后文件会被删除。
 - **与上次相比的变化**：从 activity_log、cron 日志、任务状态中，将每个发送者的消息、cron 的启动/跳过/失败、任务状态的变化、已解决的等待、人的回复、fallback 汇总后放入提示词（有大小上限）。
-- **自发案件**：通过 `heartbeat_done` 注册/记录的自发案件保留在 `state/initiatives.jsonl` 中（open 最多 10 件）。每周一次评估（上司的 `review_initiative`、GitHub 的状态、7 天无反应）会标记 accepted／ignored／rejected，接受比例会出现在下一次心跳中。
+- **自发案件** 自发案件保留在 `state/initiatives.jsonl` 中（open 最多 10 件）。由上司的 `review_initiative` 和每周 GitHub 检查评估。没有回应时保持未评估。
 - **会话时间限制**（`config.json` 的 `heartbeat`）：经过 `soft_timeout_seconds`（默认 300 秒）后注入用于收尾的提醒，设置 `hard_timeout_seconds` 后会在该秒数强制结束会话（默认 0＝无效）。
 - **空闲时自动压缩**：`heartbeat.idle_compaction_minutes`（默认 10 分钟）— 流结束后经过该时间会触发空闲自动压缩（执行引擎侧的配置）。
 

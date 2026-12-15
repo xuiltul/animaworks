@@ -458,11 +458,14 @@ def _cmd_update(args: argparse.Namespace) -> None:
         tool_args["summary"] = summary
     kind = getattr(args, "waiting_for_kind", None)
     ref = getattr(args, "waiting_for_ref", None)
+    pr = getattr(args, "waiting_for_pr", None)
     until = getattr(args, "waiting_for_until", None)
-    if kind or ref or until:
-        wait: dict[str, str] = {"kind": kind or ""}
+    if kind or ref or until or pr:
+        wait: dict[str, str] = {"kind": kind or ("external" if pr else "")}
         if ref:
             wait["ref"] = ref
+        if pr:
+            wait["pr"] = pr
         if until:
             wait["until"] = until
         tool_args["waiting_for"] = wait
@@ -484,7 +487,11 @@ def _cmd_resume(args: argparse.Namespace) -> None:
 
 
 def _cmd_list(args: argparse.Namespace) -> None:
-    tool_args = {"detail": True}
+    tool_args: dict = {"detail": True}
+    if ids := getattr(args, "task_ids", None):
+        tool_args["task_ids"] = ids
+    if ref := getattr(args, "waiting_ref", None):
+        tool_args["waiting_ref"] = ref
     status_filter = getattr(args, "status", None)
     if status_filter:
         tool_args["status"] = status_filter
@@ -575,6 +582,8 @@ def _format_ratio(value: float | None) -> str:
 
 def register_task_command(subparsers) -> None:
     """Register the task subcommand under animaworks-tool."""
+    from core.i18n import t
+
     p_task = subparsers.add_parser("task", help="Manage persistent task queue")
     task_sub = p_task.add_subparsers(dest="task_command")
 
@@ -645,6 +654,7 @@ def register_task_command(subparsers) -> None:
         help="What a pending task waits for",
     )
     p_update.add_argument("--waiting-for-ref", default=None, help="Task ID, person, or free-text wait target")
+    p_update.add_argument("--waiting-for-pr", help=t("schema.update_task.waiting_for_pr"))
     p_update.add_argument("--waiting-for-until", default=None, help="ISO8601 timestamp for kind=time")
     p_update.add_argument("--scope-note", default=None, help="Append a scope note and notify the requester")
 
@@ -655,10 +665,10 @@ def register_task_command(subparsers) -> None:
     # task list
     p_list = task_sub.add_parser("list", help="List tasks")
     p_list.add_argument("--status", default=None, choices=["pending", "in_progress", "delegated", "done", "cancelled"])
+    p_list.add_argument("--task-id", dest="task_ids", action="append", help=t("schema.update_task.task_id"))
+    p_list.add_argument("--waiting-ref", help=t("cli.task_waiting_ref"))
 
     # task autonomy
-    from core.i18n import t
-
     p_autonomy = task_sub.add_parser("autonomy", help=t("cli.task_autonomy_help"))
     p_autonomy.add_argument("--days", type=int, default=7, help=t("cli.task_autonomy_days_help"))
     p_autonomy.add_argument("--json", action="store_true", help=t("cli.task_autonomy_json_help"))

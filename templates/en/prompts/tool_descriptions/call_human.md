@@ -1,1 +1,1 @@
-Contact the human administrator for important reports, escalation, or decisions requiring human judgment. Delivered to the chat UI and external channels (e.g. Slack). Use send_message for routine reports; reserve call_human for urgent matters.
+Use for human decisions, approvals, emergencies or requested reports. Keep it brief. Delivered to chat and external channels. Use send_message for internal questions.

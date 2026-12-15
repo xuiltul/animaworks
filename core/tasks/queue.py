@@ -11,6 +11,7 @@ import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -100,9 +101,10 @@ def _descriptor_ids(anima_dir: Path) -> set[str]:
 _NOT_EXECUTABLE_NOTE = "This is a backlog task without execution input. Submit it once when ready to execute."
 
 
-def mark_executability(items: list[dict[str, Any]], anima_dir: Path) -> None:
+def mark_executability(items: list[dict[str, Any]], anima_dir: Path, *, descriptor_set: set[str] | None = None) -> None:
     """Project input availability for own tasks using one DB/snapshot lookup."""
-    descriptor_set = _descriptor_ids(anima_dir)
+    if descriptor_set is None:
+        descriptor_set = _descriptor_ids(anima_dir)
     for item in items:
         if item.get("status") not in ("pending", "in_progress"):
             continue
@@ -112,6 +114,16 @@ def mark_executability(items: list[dict[str, Any]], anima_dir: Path) -> None:
         else:
             item["executable"] = False
             item["executable_note"] = _NOT_EXECUTABLE_NOTE
+
+
+@dataclass(frozen=True)
+class TaskListSnapshot:
+    """One tool session's unfiltered rows. Targeted reads can also include archived work."""
+
+    entries: dict[str, TaskEntry]
+    executable: set[str]
+    complete: bool
+    revision: tuple | None
 
 
 class TaskQueueManager:
@@ -165,7 +177,10 @@ class TaskQueueManager:
             meta={"executor": "taskexec", **(meta or {})},
         )
         self.store.submit(self.anima_dir.name, entry, payload, resume=resume)
-        return self.store.read(self.anima_dir.name, archived=True)[task_id]
+        published = self.store.get(self.anima_dir.name, task_id)
+        if published is None:
+            raise KeyError(task_id)
+        return published
 
     @property
     def queue_path(self) -> Path:
@@ -282,8 +297,7 @@ class TaskQueueManager:
             logger.warning("Invalid task status: %s", status)
             return None
 
-        tasks = self._load_all()
-        task = tasks.get(task_id)
+        task = self.store.get(self.anima_dir.name, task_id, include_archived=False)
         if task is None:
             logger.warning("Task not found: %s", task_id)
             return None
@@ -321,15 +335,12 @@ class TaskQueueManager:
         summary: str | None = None,
     ) -> TaskEntry | None:
         """Merge task metadata and append a durable update event."""
-        tasks = self._load_all()
-        task = tasks.get(task_id)
+        task = self.store.get(self.anima_dir.name, task_id, include_archived=False)
         if task is None:
             logger.warning("Task not found: %s", task_id)
             return None
 
         now = now_iso()
-        merged_meta = dict(task.meta or {})
-        merged_meta.update(meta_patch)
         update: dict[str, Any] = {
             "task_id": task_id,
             "meta": meta_patch,
@@ -385,6 +396,50 @@ class TaskQueueManager:
             return [t for t in tasks.values() if t.status == status]
         return [t for t in tasks.values() if t.status in _ACTIVE_STATUSES]
 
+    def _list_revision(self, session: str) -> tuple | None:
+        # The task store normally uses a rollback journal. Never reuse a read
+        # during a write, in WAL mode, or when a sandbox cannot stat the DB.
+        path = self.store.db_path
+        try:
+            if not session or any(path.with_name(path.name + suffix).exists() for suffix in ("-journal", "-wal")):
+                return None
+            stat = path.stat()
+            return (self.anima_dir, session, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        except OSError:
+            return None
+
+    def list_for_tool(self, ids: list[str] | None, session: str, previous: TaskListSnapshot | None) -> TaskListSnapshot:
+        """Reuse rows within a run, fetching only IDs missing from a valid snapshot."""
+        revision = self._list_revision(session)
+        if not revision or previous is None or previous.revision != revision:
+            previous = None
+        missing = ids
+        if previous:
+            if ids is None and previous.complete:
+                return previous
+            if ids is not None:
+                missing = [key for key in ids if key not in previous.entries]
+                if not missing:
+                    return previous
+        try:
+            entries, executable = self.store.read_selection(self.anima_dir.name, missing)
+        except (OSError, sqlite3.OperationalError) as exc:
+            from core.tasks.dispatch import is_task_permission_error, read_selection_via_server
+
+            if not is_task_permission_error(exc):
+                raise
+            entries, executable = read_selection_via_server(self.anima_dir.name, ids)
+            return TaskListSnapshot(entries, executable, ids is None, None)
+        if revision != self._list_revision(session):
+            # A concurrent commit may have invalidated the partial read.
+            if missing != ids:
+                entries, executable = self.store.read_selection(self.anima_dir.name, ids)
+            revision = None
+        elif previous and ids is not None:
+            entries = previous.entries | entries
+            executable = previous.executable | executable
+        return TaskListSnapshot(entries, executable, ids is None, revision)
+
     def get_delegated_tasks(self) -> list[TaskEntry]:
         """Return tasks with status 'delegated'."""
         tasks = self._load_all()
@@ -403,12 +458,17 @@ class TaskQueueManager:
 
     # ── Formatting ───────────────────────────────────────────
 
-    def format_for_priming(self, budget_tokens: int = 400) -> str:
+    def format_for_priming(self, budget_tokens: int = 400, *, entries: list[TaskEntry] | None = None) -> str:
         """Format pending tasks for system prompt injection.
 
         This is the only Channel E task formatting implementation.
         """
-        tasks = self.get_pending()
+        entries = self.list_tasks() if entries is None else entries
+        # Wait changes are delivered by the digest and Inbox. Do not mark an
+        # intentionally parked task stale, or crowd out actionable work.
+        tasks = [
+            task for task in entries if task.status in ("pending", "in_progress") and not task.meta.get("waiting_for")
+        ]
         now = now_local()
         chars_per_token = 4
         max_chars = budget_tokens * chars_per_token
@@ -448,12 +508,14 @@ class TaskQueueManager:
                 total += len(line) + 1
 
         # Delegated tasks (within remaining budget)
-        delegated = self.get_delegated_tasks()
+        delegated = [task for task in entries if task.status == "delegated" and not task.meta.get("waiting_for")]
         if delegated and total < max_chars:
             try:
                 from core.paths import get_animas_dir
 
-                del_section = self.format_delegated_for_priming(get_animas_dir(), budget_chars=max_chars - total)
+                del_section = self.format_delegated_for_priming(
+                    get_animas_dir(), budget_chars=max_chars - total, delegated=delegated
+                )
                 if del_section:
                     lines.append(del_section)
                     total += len(del_section) + 1
@@ -462,9 +524,12 @@ class TaskQueueManager:
 
         return "\n".join(lines) if lines else ""
 
-    def format_delegated_for_priming(self, animas_dir: Path, budget_chars: int = 400) -> str:
+    def format_delegated_for_priming(
+        self, animas_dir: Path, budget_chars: int = 400, *, delegated: list[TaskEntry] | None = None
+    ) -> str:
         """Format delegated tasks with subordinate status for Priming display."""
-        delegated = self.get_delegated_tasks()
+        if delegated is None:
+            delegated = self.get_delegated_tasks()
         if not delegated:
             return ""
         now = now_local()
