@@ -35,7 +35,6 @@ from core.platform.env import get_env
 from core.platform.locks import acquire_file_lock, release_file_lock
 from core.platform.process import kill_tree, snapshot_descendants, task_runner_subtree_pids, terminate_pid
 from core.platform.subprocess_entries import SubprocessEntry
-from core.platform.tasks import spawn
 from core.runtime.event_bus import RootEventBus
 from core.runtime.inbox_rate_limiter import InboxRateLimiter
 from core.runtime.ipc import IPCRequest, IPCResponse, IPCServer
@@ -100,7 +99,6 @@ class AnimaRunner:
         self._inbox_limiter: InboxRateLimiter | None = None
         self._pending_executor: PendingTaskExecutor | None = None
         self._streaming_handler: StreamingIPCHandler | None = None
-        self._owner_vector_transport_installed = False
 
     @staticmethod
     def _conversation_contains_recovery(conv_memory: Any, recovered_text: str, saved_text: str) -> bool:
@@ -236,7 +234,7 @@ class AnimaRunner:
         Run the anima process.
 
         Starts IPC server first (creates socket immediately), then
-        initializes DigitalAnima (heavy RAG/model loading).
+        initializes DigitalAnima.
         The parent process can connect to the socket early and poll
         readiness via the ``ping`` method.
         """
@@ -254,7 +252,6 @@ class AnimaRunner:
 
             logger.info("Initializing Anima: %s", self.anima_name)
 
-            # Initialize DigitalAnima (heavy: RAG indexer, model loading)
             self.anima = DigitalAnima(anima_dir=self._anima_dir, shared_dir=self.shared_dir)
             self.anima._session_compactor.start(self.anima)
             self._repair_interrupted_heartbeat()
@@ -266,7 +263,6 @@ class AnimaRunner:
                 anima_dir=self._anima_dir,
                 emit_event=self._emit_event,
             )
-            self._configure_owner_vector_transport()
             self._inbox_limiter = InboxRateLimiter(
                 anima=self.anima,
                 anima_name=self.anima_name,
@@ -394,48 +390,12 @@ class AnimaRunner:
                     task.cancel()
             await asyncio.gather(ack_task, shutdown_task, return_exceptions=True)
 
-    def _configure_owner_vector_transport(self) -> None:
-        """Let the phase3 Anima main reach its own MemoryService directly.
-
-        The Anima main owns the native Chroma handle, so inbox/tool retrieval is
-        routed to the owner MemoryService in-process (no loop-back HTTP).
-        Children that inherit this process's URLs still talk to it over HTTP.
-        """
-        supervisor = self._scheduler_mgr._task_runner_supervisor if self._scheduler_mgr is not None else None
-        if supervisor is None or supervisor._memory_service is None:
-            return
-        from core.memory.rag.vector_ops import bridge_transport
-        from core.memory.rag.vector_registry import configure_owner_vector_access
-
-        loop = asyncio.get_running_loop()
-
-        async def handle_memory(method: str, params: dict[str, Any]) -> dict[str, Any]:
-            if self.shutdown_event.is_set():
-                from core.runtime.memory_service import MemoryServiceUnavailable
-
-                raise MemoryServiceUnavailable("Anima main memory service is shutting down")
-            # A first inbox query can beat the asynchronous startup task.
-            # start() is idempotent and serializes native DB initialization.
-            await supervisor.start()
-            return await supervisor.handle_memory(method, params)
-
-        configure_owner_vector_access(bridge_transport(handle_memory, loop), anima_name=self.anima_name)
-        self._owner_vector_transport_installed = True
-
     def _start_autonomous_services(self) -> None:
         """Start autonomous background services after startup ack."""
         if not self._scheduler_mgr or not self._inbox_limiter or not self._pending_executor:
             raise ProcessError("Runner delegates are not initialized")
 
         self._scheduler_mgr.setup()
-        if (
-            self._scheduler_mgr._task_runner_supervisor is not None
-            and self._scheduler_mgr._task_runner_supervisor._memory_service is not None
-        ):
-            spawn(
-                self._scheduler_mgr._task_runner_supervisor.start(),
-                name=f"anima-main-memory-start-{self.anima_name}",
-            )
         self.inbox_watcher_task = asyncio.create_task(self._inbox_limiter.inbox_watcher_loop())
         self.pending_task_watcher_task = asyncio.create_task(self._pending_executor.watcher_loop())
         self._orphan_cleanup_task = asyncio.create_task(
@@ -868,8 +828,6 @@ class AnimaRunner:
             "run_bootstrap": self._handle_run_bootstrap,
             "run_heartbeat": self._handle_run_heartbeat,
             "run_consolidation": self._handle_run_consolidation,
-            "memory": self._handle_memory,
-            "repair_memory": self._handle_repair_memory,
             "clear_conversation": self._handle_clear_conversation,
             "compress_conversation": self._handle_compress_conversation,
             "append_conversation_turns": self._handle_append_conversation_turns,
@@ -886,15 +844,6 @@ class AnimaRunner:
             "compact_session": self._handle_compact_session,
         }
         return handlers.get(method)
-
-    async def _handle_memory(self, params: dict[str, Any]) -> dict[str, Any]:
-        """Expose the phase3 Anima main MemoryService to server-side schedulers."""
-        supervisor = self._scheduler_mgr._task_runner_supervisor if self._scheduler_mgr is not None else None
-        method = params.get("method")
-        request_params = params.get("params")
-        if supervisor is None or not isinstance(method, str) or not isinstance(request_params, dict):
-            raise ValueError("Anima main memory service is unavailable")
-        return await supervisor.handle_memory(method, request_params)
 
     async def _handle_clear_conversation(self, params: dict[str, Any]) -> dict[str, Any]:
         """Clear conversation state through the Anima-main StateWriter."""
@@ -943,14 +892,6 @@ class AnimaRunner:
             "total_turn_count": state.total_turn_count,
             "total_token_estimate": state.total_token_estimate,
         }
-
-    async def _handle_repair_memory(self, params: dict[str, Any]) -> dict[str, Any]:
-        """Run phase3 RAG repair in this Anima main instead of the global worker."""
-        supervisor = self._scheduler_mgr._task_runner_supervisor if self._scheduler_mgr is not None else None
-        include_shared = params.get("include_shared", True)
-        if supervisor is None or not isinstance(include_shared, bool):
-            raise ValueError("Anima main memory service is unavailable")
-        return await supervisor.repair_memory(include_shared=include_shared)
 
     async def _handle_process_message(self, params: dict[str, Any]) -> dict[str, Any]:
         """Handle non-streaming process_message request."""
@@ -1202,12 +1143,6 @@ class AnimaRunner:
         if self._scheduler_mgr:
             self._scheduler_mgr.shutdown()
             await self._scheduler_mgr.shutdown_task_runners()
-
-        if getattr(self, "_owner_vector_transport_installed", False):
-            from core.memory.rag.vector_registry import configure_owner_vector_access
-
-            configure_owner_vector_access(None)
-            self._owner_vector_transport_installed = False
 
         # Stop IPC server
         if self.ipc_server:

@@ -96,7 +96,6 @@ def anima_dir(tmp_path: Path) -> Path:
 def memory(anima_dir: Path) -> MagicMock:
     m = MagicMock()
     m.read_permissions.return_value = ""
-    m.search_memory_text.return_value = []
     return m
 
 
@@ -163,128 +162,11 @@ class TestProperties:
 
 
 class TestHandleRouting:
-    def test_search_memory(self, handler: ToolHandler, memory: MagicMock):
-        memory.search_memory_text.return_value = [
-            {
-                "source_file": "knowledge/k1.md",
-                "content": "some result",
-                "score": 0.9,
-                "chunk_index": 0,
-                "total_chunks": 1,
-                "search_method": "vector",
-            },
-        ]
-        result = handler.handle("search_memory", {"query": "test", "scope": "all"})
-        memory.search_memory_text.assert_called_once()
-        assert "knowledge/k1.md" in result
-        assert "some result" in result
-
-    def test_search_memory_routes_code_scope(self, handler: ToolHandler, anima_dir: Path) -> None:
-        code_result = {
-            "source_file": "code:demo/sample.py#L1-L2",
-            "content": "def LibrarianNeedle():\n    pass",
-            "score": 1.0,
-            "chunk_index": 0,
-            "total_chunks": 1,
-            "search_method": "bm25",
-            "last_scan": "2026-08-13T00:00:00+00:00",
-        }
-        with patch("core.memory.retrieval.code_index.search_code", return_value=[code_result]) as search:
-            result = handler.handle(
-                "search_memory",
-                {"query": "LibrarianNeedle", "scope": "code", "project": "demo"},
-            )
-
-        search.assert_called_once_with(anima_dir, "demo", "LibrarianNeedle", limit=10)
-        assert "code:demo/sample.py#L1-L2" in result
-
-    def test_search_memory_code_scope_requires_project(self, handler: ToolHandler, memory: MagicMock) -> None:
-        result = handler.handle("search_memory", {"query": "needle", "scope": "code"})
-
-        assert "code検索にはprojectが必要" in result
-        memory.search_memory_text.assert_not_called()
-
-    def test_search_memory_no_results(self, handler: ToolHandler, memory: MagicMock):
-        memory.search_memory_text.return_value = []
-        result = handler.handle("search_memory", {"query": "nothing"})
-        assert "No results" in result
-
-    def test_search_memory_filters_hits_from_denied_source(
-        self,
-        handler: ToolHandler,
-        memory: MagicMock,
-        anima_dir: Path,
-    ):
-        from core.config.models import PermissionsConfig
-
-        denied = anima_dir / "knowledge" / "private"
-        memory.search_memory_text.return_value = [
-            {
-                "source_file": "knowledge/private/secret.md",
-                "content": "classified result",
-                "score": 0.99,
-                "chunk_index": 0,
-                "total_chunks": 1,
-            },
-            {
-                "source_file": "knowledge/public.md",
-                "content": "public result",
-                "score": 0.8,
-                "chunk_index": 0,
-                "total_chunks": 1,
-            },
-        ]
-        config = PermissionsConfig(file_roots=["/"], file_roots_denied=[str(denied)])
-
-        with patch.object(handler, "_load_permissions_config", return_value=config):
-            result = handler.handle("search_memory", {"query": "result", "scope": "all"})
-
-        assert "public result" in result
-        assert "knowledge/public.md" in result
-        assert "classified result" not in result
-        assert "knowledge/private" not in result
-
-    def test_search_memory_resolves_shared_source_before_filtering(
-        self,
-        handler: ToolHandler,
-        memory: MagicMock,
-        tmp_path: Path,
-    ):
-        from core.config.models import PermissionsConfig
-
-        common_knowledge = tmp_path / "common_knowledge"
-        denied = common_knowledge / "private"
-        memory.search_memory_text.return_value = [
-            {
-                "source_file": "common_knowledge/private/secret.md",
-                "content": "shared classified result",
-                "score": 0.9,
-            },
-            {
-                "source_file": "common_knowledge/public.md",
-                "content": "shared public result",
-                "score": 0.8,
-            },
-        ]
-        config = PermissionsConfig(file_roots=["/"], file_roots_denied=[str(denied)])
-
-        with (
-            patch.object(handler, "_load_permissions_config", return_value=config),
-            patch("core.paths.get_common_knowledge_dir", return_value=common_knowledge),
-        ):
-            result = handler.handle("search_memory", {"query": "shared", "scope": "all"})
-
-        assert "shared public result" in result
-        assert "shared classified result" not in result
-        assert "common_knowledge/private" not in result
-
     def test_read_memory_file(self, handler: ToolHandler, anima_dir: Path):
         (anima_dir / "knowledge").mkdir(exist_ok=True)
         (anima_dir / "knowledge" / "test.md").write_text("content here", encoding="utf-8")
-        handler._record_memory_file_used = MagicMock()
         result = handler.handle("read_memory_file", {"path": "knowledge/test.md"})
         assert result == "content here"
-        handler._record_memory_file_used.assert_called_once_with("knowledge/test.md")
 
     def test_read_memory_file_not_found(self, handler: ToolHandler):
         result = handler.handle("read_memory_file", {"path": "nonexistent.md"})
@@ -328,7 +210,6 @@ class TestHandleRouting:
         assert "File not found" in result
 
     def test_write_memory_file_overwrite(self, handler: ToolHandler, anima_dir: Path):
-        handler._update_longterm_bm25_source = MagicMock()
         result = handler.handle(
             "write_memory_file",
             {"path": "knowledge/new.md", "content": "new content"},
@@ -337,7 +218,6 @@ class TestHandleRouting:
         written = (anima_dir / "knowledge" / "new.md").read_text(encoding="utf-8")
         assert "new content" in written
         assert written.startswith("---")  # auto-frontmatter
-        handler._update_longterm_bm25_source.assert_called_once_with("knowledge/new.md")
 
     def test_write_memory_file_append(self, handler: ToolHandler, anima_dir: Path):
         (anima_dir / "knowledge").mkdir(exist_ok=True)
@@ -1316,7 +1196,10 @@ class TestSearchCode:
         parsed = json.loads(result)
         assert parsed["error_type"] == "InvalidArguments"
 
-    def test_search_code_permission_denied(self, handler: ToolHandler):
+    def test_search_code_permission_denied(self, handler: ToolHandler, monkeypatch):
+        config = handler._load_permissions_config()
+        config.file_roots = [str(handler._anima_dir)]
+        monkeypatch.setattr(handler, "_load_permissions_config", lambda: config)
         result = handler.handle("search_code", {"pattern": "test", "path": "/etc"})
         assert "error" in result.lower() or "permission" in result.lower()
 
@@ -2299,14 +2182,12 @@ class TestWriteMemoryFileEpisodeWarning:
         handler: ToolHandler,
         anima_dir: Path,
     ):
-        handler._update_longterm_bm25_source = MagicMock()
         result = handler.handle(
             "write_memory_file",
             {"path": "episodes/2026-02-17.md", "content": "## 10:00 — テスト\n"},
         )
         assert "Written to" in result
         assert "WARNING" not in result
-        handler._update_longterm_bm25_source.assert_called_once_with("episodes/2026-02-17.md")
 
     def test_suffixed_episode_no_warning(
         self,

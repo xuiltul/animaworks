@@ -12,10 +12,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
-
-import pytest
 
 from server.supervisor._mgr_scheduler import (
     _marker_dir,
@@ -120,41 +117,3 @@ def _create_anima_dir(animas_dir: Path, name: str, *, enabled: bool = True) -> N
     d.mkdir(parents=True, exist_ok=True)
     (d / "IDENTITY.md").write_text(f"# {name}", encoding="utf-8")
     (d / "status.json").write_text(json.dumps({"enabled": enabled}), encoding="utf-8")
-
-
-@pytest.mark.asyncio
-async def test_catchup_daily_indexing_when_missed(tmp_path: Path) -> None:
-    sup = _make_supervisor(tmp_path)
-    _create_anima_dir(sup.animas_dir, "sakura")
-
-    mdir = _marker_dir(sup._get_data_dir())
-    _write_marker(mdir / "last_daily_consolidation", datetime.now(_TEST_TZ) - timedelta(hours=1))
-    _write_marker(mdir / "last_weekly_integration", datetime.now(_TEST_TZ) - timedelta(days=1))
-    _write_marker(mdir / "last_housekeeping", datetime.now(_TEST_TZ) - timedelta(hours=1))
-    _write_marker(mdir / "last_daily_indexing", datetime.now(_TEST_TZ) - timedelta(hours=40))
-
-    with (
-        patch.object(sup, "_run_daily_indexing", new_callable=AsyncMock) as mock_indexing,
-        patch("asyncio.sleep", new_callable=AsyncMock),
-        patch(
-            "core.config.load_config",
-            return_value=type(
-                "Cfg",
-                (),
-                {
-                    "consolidation": type(
-                        "CC",
-                        (),
-                        {
-                            "daily_enabled": True,
-                            "weekly_enabled": True,
-                            "indexing_enabled": True,
-                        },
-                    )()
-                },
-            )(),
-        ),
-    ):
-        await sup._catchup_missed_jobs()
-
-    mock_indexing.assert_called_once()

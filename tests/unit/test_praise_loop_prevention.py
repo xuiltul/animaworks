@@ -121,7 +121,6 @@ class TestSuppressBoardFanout:
     def memory(self) -> MagicMock:
         m = MagicMock()
         m.read_permissions.return_value = ""
-        m.search_memory_text.return_value = []
         return m
 
     @pytest.fixture

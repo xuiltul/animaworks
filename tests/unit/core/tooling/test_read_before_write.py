@@ -35,13 +35,6 @@ def handler(anima_dir):
     return h
 
 
-@pytest.fixture(autouse=True)
-def allow_action_gate(monkeypatch):
-    """Keep these file-guard tests independent from RAG-backed action rules."""
-
-    monkeypatch.setattr("core.tooling.policy.action_gate.find_action_rules", lambda *a, **k: [])
-
-
 # ── Read-before-write guard ─────────────────────────────
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Legacy entity registry and best-effort entity vector collection sync."""
+"""File-backed entity registry for the memory graph."""
 
 import contextlib
 import json
@@ -136,127 +136,6 @@ def _rebuild_entity_registry_unlocked(anima_dir: Path) -> dict[str, Any]:
     return registry
 
 
-def match_query_entities(
-    anima_dir: Path,
-    query: str,
-    *,
-    vector_store: Any | None = None,
-    embedding_fn: Any | None = None,
-    top_k: int = 5,
-    min_score: float = 0.35,
-) -> set[str]:
-    """Return registry entity keys matched by deterministic query phrases."""
-    if not query.strip():
-        return set()
-    registry = load_entity_registry(anima_dir, rebuild_on_corrupt=True)
-    entities: dict[str, Any] = registry.get("entities", {})
-    alias_owner = _alias_owner_map(entities)
-    try:
-        from core.memory.retrieval.entity import extract_entities
-
-        query_entities = extract_entities(query)
-    except Exception:
-        query_entities = {query}
-    matches: set[str] = set()
-    for value in query_entities:
-        key = normalize_entity_key(value)
-        owner = alias_owner.get(key)
-        if owner:
-            matches.add(owner)
-    if matches:
-        return matches
-    collection_matches = _match_query_entities_from_collection(
-        anima_dir,
-        query,
-        vector_store=vector_store,
-        embedding_fn=embedding_fn,
-        top_k=top_k,
-        min_score=min_score,
-    )
-    matches.update(key for key in collection_matches if key in entities)
-    return matches
-
-
-def sync_entity_collection(
-    anima_dir: Path,
-    *,
-    registry: dict[str, Any] | None = None,
-    entity_keys: set[str] | None = None,
-    vector_store: Any | None = None,
-    embedding_fn: Any | None = None,
-) -> bool:
-    """Best-effort sync of registry entries into ``{anima}_entities``."""
-    registry = registry or load_entity_registry(anima_dir)
-    entities = registry.get("entities", {})
-    if not isinstance(entities, dict) or not entities:
-        return True
-    try:
-        if vector_store is None:
-            from core.memory.rag.vector_registry import get_vector_store
-
-            vector_store = get_vector_store(Path(anima_dir).name)
-        if vector_store is None:
-            return False
-        if embedding_fn is None:
-            from core.memory.rag.embedding import generate_embeddings
-
-            def _default_embedding_fn(texts):
-                return generate_embeddings(texts, purpose="document", priority="bulk")
-
-            embedding_fn = _default_embedding_fn
-        from core.memory.rag.store import Document
-
-        docs: list[Any] = []
-        sorted_items = sorted(entities.items())
-        if entity_keys is not None:
-            wanted = {normalize_entity_key(value) for value in entity_keys if normalize_entity_key(value)}
-            sorted_items = [(key, entry) for key, entry in sorted_items if normalize_entity_key(key) in wanted]
-            if not sorted_items:
-                return True
-        collection = f"{Path(anima_dir).name}_entities"
-        if not vector_store.create_collection(collection):
-            return False
-        contents = [_entity_document_content(entry) for _key, entry in sorted_items]
-        embeddings = embedding_fn(contents)
-        if len(embeddings) != len(contents):
-            return False
-        for index, (key, entry) in enumerate(sorted_items):
-            docs.append(
-                Document(
-                    id=f"{Path(anima_dir).name}/entity/{key}",
-                    content=contents[index],
-                    embedding=embeddings[index],
-                    metadata=_entity_document_metadata(key, entry),
-                )
-            )
-        return bool(vector_store.upsert(collection, docs))
-    except Exception:
-        logger.warning("Failed to sync entity collection for %s", anima_dir, exc_info=True)
-        return False
-
-
-def rebuild_entity_collection(
-    anima_dir: Path,
-    *,
-    registry: dict[str, Any] | None = None,
-    vector_store: Any | None = None,
-    embedding_fn: Any | None = None,
-) -> bool:
-    """Full rebuild of ``{anima}_entities`` from the JSON registry.
-
-    Used by ``animaworks index --full``, repair-rag reindex, and consolidation
-    rebuild. Empty or missing registries are a no-op success (new anima).
-    Reuses :func:`sync_entity_collection` without an entity-key filter.
-    """
-    return sync_entity_collection(
-        anima_dir,
-        registry=registry,
-        entity_keys=None,
-        vector_store=vector_store,
-        embedding_fn=embedding_fn,
-    )
-
-
 def entity_keys_for_records(registry: dict[str, Any], records: list[FactRecord]) -> set[str]:
     """Resolve record-carried entity names to canonical registry keys."""
     entities = registry.get("entities", {})
@@ -281,60 +160,6 @@ def iter_entity_registry_entries(anima_dir: Path) -> Iterator[tuple[str, dict[st
     for key, entry in sorted(entities.items()):
         if isinstance(entry, dict):
             yield normalize_entity_key(key), entry
-
-
-def _match_query_entities_from_collection(
-    anima_dir: Path,
-    query: str,
-    *,
-    vector_store: Any | None,
-    embedding_fn: Any | None,
-    top_k: int,
-    min_score: float,
-) -> set[str]:
-    try:
-        if vector_store is None:
-            from core.memory.rag.vector_registry import get_vector_store
-
-            vector_store = get_vector_store(Path(anima_dir).name)
-        if vector_store is None:
-            return set()
-        # This optional derived collection may not exist yet. Registry/alias
-        # matching remains available; absence is not a root memory outage.
-        from core.memory.rag.store import CollectionExistence
-
-        collection = f"{Path(anima_dir).name}_entities"
-        if vector_store.collection_exists(collection) in {CollectionExistence.MISSING, CollectionExistence.UNAVAILABLE}:
-            return set()
-        if embedding_fn is None:
-            from core.memory.rag.embedding import generate_embeddings
-
-            def _default_embedding_fn(texts):
-                return generate_embeddings(texts, purpose="query", priority="interactive")
-
-            embedding_fn = _default_embedding_fn
-        embeddings = embedding_fn([query])
-        if not embeddings:
-            return set()
-        results = vector_store.query(collection, embeddings[0], top_k=top_k)
-    except Exception:
-        logger.debug("Failed to query entity collection for %s", anima_dir, exc_info=True)
-        return set()
-
-    matches: set[str] = set()
-    for result in results or []:
-        try:
-            score = float(getattr(result, "score", 0.0) or 0.0)
-            if score < min_score:
-                continue
-            document = getattr(result, "document", None)
-            metadata = getattr(document, "metadata", {}) if document is not None else {}
-            key = normalize_entity_key(metadata.get("entity_key") or metadata.get("canonical") or "")
-            if key:
-                matches.add(key)
-        except Exception:
-            logger.debug("Failed to parse entity collection result", exc_info=True)
-    return matches
 
 
 def record_entities(record: FactRecord) -> list[str]:
@@ -422,31 +247,3 @@ def _archive_corrupt_registry(path: Path) -> None:
         path.rename(dest)
     except OSError:
         logger.debug("Failed to archive corrupt entity registry %s", path, exc_info=True)
-
-
-def _entity_document_content(entry: dict[str, Any]) -> str:
-    aliases = ", ".join(str(value) for value in entry.get("aliases", []) if str(value).strip())
-    entity_type = str(entry.get("entity_type", "") or "")
-    return "\n".join(
-        value
-        for value in (
-            f"Entity: {entry.get('canonical', '')}",
-            f"Aliases: {aliases}" if aliases else "",
-            f"Type: {entity_type}" if entity_type else "",
-        )
-        if value
-    )
-
-
-def _entity_document_metadata(key: str, entry: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "memory_type": "entities",
-        "entity_key": key,
-        "canonical": str(entry.get("canonical", "") or ""),
-        "aliases": [str(value) for value in entry.get("aliases", []) if str(value).strip()],
-        "entity_type": str(entry.get("entity_type", "") or ""),
-        "mention_count": int(entry.get("mention_count", 0) or 0),
-        "first_seen_at": str(entry.get("first_seen_at", "") or ""),
-        "last_seen_at": str(entry.get("last_seen_at", "") or ""),
-        "source_fact_ids": [str(value) for value in entry.get("source_fact_ids", []) if str(value).strip()],
-    }

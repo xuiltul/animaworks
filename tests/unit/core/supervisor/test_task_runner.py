@@ -52,13 +52,7 @@ def _contract(identity: IPCV2Identity) -> IPCV2Envelope:
             "request_id": "run-1",
             "method": "run",
             "params": {
-                "environment": {
-                    "urls": {
-                        "ANIMAWORKS_EMBED_URL": "http://embed.test",
-                        "ANIMAWORKS_VECTOR_URL": "http://vector.test",
-                        "ANIMAWORKS_RERANK_URL": "http://rerank.test",
-                    }
-                },
+                "environment": {"urls": {}},
                 "task": {
                     "name": "daily",
                     "schedule": "0 9 * * *",
@@ -86,19 +80,12 @@ def args() -> argparse.Namespace:
     return argparse.Namespace(anima="sakura", lane="cron", job="job-1")
 
 
-def _set_task_runner_urls(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANIMAWORKS_EMBED_URL", "http://embed.test")
-    monkeypatch.setenv("ANIMAWORKS_VECTOR_URL", "http://vector.test")
-    monkeypatch.setenv("ANIMAWORKS_RERANK_URL", "http://rerank.test")
-
-
 @pytest.mark.asyncio
 async def test_normal_execution_returns_result_and_exit_zero(
     monkeypatch: pytest.MonkeyPatch,
     identity: IPCV2Identity,
     args: argparse.Namespace,
 ) -> None:
-    _set_task_runner_urls(monkeypatch)
     connection = FakeConnection()
     monkeypatch.setattr(
         task_runner,
@@ -131,7 +118,6 @@ async def test_execution_exception_returns_error_result(
     identity: IPCV2Identity,
     args: argparse.Namespace,
 ) -> None:
-    _set_task_runner_urls(monkeypatch)
     connection = FakeConnection()
     monkeypatch.setattr(
         task_runner,
@@ -152,13 +138,6 @@ async def test_execution_exception_returns_error_result(
     assert error == {"code": "EXECUTION_ERROR", "message": "boom", "retryable": False}
 
 
-def test_missing_embed_url_fails_closed(monkeypatch: pytest.MonkeyPatch, args: argparse.Namespace) -> None:
-    monkeypatch.delenv("ANIMAWORKS_EMBED_URL", raising=False)
-
-    with pytest.raises(RuntimeError, match="ANIMAWORKS_EMBED_URL"):
-        task_runner._required_environment(args)
-
-
 def _heartbeat_contract(identity: IPCV2Identity) -> IPCV2Envelope:
     return IPCV2Envelope(
         kind="request",
@@ -167,15 +146,7 @@ def _heartbeat_contract(identity: IPCV2Identity) -> IPCV2Envelope:
         body={
             "request_id": "run-hb-1",
             "method": "run",
-            "params": {
-                "environment": {
-                    "urls": {
-                        "ANIMAWORKS_EMBED_URL": "http://embed.test",
-                        "ANIMAWORKS_VECTOR_URL": "http://vector.test",
-                        "ANIMAWORKS_RERANK_URL": "http://rerank.test",
-                    }
-                }
-            },
+            "params": {"environment": {"urls": {}}},
         },
     )
 
@@ -192,7 +163,6 @@ async def test_heartbeat_lane_execution_returns_result(
         display_lane="background",
     )
     args = argparse.Namespace(anima="sakura", lane="heartbeat", job="job-hb")
-    _set_task_runner_urls(monkeypatch)
     connection = FakeConnection()
     monkeypatch.setattr(
         task_runner,

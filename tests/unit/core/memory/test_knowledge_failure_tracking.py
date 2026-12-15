@@ -19,8 +19,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from core.memory.rag.direct_access import OWNER_CAPABILITY
-
 # ── Fixtures ────────────────────────────────────────────────────
 
 
@@ -122,7 +120,6 @@ class TestReportKnowledgeOutcome:
             },
         )
         handler = self._make_handler(anima_dir)
-        handler._record_memory_file_used = MagicMock()
         result = handler._handle_report_knowledge_outcome(
             {
                 "path": "knowledge/topic.md",
@@ -140,7 +137,6 @@ class TestReportKnowledgeOutcome:
         assert meta["failure_count"] == 0
         assert meta["confidence"] == 1.0
         assert meta["last_used"] != ""
-        handler._record_memory_file_used.assert_called_once_with("knowledge/topic.md")
 
     def test_failure_increments_and_recalculates(self, anima_dir: Path) -> None:
         _write_knowledge(
@@ -192,124 +188,4 @@ class TestReportKnowledgeOutcome:
 # ── 3. Forgetting protection ──────────────────────────────────
 
 
-class TestKnowledgeForgettingProtection:
-    def test_success_count_2_is_protected(self, anima_dir: Path) -> None:
-        from core.memory.maintenance.forgetting import ForgettingEngine
-
-        engine = ForgettingEngine(anima_dir, "test_anima")
-        assert engine._is_protected_knowledge({"success_count": 2}) is True
-
-    def test_success_count_1_is_not_protected(self, anima_dir: Path) -> None:
-        from core.memory.maintenance.forgetting import ForgettingEngine
-
-        engine = ForgettingEngine(anima_dir, "test_anima")
-        assert engine._is_protected_knowledge({"success_count": 1}) is False
-
-    def test_important_tag_is_protected(self, anima_dir: Path) -> None:
-        from core.memory.maintenance.forgetting import ForgettingEngine
-
-        engine = ForgettingEngine(anima_dir, "test_anima")
-        assert engine._is_protected_knowledge({"importance": "important"}) is True
-
-    def test_knowledge_type_routes_to_protection(self, anima_dir: Path) -> None:
-        from core.memory.maintenance.forgetting import ForgettingEngine
-
-        engine = ForgettingEngine(anima_dir, "test_anima")
-        assert (
-            engine._is_protected(
-                {
-                    "memory_type": "knowledge",
-                    "success_count": 5,
-                }
-            )
-            is True
-        )
-
-    def test_knowledge_no_protection_by_default(self, anima_dir: Path) -> None:
-        from core.memory.maintenance.forgetting import ForgettingEngine
-
-        engine = ForgettingEngine(anima_dir, "test_anima")
-        assert (
-            engine._is_protected(
-                {
-                    "memory_type": "knowledge",
-                    "success_count": 0,
-                }
-            )
-            is False
-        )
-
-    def test_success_count_string_coercion(self, anima_dir: Path) -> None:
-        """ChromaDB may return metadata values as strings."""
-        from core.memory.maintenance.forgetting import ForgettingEngine
-
-        engine = ForgettingEngine(anima_dir, "test_anima")
-        assert engine._is_protected_knowledge({"success_count": "3"}) is True
-
-
 # ── 5. Contradiction failure_count increment ───────────────────
-
-
-class TestIndexerMetadataExtraction:
-    def test_extracts_failure_tracking_fields(self, tmp_path: Path) -> None:
-        """Verify that indexing picks up the new tracking fields in ChromaDB."""
-        pytest.importorskip("chromadb")
-
-        data_dir = tmp_path / "data"
-        data_dir.mkdir()
-        import os
-
-        old = os.environ.get("ANIMAWORKS_DATA_DIR")
-        os.environ["ANIMAWORKS_DATA_DIR"] = str(data_dir)
-        try:
-            from core.paths import _prompt_cache
-
-            _prompt_cache.clear()
-
-            a_dir = data_dir / "animas" / "idx_test"
-            (a_dir / "knowledge").mkdir(parents=True)
-            (a_dir / "vectordb").mkdir()
-
-            _write_knowledge(
-                a_dir,
-                "tracked.md",
-                "# Topic\n\nContent body text here for indexing.\n\n## Details\n\nThis is a longer knowledge file with enough content to be indexed by the chunking algorithm. It contains multiple paragraphs and sections to ensure the text passes minimum length thresholds for embedding generation. The topic covers important policy information that should be searchable via vector similarity.\n\n## Additional Context\n\nMore information about the policy including background context and related references that provide depth to the knowledge entry.\n",
-                {
-                    "confidence": 0.8,
-                    "success_count": 5,
-                    "failure_count": 2,
-                    "version": 3,
-                    "last_used": "2026-02-19T12:00:00",
-                },
-            )
-
-            from core.memory.rag.indexer import MemoryIndexer
-            from core.memory.rag.store import ChromaVectorStore
-
-            store = ChromaVectorStore(persist_dir=a_dir / "vectordb", allow_direct=OWNER_CAPABILITY)
-            indexer = MemoryIndexer(store, "idx_test", a_dir)
-            # The metadata is under test, not the vectors: skip loading (and
-            # possibly downloading) the embedding model.
-            indexer._generate_embeddings = MagicMock(side_effect=lambda texts, **_kwargs: [[0.1] * 384 for _ in texts])
-            total = indexer.index_directory(a_dir / "knowledge", "knowledge").chunks_indexed
-            assert total > 0
-
-            coll = store.client.get_collection(name="idx_test_knowledge")
-            all_data = coll.get(include=["metadatas"])
-            found = False
-            for meta in all_data["metadatas"]:
-                if "tracked" in meta.get("source_file", ""):
-                    assert meta.get("success_count") == 5
-                    assert meta.get("failure_count") == 2
-                    assert meta.get("version") == 3
-                    assert meta.get("confidence") == 0.8
-                    assert meta.get("last_used") == "2026-02-19T12:00:00"
-                    found = True
-                    break
-            assert found, "tracked.md metadata not found in ChromaDB"
-        finally:
-            if old is not None:
-                os.environ["ANIMAWORKS_DATA_DIR"] = old
-            else:
-                os.environ.pop("ANIMAWORKS_DATA_DIR", None)
-            _prompt_cache.clear()

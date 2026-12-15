@@ -203,8 +203,6 @@ class TestCrossContextFlow:
         mm.procedures_dir = anima_dir / "procedures"
         mm.skills_dir = anima_dir / "skills"
         mm.state_dir = anima_dir / "state"
-        mm._indexer = None
-        mm._indexer_initialized = True
 
         # Simulate A-3: record heartbeat episode
         result = _make_cycle_result(
@@ -233,8 +231,6 @@ class TestCrossContextFlow:
         mm.procedures_dir = anima_dir / "procedures"
         mm.skills_dir = anima_dir / "skills"
         mm.state_dir = anima_dir / "state"
-        mm._indexer = None
-        mm._indexer_initialized = True
 
         result = _make_cycle_result(summary="HEARTBEAT_OK - nothing to do")
 
@@ -334,8 +330,6 @@ class TestCrossContextFlow:
         mm.procedures_dir = anima_dir / "procedures"
         mm.skills_dir = anima_dir / "skills"
         mm.state_dir = anima_dir / "state"
-        mm._indexer = None
-        mm._indexer_initialized = True
 
         if result.summary and "HEARTBEAT_OK" not in result.summary:
             ts = now_jst().strftime("%H:%M")
@@ -542,8 +536,6 @@ class TestCurrentStateEmphasis:
         mm.procedures_dir = anima_dir / "procedures"
         mm.skills_dir = anima_dir / "skills"
         mm.state_dir = anima_dir / "state"
-        mm._indexer = None
-        mm._indexer_initialized = True
 
         from core.prompt.builder import build_system_prompt
 
@@ -593,8 +585,6 @@ class TestCurrentStateEmphasis:
         mm.procedures_dir = anima_dir / "procedures"
         mm.skills_dir = anima_dir / "skills"
         mm.state_dir = anima_dir / "state"
-        mm._indexer = None
-        mm._indexer_initialized = True
 
         from core.prompt.builder import build_system_prompt
 
@@ -646,8 +636,6 @@ class TestCurrentStateEmphasis:
         mm.procedures_dir = anima_dir / "procedures"
         mm.skills_dir = anima_dir / "skills"
         mm.state_dir = anima_dir / "state"
-        mm._indexer = None
-        mm._indexer_initialized = True
 
         from core.memory.priming import PrimingEngine, format_priming_section
         from core.prompt.builder import build_system_prompt

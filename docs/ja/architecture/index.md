@@ -11,12 +11,10 @@ flowchart TD
     Supervisor <-->|IPC: Unix socket / loopback TCP| Root[Anima root process]
     Root --> Scheduler[Scheduler / inbox dispatch]
     Root -->|IPC v2| Runner[Isolated task runner]
-    Runner -->|HTTP service URLs| Memory[Memory and vector services]
-    Root --> Memory
+    Runner --> Store
     Root --> Store[(Anima memory store)]
     Runner --> Engine[Execution layer]
     Engine --> Engines[Claude / Codex / Grok / Cursor / Gemini / Antigravity / LiteLLM]
-    Memory --> Store
     Runner --> Tasks[(Shared TaskStore)]
     Server --> Tasks
 ```

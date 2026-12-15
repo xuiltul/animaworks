@@ -9,7 +9,6 @@ System scheduler mixin for ProcessSupervisor.
 from __future__ import annotations
 
 import asyncio
-import functools
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
@@ -20,7 +19,6 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from core.anima.workspace_files import IDENTITY_FILE
-from core.memory.rag.store import CollectionExistence
 from core.platform.tasks import spawn
 from core.time_utils import get_app_timezone, now_local
 from server.supervisor._manager_protocols import _SchedulerMixinHost
@@ -205,21 +203,6 @@ class SchedulerMixin:
                 misfire_grace_time=600,
             )
             logger.info("System cron: Weekly integration on %s at %s:%s", day_of_week, time_parts[0], time_parts[1])
-
-        indexing_enabled = consolidation_cfg.indexing_enabled
-        indexing_time = consolidation_cfg.indexing_time
-
-        if indexing_enabled:
-            idx_hour, idx_minute = (int(x) for x in indexing_time.split(":"))
-            self.scheduler.add_job(
-                self._run_daily_indexing,
-                CronTrigger(hour=idx_hour, minute=idx_minute),
-                id="system_daily_indexing",
-                name="System: Daily RAG Indexing",
-                replace_existing=True,
-                misfire_grace_time=600,
-            )
-            logger.info("System cron: Daily RAG indexing at %s", indexing_time)
 
         # Activity log rotation
         try:
@@ -527,7 +510,6 @@ class SchedulerMixin:
         from core.config.models import ConsolidationConfig
         from core.lifecycle.system_consolidation import (
             evaluate_daily_consolidation_gate,
-            run_daily_consolidation_post_processing,
             should_skip_inactive_consolidation,
         )
         from core.memory.maintenance.activity_compaction import ActivityCompactionSettings
@@ -688,18 +670,6 @@ class SchedulerMixin:
                 logger.exception("Daily consolidation failed for %s", anima_name)
                 failed = True
             finally:
-                if result.get("action") != "skipped":
-                    try:
-                        await run_daily_consolidation_post_processing(
-                            anima_name,
-                            anima_dir,
-                            consolidation_cfg=consolidation_cfg,
-                            model="",
-                        )
-                    except Exception:
-                        logger.exception("Daily consolidation post-processing failed for %s", anima_name)
-                        failed = True
-
                 try:
                     await self._broadcast_event(
                         "system.consolidation",
@@ -909,199 +879,6 @@ class SchedulerMixin:
             asyncio.get_running_loop().time() - started_at,
         )
 
-    async def _run_daily_indexing(self: _SchedulerMixinHost) -> None:
-        """Run daily RAG indexing for all animas.
-
-        Incrementally indexes all memory files (knowledge, episodes,
-        procedures, skills, facts) into each anima's per-anima vectordb.
-        Also indexes shared collections (common_knowledge, common_skills).
-        Runs at 04:00 (configured TZ) as the sole scheduled RAG index update,
-        capturing files generated or modified by earlier consolidation jobs.
-        """
-        logger.info("Starting system-wide daily RAG indexing")
-
-        try:
-            from core.memory.rag import MemoryIndexer
-            from core.memory.retrieval.bm25 import rebuild_longterm_bm25_index
-        except ImportError:
-            logger.warning("RAG dependencies not available, skipping daily indexing")
-            return
-
-        import gc
-        import json
-
-        from core.paths import (
-            get_common_knowledge_dir,
-            get_common_skills_dir,
-        )
-
-        base_dir = self._get_data_dir()
-
-        from core.memory.rag.embedding import get_embedding_e5_prefix_enabled, get_embedding_model_name
-
-        current_model = get_embedding_model_name()
-        current_e5_prefix = get_embedding_e5_prefix_enabled()
-        global_meta_path = base_dir / "index_meta.json"
-        if global_meta_path.is_file():
-            from core.i18n import t
-            from core.memory.rag.index_signature import index_signature_error
-
-            try:
-                meta = json.loads(await asyncio.to_thread(global_meta_path.read_text, encoding="utf-8"))
-                signature_error = index_signature_error(meta, current_model, current_e5_prefix)
-            except (json.JSONDecodeError, OSError):
-                signature_error = t("rag.signature_unreadable")
-            if signature_error:
-                logger.warning(t("rag.daily_indexing_blocked", reason=signature_error))
-                return
-
-        from core.memory.rag.shared_meta import read_shared_hash, write_shared_hash
-        from core.memory.retrieval.rag_search import _compute_dir_hash
-
-        loop = asyncio.get_running_loop()
-        total_chunks = 0
-        ck_dir = get_common_knowledge_dir()
-        cs_dir = get_common_skills_dir()
-
-        shared_sources: list[tuple[str, Path, str, str]] = []
-        if ck_dir.is_dir():
-            shared_sources.append(("common_knowledge", ck_dir, "*.md", "shared_common_knowledge_hash"))
-        if cs_dir.is_dir():
-            shared_sources.append(("common_skills", cs_dir, "SKILL.md", "shared_common_skills_hash"))
-
-        for anima_name, anima_dir in await asyncio.to_thread(self._iter_consolidation_targets):
-            try:
-                from core.memory.rag.repair import is_repair_locked
-
-                if is_repair_locked(anima_name):
-                    logger.warning("Skipping daily RAG indexing for %s: RAG repair lock is held", anima_name)
-                    continue
-
-                from core.memory.rag.vector_registry import get_vector_store
-
-                vector_store = get_vector_store(anima_name)
-                if vector_store is None:
-                    logger.warning("Vector store unavailable for %s, skipping indexing", anima_name)
-                    continue
-                indexer = MemoryIndexer(vector_store, anima_name, anima_dir)
-
-                memory_types = [
-                    ("knowledge", anima_dir / "knowledge"),
-                    ("episodes", anima_dir / "episodes"),
-                    ("procedures", anima_dir / "procedures"),
-                    ("skills", anima_dir / "skills"),
-                    ("facts", anima_dir / "facts"),
-                ]
-
-                for memory_type, memory_dir in memory_types:
-                    if not memory_dir.is_dir():
-                        continue
-                    result = await loop.run_in_executor(
-                        None,
-                        indexer.index_directory,
-                        memory_dir,
-                        memory_type,
-                    )
-                    total_chunks += result.chunks_indexed
-
-                conv_file = anima_dir / "state" / "conversation.json"
-                if conv_file.is_file():
-                    chunks = await loop.run_in_executor(
-                        None,
-                        indexer.index_conversation_summary,
-                        anima_dir / "state",
-                        anima_name,
-                    )
-                    total_chunks += chunks
-
-                bm25_result = await loop.run_in_executor(
-                    None,
-                    rebuild_longterm_bm25_index,
-                    anima_dir,
-                )
-                logger.info(
-                    "Daily long-term BM25 indexing for %s complete: documents=%d",
-                    anima_name,
-                    bm25_result.documents,
-                )
-
-                try:
-                    from core.memory.facts.entity_index import rebuild_entity_collection
-
-                    ok = await loop.run_in_executor(
-                        None,
-                        functools.partial(rebuild_entity_collection, anima_dir, vector_store=vector_store),
-                    )
-                    if not ok:
-                        logger.warning("Entity collection rebuild failed during daily indexing for %s", anima_name)
-                except Exception:
-                    logger.warning(
-                        "Entity collection rebuild failed during daily indexing for %s",
-                        anima_name,
-                        exc_info=True,
-                    )
-
-                for label, src_dir, glob, meta_key in shared_sources:
-                    if not src_dir.is_dir():
-                        continue
-                    current_hash = await asyncio.to_thread(_compute_dir_hash, src_dir, glob)
-                    stored_hash = await asyncio.to_thread(read_shared_hash, anima_dir, meta_key)
-                    shared_collection = f"shared_{label}"
-                    force = False
-                    if current_hash == stored_hash:
-                        existence = await loop.run_in_executor(
-                            None,
-                            vector_store.collection_exists,
-                            shared_collection,
-                        )
-                        if existence is not CollectionExistence.MISSING:
-                            continue
-                        logger.info(
-                            "%s: collection '%s' missing despite tracked hash, forcing re-index",
-                            anima_name,
-                            shared_collection,
-                        )
-                        force = True
-                    shared_indexer = MemoryIndexer(
-                        vector_store,
-                        anima_name="shared",
-                        anima_dir=base_dir,
-                        collection_prefix="shared",
-                    )
-                    result = await loop.run_in_executor(
-                        None,
-                        shared_indexer.index_directory,
-                        src_dir,
-                        label,
-                        force,
-                    )
-                    total_chunks += result.chunks_indexed
-                    if result.files_failed == 0:
-                        await asyncio.to_thread(write_shared_hash, anima_dir, meta_key, current_hash)
-
-                logger.info("Daily indexing for %s complete", anima_name)
-
-                del indexer
-                gc.collect()
-
-            except Exception:
-                logger.exception("Daily indexing failed for anima=%s", anima_name)
-
-        logger.info(
-            "System-wide daily RAG indexing complete: %d chunks indexed",
-            total_chunks,
-        )
-
-        try:
-            await self._broadcast_event(
-                "system.rag_indexing",
-                {"total_chunks": total_chunks},
-            )
-        except Exception:
-            logger.debug("Failed to broadcast rag_indexing event", exc_info=True)
-
-        await _mark_job_done(self._get_data_dir(), "last_daily_indexing")
-
     async def _run_activity_log_rotation(self: _SchedulerMixinHost) -> None:
         """Run activity log rotation for all animas."""
         logger.info("Starting system-wide activity log rotation")
@@ -1289,16 +1066,6 @@ class SchedulerMixin:
                     last,
                 )
                 await self._run_weekly_integration()
-
-        indexing_enabled = consolidation_cfg.indexing_enabled
-        if indexing_enabled:
-            last = _read_marker(mdir / "last_daily_indexing")
-            if last is None or (now - last) > timedelta(hours=36):
-                logger.info(
-                    "Catch-up: daily indexing missed (last=%s), running now",
-                    last,
-                )
-                await self._run_daily_indexing()
 
         # Housekeeping catch-up
         last = _read_marker(mdir / "last_housekeeping")

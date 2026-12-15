@@ -19,7 +19,6 @@ from core.memory.frontmatter import FrontmatterService
 from core.memory.io import atomic_write_text
 from core.memory.maintenance.cron_logger import CronLogger
 from core.memory.maintenance.resolution_tracker import ResolutionTracker
-from core.memory.retrieval.rag_search import RAGMemorySearch
 from core.memory.skill_metadata import SkillMetadataService
 from core.memory.state_lock import StateFileLock
 from core.paths import get_common_knowledge_dir, get_common_skills_dir, get_company_dir, get_shared_dir
@@ -149,14 +148,7 @@ class MemoryManager:
         self.__resolution = ResolutionTracker()
         self.__config = ConfigReader(ad)
         self.__skill_meta = SkillMetadataService(self.skills_dir, self.common_skills_dir)
-        self.__rag = RAGMemorySearch(ad, self.common_knowledge_dir, self.common_skills_dir)
         self.__frontmatter = FrontmatterService(ad, self.knowledge_dir, self.procedures_dir)
-        # Apply overrides stored before delegates existed (from tests
-        # that set mm._indexer = None before __init__ was called).
-        if "_indexer_override" in self.__dict__:
-            self.__rag._indexer = self.__dict__.pop("_indexer_override")
-        if "_indexer_initialized_override" in self.__dict__:
-            self.__rag._indexer_initialized = self.__dict__.pop("_indexer_initialized_override")
 
     # Lazy delegate accessors — allow tests that bypass __init__
     # (via MemoryManager.__new__) to still work.
@@ -184,12 +176,6 @@ class MemoryManager:
         if not hasattr(self, "_delegates_ready"):
             self._init_delegates()
         return self.__skill_meta
-
-    @property
-    def _rag(self) -> RAGMemorySearch:
-        if not hasattr(self, "_delegates_ready"):
-            self._init_delegates()
-        return self.__rag
 
     @property
     def _frontmatter(self) -> FrontmatterService:
@@ -379,7 +365,6 @@ class MemoryManager:
         entry: str,
         *,
         origin: str = "",
-        _defer_index: bool = False,
     ) -> Path | None:
         path = self.episodes_dir / f"{today_local().isoformat()}.md"
         try:
@@ -407,65 +392,10 @@ class MemoryManager:
             return None
         logger.debug("Episode appended, length=%d", len(entry))
 
-        # Index outside state-lock critical sections when requested.
-        if not _defer_index:
-            self._index_episode_file(path, origin=origin)
         return path
-
-    def _index_episode_file(self, path: Path, *, origin: str = "") -> None:
-        """Index an episode after its append is safely persisted."""
-        self._rag.index_file(path, "episodes", origin=origin)
 
     def update_state(self, content: str) -> None:
         atomic_write_text(self.state_dir / "current_state.md", content)
-
-    # ── Backward-compatible RAG proxies ─────────────────
-    # Tests and internal code may access these private attributes
-    # which now live in RAGMemorySearch.
-
-    @property
-    def _indexer(self):
-        return self._rag._indexer
-
-    @_indexer.setter
-    def _indexer(self, value):
-        # When tests bypass __init__ and set _indexer before delegates
-        # exist, store the value directly; it will be picked up later.
-        if hasattr(self, "_delegates_ready"):
-            self._rag._indexer = value
-        else:
-            self.__dict__["_indexer_override"] = value
-
-    @property
-    def _indexer_initialized(self):
-        return self._rag._indexer_initialized
-
-    @_indexer_initialized.setter
-    def _indexer_initialized(self, value):
-        if hasattr(self, "_delegates_ready"):
-            self._rag._indexer_initialized = value
-        else:
-            self.__dict__["_indexer_initialized_override"] = value
-
-    def _init_indexer(self) -> None:
-        self._rag._init_indexer()
-
-    def _get_indexer(self):
-        return self._rag._get_indexer()
-
-    def _ensure_shared_knowledge_indexed(self, vector_store) -> None:
-        self._rag._ensure_shared_knowledge_indexed(vector_store)
-
-    def _ensure_shared_skills_indexed(self, vector_store) -> None:
-        self._rag._ensure_shared_skills_indexed(vector_store)
-
-    def _vector_search_primary(
-        self,
-        query: str,
-        scope: str,
-        offset: int = 0,
-    ) -> list[dict]:
-        return self._rag._vector_search_primary(query, scope, offset, self.knowledge_dir)
 
     # ── Facade: ConfigReader ──────────────────────────────
 
@@ -576,46 +506,11 @@ class MemoryManager:
 
         return [r for r in resolutions if _company_of(r.get("resolver", "")) == company]
 
-    # ── Facade: RAGMemorySearch ───────────────────────────
-
-    def search_memory_text(
-        self,
-        query: str,
-        scope: str = "all",
-        *,
-        offset: int = 0,
-        context_window: int = 128_000,
-        time_start: str | None = None,
-        time_end: str | None = None,
-    ) -> list[dict]:
-        """Facade: RAGMemorySearch.search_memory_text."""
-        return self._rag.search_memory_text(
-            query,
-            scope,
-            offset=offset,
-            context_window=context_window,
-            knowledge_dir=self.knowledge_dir,
-            episodes_dir=self.episodes_dir,
-            procedures_dir=self.procedures_dir,
-            common_knowledge_dir=self.common_knowledge_dir,
-            time_start=time_start,
-            time_end=time_end,
-        )
-
-    @property
-    def last_search_meta(self) -> dict[str, object]:
-        """Metadata from the most recent ``search_memory_text`` call."""
-        return self._rag.last_search_meta
-
     # ── Facade: FrontmatterService ────────────────────────
 
     def write_knowledge_with_meta(self, path: Path, content: str, metadata: dict) -> None:
         """Facade: FrontmatterService.write_knowledge_with_meta."""
         self._frontmatter.write_knowledge_with_meta(path, content, metadata)
-
-    def index_knowledge_file(self, path: Path, *, origin: str = "") -> None:
-        """Refresh RAG and sparse indexes after a knowledge write."""
-        self._rag.index_file(path, "knowledge", origin=origin)
 
     def read_peer_profile(self, name: str, *, max_chars: int | None = None) -> str:
         """Read a peer profile through the host deny-root policy."""
@@ -628,7 +523,7 @@ class MemoryManager:
         return content[:max_chars] if max_chars is not None else content
 
     def write_peer_profile(self, name: str, content: str, *, max_chars: int = 1500) -> Path:
-        """Atomically replace a safe peer profile without adding it to RAG."""
+        """Atomically replace a safe peer profile."""
         from core.memory.peer_profiles import peer_profile_path
 
         path = peer_profile_path(self.anima_dir, name)

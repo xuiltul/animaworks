@@ -313,7 +313,7 @@ animaworks send bob alice "了解しました" --intent report --reply-to 202602
 - 对人类的，在 `external_messaging.user_aliases` 中设置别名和 `slack_user_id` / `chatwork_room_id`，并确认 `preferred_channel`
 - 若知道已知的 Slack 用户 ID，则将 `slack:USERID` 或 ID 单独（`U` 之后为英数字 **8 字符以上**）设为 `to`。**较短的 ID**（例：`U12345`）不被认可为 Slack 形式，可能被视为收件人不明
 - 若工具仅返回“在聊天中直接回复”“请使用 call_human”等提示，请参照上述“`send_message` 工具解析收件人失败时”，确认 `config.json` 的 `external_messaging` 和会话类型
-- 若不明，请通过 `search_memory(query="メンバー", scope="knowledge")` 等确认组织信息
+- 若不明，请通过 `Grep(pattern="メンバー", path="knowledge/")` 等确认组织信息
 
 ### 线程断裂
 

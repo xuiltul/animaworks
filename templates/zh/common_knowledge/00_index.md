@@ -95,7 +95,7 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 |---------|--------|
 | 想知道 AnimaWorks 能做什么 | `reference/usecases/usecase-overview.md` |
 
-**不属于上述情况** → 在 `search_memory(query="キーワード", scope="common_knowledge")` 中搜索
+**不属于上述情况** → 在 `Grep(pattern="キーワード", path="common_knowledge/")` 中搜索
 
 ---
 
@@ -137,11 +137,11 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 | IDENTITY.md, SOUL.md, AGENTS.md, 人格, 档案, 行动准则, 不变, 可变 | `reference/anatomy/anima-anatomy.md` |
 | permissions.json, bootstrap, HEARTBEAT.md, cron.md | `reference/anatomy/anima-anatomy.md` |
 | 记忆, memory, episodes, knowledge, procedures | `reference/anatomy/memory-system.md` |
-| Priming, RAG, Consolidation, Forgetting, 遗忘 | `reference/anatomy/memory-system.md` |
+| Priming, Consolidation | `reference/anatomy/memory-system.md` |
 | consolidation, 2-phase, multipass, 错误追踪 | `reference/anatomy/memory-system.md` |
-| search_memory, write_memory_file, 记忆搜索 | `reference/anatomy/memory-system.md` |
-| skills, 技能搜索, common_skills, search_memory scope="skills" | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
-| activity_log, BM25, RRF, 最近的日志搜索 | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
+| Grep, write_memory_file, 记忆搜索 | `reference/anatomy/memory-system.md` |
+| skills, 技能搜索, common_skills, skills/ | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
+| activity_log, 最近的日志搜索 | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
 | 提示词注入, trust, untrusted, 边界标签 | `security/prompt-injection-awareness.md` |
 | 错误, 问题, 无法运行, 权限, 阻止命令 | `reference/troubleshooting/common-issues.md` |
 | 流程图, 判断, 犹豫, 紧急, 安全 | `reference/troubleshooting/escalation-flowchart.md` |
@@ -155,7 +155,7 @@ Heartbeat / Cron / 团队设计 / 记忆 / 成本优化的要点汇总在一页�
 
 ```
 # キーワードで検索
-search_memory(query="メッセージ 送信", scope="common_knowledge")
+Grep(pattern="メッセージ|送信", path="common_knowledge/")
 
 # パスを直接指定
 read_memory_file(path="reference/communication/messaging-guide.md")

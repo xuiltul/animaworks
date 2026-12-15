@@ -39,7 +39,6 @@ def test_curator_tool_archives_and_restores_skill_access(data_dir: Path) -> None
 
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     handler = ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
     archived = json.loads(
@@ -92,7 +91,6 @@ def test_curate_skills_reports_metadata_gaps_and_duplicates(data_dir: Path) -> N
 
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     handler = ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
     report = json.loads(handler.handle("curate_skills", {}))

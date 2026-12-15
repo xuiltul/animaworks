@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -41,15 +42,14 @@ def test_collect_cleanup_targets_lists_residue_and_estimated_reclaim(tmp_path: P
 
     assert {target.reason for target in targets} == {
         "bloated activity log backup",
-        "corrupt vectordb archive older than 90d",
         "root config backup",
     }
-    assert sum(target.size_bytes for target in targets) == 35
+    assert sum(target.size_bytes for target in targets) == 15
 
     result = execute_cleanup(data_dir, execute=False)
     assert result.dry_run is True
-    assert result.target_count == 3
-    assert result.estimated_reclaim_bytes == 35
+    assert result.target_count == 2
+    assert result.estimated_reclaim_bytes == 15
     assert bloated.exists()
     assert corrupt.exists()
     assert config_bak.exists()
@@ -93,9 +93,12 @@ def test_execute_does_not_delete_when_archive_fails(tmp_path: Path, monkeypatch:
     bloated.parent.mkdir(parents=True)
     bloated.write_text("bloated", encoding="utf-8")
 
+    false_cmd = shutil.which("false")
+    assert false_cmd
+
     def fake_which(name: str) -> str | None:
         if name == "tar":
-            return "/bin/false"
+            return false_cmd
         return None
 
     monkeypatch.setattr("scripts.cleanup_runtime.shutil.which", fake_which)

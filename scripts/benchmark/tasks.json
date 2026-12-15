@@ -52,10 +52,10 @@
       "tier": 1,
       "name": "メモリ検索",
       "prompt": "記憶を検索して「ベンチマーク」に関する情報があるか調べてください。結果を報告してください。",
-      "expected_tools": ["search_memory"],
+      "expected_tools": ["Grep"],
       "scoring": {
         "type": "tool_called",
-        "tool_name": "search_memory"
+        "tool_name": "Grep"
       }
     },
     {
@@ -97,7 +97,7 @@
       "tier": 2,
       "name": "条件分岐タスク",
       "prompt": "自分のknowledge/ディレクトリを検索し、ファイルがあれば最新の1つを読んで内容を要約してください。ファイルがない場合は「知識ファイルなし」と報告してください。",
-      "expected_tools": ["search_memory", "read_memory_file"],
+      "expected_tools": ["read_memory_file"],
       "scoring": {
         "type": "response_not_empty",
         "min_length": 10

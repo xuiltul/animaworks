@@ -23,7 +23,7 @@ const TOOL_KINDS = {
     "notebookedit", "file_change", "apply_patch",
   ],
   shell: ["bash", "shell", "execute_command", "exec_command", "command", "local_shell", "bashoutput", "killshell"],
-  search: ["grep", "glob", "search_files", "glob_files", "search_memory", "ls", "list_directory"],
+  search: ["grep", "glob", "search_files", "glob_files", "ls", "list_directory"],
   web: ["web_search", "websearch", "webfetch", "web_fetch", "x_search"],
   send: ["send_message", "post_channel", "call_human"],
   delegate: ["delegate_task", "task", "agent"],

@@ -27,7 +27,7 @@ def anima_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def memory(anima_dir: Path, monkeypatch: pytest.MonkeyPatch):
-    """Create a MemoryManager that skips RAG initialization."""
+    """Create a MemoryManager."""
     monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(anima_dir.parent.parent))
 
     # Create required directories that MemoryManager expects
@@ -181,27 +181,6 @@ class TestValidateProcedureFormat:
 
 
 # ── 1-3: indexer _strip_frontmatter ──────────────────────
-
-
-class TestStripFrontmatter:
-    def test_strips_yaml_block(self) -> None:
-        from core.memory.rag.indexer import MemoryIndexer
-
-        content = "---\ndescription: test\ntags: [a]\n---\n\n# Body content"
-        result = MemoryIndexer._strip_frontmatter(content)
-        assert result == "# Body content"
-
-    def test_no_frontmatter(self) -> None:
-        from core.memory.rag.indexer import MemoryIndexer
-
-        content = "# No frontmatter\nJust content"
-        assert MemoryIndexer._strip_frontmatter(content) == content
-
-    def test_incomplete_frontmatter(self) -> None:
-        from core.memory.rag.indexer import MemoryIndexer
-
-        content = "---\nonly opening"
-        assert MemoryIndexer._strip_frontmatter(content) == content
 
 
 # ── 1-4: ensure_procedure_frontmatter ────────────────────

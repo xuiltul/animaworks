@@ -61,10 +61,6 @@ class TestIsExcludedTool:
         e = FakeEntry(tool="read_memory_file")
         assert ConsolidationEngine._is_excluded_tool(e) is True
 
-    def test_excluded_search_memory(self) -> None:
-        e = FakeEntry(tool="search_memory")
-        assert ConsolidationEngine._is_excluded_tool(e) is True
-
     def test_excluded_tool_search(self) -> None:
         e = FakeEntry(tool="ToolSearch")
         assert ConsolidationEngine._is_excluded_tool(e) is True

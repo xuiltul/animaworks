@@ -401,7 +401,7 @@ class TestBuildSystemPromptCommonKnowledge:
             lambda name, **kw: (
                 "## 共有リファレンス\n\n"
                 "困ったとき・手順が不明なときは `common_knowledge/` を "
-                "`search_memory` で検索するか、`read_memory_file` で直接読んでください。\n"
+                "`read_memory_file` で検索するか、`read_memory_file` で直接読んでください。\n"
                 "目次: `common_knowledge/00_index.md`"
                 if name == "memory_guide"
                 else f"[{name}]"
@@ -411,7 +411,7 @@ class TestBuildSystemPromptCommonKnowledge:
         prompt = build_system_prompt(memory)
 
         assert "共有リファレンス" in prompt
-        assert "search_memory" in prompt
+        assert "read_memory_file" in prompt
         assert "read_memory_file" in prompt
         assert "common_knowledge/00_index.md" in prompt
 

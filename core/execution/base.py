@@ -492,7 +492,6 @@ _TOOL_RESULT_BASE_BUDGET: dict[str, int] = {
     "Edit": 500,
     "write_file": 500,
     "edit_file": 500,
-    "search_memory": 1500,
     "read_file": 4000,
 }
 _TOOL_RESULT_DEFAULT_BUDGET = 1000

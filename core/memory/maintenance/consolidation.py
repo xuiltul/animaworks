@@ -17,7 +17,6 @@ its tool-call loop (see ``Anima.run_consolidation()``).
 This module retains:
 - Recent episode collection and durable episode write helpers
 - Activity collection and budgeting for daily episode extraction
-- Knowledge merge-candidate discovery for weekly consolidation
 - LLM output sanitisation (shared utility)
 """
 
@@ -67,7 +66,7 @@ class ConsolidationEngine:
 
     The Anima itself now drives the consolidation loop via tool calls.
     This class provides daily episode collection and writes, activity
-    budgeting, weekly merge-candidate discovery, and shared output
+    budgeting and shared output
     sanitisation utilities.
     """
 
@@ -76,7 +75,6 @@ class ConsolidationEngine:
         anima_dir: Path,
         anima_name: str,
         *,
-        rag_store: Any | None = None,
         project: str | None = None,
     ) -> None:
         """Initialize consolidation engine.
@@ -84,7 +82,6 @@ class ConsolidationEngine:
         Args:
             anima_dir: Path to anima's directory (~/.animaworks/animas/{name})
             anima_name: Name of the anima for logging
-            rag_store: Optional shared RAG vector store instance.
                 When provided, avoids re-creating the singleton internally.
         """
         if project is not None and (not isinstance(project, str) or re.fullmatch(r"[A-Za-z0-9_-]+", project) is None):
@@ -92,7 +89,6 @@ class ConsolidationEngine:
         self.anima_dir = anima_dir
         self.anima_name = anima_name
         self.project = project
-        self._rag_store = rag_store
         self.episodes_dir = anima_dir / "episodes"
         self.knowledge_dir = anima_dir / "knowledge"
         if project is not None:
@@ -413,7 +409,6 @@ class ConsolidationEngine:
     _EXCLUDED_TOOL_NAMES = frozenset(
         {
             "read_memory_file",
-            "search_memory",
             "ToolSearch",
         }
     )
@@ -845,122 +840,3 @@ class ConsolidationEngine:
         from core.memory._llm_parse import strip_code_fence
 
         return strip_code_fence(text)
-
-    @staticmethod
-    def _is_archive_dir(rel: Path) -> bool:
-        """Check if a path is inside an archive subdirectory.
-
-        Handles all known archive directory naming conventions:
-        ``archive/``, ``_archived/``, ``.archive/``.
-        """
-        if not rel.parts:
-            return False
-        first = rel.parts[0].lower().lstrip("_").lstrip(".")
-        return first == "archive" or first == "archived"
-
-    # ── Merge Candidate Detection ─────────────────────────────────
-
-    def _find_merge_candidates(
-        self,
-        similarity_threshold: float = 0.75,
-        max_pairs: int = 20,
-    ) -> list[tuple[str, str, float]]:
-        """Find knowledge file pairs that are candidates for merging.
-
-        Uses RAG vector similarity to detect semantically similar files.
-        All knowledge files are eligible (no low-activation requirement).
-        Files in archive/ subdirectories are excluded.
-
-        Args:
-            similarity_threshold: Minimum vector similarity for a pair (0.0-1.0).
-            max_pairs: Maximum number of pairs to return.
-
-        Returns:
-            List of (file_a, file_b, similarity) tuples, sorted by
-            similarity descending.  Paths are relative to knowledge/.
-        """
-        # Read all non-archived knowledge files
-        from core.memory.frontmatter import parse_frontmatter
-
-        file_contents: dict[str, str] = {}
-        for path in sorted(self.knowledge_dir.rglob("*.md")):
-            rel = path.relative_to(self.knowledge_dir)
-            if self._is_archive_dir(rel):
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-                _, body = parse_frontmatter(text)
-                if body.strip():
-                    file_contents[str(rel)] = body.strip()
-            except Exception:
-                continue
-
-        if len(file_contents) < 2:
-            return []
-
-        try:
-            from core.memory.rag import MemoryIndexer
-            from core.memory.rag.retriever import MemoryRetriever
-            from core.memory.rag.vector_registry import get_vector_store
-
-            vector_store = self._rag_store or get_vector_store(self.anima_name)
-            if vector_store is None:
-                logger.debug("RAG vector store unavailable for merge candidate search")
-                return []
-            indexer = MemoryIndexer(vector_store, self.anima_name, self.anima_dir)
-            retriever = MemoryRetriever(vector_store, indexer, self.knowledge_dir)
-        except (ImportError, Exception) as exc:
-            logger.debug("RAG not available for merge candidate search: %s", exc)
-            return []
-
-        # Query each file against RAG to find similar peers
-        seen_pairs: set[tuple[str, str]] = set()
-        candidates: list[tuple[str, str, float]] = []
-
-        for rel_path, content in file_contents.items():
-            try:
-                results = retriever.search(
-                    query=content[:500],
-                    anima_name=self.anima_name,
-                    memory_type="knowledge",
-                    top_k=5,
-                )
-            except Exception:
-                continue
-
-            for result in results:
-                raw_sim = getattr(result, "source_scores", {}).get("vector", result.score)
-                if raw_sim < similarity_threshold:
-                    continue
-
-                source_file = str(result.metadata.get("source_file", ""))
-                if not source_file:
-                    continue
-
-                # Normalise to relative path under knowledge/
-                if source_file.startswith("knowledge/"):
-                    match_rel = source_file[len("knowledge/") :]
-                elif source_file.startswith("knowledge\\"):
-                    match_rel = source_file[len("knowledge\\") :]
-                else:
-                    match_rel = source_file
-
-                match_rel_path = Path(match_rel)
-                if match_rel == rel_path:
-                    continue
-                if self._is_archive_dir(match_rel_path):
-                    continue
-                # Skip if the matched file isn't in our content map
-                if match_rel not in file_contents:
-                    continue
-
-                pair_key = tuple(sorted([rel_path, match_rel]))
-                if pair_key in seen_pairs:
-                    continue
-                seen_pairs.add(pair_key)
-
-                candidates.append((rel_path, match_rel, raw_sim))
-
-        # Sort by similarity descending, cap at max_pairs
-        candidates.sort(key=lambda x: x[2], reverse=True)
-        return candidates[:max_pairs]

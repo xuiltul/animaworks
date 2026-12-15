@@ -94,7 +94,7 @@ class TestAnimaActivityLogging:
 
         anima._activity.log("message_received", content="msg1", from_person="alice")
         anima._activity.log("response_sent", content="reply1", to_person="alice")
-        anima._activity.log("tool_use", tool="search_memory", summary="query=test")
+        anima._activity.log("tool_use", tool="read_memory_file", summary="query=test")
 
         log_dir = anima_dir / "activity_log"
         jsonl_files = list(log_dir.glob("*.jsonl"))
@@ -150,7 +150,7 @@ class TestToolHandlerActivityLogging:
         anima_dir.mkdir(parents=True)
         handler = self._make_handler(anima_dir)
 
-        handler._log_tool_activity("search_memory", {"query": "test"})
+        handler._log_tool_activity("read_memory_file", {"query": "test"})
 
         log_dir = anima_dir / "activity_log"
         jsonl_files = list(log_dir.glob("*.jsonl"))
@@ -160,7 +160,7 @@ class TestToolHandlerActivityLogging:
         assert len(lines) == 1
         entry = json.loads(lines[0])
         assert entry["type"] == "tool_use"
-        assert entry["tool"] == "search_memory"
+        assert entry["tool"] == "read_memory_file"
 
     def test_log_tool_activity_channel_post(self, tmp_path):
         """The tool path leaves channel_post to the server-side Board writer."""
@@ -225,7 +225,7 @@ class TestToolHandlerActivityLogging:
         handler = self._make_handler(anima_dir)
 
         activity_id = id(handler._activity)
-        handler._log_tool_activity("search_memory", {"query": "a"})
+        handler._log_tool_activity("read_memory_file", {"query": "a"})
         assert id(handler._activity) == activity_id
         handler._log_tool_activity("read_channel", {"channel": "general"})
         assert id(handler._activity) == activity_id
@@ -267,7 +267,7 @@ class TestCrossComponentConsistency:
         activity_handler = ActivityLogger(anima_dir)
 
         activity_anima.log("message_received", content="hello")
-        activity_handler.log("tool_use", tool="search_memory")
+        activity_handler.log("tool_use", tool="read_memory_file")
 
         log_dir = anima_dir / "activity_log"
         jsonl_files = list(log_dir.glob("*.jsonl"))

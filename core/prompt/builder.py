@@ -578,9 +578,7 @@ def _build_group3(
                 if has_pending_task_block:
                     protected.append(item)
                 continue
-            if re.match(
-                r'<priming\b[^>]*\bsource="(?:resident_knowledge|pending_tasks|recent_outbound|action_rule)"', item
-            ):
+            if re.match(r'<priming\b[^>]*\bsource="(?:resident_knowledge|pending_tasks|recent_outbound)"', item):
                 protected.append(item)
             else:
                 recall.append(item)

@@ -59,7 +59,6 @@ AnimaWorks 的集成配置文件放置在 `~/.animaworks/config.json` 中。
     "taro": { "supervisor": "aoi", "speciality": null }
   },
   "consolidation": { "daily_enabled": true, "daily_time": "02:00" },
-  "rag": { "enabled": true },
   "priming": { "max_tokens": 2000 },
   "image_gen": {}
 }
@@ -80,7 +79,6 @@ AnimaWorks 的集成配置文件放置在 `~/.animaworks/config.json` 中。
 | `anima_defaults` | 所有 Anima 通用的默认配置 |
 | `animas` | Anima 的组织布局（supervisor, speciality）。模型配置为 status.json |
 | `consolidation` | 记忆整合（每日/每周）的配置 |
-| `rag` | RAG（嵌入向量搜索）的配置 |
 | `priming` | 预激活（自动记忆获取）的 token 预算 |
 | `image_gen` | 图像生成的样式配置 |
 
@@ -148,7 +146,6 @@ AnimaWorks 的集成配置文件放置在 `~/.animaworks/config.json` 中。
 | `consolidation` | 记忆整合配置 |
 | `helper_models` |  |
 | `background_review` |  |
-| `rag` | RAG（检索增强生成）配置 |
 | `gpu` |  |
 | `memory` |  |
 | `skills` |  |

@@ -1,7 +1,7 @@
 ---
 name: animaworks-guide
 description: >-
-  animaworks 命令的完整参考。汇总服务器操作、Anima 管理、模型、任务、配置、RAG、资产、外部工具的 CLI 格式。
+  animaworks 命令的完整参考。汇总服务器操作、Anima 管理、模型、任务、配置、资产、外部工具的 CLI 格式。
   Use when: 需要确认子命令格式、启动停止服务器、创建 Anima、更改模型、添加任务、日志、配置、索引操作时。
 ---
 
@@ -294,25 +294,6 @@ animaworks task update --task-id {ID} --status done --summary "完了サマリ�
 
 ---
 
-## RAG 索引管理
-
-依赖：RAG 栈未安装时需要 `pip install 'animaworks[rag]'`（CLI 会显示错误并退出）。
-
-```bash
-animaworks index                         # 全Anima: knowledge/episodes/procedures/skills + state/conversation.json の要約
-                                         # + common_knowledge/common_skills（有効Animaごと）+ shared/users
-animaworks index --anima {名前}          # 当該Animaのみ（共有コレクション・shared/users はスキップ）
-animaworks index --anima {名前} --shared # 当該Animaのメモリに加え common_knowledge/common_skills も更新
-animaworks index --full                  # コレクション削除からの全再構築（埋め込みモデル変更・L2→cosine 移行時は必須）
-animaworks index --dry-run               # 確認のみ
-```
-
-- **conversation_summary**：将 `state/conversation.json` 的 `compressed_summary` 纳入索引对象（若存在相应文件）。
-- **L2 距离的现有集合**：服务器未运行而直接操作本地 Chroma 时，若无 `--full` 可能出现 cosine 迁移警告（按消息提示执行 `--full`）。
-- **服务器运行中**：检测到 `server.pid` 时，CLI 会设置 `ANIMAWORKS_VECTOR_URL` / `ANIMAWORKS_EMBED_URL` 并通过 HTTP 进行索引・嵌入，以避免 Chroma 并发访问冲突。
-- **嵌入模型**：若 `index_meta.json` 的记录与配置不一致，无 `--full` 时会报错退出。
-
----
 
 ## 运行时迁移（migrate）
 
@@ -403,7 +384,7 @@ submit 的详情 → `common_knowledge/operations/background-tasks.md`
 
 ```bash
 animaworks-tool internal archive-memory {相対パス} [--reason "理由"]  # knowledge/ procedures/ state/overflow_inbox/ のみ。episodes/ は対象外
-# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査と索引更新は archive_memory_file ツールが行う
+# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査は archive_memory_file ツールが行う
 animaworks-tool internal check-permissions {ツール名} [アクション]
 # ※ permissions.json（external_tools の allow/deny と gated action）で判定。判定できないときは不許可として返る
 animaworks-tool internal create-skill {名前} [--content ...] [--location personal|common]  # 省略時は標準入力

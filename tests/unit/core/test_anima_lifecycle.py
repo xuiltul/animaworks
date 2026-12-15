@@ -41,7 +41,6 @@ async def test_project_daily_consolidation_skips_phase_a_and_scopes_prompt() -> 
     engine._collect_recent_episodes.return_value = [
         {"date": "2026-08-12", "time": "13:00", "content": "Project update"}
     ]
-    engine._find_merge_candidates.return_value = []
 
     cfg = SimpleNamespace(
         consolidation=SimpleNamespace(llm_model="test-model", llm_credential=None),

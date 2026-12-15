@@ -296,16 +296,13 @@ async def test_weekly_consolidation_self_turn_uses_the_anima_model_config(anima_
     owner.agent = agent
     engine = MagicMock()
     engine.project = None
-    engine._find_merge_candidates.return_value = []
     engine._find_conflicting_fact_candidates.return_value = []
 
     with (
         patch("core.config.load_config", return_value=_config()),
         patch("core.anima.lifecycle.load_prompt", return_value="prompt"),
-        patch("core.memory.maintenance.forgetting.ForgettingEngine") as forgetter,
         patch("core.memory.maintenance.hygiene.scan_memory_hygiene", return_value={}),
     ):
-        forgetter.return_value.list_forgetting_candidates.return_value = []
         await LifecycleMixin._run_weekly_consolidation(owner, engine)
 
     override = agent.run_cycle.await_args.kwargs["model_config_override"]

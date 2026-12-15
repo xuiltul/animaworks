@@ -25,7 +25,6 @@ from core.config.models import (
     LocalLLMConfig,
     PermissionsConfig,
     PromptConfig,
-    RAGConfig,
     SkillPromotionConfig,
     SkillsConfig,
     SystemConfig,
@@ -346,70 +345,6 @@ class TestFormatPermissionsForPrompt:
         assert "PowerShell-compatible shell via execute_command" in prompt
 
 
-class TestRAGConfig:
-    """RAGConfig defaults and overrides."""
-
-    def test_min_retrieval_score_default(self) -> None:
-        """RAGConfig.min_retrieval_score defaults to 0.3."""
-        rag = RAGConfig()
-        assert rag.min_retrieval_score == 0.3
-
-    def test_min_retrieval_score_override(self) -> None:
-        """RAGConfig.min_retrieval_score can be overridden."""
-        rag = RAGConfig(min_retrieval_score=0.5)
-        assert rag.min_retrieval_score == 0.5
-
-    def test_removed_graph_retrieval_settings_are_ignored(self, tmp_path: Path) -> None:
-        retired_settings = {
-            "enable_spreading_activation": True,
-            "graph_cache_enabled": True,
-            "implicit_link_threshold": 0.75,
-            "spreading_memory_types": ["knowledge", "episodes"],
-            "entity_aware_graph_enabled": True,
-            "graph_entity_edge_cap": 8,
-            "graph_inverse_fan_enabled": True,
-            "graph_recency_weight_enabled": True,
-            "max_graph_hops": 2,
-        }
-        config_path = get_config_path(tmp_path)
-        config_path.write_text(json.dumps({"rag": retired_settings}), encoding="utf-8")
-        invalidate_cache()
-
-        try:
-            config = load_config(config_path)
-        finally:
-            invalidate_cache()
-
-        assert not retired_settings.keys() & config.rag.model_dump().keys()
-
-    def test_legacy_boost_config_keys_are_ignored(self) -> None:
-        rag = RAGConfig.model_validate(
-            {
-                "entity_boost_enabled": False,
-                "entity_boost": 0.9,
-                "entity_boost_cap": 1.0,
-                "temporal_boost_enabled": False,
-                "temporal_boost": 0.9,
-                "temporal_boost_max": 1.0,
-                "temporal_half_life_days": 1.0,
-                "access_boost_enabled": False,
-                "access_boost_weight": 0.9,
-                "access_boost_cap": 1.0,
-                "access_boost_half_life_days": 1.0,
-            }
-        )
-
-        assert "entity_boost_enabled" not in rag.model_dump()
-        assert "temporal_boost_enabled" not in rag.model_dump()
-        assert "access_boost_enabled" not in rag.model_dump()
-
-    def test_shared_check_timing_defaults(self) -> None:
-        rag = RAGConfig()
-        assert rag.shared_check_ttl_seconds == 30.0
-        assert rag.shared_check_backoff_initial_seconds == 5.0
-        assert rag.shared_check_backoff_max_seconds == 300.0
-
-
 # ── Cache management ──────────────────────────────────────
 
 
@@ -579,7 +514,7 @@ class TestLoadConfig:
 
         assert config.system.mode == "server"
         assert not hasattr(config.system, "log_level")
-        assert not hasattr(config.rag, "quick_check_timeout_seconds")
+        assert not hasattr(config, "rag")
         assert not hasattr(config.background_task, "result_retention_hours")
         assert not hasattr(config.priming, "profile")
         assert not hasattr(config.priming, "compact_background_recall")

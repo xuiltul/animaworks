@@ -105,14 +105,6 @@ def _global_permissions_for_unit_tests(tmp_path: Path) -> None:
     GlobalPermissionsCache.reset()
 
 
-# ── Temporary root-ownership shim (remove with the old RAG branches in R07) ──
-import json as _json_topology
-
-import pytest as _pytest_topology
-
-import core.config.resolver as _resolver_module
-
-
 @pytest.fixture(autouse=True)
 def _bypass_internal_api_auth_for_existing_route_tests(monkeypatch):
     """Existing internal-route tests call the router without an auth header.
@@ -134,21 +126,3 @@ def _bypass_internal_api_auth_for_existing_route_tests(monkeypatch):
         return None
 
     monkeypatch.setattr(_internal_auth, "require_internal_caller", _noop_internal_caller)
-
-
-@_pytest_topology.fixture(autouse=True)
-def _legacy_topology_for_fixtureless_animas(monkeypatch):
-    from pathlib import Path as _Path
-
-    def _is_root_memory_owner(anima_dir):
-        status_path = _Path(anima_dir) / "status.json"
-        if not status_path.is_file():
-            return False
-        try:
-            status = _json_topology.loads(status_path.read_text(encoding="utf-8"))
-        except (OSError, _json_topology.JSONDecodeError):
-            return False
-        return isinstance(status, dict) and status.get("process_model", "phase3") == "phase3"
-
-    monkeypatch.setattr(_resolver_module, "is_root_memory_owner", _is_root_memory_owner)
-    yield

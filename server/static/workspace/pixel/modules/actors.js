@@ -43,7 +43,7 @@ const TOOL_ACTIVITY_LABELS = [
   [/send_message/, "メッセージ対応中"],
   [/call_human/, "報告準備中"],
   [/delegate_task/, "委任手配中"],
-  [/search_memory|read_memory/, "調べ物中"],
+  [/read_memory/, "調べ物中"],
   [/write_memory|archive_memory/, "記録整理中"],
   [/report_knowledge|report_procedure/, "知識整理中"],
   [/list_tasks|update_task|^goal$/, "タスク管理中"],

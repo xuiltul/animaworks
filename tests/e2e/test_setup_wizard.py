@@ -1014,7 +1014,6 @@ async def test_setup_activates_runtime_without_restart(data_dir, monkeypatch):
     app = _create_app(data_dir)
     app.state.listen_port = 18892
     app.state.startup_preflight_runner = lambda: None
-    monkeypatch.delenv("ANIMAWORKS_VECTOR_URL", raising=False)
     startup_progress._reset_for_testing()
     try:
         with (
@@ -1036,11 +1035,6 @@ async def test_setup_activates_runtime_without_restart(data_dir, monkeypatch):
                     assert response.status_code == 200, response.text
                 await asyncio.wait_for(app.state._anima_startup_task, timeout=5)
                 start_animas.assert_awaited_once()
-                assert app.state.supervisor.child_env_urls == {
-                    "ANIMAWORKS_EMBED_URL": "http://127.0.0.1:18892/api/internal/embed",
-                    "ANIMAWORKS_VECTOR_URL": "http://127.0.0.1:18892/api/internal/vector",
-                    "ANIMAWORKS_RERANK_URL": "http://127.0.0.1:18892/api/internal/rerank",
-                }
                 assert app.state.msg_log_scheduler.running
                 assert startup_progress.snapshot()["status"] == "ready"
     finally:

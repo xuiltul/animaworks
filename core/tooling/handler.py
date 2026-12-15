@@ -110,11 +110,9 @@ class ToolHandler(
         context_window: int = 32_000,
         process_supervisor: ProcessSupervisorLike | None = None,
         superuser: bool = False,
-        default_project: str | None = None,
     ) -> None:
         self._anima_dir = anima_dir
         self._superuser = superuser
-        self._default_project = default_project
         self._anima_name = anima_dir.name
         self._tool_context = ToolContext(
             anima_dir=anima_dir,
@@ -215,7 +213,6 @@ class ToolHandler(
 
         # ── Dispatch table: tool name → handler method ──
         self._dispatch: dict[str, Callable[[dict[str, Any]], str]] = {
-            "search_memory": self._handle_search_memory,
             "read_memory_file": self._handle_read_memory_file,
             "write_memory_file": self._handle_write_memory_file,
             "archive_memory_file": self._handle_archive_memory_file,
@@ -553,26 +550,6 @@ class ToolHandler(
 
     _MAX_TOOL_OUTPUT_BYTES = 50_000
 
-    def _attach_action_rules(self, name: str, args: dict[str, Any], result: str) -> str:
-        """Append any relevant ACTION-RULE bodies to a side-effect tool result."""
-        try:
-            from core.tooling.policy.action_gate import (
-                action_tool_name_for_handler,
-                find_action_rules,
-                format_action_rules,
-            )
-
-            action_tool_name = action_tool_name_for_handler(name)
-            if not action_tool_name or not result:
-                return result
-            rules = find_action_rules(self._anima_dir, action_tool_name, args)
-            rendered = format_action_rules(rules)
-            if rendered:
-                return result + "\n\n" + rendered
-        except Exception:
-            logger.debug("Failed to attach action rules for %s", name, exc_info=True)
-        return result
-
     def handle(self, name: str, args: dict[str, Any], tool_use_id: str | None = None) -> str:
         """Synchronous tool call dispatch.
 
@@ -611,7 +588,6 @@ class ToolHandler(
                         logger.warning("Unknown tool requested: %s", name)
                         result = f"Unknown tool: {name}"
 
-            result = self._attach_action_rules(name, args, result)
             self._log_tool_activity(name, args, tool_use_id=tool_use_id)
             self._log_tool_result_activity(name, result, tool_use_id=tool_use_id)
             return self._truncate_output(result)
@@ -808,7 +784,7 @@ class ToolHandler(
                 mod = load_tool_module(tool_name, tool_modules)
 
             result = ExternalToolDispatcher._call_module(mod, schema_name, dispatch_args)
-            return self._attach_action_rules(schema_name, tool_args, result)
+            return result
         except AnimaWorksError:
             raise
         except Exception as e:

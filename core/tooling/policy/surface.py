@@ -18,7 +18,6 @@ from core.skills.trust_gate import trust_skill_enabled_for_trigger
 # Full MCP allowlist shared by every MCP-backed execution mode. Keep these
 # names here rather than maintaining a second list in the MCP server.
 MCP_TOOL_NAMES: tuple[str, ...] = (
-    "search_memory",
     "read_memory_file",
     "write_memory_file",
     "archive_memory_file",
@@ -81,7 +80,6 @@ COMPACT_TOOL_NAMES: frozenset[str] = frozenset(
         "Bash",
         "Grep",
         "Glob",
-        "search_memory",
         "read_memory_file",
         "write_memory_file",
         "send_message",
@@ -100,7 +98,6 @@ _BUILDER_TOOL_NAMES: tuple[str, ...] = (
     "Glob",
     "WebSearch",
     "WebFetch",
-    "search_memory",
     "read_memory_file",
     "write_memory_file",
     "send_message",

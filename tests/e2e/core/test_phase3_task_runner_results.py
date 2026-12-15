@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 from core.runtime import ipc_v2
-from core.runtime.memory_service import MemoryService
 from core.runtime.task_runner_supervisor import TaskRunnerSupervisor
 from core.schemas import CronTask
 
@@ -116,10 +115,7 @@ async def test_phase3_returns_cron_command_and_chat_results(
     status = json.loads(status_path.read_text(encoding="utf-8"))
     status["process_model"] = "phase3"
     status_path.write_text(json.dumps(status), encoding="utf-8")
-    monkeypatch.setenv("ANIMAWORKS_EMBED_URL", f"{mock_engine_url}/embed")
     # Task runners require explicit vector and rerank URLs after the service split (a2f29ea0).
-    monkeypatch.setenv("ANIMAWORKS_VECTOR_URL", "http://127.0.0.1:9")
-    monkeypatch.setenv("ANIMAWORKS_RERANK_URL", "http://127.0.0.1:9")
 
     read_envelope = ipc_v2.read_ipc_v2_envelope
 
@@ -135,7 +131,6 @@ async def test_phase3_returns_cron_command_and_chat_results(
         "phase3-result",
         anima_dir,
         data_dir / "shared",
-        memory_service=MemoryService("phase3-result", anima_dir),
     )
     try:
         if lane == "cron":

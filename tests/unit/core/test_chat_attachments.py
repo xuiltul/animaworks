@@ -34,7 +34,6 @@ def anima_dir(tmp_path: Path) -> Path:
 def _new_handler(anima_dir: Path) -> ToolHandler:
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     return ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
 

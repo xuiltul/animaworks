@@ -27,7 +27,6 @@ from unittest.mock import patch
 import pytest
 
 from core.memory.priming import PrimingEngine
-from core.memory.rag.direct_access import OWNER_CAPABILITY
 from core.time_utils import now_jst
 
 # Try to import optional dependencies
@@ -37,15 +36,6 @@ try:
     PSUTIL_AVAILABLE = True
 except ImportError:
     PSUTIL_AVAILABLE = False
-
-try:
-    import chromadb as _chromadb  # noqa: F401 — verify native dep is available
-
-    from core.memory.rag import MemoryIndexer, MemoryRetriever  # noqa: F401
-
-    RAG_AVAILABLE = True
-except ImportError:
-    RAG_AVAILABLE = False
 
 
 # ── Fixtures ──────────────────────────────────────────────────
@@ -178,139 +168,6 @@ def print_benchmark(name, times):
 
 
 @pytest.mark.performance
-@pytest.mark.skipif(not RAG_AVAILABLE, reason="ChromaDB not installed")
-def test_indexing_throughput(large_knowledge_base):
-    """Test indexing throughput with 100 files.
-
-    Goal: < 100ms per file (95th percentile)
-
-    Verifies:
-    - Indexing completes without errors
-    - Per-file latency is reasonable
-    - 95th percentile meets target
-    """
-    from core.memory.rag import MemoryIndexer
-    from core.memory.rag.store import ChromaVectorStore
-
-    # Create temporary Anima directory
-    anima_dir = large_knowledge_base.parent
-    chroma_dir = anima_dir / ".chroma"
-    chroma_dir.mkdir(exist_ok=True)
-
-    # Create vector store
-    vector_store = ChromaVectorStore(persist_dir=chroma_dir, allow_direct=OWNER_CAPABILITY)
-
-    indexer = MemoryIndexer(
-        vector_store=vector_store,
-        anima_name="test_anima",
-        anima_dir=anima_dir,
-    )
-
-    # Get all files
-    files = sorted(large_knowledge_base.glob("*.md"))
-    assert len(files) == 100
-
-    # Measure per-file indexing time
-    per_file_times = []
-
-    start_total = time.perf_counter()
-
-    for file_path in files:
-        start = time.perf_counter()
-        indexer.index_file(file_path, memory_type="knowledge")
-        end = time.perf_counter()
-
-        per_file_times.append(end - start)
-
-    end_total = time.perf_counter()
-    total_time = end_total - start_total
-
-    # Print results
-    print_benchmark("Indexing (per file)", per_file_times)
-    print(f"\nTotal indexing time: {total_time:.2f} seconds")
-    print(f"Average: {total_time / len(files) * 1000:.2f} ms/file")
-
-    # Verify (environment-dependent; relaxed for CI/slower machines)
-    p95 = sorted(per_file_times)[95]
-    assert p95 < 0.250, f"P95 indexing time {p95 * 1000:.2f}ms exceeds 250ms target"
-
-
-@pytest.mark.performance
-@pytest.mark.skipif(not RAG_AVAILABLE, reason="ChromaDB not installed")
-def test_search_latency_comparison(large_knowledge_base):
-    """Test hybrid search latency with varying configurations.
-
-    Expected latencies:
-    - Hybrid search: ~60-100ms
-
-    Verifies:
-    - Search method works correctly
-    - Latencies are in expected ranges
-    - Consistent performance across queries
-    """
-    from core.memory.rag import MemoryIndexer, MemoryRetriever
-    from core.memory.rag.store import ChromaVectorStore
-
-    # Create temporary Anima directory
-    anima_dir = large_knowledge_base.parent
-    chroma_dir = anima_dir / ".chroma"
-    chroma_dir.mkdir(exist_ok=True)
-
-    # Create vector store
-    vector_store = ChromaVectorStore(persist_dir=chroma_dir, allow_direct=OWNER_CAPABILITY)
-
-    # Index all files
-    indexer = MemoryIndexer(
-        vector_store=vector_store,
-        anima_name="test_anima",
-        anima_dir=anima_dir,
-    )
-
-    for file_path in sorted(large_knowledge_base.glob("*.md")):
-        indexer.index_file(file_path, memory_type="knowledge")
-
-    # Create retriever
-    retriever = MemoryRetriever(
-        vector_store=vector_store,
-        indexer=indexer,
-        knowledge_dir=anima_dir / "knowledge",
-    )
-
-    # Test queries
-    queries = [
-        "performance optimization",
-        "scalability testing",
-        "benchmark results",
-        "indexing throughput",
-        "search latency",
-    ]
-
-    # Measure hybrid search
-    hybrid_times = []
-
-    for _ in range(50):
-        query = queries[_ % len(queries)]
-
-        # Hybrid search
-        start = time.perf_counter()
-        retriever.search(
-            query=query,
-            anima_name="test_anima",
-            memory_type="knowledge",
-            top_k=5,
-        )
-        end = time.perf_counter()
-        hybrid_times.append(end - start)
-
-    # Print results
-    print_benchmark("Hybrid Search", hybrid_times)
-
-    # Verify latencies are reasonable
-    # Note: Actual times depend on hardware, so we use relaxed thresholds
-    assert statistics.mean(hybrid_times) < 0.300, "Hybrid search too slow"
-
-
-@pytest.mark.performance
 @pytest.mark.skipif(not PSUTIL_AVAILABLE, reason="psutil not installed")
 @pytest.mark.asyncio
 async def test_memory_usage_baseline(anima_dir_with_data, memory_tracker):
@@ -411,92 +268,6 @@ async def test_concurrent_priming(tmp_path):
         assert isinstance(result.sender_profile, str)
         assert isinstance(result.pending_tasks, str)
         assert isinstance(result.recent_outbound, str)
-
-
-@pytest.mark.performance
-@pytest.mark.slow
-@pytest.mark.skipif(not RAG_AVAILABLE, reason="ChromaDB not installed")
-@pytest.mark.timeout(180)
-def test_large_dataset_scalability(tmp_path):
-    """Test scalability with large dataset (1000 files).
-
-    Goal:
-    - Indexing: < 2 minutes (120 seconds)
-    - Search: < 2000ms (environment-dependent; CPU-only may be slower)
-
-    Verifies:
-    - System handles large datasets
-    - Indexing completes in reasonable time
-    - Search remains fast
-
-    Note: This test is marked as 'slow' and may be skipped in CI.
-    """
-    from core.memory.rag import MemoryIndexer, MemoryRetriever
-    from core.memory.rag.store import ChromaVectorStore
-
-    # Create 1000 knowledge files
-    knowledge_dir = tmp_path / "knowledge"
-    knowledge_dir.mkdir(parents=True)
-
-    print("\nCreating 1000 test files...")
-    for i in range(1000):
-        content = f"# File {i}\n\n" + f"Content for file {i}. " * 50
-        (knowledge_dir / f"file_{i:04d}.md").write_text(content, encoding="utf-8")
-
-    # Index all files
-    chroma_dir = tmp_path / ".chroma"
-    chroma_dir.mkdir(exist_ok=True)
-
-    # Create vector store
-    vector_store = ChromaVectorStore(persist_dir=chroma_dir, allow_direct=OWNER_CAPABILITY)
-
-    indexer = MemoryIndexer(
-        vector_store=vector_store,
-        anima_name="test_anima",
-        anima_dir=tmp_path,
-    )
-
-    print("Indexing 1000 files...")
-    start_indexing = time.perf_counter()
-
-    for file_path in sorted(knowledge_dir.glob("*.md")):
-        indexer.index_file(file_path, memory_type="knowledge")
-
-    end_indexing = time.perf_counter()
-    indexing_time = end_indexing - start_indexing
-
-    print(f"Indexing completed in {indexing_time:.2f} seconds")
-
-    # Verify indexing time
-    assert indexing_time < 120, f"Indexing took {indexing_time:.2f}s (> 120s target)"
-
-    # Create retriever
-    retriever = MemoryRetriever(
-        vector_store=vector_store,
-        indexer=indexer,
-        knowledge_dir=knowledge_dir,
-    )
-
-    # Measure search latency
-    print("Testing search latency...")
-    search_times = []
-
-    for i in range(50):
-        start = time.perf_counter()
-        retriever.search(
-            query=f"Content for file {i * 20}",
-            anima_name="test_anima",
-            memory_type="knowledge",
-            top_k=10,
-        )
-        end = time.perf_counter()
-        search_times.append(end - start)
-
-    print_benchmark("Search on 1000 files", search_times)
-
-    # Verify search latency
-    mean_search = statistics.mean(search_times)
-    assert mean_search < 2.0, f"Mean search time {mean_search * 1000:.2f}ms exceeds 2000ms target"
 
 
 # ── Additional Performance Tests ──────────────────────────────

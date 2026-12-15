@@ -35,14 +35,13 @@
 | [メッセージング](architecture/messaging.md) | DM、Board、人間への通知、Inbox wake とメッセージ処理、外部連携。 |
 | [記憶システム](memory/index.md) | 記憶の設計、ディレクトリ、frontmatter。 |
 | [自動想起](memory/priming.md) | 実行時に記憶をコンテキストへ取り込む方式。 |
-| [意図的想起と検索](memory/retrieval.md) | `search_memory`、検索処理、RAG、修復。 |
-| [統合と忘却](memory/consolidation.md) | 日次・週次処理、記憶の見直し、手続き記憶。 |
+| [意図的想起と検索](memory/retrieval.md) | ファイルの探索、原文確認、アクセス権限。 |
+| [統合と見直し](memory/consolidation.md) | 日次・週次処理、記憶の見直し、手続き記憶。 |
 | [アクティビティログ](memory/activity-log.md) | JSONL の活動記録とストリーミング時の復旧記録。 |
 | [セキュリティ](security.md) | 権限境界、保護、セキュリティ運用。 |
 | [Enclave](enclave.md) | 隔離ランタイムの構築、データ参照、点検と監査。 |
 | [設定](operations/configuration.md) | 全体設定と Anima ごとの設定方法。 |
 | [会社管理](operations/company.md) | 組織・会社情報の管理。 |
-| [GPU 運用](operations/gpu.md) | GPU を使うコンポーネントの運用。 |
 | [開発チーム](operations/dev-team.md) | 開発環境とチーム運用。 |
 | [Slim Runtime 移行](operations/slim-runtime-migration.md) | Slim Runtime の移行手順。 |
 | [Slack 連携](integrations/slack.md) | Slack 接続の設定と運用。 |

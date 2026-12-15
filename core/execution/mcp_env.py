@@ -8,14 +8,7 @@ from pathlib import Path
 from core.paths import PROJECT_DIR
 from core.platform.env import get_env, server_url_env
 
-# Without these URLs MCP children may load SentenceTransformer/CrossEncoder
-# models locally instead of using the root-owned services.
-_MCP_SERVICE_ENV_KEYS = (
-    "ANIMAWORKS_EMBED_URL",
-    "ANIMAWORKS_VECTOR_URL",
-    "ANIMAWORKS_RERANK_URL",
-    "ANIMAWORKS_INTERNAL_AUTH",
-)
+_MCP_SERVICE_ENV_KEYS = ("ANIMAWORKS_INTERNAL_AUTH",)
 
 
 def build_mcp_env(anima_dir: Path) -> dict[str, str]:

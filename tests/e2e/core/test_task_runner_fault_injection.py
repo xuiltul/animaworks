@@ -6,7 +6,6 @@ import asyncio
 import json
 import os
 import signal
-import sqlite3
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -16,7 +15,6 @@ import pytest
 
 from core.anima.digital_anima import DigitalAnima
 from core.memory.conversation.streaming_journal import StreamingJournal
-from core.memory.rag.sqlite_health import quick_check_chroma_sqlite
 from core.runtime import task_runner_supervisor
 from core.runtime.task_runner_supervisor import TaskRunnerError, TaskRunnerJob, TaskRunnerSupervisor
 from core.schemas import CronTask
@@ -36,10 +34,7 @@ def fault_anima(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[Path, Path]:
     anima_dir = make_anima(_ANIMA)
-    monkeypatch.setenv("ANIMAWORKS_EMBED_URL", "http://127.0.0.1:9")
     # Task runners require explicit vector and rerank URLs after the service split (a2f29ea0).
-    monkeypatch.setenv("ANIMAWORKS_VECTOR_URL", "http://127.0.0.1:9")
-    monkeypatch.setenv("ANIMAWORKS_RERANK_URL", "http://127.0.0.1:9")
     return anima_dir, data_dir / "shared"
 
 
@@ -118,38 +113,10 @@ async def _grace_root_harness(anima_dir: Path, event_path: Path) -> int:
     return 0
 
 
-def _seed_health_db(anima_dir: Path) -> tuple[Path, tuple[frozenset[str], int, str, str]]:
-    persist_dir = anima_dir / "vectordb"
-    persist_dir.mkdir()
-    with sqlite3.connect(persist_dir / "chroma.sqlite3") as connection:
-        journal_mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
-        connection.execute("CREATE TABLE collections (name TEXT PRIMARY KEY)")
-        connection.execute("CREATE TABLE chunks (collection TEXT, content TEXT)")
-        connection.executemany("INSERT INTO collections VALUES (?)", [("episodes",), ("knowledge",)])
-        connection.execute("INSERT INTO chunks VALUES (?, ?)", ("knowledge", "fault-safe sentinel"))
-    return persist_dir, _db_snapshot(persist_dir, expected_mode=journal_mode)
-
-
-def _db_snapshot(persist_dir: Path, *, expected_mode: str = "wal") -> tuple[frozenset[str], int, str, str]:
-    health = quick_check_chroma_sqlite(persist_dir)
-    assert health.status == "ok"
-    with sqlite3.connect(persist_dir / "chroma.sqlite3") as connection:
-        collections = frozenset(row[0] for row in connection.execute("SELECT name FROM collections"))
-        chunk_count = connection.execute("SELECT count(*) FROM chunks").fetchone()[0]
-        hit = connection.execute(
-            "SELECT content FROM chunks WHERE content LIKE ?",
-            ("%fault-safe%",),
-        ).fetchone()[0]
-        journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
-    assert journal_mode == expected_mode == "wal"
-    return collections, chunk_count, hit, journal_mode
-
-
 @pytest.mark.asyncio
-async def test_cron_sigkill_preserves_root_next_cycle_and_db(fault_anima: tuple[Path, Path]) -> None:
+async def test_cron_sigkill_preserves_root_next_cycle(fault_anima: tuple[Path, Path]) -> None:
     anima_dir, shared_dir = fault_anima
     supervisor = TaskRunnerSupervisor(_ANIMA, anima_dir, shared_dir)
-    persist_dir, db_before = _seed_health_db(anima_dir)
     root_pid = os.getpid()
     running = asyncio.create_task(supervisor.run_cron(_cron("killed", "exec sleep 30")))
 
@@ -171,7 +138,6 @@ async def test_cron_sigkill_preserves_root_next_cycle_and_db(fault_anima: tuple[
         assert os.getpid() == root_pid
         assert result["success"] is True
         assert result["result"]["stdout"] == "next-cycle-ok"
-        assert _db_snapshot(persist_dir) == db_before
     finally:
         await supervisor.close()
         await asyncio.gather(running, return_exceptions=True)

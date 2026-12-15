@@ -113,31 +113,6 @@ def _format_knowledge_list(files: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def _format_merge_candidates(candidates: list[tuple[str, str, float]]) -> str:
-    """Format merge candidate pairs for prompt injection."""
-    if not candidates:
-        return "（マージ候補なし / No merge candidates）"
-    lines: list[str] = []
-    for a, b, sim in candidates:
-        lines.append(f"- {a} ↔ {b} (similarity: {sim:.2f})")
-    return "\n".join(lines)
-
-
-def _format_forgetting_candidates(candidates: list[Any]) -> str:
-    """Format forgetting candidates for prompt injection.
-
-    Returns a bullet list of ``- path — reason`` lines, or a short
-    "no candidates" line when there is nothing to review (so the
-    placeholder always resolves to something).
-    """
-    if not candidates:
-        return "（忘却候補なし / No forgetting candidates）"
-    lines: list[str] = []
-    for candidate in candidates:
-        lines.append(f"- {candidate.path} — {candidate.reason}")
-    return "\n".join(lines)
-
-
 def _format_hygiene_section(
     report: dict[str, list[dict[str, Any]]],
     *,
@@ -636,9 +611,6 @@ class LifecycleMixin:
                 self._task_slots["background"] = f"Memory consolidation ({consolidation_type})"
                 agent = _agent_for_lane(self, "background")
                 _session_token = agent._tool_handler.set_active_session_type("heartbeat")
-                previous_default_project = getattr(agent._tool_handler, "_default_project", None)
-                if project is not None:
-                    agent._tool_handler._default_project = project
 
                 from core.platform.state_writer import get_state_writer
 
@@ -716,8 +688,6 @@ class LifecycleMixin:
                     )
                     raise
                 finally:
-                    if project is not None:
-                        agent._tool_handler._default_project = previous_default_project
                     _keepalive.cancel()
                     await state_writer.set_consolidation_mode(False)
                     active_session_type.reset(_session_token)
@@ -1028,7 +998,6 @@ class LifecycleMixin:
             resolved_events_summary="",
             reflections_summary="",
             knowledge_files_list="",
-            merge_candidates="",
             error_patterns_summary="",
         )
         if project is not None:
@@ -1099,25 +1068,6 @@ class LifecycleMixin:
         project = getattr(engine, "project", None)
         helper_model = resolve_helper_model("weekly_consolidation", getattr(self, "anima_dir", None), config=cfg)
 
-        try:
-            merge_candidates = await asyncio.to_thread(engine._find_merge_candidates, max_pairs=30)
-        except Exception:
-            logger.debug("[%s] merge candidate detection failed", self.name, exc_info=True)
-            merge_candidates = []
-        merge_candidates_text = _format_merge_candidates(merge_candidates)
-
-        try:
-            from core.memory.maintenance.forgetting import ForgettingEngine
-
-            forgetting_candidates = await asyncio.to_thread(
-                ForgettingEngine(self.anima_dir, self.name).list_forgetting_candidates,
-                max_items=20,
-            )
-        except Exception:
-            logger.debug("[%s] forgetting candidate detection failed", self.name, exc_info=True)
-            forgetting_candidates = []
-        forgetting_candidates_text = _format_forgetting_candidates(forgetting_candidates)
-
         hygiene_section = ""
         if project is None:
             try:
@@ -1131,8 +1081,6 @@ class LifecycleMixin:
             "memory/weekly_consolidation_instruction",
             anima_name=self.name,
             knowledge_files_list="",
-            merge_candidates=merge_candidates_text,
-            forgetting_candidates=forgetting_candidates_text,
             total_knowledge_count=0,
             hygiene_section=hygiene_section,
         )

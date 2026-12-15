@@ -1,19 +1,12 @@
 """E2E tests for IPC streaming residual issues.
 
 Problem A: setting_sources=[] prevents CLI hook loading
-Problem B: Per-anima ChromaDB creates truly isolated vector stores
 """
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
 from __future__ import annotations
-
-from pathlib import Path
-
-import pytest
-
-from core.memory.rag.direct_access import OWNER_CAPABILITY
 
 # ── Problem A: setting_sources verified in source ──────────────────
 
@@ -36,95 +29,3 @@ class TestSettingSourcesE2E:
         streaming_src = inspect.getsource(AgentSDKExecutor.execute_streaming)
         assert "execute_streaming" in execute_src, "execute() must delegate to execute_streaming()"
         assert "_build_sdk_options" in streaming_src, "execute_streaming() must call _build_sdk_options()"
-
-
-# ── Problem B: Per-anima ChromaDB isolation ────────────────────────
-
-
-class TestPerAnimaChromaDBIsolation:
-    """E2E: Real ChromaDB stores per anima are isolated from each other."""
-
-    @pytest.fixture
-    def data_dir(self, tmp_path: Path, monkeypatch):
-        """Set up a temporary ANIMAWORKS_DATA_DIR."""
-        monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(tmp_path))
-        return tmp_path
-
-    @pytest.fixture(autouse=True)
-    def _reset(self, monkeypatch):
-        """Reset RAG singletons and clear HTTP delegation env vars."""
-        monkeypatch.delenv("ANIMAWORKS_VECTOR_URL", raising=False)
-        monkeypatch.delenv("ANIMAWORKS_EMBED_URL", raising=False)
-        from tests.helpers.rag import reset_rag_state as _reset_for_testing
-
-        _reset_for_testing()
-        yield
-        _reset_for_testing()
-
-    def test_different_animas_have_separate_directories(self, data_dir: Path):
-        """Each anima's vectordb is at {data_dir}/animas/{name}/vectordb."""
-        from core.paths import get_anima_vectordb_dir
-
-        dir_a = get_anima_vectordb_dir("alice")
-        dir_b = get_anima_vectordb_dir("bob")
-
-        assert dir_a != dir_b
-        assert dir_a == data_dir / "animas" / "alice" / "vectordb"
-        assert dir_b == data_dir / "animas" / "bob" / "vectordb"
-
-    def test_real_chromadb_isolation(self, data_dir: Path):
-        """Data written to anima A's store is NOT visible in anima B's store.
-
-        This is the key E2E test: uses real ChromaDB PersistentClient instances
-        to verify that per-anima databases are truly isolated.
-        """
-        from core.memory.rag.store import create_chroma_vector_store
-        from core.paths import get_anima_vectordb_dir
-
-        # Only the owning root opens native Chroma; open each store directly
-        # the way a root does.
-        store_a = create_chroma_vector_store(
-            persist_dir=get_anima_vectordb_dir("alice"), anima_name="alice", allow_direct=OWNER_CAPABILITY
-        )
-        store_b = create_chroma_vector_store(
-            persist_dir=get_anima_vectordb_dir("bob"), anima_name="bob", allow_direct=OWNER_CAPABILITY
-        )
-
-        # Verify different persist directories
-        assert store_a.persist_dir != store_b.persist_dir
-        assert "alice" in str(store_a.persist_dir)
-        assert "bob" in str(store_b.persist_dir)
-
-        # Create a collection and insert data in store_a
-        store_a.create_collection("test_collection")
-        from core.memory.rag.store import Document
-
-        doc = Document(
-            id="doc1",
-            content="Hello from Alice",
-            embedding=[1.0, 0.0, 0.0],
-            metadata={"source": "alice"},
-        )
-        store_a.upsert("test_collection", [doc])
-
-        # Verify data exists in store_a
-        results_a = store_a.query(
-            "test_collection",
-            embedding=[1.0, 0.0, 0.0],
-            top_k=5,
-        )
-        assert len(results_a) == 1
-        assert results_a[0].document.content == "Hello from Alice"
-
-        # Verify store_b does NOT have the collection at all
-        collections_b = store_b.list_collections()
-        assert "test_collection" not in collections_b
-
-        # Verify store_b returns empty results even after creating same-named collection
-        store_b.create_collection("test_collection")
-        results_b = store_b.query(
-            "test_collection",
-            embedding=[1.0, 0.0, 0.0],
-            top_k=5,
-        )
-        assert len(results_b) == 0

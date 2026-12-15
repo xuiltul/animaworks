@@ -96,8 +96,6 @@ class HealthMixin:
             try:
                 await asyncio.sleep(self.health_config.ping_interval_sec)
 
-                await self._poll_requested_rag_repairs()
-
                 # Check all processes in parallel
                 checks = [
                     self._check_process_health(anima_name, handle)

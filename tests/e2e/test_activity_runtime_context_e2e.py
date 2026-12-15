@@ -24,8 +24,8 @@ def test_runtime_session_bind_reaches_activity_jsonl_and_reader(tmp_path: Path) 
         )
     )
 
-    handler._log_tool_activity("search_memory", {"query": "synthetic fixture"})
-    handler._log_tool_result_activity("search_memory", json.dumps({"count": 1}))
+    handler._log_tool_activity("read_memory_file", {"query": "synthetic fixture"})
+    handler._log_tool_result_activity("read_memory_file", json.dumps({"count": 1}))
 
     entries = ActivityLogger(anima_dir).recent(days=1)
     assert [(entry.type, entry.ctx) for entry in entries] == [

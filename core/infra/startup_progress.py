@@ -15,14 +15,12 @@ from typing import Literal
 StartupPhase = Literal[
     "starting",
     "preflight",
-    "repairing",
-    "indexing",
     "spawning_animas",
     "ready",
     "failed",
 ]
 
-_IN_PROGRESS_PHASES = frozenset({"starting", "preflight", "repairing", "indexing", "spawning_animas"})
+_IN_PROGRESS_PHASES = frozenset({"starting", "preflight", "spawning_animas"})
 _TERMINAL_PHASES = frozenset({"ready", "failed"})
 _VALID_PHASES = _IN_PROGRESS_PHASES | _TERMINAL_PHASES
 

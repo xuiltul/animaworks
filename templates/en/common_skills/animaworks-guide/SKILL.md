@@ -1,7 +1,7 @@
 ---
 name: animaworks-guide
 description: >-
-  Complete reference for the animaworks command. Summarizes CLI formats for server operations, Anima management, models, tasks, configuration, RAG, assets, and external tools.
+  Complete reference for the animaworks command. Summarizes CLI formats for server operations, Anima management, models, tasks, configuration, assets, and external tools.
   Use when: Use when: checking subcommand formats, server startup and shutdown, creating Anima, changing models, adding tasks, logs, configuration, or index operations are needed.
 ---
 
@@ -294,25 +294,6 @@ animaworks task update --task-id {ID} --status done --summary "完了サマリ�
 
 ---
 
-## RAG Index Management
-
-Dependency: If the RAG stack is not installed, `pip install 'animaworks[rag]'` is required (the CLI displays an error and exits).
-
-```bash
-animaworks index                         # 全Anima: knowledge/episodes/procedures/skills + state/conversation.json の要約
-                                         # + common_knowledge/common_skills（有効Animaごと）+ shared/users
-animaworks index --anima {名前}          # 当該Animaのみ（共有コレクション・shared/users はスキップ）
-animaworks index --anima {名前} --shared # 当該Animaのメモリに加え common_knowledge/common_skills も更新
-animaworks index --full                  # コレクション削除からの全再構築（埋め込みモデル変更・L2→cosine 移行時は必須）
-animaworks index --dry-run               # 確認のみ
-```
-
-- **conversation_summary**: Includes the `compressed_summary` of `state/conversation.json` in the indexing target (if the relevant file exists).
-- **Existing collections with L2 distance**: When directly accessing local Chroma while the server is not running, a cosine migration warning may appear without `--full` (follow the message and execute `--full`).
-- **While the server is running**: When `server.pid` is detected, the CLI sets `ANIMAWORKS_VECTOR_URL` / `ANIMAWORKS_EMBED_URL` and performs indexing and embedding via HTTP, avoiding concurrent access conflicts with Chroma.
-- **Embedding model**: If the record in `index_meta.json` differs from the configuration, the command exits with an error unless `--full` is used.
-
----
 
 ## Runtime Migration (migrate)
 
@@ -403,7 +384,7 @@ All require **`ANIMAWORKS_ANIMA_DIR`** (same as `task`). Subcommands with the sa
 
 ```bash
 animaworks-tool internal archive-memory {相対パス} [--reason "理由"]  # knowledge/ procedures/ state/overflow_inbox/ のみ。episodes/ は対象外
-# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査と索引更新は archive_memory_file ツールが行う
+# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査は archive_memory_file ツールが行う
 animaworks-tool internal check-permissions {ツール名} [アクション]
 # ※ permissions.json（external_tools の allow/deny と gated action）で判定。判定できないときは不許可として返る
 animaworks-tool internal create-skill {名前} [--content ...] [--location personal|common]  # 省略時は標準入力

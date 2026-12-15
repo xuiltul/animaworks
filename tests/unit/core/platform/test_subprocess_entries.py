@@ -10,7 +10,6 @@ def test_subprocess_modules_are_centralized() -> None:
         "core.mcp.server",
         "core.runtime.runner",
         "core.runtime.task_runner",
-        "core.memory.rag.repair.rebuild",
         "cli.codex_command_hook",
     }
 

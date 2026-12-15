@@ -28,7 +28,7 @@ def anima_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def memory(anima_dir: Path, monkeypatch: pytest.MonkeyPatch):
-    """Create a MemoryManager that skips RAG initialization."""
+    """Create a MemoryManager."""
     monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(anima_dir.parent.parent))
 
     data_dir = anima_dir.parent.parent

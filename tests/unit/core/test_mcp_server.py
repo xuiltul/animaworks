@@ -17,7 +17,6 @@ from mcp.types import TextContent, Tool
 EXPECTED_INTERNAL_TOOL_NAMES: frozenset[str] = frozenset(
     {
         # AW-essential tools (unified architecture)
-        "search_memory",
         "read_memory_file",
         "write_memory_file",
         "send_message",
@@ -261,7 +260,7 @@ class TestListToolsHandler:
         monkeypatch.setenv("ANIMAWORKS_TRIGGER", "")
         monkeypatch.setenv(
             "ANIMAWORKS_MCP_TOOLS",
-            "search_memory,read_memory_file,not_exposed",
+            "write_memory_file,read_memory_file,not_exposed",
         )
         tools, exposed = mcp_mod._build_mcp_tools()
         with (
@@ -272,8 +271,8 @@ class TestListToolsHandler:
         ):
             result = await mcp_mod.list_tools()
 
-        assert {tool.name for tool in result} == {"search_memory", "read_memory_file"}
-        assert exposed == frozenset({"search_memory", "read_memory_file"})
+        assert {tool.name for tool in result} == {"write_memory_file", "read_memory_file"}
+        assert exposed == frozenset({"write_memory_file", "read_memory_file"})
 
 
 # ── TestCallToolHandler ──────────────────────────────────────────────
@@ -424,36 +423,6 @@ class TestCallToolHandler:
         assert "</tool_result>" in result[0].text
         mock_handler.handle.assert_called_once_with("send_message", {"to": "x", "content": "y"})
 
-    async def test_search_memory_injects_project_from_environment(self, monkeypatch) -> None:
-        import core.mcp.server as mcp_mod
-
-        mock_handler = MagicMock()
-        mock_handler.handle.return_value = '{"status": "ok"}'
-        monkeypatch.setenv("ANIMAWORKS_MCP_PROJECT", "animaworks")
-
-        with patch.object(mcp_mod, "_get_tool_handler", return_value=mock_handler):
-            await mcp_mod.call_tool("search_memory", {"query": "test"})
-
-        mock_handler.handle.assert_called_once_with(
-            "search_memory",
-            {"query": "test", "project": "animaworks"},
-        )
-
-    async def test_search_memory_explicit_project_overrides_environment(self, monkeypatch) -> None:
-        import core.mcp.server as mcp_mod
-
-        mock_handler = MagicMock()
-        mock_handler.handle.return_value = '{"status": "ok"}'
-        monkeypatch.setenv("ANIMAWORKS_MCP_PROJECT", "default")
-
-        with patch.object(mcp_mod, "_get_tool_handler", return_value=mock_handler):
-            await mcp_mod.call_tool("search_memory", {"query": "test", "project": "explicit"})
-
-        mock_handler.handle.assert_called_once_with(
-            "search_memory",
-            {"query": "test", "project": "explicit"},
-        )
-
     async def test_passes_empty_dict_when_arguments_none(self) -> None:
         """When arguments is None, passes {} to ToolHandler.handle()."""
         import core.mcp.server as mcp_mod
@@ -480,14 +449,14 @@ class TestCallToolHandler:
             patch.object(mcp_mod, "_get_tool_handler", return_value=mock_handler),
             patch.object(mcp_mod, "_resolve_tool_timeout", return_value=0.1),
         ):
-            result = await mcp_mod.call_tool("search_memory", {"query": "test"})
+            result = await mcp_mod.call_tool("read_memory_file", {"query": "test"})
 
         assert len(result) == 1
         assert isinstance(result[0], TextContent)
         payload = json.loads(result[0].text)
         assert payload["status"] == "error"
         assert payload["error_type"] == "ToolTimeout"
-        assert "search_memory" in payload["message"]
+        assert "read_memory_file" in payload["message"]
         assert "timed out" in payload["message"].lower()
 
     async def test_success_unaffected_by_timeout_wrapper(self) -> None:
@@ -549,7 +518,7 @@ class TestTriggerScopedTools:
         for trigger in ("chat", "inbox", "cron", "task", "message", "background:manual"):
             names = set(resolve_tool_surface(context, trigger, "S"))
             assert not names & self.SKILL_MANAGEMENT, trigger
-            assert "search_memory" in names
+            assert "read_memory_file" in names
             assert "send_message" in names
 
     def test_heartbeat_keeps_skill_management(self) -> None:
@@ -593,7 +562,7 @@ class TestTriggerScopedTools:
         assert value is not None
         names = set(value.split(","))
         assert not names & self.SKILL_MANAGEMENT
-        assert "search_memory" in names
+        assert "read_memory_file" in names
         assert "attach_file" not in names
 
     def test_mcp_tools_env_for_message_reply_includes_attach_file(self) -> None:
@@ -695,7 +664,7 @@ class TestTriggerScopedTools:
 
         msg = _tool_not_found_message("curate_skills")
         assert "heartbeat" in msg or "consolidation" in msg
-        plain = _tool_not_found_message("search_memory")
+        plain = _tool_not_found_message("read_memory_file")
         assert isinstance(plain, str) and plain
 
 
@@ -765,13 +734,6 @@ class TestResolveToolTimeout:
         monkeypatch.delenv("ANIMAWORKS_MCP_TOOL_TIMEOUT_DEFAULT", raising=False)
         assert _resolve_tool_timeout("send_message") == 600.0
 
-    def test_search_memory_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """search_memory is capped at 120s."""
-        from core.mcp.server import _resolve_tool_timeout
-
-        monkeypatch.delenv("ANIMAWORKS_MCP_TOOL_TIMEOUT_DEFAULT", raising=False)
-        assert _resolve_tool_timeout("search_memory") == 120.0
-
     def test_create_anima_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """create_anima is allowed 1800s."""
         from core.mcp.server import _resolve_tool_timeout
@@ -793,7 +755,7 @@ class TestResolveToolTimeout:
         monkeypatch.setenv("ANIMAWORKS_MCP_TOOL_TIMEOUT_DEFAULT", "30")
         assert _resolve_tool_timeout("send_message") == 30.0
         # Per-tool overrides still take precedence over the env default
-        assert _resolve_tool_timeout("search_memory") == 120.0
+        assert _resolve_tool_timeout("create_anima") == 1800.0
 
     def test_env_parse_failure_uses_hardcoded(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Invalid env value is ignored; hard-coded default is used."""
@@ -1281,17 +1243,17 @@ class TestCallToolTrustWrapping:
             mcp_mod._EXPOSED_NAMES = original_exposed
 
     async def test_trusted_tool_gets_trusted_tag(self) -> None:
-        """search_memory results are wrapped with trust='trusted'."""
+        """read_memory_file results are wrapped with trust='trusted'."""
         import core.mcp.server as mcp_mod
 
         mock_handler = MagicMock()
         mock_handler.handle.return_value = "Memory result"
 
         with patch.object(mcp_mod, "_get_tool_handler", return_value=mock_handler):
-            result = await mcp_mod.call_tool("search_memory", {"query": "test"})
+            result = await mcp_mod.call_tool("read_memory_file", {"query": "test"})
 
         assert len(result) == 1
-        assert '<tool_result tool="search_memory" trust="trusted">' in result[0].text
+        assert '<tool_result tool="read_memory_file" trust="trusted">' in result[0].text
         assert "Memory result" in result[0].text
 
     async def test_medium_trust_tool_gets_medium_tag(self) -> None:
@@ -1387,8 +1349,8 @@ class TestWrapResultHelper:
         """_wrap_result applies trust label from TOOL_TRUST_LEVELS."""
         from core.mcp.server import _wrap_result
 
-        wrapped = _wrap_result("search_memory", "some data")
-        assert '<tool_result tool="search_memory" trust="trusted">' in wrapped
+        wrapped = _wrap_result("read_memory_file", "some data")
+        assert '<tool_result tool="read_memory_file" trust="trusted">' in wrapped
         assert "some data" in wrapped
         assert "</tool_result>" in wrapped
 
@@ -1396,7 +1358,7 @@ class TestWrapResultHelper:
         """_wrap_result returns empty strings unchanged."""
         from core.mcp.server import _wrap_result
 
-        assert _wrap_result("search_memory", "") == ""
+        assert _wrap_result("read_memory_file", "") == ""
 
     def test_fallback_on_import_error(self) -> None:
         """_wrap_result returns raw result when wrap_tool_result import fails."""
@@ -1406,7 +1368,7 @@ class TestWrapResultHelper:
             "core.trust.wrap_tool_result",
             side_effect=ImportError("no module"),
         ):
-            result = _wrap_result("search_memory", "raw data")
+            result = _wrap_result("read_memory_file", "raw data")
 
         assert result == "raw data"
 

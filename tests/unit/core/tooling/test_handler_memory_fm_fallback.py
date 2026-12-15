@@ -26,7 +26,6 @@ class _FakeWriteHandler(MemoryToolsMixin):
         self._anima_name = "test"
         self._superuser = True
         self._memory = MagicMock()
-        self._memory._get_indexer.return_value = None
         self._activity = MagicMock()
         self._subordinate_activity_dirs: list[Path] = []
         self._subordinate_management_files: list[Path] = []

@@ -4,13 +4,6 @@
 
 {anima_name}，请只确认以下明确列出的候选。每周自动变更默认禁用，需要操作者启用。
 
-{merge_candidates}
-
-## 长期未被引用的记忆
-以下是长期未被引用的记忆候选。请阅读原文，仅对判断今后也不再需要的内容用 archive_memory_file 归档，对保留的内容附上一句理由。
-
-{forgetting_candidates}
-
 {hygiene_section}
 
 判断前请阅读原文，不要仅凭相似度判断为重复。保留客户、案件各自的详细信息、出处、`[IMPORTANT]` 规则、原始记录。如果不确定，请不要更改，而是作为提案报告。不进行 IDENTITY.md、SOUL.md、AGENTS.md、权限、原始情节的改写，以及整个记忆库的扫描、压缩。

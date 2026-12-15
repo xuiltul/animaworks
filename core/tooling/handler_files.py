@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import threading
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -98,6 +99,18 @@ def _build_fuzzy_cjk_latin_pattern(old: str) -> re.Pattern[str] | None:
     if not any_fuzzy:
         return None
     return re.compile("".join(parts))
+
+
+def _exploration_path(anima_dir: Path, raw: str) -> Path:
+    """Resolve memory namespaces before applying the standard file access policy."""
+    path = Path(raw)
+    if path.is_absolute():
+        return path
+    if not path.parts:
+        return anima_dir
+    from core.config.file_access_policy import resolve_memory_source_path
+
+    return resolve_memory_source_path(anima_dir, raw) or path
 
 
 class FileToolsMixin:
@@ -470,14 +483,13 @@ class FileToolsMixin:
         pattern: str = "",
         config: Any,
         denied_roots: tuple[Path, ...],
-    ) -> list[Path]:
+    ) -> Iterator[Path]:
         """Walk *root* without entering or returning inaccessible subtrees.
 
         ``Path.rglob`` cannot prune a deny subtree before enumerating it.  A
         top-down walk lets us remove denied directories from ``dirnames`` and
         apply the same permission check to every returned file and directory.
         """
-        visible: list[Path] = []
         try:
             for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
                 current_path = Path(current)
@@ -493,7 +505,7 @@ class FileToolsMixin:
                     permitted_dirs.append(name)
                     relative = candidate.relative_to(root)
                     if self._matches_recursive_pattern(relative, pattern):
-                        visible.append(candidate)
+                        yield candidate
                 dirnames[:] = permitted_dirs
 
                 for name in filenames:
@@ -506,10 +518,9 @@ class FileToolsMixin:
                         continue
                     relative = candidate.relative_to(root)
                     if self._matches_recursive_pattern(relative, pattern):
-                        visible.append(candidate)
+                        yield candidate
         except OSError:
             logger.debug("Failed while walking %s", root, exc_info=True)
-        return visible
 
     def _handle_search_code(self: _FileToolsHost, args: dict[str, Any]) -> str:
         import re as _re
@@ -535,7 +546,7 @@ class FileToolsMixin:
         config = self._load_permissions_config()
         denied_roots = self._resolved_file_deny_roots(config)
         if search_path_str:
-            search_path = Path(search_path_str)
+            search_path = _exploration_path(self._anima_dir, search_path_str)
         else:
             search_path = self._anima_dir
         err = self._check_file_permission(str(search_path), config=config, denied_roots=denied_roots)
@@ -555,16 +566,10 @@ class FileToolsMixin:
 
         if search_path.is_file():
             files = [search_path]
-        elif glob_pattern:
-            files = self._iter_permitted_tree_paths(
-                search_path,
-                pattern=glob_pattern,
-                config=config,
-                denied_roots=denied_roots,
-            )
         else:
             files = self._iter_permitted_tree_paths(
                 search_path,
+                pattern=glob_pattern,
                 config=config,
                 denied_roots=denied_roots,
             )
@@ -572,18 +577,20 @@ class FileToolsMixin:
         for fpath in files:
             if not fpath.is_file():
                 continue
-            if len(matches) >= max_matches:
-                break
             try:
-                for line_num, line in enumerate(
-                    fpath.read_text(encoding="utf-8", errors="replace").splitlines(),
-                    start=1,
-                ):
-                    if regex.search(line):
-                        rel = fpath.relative_to(search_path) if search_path.is_dir() else fpath.name
-                        matches.append(f"{rel}:{line_num}: {line.rstrip()}")
-                        if len(matches) >= max_matches:
-                            break
+                # Read incrementally so a single large activity log cannot fill memory.
+                with fpath.open("r", encoding="utf-8", errors="replace") as stream:
+                    if "\x00" in stream.read(2048):
+                        continue
+                    stream.seek(0)
+                    for line_num, line in enumerate(stream, start=1):
+                        if regex.search(line):
+                            rel = fpath.relative_to(search_path) if search_path.is_dir() else fpath.name
+                            matches.append(f"{rel}:{line_num}: {line.rstrip()}")
+                            if len(matches) >= max_matches:
+                                break
+                if len(matches) >= max_matches:
+                    break
             except (OSError, UnicodeDecodeError):
                 continue
 
@@ -602,7 +609,7 @@ class FileToolsMixin:
         config = self._load_permissions_config()
         denied_roots = self._resolved_file_deny_roots(config)
         if dir_path_str:
-            dir_path = Path(dir_path_str)
+            dir_path = _exploration_path(self._anima_dir, dir_path_str)
         else:
             dir_path = self._anima_dir
         err = self._check_file_permission(str(dir_path), config=config, denied_roots=denied_roots)
@@ -663,7 +670,8 @@ class FileToolsMixin:
                 )
             ]
 
-        for item in sorted(items)[:max_entries]:
+        items = sorted(items)
+        for item in items[:max_entries]:
             suffix = "/" if item.is_dir() else ""
             try:
                 rel = item.relative_to(dir_path)

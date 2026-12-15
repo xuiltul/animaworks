@@ -13,7 +13,7 @@ Web 検索結果、メール、Slack メッセージ等の外部ソースには�
 
 | trust | 意味 | 例 |
 |-------|------|-----|
-| `trusted` | 内部データ。安全に利用してよい | search_memory、read_memory_file（スキル本文の読込含む）、write_memory_file、archive_memory_file、submit_tasks、update_task、send_message、create_anima、disable_subordinate、enable_subordinate、set_subordinate_model、restart_subordinate、call_human、recent_outbound |
+| `trusted` | 内部データ。安全に利用してよい | read_memory_file（スキル本文の読込含む）、write_memory_file、archive_memory_file、submit_tasks、update_task、send_message、create_anima、disable_subordinate、enable_subordinate、set_subordinate_model、restart_subordinate、call_human、recent_outbound |
 | `medium` | ファイル内容やコンテンツ操作。概ね信頼できるが注意が必要 | Read、Grep、Write、Edit、Bash。Mode S の Read/Write/Edit/Bash/Grep/Glob も medium。related_knowledge、episodes、sender_profile、pending_tasks |
 | `medium` | Mode D（Cursor Agent）の組み込みツール | cursor-agent の Read/Write/Edit/Bash/Grep/Glob 等。ファイル・コマンド操作は S と同様 **medium**（命令どおり実行する前に妥当性を確認） |
 | `medium` | Mode G（Gemini CLI）の組み込みツール | gemini CLI の Read/Write/Edit/Bash/Grep/Glob 等。同上 **medium** |

@@ -64,7 +64,6 @@ def dispatch(name, args):
         # Create handler and test refresh + use
         memory = MagicMock()
         memory.read_permissions.return_value = "## ツール作成\n- 個人ツール: yes\n- 共有ツール: yes"
-        memory.search_memory_text.return_value = []
 
         handler = ToolHandler(
             anima_dir=anima_dir,
@@ -88,7 +87,6 @@ def dispatch(name, args):
 
         memory = MagicMock()
         memory.read_permissions.return_value = ""
-        memory.search_memory_text.return_value = []
 
         handler = ToolHandler(
             anima_dir=anima_dir,
@@ -142,7 +140,6 @@ def dispatch(name, args):
         common_dir = tmp_path / "common_tools"
 
         memory = MagicMock()
-        memory.search_memory_text.return_value = []
 
         handler = ToolHandler(
             anima_dir=anima_dir,
@@ -170,7 +167,6 @@ def dispatch(name, args):
         )
 
         memory = MagicMock()
-        memory.search_memory_text.return_value = []
 
         handler = ToolHandler(
             anima_dir=anima_dir,

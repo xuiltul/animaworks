@@ -11,7 +11,6 @@ from core.config.models import (
     AnimaWorksConfig,
     BackgroundTaskConfig,
     BackgroundToolConfig,
-    GPUConfig,
     PrimingConfig,
     ServerConfig,
     resolve_background_worker_pool_size,
@@ -84,12 +83,6 @@ class TestPrimingConfig:
     def test_channel_timeout_default(self):
         pc = PrimingConfig()
         assert pc.channel_timeout_seconds == 60.0
-
-
-class TestGPUConfig:
-    def test_embedding_bulk_yield_batches_default(self):
-        gpu = GPUConfig()
-        assert gpu.embedding_bulk_yield_batches == 5
 
 
 # ── BackgroundTaskConfig ─────────────────────────────────────

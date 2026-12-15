@@ -8,9 +8,9 @@
     "text": "Hello world",
     "tool_call_records": [
       {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "tool-1",
-        "input_summary": "{\"query\": \"hello\"}",
+        "input_summary": "{\"pattern\": \"hello\"}",
         "result_summary": "{\"answer\": \"found\"}",
         "is_error": false
       }
@@ -34,11 +34,11 @@
   "activity": [
     {
       "type": "tool_use",
-      "content": "{'input': '{\"query\": \"hello\"}'}",
-      "tool": "search_memory",
+      "content": "(no pattern)",
+      "tool": "Grep",
       "meta": {
         "args": {
-          "input": "{\"query\": \"hello\"}"
+          "input": "{\"pattern\": \"hello\"}"
         },
         "tool_use_id": "tool-1"
       }
@@ -46,7 +46,7 @@
     {
       "type": "tool_result",
       "content": "{\"answer\": \"found\"}",
-      "tool": "search_memory",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "tool-1",
         "is_error": false

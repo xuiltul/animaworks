@@ -59,7 +59,6 @@ All settings are defined using the `AnimaWorksConfig` model and have the followi
     "taro": { "supervisor": "aoi", "speciality": null }
   },
   "consolidation": { "daily_enabled": true, "daily_time": "02:00" },
-  "rag": { "enabled": true },
   "priming": { "max_tokens": 2000 },
   "image_gen": {}
 }
@@ -80,7 +79,6 @@ Role of each section:
 | `anima_defaults` | Default settings common to all Anima |
 | `animas` | Anima organization layout (supervisor, speciality). Model settings are in status.json |
 | `consolidation` | Consolidation (daily/weekly) settings |
-| `rag` | RAG (embedding vector search) settings |
 | `priming` | Token budget for priming (automatic memory retrieval) |
 | `image_gen` | Image generation style settings |
 
@@ -148,7 +146,6 @@ Role of each section:
 | `consolidation` | Memory consolidation settings |
 | `helper_models` |  |
 | `background_review` |  |
-| `rag` | RAG (retrieval-augmented generation) settings |
 | `gpu` |  |
 | `memory` |  |
 | `skills` |  |

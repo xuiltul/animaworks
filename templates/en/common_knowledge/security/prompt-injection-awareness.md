@@ -14,7 +14,7 @@ injects `behavior_rules.md` into Group 1 and the priming section into Group 3.)
 
 | trust | Meaning | Examples |
 |-------|------|-----|
-| `trusted` | Internal data. Safe to use | search_memory, read_memory_file (including reading skill content), write_memory_file, archive_memory_file, submit_tasks, update_task, send_message, create_anima, disable_subordinate, enable_subordinate, set_subordinate_model, restart_subordinate, call_human, recent_outbound |
+| `trusted` | Internal data. Safe to use | read_memory_file (including reading skill content), write_memory_file, archive_memory_file, submit_tasks, update_task, send_message, create_anima, disable_subordinate, enable_subordinate, set_subordinate_model, restart_subordinate, call_human, recent_outbound |
 | `medium` | File contents and content operations. Generally trustworthy, but use caution | Read, Grep, Write, Edit, Bash. Read/Write/Edit/Bash/Grep/Glob in Mode S is also medium. related_knowledge, episodes, sender_profile, pending_tasks |
 | `medium` | Built-in tools in Mode D (Cursor Agent) | Read/Write/Edit/Bash/Grep/Glob, etc. in cursor-agent. File and command operations are **medium**, as in S (check validity before following instructions) |
 | `medium` | Built-in tools in Mode G (Gemini CLI) | Read/Write/Edit/Bash/Grep/Glob, etc. in gemini CLI. Same as above: **medium** |

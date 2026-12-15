@@ -1,7 +1,7 @@
 ---
 name: animaworks-guide
 description: >-
-  animaworksコマンドの完全リファレンス。サーバー操作・Anima管理・モデル・タスク・設定・RAG・資産・外部ツールのCLI書式をまとめる。
+  animaworksコマンドの完全リファレンス。サーバー操作・Anima管理・モデル・タスク・設定・資産・外部ツールのCLI書式をまとめる。
   Use when: サブコマンドの書式確認、サーバー起動停止、Anima作成・モデル変更・タスク追加・ログ・設定・インデックス操作が必要なとき。
 ---
 
@@ -293,25 +293,6 @@ animaworks task update --task-id {ID} --status done --summary "完了サマリ�
 
 ---
 
-## RAGインデックス管理
-
-依存: RAG スタック未インストール時は `pip install 'animaworks[rag]'` が必要（CLI がエラー表示して終了）。
-
-```bash
-animaworks index                         # 全Anima: knowledge/episodes/procedures/skills + state/conversation.json の要約
-                                         # + common_knowledge/common_skills（有効Animaごと）+ shared/users
-animaworks index --anima {名前}          # 当該Animaのみ（共有コレクション・shared/users はスキップ）
-animaworks index --anima {名前} --shared # 当該Animaのメモリに加え common_knowledge/common_skills も更新
-animaworks index --full                  # コレクション削除からの全再構築（埋め込みモデル変更・L2→cosine 移行時は必須）
-animaworks index --dry-run               # 確認のみ
-```
-
-- **conversation_summary**: `state/conversation.json` の `compressed_summary` をインデックス対象に含める（該当ファイルがある場合）。
-- **L2 距離の既存コレクション**: サーバー非稼働でローカル Chroma に直接触る場合、`--full` なしだと cosine 移行の警告が出ることがある（メッセージに従い `--full` を実行）。
-- **サーバー起動中**: `server.pid` 検出時、CLI は `ANIMAWORKS_VECTOR_URL` / `ANIMAWORKS_EMBED_URL` を設定して HTTP 経由でインデックス・埋め込みを行い、Chroma の同時アクセス競合を避ける。
-- **埋め込みモデル**: `index_meta.json` の記録と設定が異なる場合、`--full` なしではエラー終了する。
-
----
 
 ## ランタイム移行（migrate）
 
@@ -402,7 +383,7 @@ submit の詳細 → `common_knowledge/operations/background-tasks.md`
 
 ```bash
 animaworks-tool internal archive-memory {相対パス} [--reason "理由"]  # knowledge/ procedures/ state/overflow_inbox/ のみ。episodes/ は対象外
-# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査と索引更新は archive_memory_file ツールが行う
+# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査は archive_memory_file ツールが行う
 animaworks-tool internal check-permissions {ツール名} [アクション]
 # ※ permissions.json（external_tools の allow/deny と gated action）で判定。判定できないときは不許可として返る
 animaworks-tool internal create-skill {名前} [--content ...] [--location personal|common]  # 省略時は標準入力

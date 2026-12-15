@@ -379,16 +379,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="Show system status from gateway")
     p_status.set_defaults(func=_lazy_status)
 
-    # ── Index ─────────────────────────────────────────────
-    from cli.commands.index_cmd import setup_index_command
-
-    setup_index_command(sub)
-
-    # ── Memory maintenance ────────────────────────────────
-    from cli.commands.memory_cmd import register_memory_command
-
-    register_memory_command(sub)
-
     # ── Enclave operations ────────────────────────────────
     from cli.commands.enclave_cmd import register_enclave_command
 
@@ -398,15 +388,6 @@ def build_parser() -> argparse.ArgumentParser:
     from cli.commands.mcp_cmd import setup_mcp_command
 
     setup_mcp_command(sub)
-
-    # ── RAG Repair ───────────────────────────────────────
-    from cli.commands.repair_rag_cmd import setup_repair_rag_command
-
-    setup_repair_rag_command(sub)
-
-    from cli.commands.rag_repair_status import setup_rag_repair_status_command
-
-    setup_rag_repair_status_command(sub)
 
     # ── Skills ────────────────────────────────────────────
     from cli.commands.skills import register_skills_command

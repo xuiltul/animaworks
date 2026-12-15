@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from core.memory.manager import MemoryManager
@@ -18,7 +16,7 @@ def _handler(anima_dir: Path) -> ToolHandler:
     return ToolHandler(anima_dir, MemoryManager(anima_dir), tool_registry=[], superuser=True)
 
 
-def test_public_search_reads_fresh_mixed_script_write_and_abstains(tmp_path: Path) -> None:
+def test_file_tools_see_fresh_writes_and_overwrites(tmp_path: Path) -> None:
     handler = _handler(tmp_path / "animas" / "test")
 
     handler.handle(
@@ -26,58 +24,38 @@ def test_public_search_reads_fresh_mixed_script_write_and_abstains(tmp_path: Pat
         {"path": "knowledge/retention.md", "content": "Dashboard集計問題とMetrics保管方針"},
     )
 
-    hit = handler.handle("search_memory", {"query": "Metrics", "scope": "knowledge"})
-    miss = handler.handle("search_memory", {"query": "qzxv_nonexistent_847291", "scope": "knowledge"})
+    hit = handler.handle("Grep", {"pattern": "Metrics", "glob": "*.md"})
+    miss = handler.handle("Grep", {"pattern": "qzxv_nonexistent_847291", "glob": "*.md"})
 
     assert "knowledge/retention.md" in hit
     assert "Metrics保管方針" in hit
-    assert miss == "No results for 'qzxv_nonexistent_847291'"
+    assert miss == "No matches for pattern 'qzxv_nonexistent_847291'"
 
     handler.handle("read_memory_file", {"path": "knowledge/retention.md"})
     handler.handle(
         "write_memory_file",
         {"path": "knowledge/retention.md", "content": "Meridian device policy", "mode": "overwrite"},
     )
-    assert "No results" in handler.handle("search_memory", {"query": "Metrics", "scope": "knowledge"})
-    assert "knowledge/retention.md" in handler.handle("search_memory", {"query": "Meridian", "scope": "knowledge"})
+    assert "No matches for pattern" in handler.handle("Grep", {"pattern": "Metrics", "glob": "*.md"})
+    assert "knowledge/retention.md" in handler.handle("Grep", {"pattern": "Meridian", "glob": "*.md"})
 
     handler.handle(
         "archive_memory_file",
         {"path": "knowledge/retention.md", "reason": "superseded in boundary test"},
     )
-    assert "No results" in handler.handle("search_memory", {"query": "Meridian", "scope": "knowledge"})
+    assert not (tmp_path / "animas/test/knowledge/retention.md").exists()
+    assert not (tmp_path / "animas/test/vectordb").exists()
 
 
-def test_public_activity_search_applies_exact_time_range(tmp_path: Path) -> None:
+def test_public_activity_search_by_timestamp(tmp_path: Path) -> None:
     anima_dir = tmp_path / "animas" / "test"
     handler = _handler(anima_dir)
-    now = datetime.now(UTC)
-    day = now.date().isoformat()
-    early = now.replace(hour=8, minute=0, second=0, microsecond=0)
-    late = early + timedelta(hours=2)
     log_dir = anima_dir / "activity_log"
-    log_dir.mkdir()
-    (log_dir / f"{day}.jsonl").write_text(
-        "\n".join(
-            json.dumps({"ts": ts.isoformat(), "type": "message_received", "content": content})
-            for ts, content in ((early, "Meridian early"), (late, "Meridian late"))
-        )
-        + "\n",
-        encoding="utf-8",
+    log_dir.mkdir(exist_ok=True)
+    (log_dir / "2026-12-12.jsonl").write_text(
+        '{"ts":"2026-12-12T08:00","content":"Meridian early"}\n{"ts":"2026-12-12T10:00","content":"Meridian late"}\n'
     )
-
-    result = handler.handle(
-        "search_memory",
-        {
-            "query": "Meridian",
-            "scope": "activity_log",
-            "time_range": {
-                "after": (early + timedelta(minutes=30)).isoformat(),
-                "before": (late + timedelta(minutes=30)).isoformat(),
-            },
-        },
-    )
-
+    result = handler.handle("Grep", {"pattern": "T10:.*Meridian", "path": "activity_log"})
     assert "Meridian late" in result
     assert "Meridian early" not in result
 
@@ -94,12 +72,17 @@ def test_public_search_fixed_gold_set_meets_hit_targets(tmp_path: Path) -> None:
     for source, content in gold.values():
         handler.handle("write_memory_file", {"path": source, "content": content})
 
-    hit_at_1 = 0
-    for query, (source, _content) in gold.items():
-        result = handler.handle("search_memory", {"query": query, "scope": "knowledge"})
-        assert source in result
-        first_result = next(line for line in result.splitlines() if line.startswith("[1]"))
-        hit_at_1 += source in first_result
+    files = handler.handle("Glob", {"pattern": "*.md", "path": "knowledge"})
+    for query, (source, content) in gold.items():
+        assert Path(source).name in files
+        assert Path(source).name in handler.handle("Grep", {"pattern": query, "path": "knowledge"})
+        assert content in handler.handle("read_memory_file", {"path": source})
 
-    assert hit_at_1 / len(gold) >= 0.8
-    assert "No results" in handler.handle("search_memory", {"query": "qzxv_negative_gold_9384", "scope": "knowledge"})
+
+def test_retired_search_is_not_exposed(tmp_path: Path) -> None:
+    from core.tooling.policy.surface import MCP_TOOL_NAMES
+
+    handler = _handler(tmp_path / "animas" / "test")
+    assert "search_memory" not in MCP_TOOL_NAMES
+    assert "search_memory" not in handler._dispatch
+    assert {"Glob", "Grep", "read_memory_file"} <= handler._dispatch.keys()

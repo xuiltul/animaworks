@@ -82,7 +82,7 @@ AI Assistant for software development team.
         """# Permissions
 
 ## Allowed Tools
-- search_memory
+- read_memory_file
 - read_file
 - write_file
 
@@ -281,7 +281,6 @@ async def test_complete_priming_agent_execution_flow(full_anima_environment, moc
     - Agent can execute with primed context
     - Conversation is encoded to episodes after finalization
     - [AUTO-ENCODED] tag is applied
-    - RAG index is updated
     """
     env = full_anima_environment
     anima_dir = env["anima_dir"]
@@ -410,7 +409,6 @@ async def test_multi_anima_isolation(tmp_path: Path, mock_llm):
     Creates 3 animas (Alice, Bob, Carol) and verifies:
     - Each anima has isolated knowledge/episodes
     - Priming only retrieves own memories
-    - ChromaDB collections are separated
     - shared/users/ is accessible to all
     """
     shared_dir = tmp_path / "shared"
@@ -600,8 +598,6 @@ async def test_priming_with_empty_memories(full_anima_environment):
         )
 
     # Priming should complete without errors.
-    # RAG may return stale indexed data even after files are deleted,
-    # so we only verify the result is structurally valid.
     assert result.sender_profile == ""
 
 

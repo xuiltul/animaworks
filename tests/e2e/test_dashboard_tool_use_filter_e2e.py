@@ -94,11 +94,11 @@ class TestVisibleToolEmitsLiveEvent:
 class TestAnyToolEmits:
     """ActivityLogger emits arbitrary tool calls for the Now board."""
 
-    def test_search_memory_emits(self, activity_logger: ActivityLogger, tmp_path: Path) -> None:
+    def test_read_memory_file_emits(self, activity_logger: ActivityLogger, tmp_path: Path) -> None:
         with patch("core.activity.logger.get_data_dir", return_value=tmp_path):
             activity_logger.log(
                 "tool_use",
-                tool="search_memory",
+                tool="read_memory_file",
                 summary="Searched knowledge",
                 content="query",
             )
@@ -154,7 +154,7 @@ class TestInternalToolsEmit:
     @pytest.mark.parametrize(
         "tool_name",
         [
-            "search_memory",
+            "read_memory_file",
             "read_memory_file",
             "write_memory_file",
             "archive_memory_file",
@@ -224,23 +224,6 @@ class TestNonToolUseEventsStillEmit:
 
 class TestToolUseStillLoggedToActivityLog:
     """Non-visible tool_use MUST still be written to activity_log JSONL."""
-
-    def test_search_memory_logged_to_activity_log(
-        self, activity_logger: ActivityLogger, anima_dir: Path, tmp_path: Path
-    ) -> None:
-        """Non-visible tool_use (search_memory) is written to activity_log even though no live event."""
-        with patch("core.activity.logger.get_data_dir", return_value=tmp_path):
-            activity_logger.log(
-                "tool_use",
-                tool="search_memory",
-                summary="Searched knowledge",
-                content="query",
-            )
-
-        entries = _read_activity_entries(anima_dir)
-        tool_entries = [e for e in entries if e.get("type") == "tool_use"]
-        assert len(tool_entries) == 1
-        assert tool_entries[0]["tool"] == "search_memory"
 
     def test_read_memory_file_logged_to_activity_log(
         self, activity_logger: ActivityLogger, anima_dir: Path, tmp_path: Path

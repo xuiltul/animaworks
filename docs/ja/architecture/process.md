@@ -19,11 +19,9 @@ flowchart LR
 
 root と server の制御通信は `core/runtime/ipc.py` を通る。`core/runtime/ipc_v2.py` は root と task runner の要求・応答を扱い、`core/runtime/transport.py` が接続方式を選ぶ。通常は Unix domain socket を使い、Windows では loopback TCP を使う。Unix socket のパスが OS の長さ上限を超える場合も loopback TCP に切り替える。
 
-ベクトル検索に必要な接続先は server が起動時に URL として用意し、task runner に渡す。root が記憶データへのアクセスを管理し、子プロセスからはサービス経由で検索する。検索経路の詳細は `docs/ja/memory/retrieval.md` を参照する。
-
 ## 起動準備と readiness
 
-server は起動直後に全 API を利用可能とはせず、RAG の preflight と Anima process の起動を進める。準備中は startup progress を更新し、readiness gate が進捗画面を返す。Anima root は IPC endpoint の作成後も初期化を続け、ping が ready を返してから supervisor の確認を受ける。起動時の重い準備と依存サービスの初期化が終わるまで、公開 readiness は ready にならない。
+server は起動直後に全 API を利用可能とはせず、Anima process の起動を進める。準備中は startup progress を更新し、readiness gate が進捗画面を返す。Anima root は IPC endpoint の作成後も初期化を続け、ping が ready を返してから supervisor の確認を受ける。起動時の重い準備と依存サービスの初期化が終わるまで、公開 readiness は ready にならない。
 
 ## 異常終了と再起動
 

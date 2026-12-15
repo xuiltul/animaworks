@@ -338,7 +338,6 @@ def _save_org_config(data_dir: Path) -> None:
 def _make_tool_handler(anima_dir: Path, messenger: Messenger) -> ToolHandler:
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     return ToolHandler(anima_dir=anima_dir, memory=memory, messenger=messenger, tool_registry=[])
 
 

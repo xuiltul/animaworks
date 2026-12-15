@@ -95,7 +95,7 @@ Heartbeat / Cron / 팀 설계 / 기억 / 비용 최적화의 핵심이 한 장�
 |---------|--------|
 | AnimaWorks로 무엇을 할 수 있는지 알고 싶다 | `reference/usecases/usecase-overview.md` |
 
-**위에 해당하지 않는 경우** → `search_memory(query="キーワード", scope="common_knowledge")`에서 검색할 것
+**위에 해당하지 않는 경우** → `Grep(pattern="キーワード", path="common_knowledge/")`에서 검색할 것
 
 ---
 
@@ -137,11 +137,11 @@ Heartbeat / Cron / 팀 설계 / 기억 / 비용 최적화의 핵심이 한 장�
 | IDENTITY.md, SOUL.md, AGENTS.md, 인격, 프로필, 행동 지침, 불변, 가변 | `reference/anatomy/anima-anatomy.md` |
 | permissions.json, bootstrap, HEARTBEAT.md, cron.md | `reference/anatomy/anima-anatomy.md` |
 | 기억, memory, episodes, knowledge, procedures | `reference/anatomy/memory-system.md` |
-| Priming, RAG, Consolidation, Forgetting, 망각 | `reference/anatomy/memory-system.md` |
+| Priming, Consolidation | `reference/anatomy/memory-system.md` |
 | consolidation, 2-phase, multipass, 오류 트레이스 | `reference/anatomy/memory-system.md` |
-| search_memory, write_memory_file, 기억 검색 | `reference/anatomy/memory-system.md` |
-| skills, 스킬 검색, common_skills, search_memory scope="skills" | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
-| activity_log, BM25, RRF, 최근 로그 검색 | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
+| Grep, write_memory_file, 기억 검색 | `reference/anatomy/memory-system.md` |
+| skills, 스킬 검색, common_skills, skills/ | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
+| activity_log, 최근 로그 검색 | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
 | 프롬프트 인젝션, trust, untrusted, 경계 태그 | `security/prompt-injection-awareness.md` |
 | 오류, 문제, 동작하지 않음, 권한, 블록 명령 | `reference/troubleshooting/common-issues.md` |
 | 플로차트, 판단, 망설임, 긴급, 보안 | `reference/troubleshooting/escalation-flowchart.md` |
@@ -155,7 +155,7 @@ Heartbeat / Cron / 팀 설계 / 기억 / 비용 최적화의 핵심이 한 장�
 
 ```
 # キーワードで検索
-search_memory(query="メッセージ 送信", scope="common_knowledge")
+Grep(pattern="メッセージ|送信", path="common_knowledge/")
 
 # パスを直接指定
 read_memory_file(path="reference/communication/messaging-guide.md")

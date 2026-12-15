@@ -897,9 +897,8 @@ class TestRootOwnedPromptSettings:
         app.state.supervisor.stop_anima = AsyncMock()
         app.state.supervisor.start_anima = AsyncMock()
 
-        with patch("core.anima.admin.cleanup_rag_collections", return_value=False):
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-                response = await client.post("/api/animas/alice/rename", json={"new_name": "alicia"})
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/api/animas/alice/rename", json={"new_name": "alicia"})
 
         assert response.status_code == 200
         assert response.json()["new_name"] == "alicia"

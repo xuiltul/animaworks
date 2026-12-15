@@ -474,7 +474,7 @@ class TestA2TokenLevelWithToolCall:
         iter1_chunks = [
             FakeStreamChunk(text="Let me search."),
             FakeStreamChunk(
-                tool_calls=[FakeDelta(index=0, id="call_1", name="search_memory")],
+                tool_calls=[FakeDelta(index=0, id="call_1", name="Grep")],
             ),
             FakeStreamChunk(
                 tool_calls=[FakeDelta(index=0, arguments='{"query":')],
@@ -534,13 +534,13 @@ class TestA2TokenLevelWithToolCall:
         # Verify tool_start
         tool_starts = [e for e in events if e["type"] == "tool_start"]
         assert len(tool_starts) == 1
-        assert tool_starts[0]["tool_name"] == "search_memory"
+        assert tool_starts[0]["tool_name"] == "Grep"
         assert tool_starts[0]["tool_id"] == "call_1"
 
         # Verify tool_end
         tool_ends = [e for e in events if e["type"] == "tool_end"]
         assert len(tool_ends) == 1
-        assert tool_ends[0]["tool_name"] == "search_memory"
+        assert tool_ends[0]["tool_name"] == "Grep"
         assert tool_ends[0]["tool_id"] == "call_1"
 
         # Verify done
@@ -558,7 +558,7 @@ class TestA2StreamingRunawayGuard:
                     FakeDelta(
                         index=0,
                         id=call_id,
-                        name="search_memory",
+                        name="Grep",
                         arguments=json.dumps({"query": query}),
                     )
                 ]
@@ -643,7 +643,7 @@ class TestA2StreamingRunawayGuard:
         done = next(event for event in events if event["type"] == "done")
         assert done["full_text"] == "Done"
         assert process_count == 3
-        warning = msg_tool_loop_warning(tool_names="search_memory", count=3)
+        warning = msg_tool_loop_warning(tool_names="Grep", count=3)
         assert any(warning in str(message.get("content", "")) for message in calls[-1]["messages"])
 
     async def test_interleaved_cycle_halts_via_window(self, ollama_executor) -> None:
@@ -663,7 +663,7 @@ class TestA2StreamingRunawayGuard:
         tool_responses = [
             _make_litellm_a2_response(
                 content="",
-                tool_calls=[_make_mock_tool_call("search_memory", {"query": "a" if i % 2 == 0 else "b"}, f"c{i}")],
+                tool_calls=[_make_mock_tool_call("Grep", {"query": "a" if i % 2 == 0 else "b"}, f"c{i}")],
             )
             for i in range(5)
         ]
@@ -702,7 +702,7 @@ class TestA2StreamingRunawayGuard:
         tool_responses = [
             _make_litellm_a2_response(
                 content="",
-                tool_calls=[_make_mock_tool_call("search_memory", {"query": f"q{i}"}, f"c{i}")],
+                tool_calls=[_make_mock_tool_call("Grep", {"query": f"q{i}"}, f"c{i}")],
             )
             for i in range(201)
         ]
@@ -739,7 +739,7 @@ class TestA2StreamingRunawayGuard:
         tracker = MagicMock(spec=ContextTracker)
         repeated = _make_litellm_a2_response(
             content="",
-            tool_calls=[_make_mock_tool_call("search_memory", {"query": "same"}, "c")],
+            tool_calls=[_make_mock_tool_call("Grep", {"query": "same"}, "c")],
         )
         final = _make_litellm_a2_response(content="Grace answer", tool_calls=None)
         mock_acompletion = AsyncMock(side_effect=[repeated] * 5 + [final])
@@ -912,7 +912,7 @@ class TestA2IterationLevelWithToolCall:
 
         # First response: tool call
         tc = _make_mock_tool_call(
-            "search_memory",
+            "Grep",
             {"query": "test"},
             "call_olm_1",
         )
@@ -960,11 +960,11 @@ class TestA2IterationLevelWithToolCall:
         # Verify tool events
         tool_starts = [e for e in events if e["type"] == "tool_start"]
         assert len(tool_starts) == 1
-        assert tool_starts[0]["tool_name"] == "search_memory"
+        assert tool_starts[0]["tool_name"] == "Grep"
 
         tool_ends = [e for e in events if e["type"] == "tool_end"]
         assert len(tool_ends) == 1
-        assert tool_ends[0]["tool_name"] == "search_memory"
+        assert tool_ends[0]["tool_name"] == "Grep"
 
         # Verify done
         done = [e for e in events if e["type"] == "done"]
@@ -974,7 +974,7 @@ class TestA2IterationLevelWithToolCall:
         tracker = MagicMock(spec=ContextTracker)
 
         resp_tool = _make_litellm_a2_response(
-            content=('了解しました。以下の方法で回答します。\n\n{"name":"search_memory","arguments":{"query":"test"}}'),
+            content=('了解しました。以下の方法で回答します。\n\n{"name":"Grep","arguments":{"query":"test"}}'),
             tool_calls=None,
         )
         resp_final = _make_litellm_a2_response(

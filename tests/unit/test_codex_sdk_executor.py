@@ -258,8 +258,8 @@ class TestHelpers:
     def test_codex_item_tool_name_mcp(self):
         item = MagicMock(spec=["server", "tool"])
         item.server = "aw"
-        item.tool = "search_memory"
-        assert _codex_item_tool_name(item, "mcp_tool_call") == "aw/search_memory"
+        item.tool = "read_memory_file"
+        assert _codex_item_tool_name(item, "mcp_tool_call") == "aw/read_memory_file"
 
     def test_codex_item_tool_name_command(self):
         item = MagicMock(spec=["command"])
@@ -561,18 +561,6 @@ class TestExecutorInit:
         env = executor._build_mcp_env()
         assert "ANIMAWORKS_ANIMA_DIR" in env
         assert "PYTHONPATH" in env
-
-    @pytest.mark.parametrize("value", ["", "http://127.0.0.1:18900"])
-    def test_build_mcp_env_forwards_configured_memory_services(self, executor, monkeypatch, value):
-        names = ("ANIMAWORKS_EMBED_URL", "ANIMAWORKS_VECTOR_URL", "ANIMAWORKS_RERANK_URL")
-        for name in names:
-            monkeypatch.setenv(name, value)
-        env = executor._build_mcp_env()
-        for name in names:
-            if value:
-                assert env[name] == value
-            else:
-                assert name not in env
 
     def testdefault_path_env_prepends_embedded_codex(self):
         if os.name == "nt":

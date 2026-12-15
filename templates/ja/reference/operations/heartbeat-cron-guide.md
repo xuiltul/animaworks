@@ -151,7 +151,6 @@ full プロファイルのモデル（models.json の `harness_profile` が無�
 - **掃除 `cleanup_old_tasks(max_age_hours=24)`**: `status` が `completed` / `failed` で `completed_at` が **引数で指定した時間（デフォルト 24 時間）より古い** JSON を削除する。加えて `running` のまま `created_at` から **48 時間超**経過したファイルはクラッシュ孤児として削除する。戻り値は削除件数。
 - **保持時間**: `cleanup_old_tasks` の完了タスク保持時間は引数 `max_age_hours`（デフォルト24時間）で指定する。対応する `config.json` 設定キーはない。
 
-- **その他のサーバー定時ジョブ**: Anima 単位の `cron.md` とは別に、ライフサイクルがメモリ保守・RAG 等のシステム Cron を登録する（例: 日次コンソリデーション 02:00、日次インデックス 04:00）。時刻は設定タイムゾーン基準。
 
 ### ハートビート設定のホットリロード
 

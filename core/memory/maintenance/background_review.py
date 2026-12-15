@@ -456,7 +456,6 @@ def _apply_operations(
             metadata["updated_at"] = now_local().isoformat()
             metadata["version"] = int(metadata.get("version", 1) or 1) + (1 if existing else 0)
             memory.write_knowledge_with_meta(target, updated, metadata)
-            memory.index_knowledge_file(target, origin="background_review")
             written += 1
         elif op == "peer_update":
             peer = str(operation.get("peer") or "").strip()

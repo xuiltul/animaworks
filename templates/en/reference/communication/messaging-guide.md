@@ -313,7 +313,7 @@ When you receive an external message:
 - For humans, set the alias and `slack_user_id` / `chatwork_room_id` in `external_messaging.user_aliases`, and check `preferred_channel`
 - If a known Slack user ID is available, use `slack:USERID` or the ID alone (alphanumeric characters **8 or more** after `U`) as `to`. **Short IDs** (e.g., `U12345`) are not recognized as Slack format and may be treated as destination-not-found
 - If the tool only returns hints like "reply directly in chat" or "use call_human," refer to "When the `send_message` tool fails to resolve the destination" above, and check the `external_messaging` of `config.json` and the session type
-- If unclear, check organizational information via `search_memory(query="メンバー", scope="knowledge")` or similar
+- If unclear, check organizational information via `Grep(pattern="メンバー", path="knowledge/")` or similar
 
 ### Thread Disconnection
 

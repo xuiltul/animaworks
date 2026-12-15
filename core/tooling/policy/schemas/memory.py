@@ -13,63 +13,6 @@ from typing import Any
 
 MEMORY_TOOLS: list[dict[str, Any]] = [
     {
-        "name": "search_memory",
-        "description": (
-            "Search YOUR OWN long-term memory (knowledge, episodes, procedures, facts) by semantic similarity. "
-            "Returns ranked results with scores and full content. "
-            "Use offset for pagination (10 results per page). "
-            "NOT for locating subordinate Animas — use ping_subordinate for that."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Search query (natural language)"},
-                "scope": {
-                    "type": "string",
-                    "enum": [
-                        "knowledge",
-                        "episodes",
-                        "procedures",
-                        "facts",
-                        "common_knowledge",
-                        "skills",
-                        "activity_log",
-                        "code",
-                        "all",
-                    ],
-                    "description": (
-                        "Memory category to search. 'facts' searches atomic extracted facts. 'activity_log' performs a full-history "
-                        "keyword search across active and rotated logs, newest first, with optional time_range filtering. "
-                        "Other RAG/vector activity retrieval remains limited to the recent 3 days. 'code' searches tracked files in a registered project."
-                    ),
-                },
-                "offset": {
-                    "type": "integer",
-                    "description": "Pagination offset (0=first page, 10=second page, max 50)",
-                },
-                "project": {
-                    "type": "string",
-                    "description": "Restrict results to the given project archive (projects/<name>/ subtree)",
-                },
-                "time_range": {
-                    "type": "object",
-                    "properties": {
-                        "after": {
-                            "type": "string",
-                            "description": "Start date (ISO format, e.g. '2026-04-01'). Results after this date.",
-                        },
-                        "before": {
-                            "type": "string",
-                            "description": "End date (ISO format, e.g. '2026-04-30'). Results before this date.",
-                        },
-                    },
-                    "description": "Optional temporal filter. Restricts results to a date range.",
-                },
-            },
-            "required": ["query"],
-        },
-    },
-    {
         "name": "read_memory_file",
         "description": (
             "Read a file from the anima's memory directory by relative path. "

@@ -145,11 +145,8 @@ DOC_SOURCE_MAP: dict[str, list[str]] = {
     ],
     "reference/anatomy/memory-system.md": [
         "core/memory/",
-        "core/memory/retrieval/bm25.py",
-        "core/memory/priming.py",
+        "core/memory/priming/",
         "core/memory/maintenance/consolidation.py",
-        "core/memory/maintenance/forgetting.py",
-        "core/memory/rag/",
     ],
     # ── common_knowledge — organization ──
     "common_knowledge/organization/hierarchy-rules.md": [
@@ -236,7 +233,7 @@ DOC_SOURCE_MAP: dict[str, list[str]] = {
         "core/",
         "core/execution/",
         "core/voice/",
-        "core/memory/priming.py",
+        "core/memory/priming/",
         "server/",
         "cli/",
         "templates/roles/",

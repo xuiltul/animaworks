@@ -140,7 +140,7 @@ class IPCServer:
     ) -> None:
         """Write *data* to *writer*, splitting into IPC_CHUNK_MAX-sized pieces.
 
-        For large JSON lines (e.g. RAG search results that can be several MB),
+        For large JSON lines (e.g. tool results that can be several MB),
         writing the entire payload in one ``writer.write()`` call may overflow
         the OS send buffer.  This helper writes in manageable pieces with an
         ``await writer.drain()`` between each to let the kernel flush.
@@ -361,7 +361,7 @@ class IPCClient:
         same per-request pattern used by :meth:`send_request`).
 
         The first readline uses a generous timeout (``max(timeout, 120s)``)
-        because the initial response may carry large payloads such as RAG
+        because the initial response may carry large payloads such as tool
         search results.  Subsequent chunks use the normal *timeout*.
 
         Args:
@@ -385,7 +385,7 @@ class IPCClient:
         _ipc_start = _time.monotonic()
         chunk_count = 0
 
-        # The first chunk may include large RAG data, so allow extra time.
+        # The first chunk may include large response data, so allow extra time.
         first_chunk_timeout = max(timeout, 120.0)
 
         # Open a dedicated connection for this streaming request.
@@ -416,7 +416,7 @@ class IPCClient:
 
             # Read streaming responses until done
             while True:
-                # Use generous timeout for the first chunk (large RAG payloads),
+                # Use generous timeout for the first chunk (large response payloads),
                 # then normal per-chunk timeout for subsequent chunks.
                 effective_timeout = first_chunk_timeout if chunk_count == 0 else timeout
                 try:

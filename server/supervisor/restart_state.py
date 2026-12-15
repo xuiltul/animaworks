@@ -106,7 +106,7 @@ class RestartController:
             rec.last_error = None
 
     def reset(self, name: str) -> None:
-        """Remove the record (manual restart / enable / RAG repair success)."""
+        """Remove the record (manual restart / enable)."""
         self._records.pop(name, None)
 
     def forget(self, name: str) -> None:

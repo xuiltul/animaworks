@@ -8,48 +8,9 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-
-def test_rename_rag_cleanup_deletes_old_collections_through_owner(tmp_path: Path) -> None:
-    from cli.commands.anima_mgmt import _cleanup_rag_collections
-
-    anima_dir = tmp_path / "animas" / "new_name"
-    (anima_dir / "vectordb").mkdir(parents=True)
-    store = MagicMock()
-    store.delete_collection.return_value = True
-    access_context = MagicMock()
-    access_context.__enter__.return_value = SimpleNamespace(store=store)
-    with patch("core.memory.rag.cli_access.open_vector_access", return_value=access_context) as open_access:
-        assert _cleanup_rag_collections(anima_dir, "old_name") is False
-
-    open_access.assert_called_once_with("new_name", anima_dir, purpose="rename")
-    assert store.delete_collection.call_args_list[0].args == ("old_name_knowledge",)
-    assert store.delete_collection.call_count == 6
-
-
-def test_rename_rag_cleanup_queues_rebuild_when_owner_is_busy(tmp_path: Path) -> None:
-    from cli.commands.anima_mgmt import _cleanup_rag_collections
-    from core.memory.rag.owner_lock import VectorOwnerBusy
-
-    anima_dir = tmp_path / "animas" / "new_name"
-    (anima_dir / "vectordb").mkdir(parents=True)
-    with (
-        patch("core.memory.rag.cli_access.open_vector_access", side_effect=VectorOwnerBusy("busy")),
-        patch("core.memory.rag.repair.state.write_repair_request_state") as write_request,
-    ):
-        assert _cleanup_rag_collections(anima_dir, "old_name") is True
-
-    write_request.assert_called_once_with(
-        "new_name",
-        reason="anima_renamed",
-        collection=None,
-        source="cli",
-        include_shared=True,
-    )
 
 
 class TestCmdAnimaDelete:

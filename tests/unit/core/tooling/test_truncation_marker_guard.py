@@ -55,11 +55,6 @@ def handler(anima_dir: Path) -> ToolHandler:
     return ToolHandler(anima_dir=anima_dir, memory=memory)
 
 
-@pytest.fixture(autouse=True)
-def no_action_rules(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("core.tooling.policy.action_gate.find_action_rules", lambda *a, **k: [])
-
-
 def _error_type(result: str) -> str | None:
     try:
         return json.loads(result).get("error_type")

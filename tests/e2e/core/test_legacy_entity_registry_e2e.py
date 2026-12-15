@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.facts.entity_index import load_entity_registry, match_query_entities, rebuild_entity_registry
+from core.memory.facts.entity_index import load_entity_registry, rebuild_entity_registry
 from core.memory.facts.store import FactRecord, append_fact_records
 
 
@@ -23,4 +23,3 @@ def test_rebuild_entity_registry_from_stored_facts(tmp_path: Path) -> None:
     registry = load_entity_registry(anima_dir)
     assert registry["entities"]["caroline"]["mention_count"] == 1
     assert registry["entities"]["becoming nicole"]["source_fact_ids"] == [record.fact_id]
-    assert match_query_entities(anima_dir, "What did Caroline recommend?") == {"caroline"}

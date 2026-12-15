@@ -317,25 +317,6 @@ def cli_dispatch() -> None:
             cli_main()
             return
 
-    # Attach relevant ACTION-RULES to stderr (before loading tool modules).
-    if anima_dir_str:
-        try:
-            from core.tooling.policy.action_gate import (
-                action_tool_name_from_cli_argv,
-                find_action_rules,
-                format_action_rules,
-            )
-
-            action_tool_name = action_tool_name_from_cli_argv(sys.argv[1:])
-            if action_tool_name:
-                rules = find_action_rules(Path(anima_dir_str), action_tool_name, {"argv": sys.argv[1:]})
-                rendered = format_action_rules(rules)
-                if rendered:
-                    print(rendered, file=sys.stderr)
-        except Exception:
-            logger.debug("CLI action rule attach failed for %s", tool_name, exc_info=True)
-
-    # Permission gate (tool-level + gated action). Only for real external tools;
     # main-CLI forwarding commands (internal, task, ...) are not gated here.
     if anima_dir_str and tool_name in all_tools:
         from core.tooling.permissions import check_tool_access

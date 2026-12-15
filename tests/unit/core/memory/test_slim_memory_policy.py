@@ -10,7 +10,6 @@ import pytest
 from core.config.schemas import (
     ConsolidationConfig,
     PrimingConfig,
-    RAGConfig,
 )
 from core.memory.maintenance.consolidation import ConsolidationEngine
 from core.memory.priming.policy import resolve_priming_policy
@@ -32,7 +31,7 @@ def test_priming_config_has_no_automatic_recall_settings():
 
 def test_defaults_keep_storage_without_nightly_rewriters():
     config = ConsolidationConfig()
-    assert config.daily_enabled and config.indexing_enabled
+    assert config.daily_enabled
     assert not hasattr(config, "knowledge_mutation_enabled")
     assert not config.weekly_enabled
     for removed in (
@@ -41,9 +40,6 @@ def test_defaults_keep_storage_without_nightly_rewriters():
         "skill_autolearn_enabled",
     ):
         assert not hasattr(config, removed)
-    assert RAGConfig().enabled and RAGConfig().repair_enabled
-    assert RAGConfig().rerank_enabled
-    assert not hasattr(RAGConfig(), "facts_extraction_enabled")
 
 
 def test_episode_checkpoint_processes_only_new_inputs_and_preserves_source(tmp_path: Path):
@@ -76,16 +72,14 @@ async def test_daily_default_finishes_after_episode_without_tool_loop(tmp_path: 
     engine._collect_recent_episodes.assert_not_called()
 
 
-def test_curator_proposal_cannot_change_access_or_remove_vectors(tmp_path: Path):
+def test_curator_proposal_cannot_change_access(tmp_path: Path):
     from core.skills.curator import SkillCurator
     from core.skills.models import SkillLifecycleState
 
     curator = SkillCurator(tmp_path)
-    with patch.object(curator, "_purge_personal_skill_vectors") as purge:
-        event = curator.propose_state_change("policy", "archived", reason="review suggestion")
+    event = curator.propose_state_change("policy", "archived", reason="review suggestion")
     assert event.event_type == "state_change_proposed"
     assert curator.replay_state().state_for("policy") == SkillLifecycleState.active
-    purge.assert_not_called()
     assert curator.generate_report([])["pending_proposals"][0]["skill_name"] == "policy"
 
 

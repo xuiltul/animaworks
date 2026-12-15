@@ -35,7 +35,6 @@ from core.platform.tasks import spawn
 from core.runtime.ipc import IPCResponse
 from core.time_utils import ensure_aware, now_local
 from server.supervisor._mgr_health import HealthMixin
-from server.supervisor._mgr_rag_repair import RAGRepairMixin
 from server.supervisor._mgr_reconcile import ReconcileMixin
 from server.supervisor._mgr_scheduler import SchedulerMixin
 from server.supervisor.process_handle import INTERNAL_AUTH_ENV, ProcessHandle, ProcessState
@@ -121,7 +120,7 @@ def _remove_event_files(paths: list[Path]) -> None:
 # ── Process Supervisor ─────────────────────────────────────────────
 
 
-class ProcessSupervisor(HealthMixin, RAGRepairMixin, ReconcileMixin, SchedulerMixin):
+class ProcessSupervisor(HealthMixin, ReconcileMixin, SchedulerMixin):
     """
     Supervisor for managing Anima child processes.
 
@@ -169,7 +168,6 @@ class ProcessSupervisor(HealthMixin, RAGRepairMixin, ReconcileMixin, SchedulerMi
         self._starting: set[str] = set()
         self._bootstrapping: set[str] = set()
         self._consolidating: set[str] = set()  # animas currently running daily/weekly consolidation
-        self._rag_repairs_in_progress: set[str] = set()
         self._recently_stopped: dict[str, float] = {}  # anima_name → monotonic timestamp
         self._starting_since: dict[str, float] = {}
         self._restart_ctl: RestartController | None = None
@@ -222,9 +220,6 @@ class ProcessSupervisor(HealthMixin, RAGRepairMixin, ReconcileMixin, SchedulerMi
         # Callbacks for anima lifecycle events (set by server/app.py)
         self.on_anima_added: Callable[[str], None] | None = None
         self.on_anima_removed: Callable[[str], None] | None = None
-
-        # Env vars passed to child processes (embed/vector URLs). Set by server/app.py.
-        self.child_env_urls: dict[str, str] = {}
 
         # Internal API auth source, set by server/app.py before animas start.
         # Used to mint a per-anima token for each spawned child.
@@ -429,7 +424,6 @@ class ProcessSupervisor(HealthMixin, RAGRepairMixin, ReconcileMixin, SchedulerMi
                     animas_dir=self.animas_dir,
                     shared_dir=self.shared_dir,
                     log_dir=self.log_dir,
-                    child_env_urls=self.child_env_urls,
                     internal_auth_env=(
                         {INTERNAL_AUTH_ENV: self.internal_auth.token_for_anima(anima_name)}
                         if self.internal_auth is not None
@@ -763,12 +757,12 @@ class ProcessSupervisor(HealthMixin, RAGRepairMixin, ReconcileMixin, SchedulerMi
         Args:
             drain_streams: When True (default), wait for an in-flight chat
                 stream to finish before stopping (protects user responses from
-                rolling restarts / RAG repair). Full shutdown passes False for
+                rolling restarts). Full shutdown passes False for
                 a prompt exit.
             drain_background: When True (default), wait for TaskExec lanes to
                 become idle. Full shutdown passes False for a prompt exit.
             drain_timeout: Upper bound for each drain. None
-                uses the process-handle default. Non-urgent stops (RAG repair)
+                uses the process-handle default. Non-urgent stops
                 pass a longer bound so a response is not cut off mid-turn.
             quiesce: Stop new autonomous work before draining and stopping.
         """

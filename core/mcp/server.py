@@ -374,14 +374,12 @@ def _wrap_result(tool_name: str, result: str) -> str:
 
 # ── Tool execution timeout ───────────────────────────────
 
-# Overall timeout for a single MCP tool call.  Prevents a hung handler
-# (e.g. search_memory blocked on a degraded vector worker) from stalling
+# Overall timeout for a single MCP tool call.  Prevents a hung handler from stalling
 # the entire anima cycle indefinitely.
 _DEFAULT_TOOL_TIMEOUT_S = 600.0  # 10 minutes
 
 # Per-tool overrides.  MCP 公開ツールのうち長時間のものだけをここで延長する。
 _TOOL_TIMEOUT_OVERRIDES: dict[str, float] = {
-    "search_memory": 120.0,
     "create_anima": 1800.0,
     "curate_skills": 1800.0,
 }
@@ -625,10 +623,6 @@ async def call_tool(name: str, arguments: dict[str, Any] | None) -> list[TextCon
         ]
 
     coerced_args = _coerce_integers(dict(arguments or {}), name)
-    if name == "search_memory" and "project" not in coerced_args:
-        project = get_env("ANIMAWORKS_MCP_PROJECT")
-        if project is not None:
-            coerced_args["project"] = project
     timeout = _resolve_tool_timeout(name)
 
     try:

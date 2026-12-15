@@ -45,7 +45,6 @@ _MARKER_RE = re.compile(
 # ── Generators ─────────────────────────────────────────────
 
 
-
 def _resolve_default(finfo):
     """Return a field's default, evaluating default_factory when present."""
     from pydantic_core import PydanticUndefined
@@ -58,6 +57,7 @@ def _resolve_default(finfo):
     if finfo.default is PydanticUndefined:
         return "—"
     return finfo.default
+
 
 def _generate_tool_parameters() -> str:
     """Generate tool parameter reference from core/tooling/schemas.py."""
@@ -136,7 +136,6 @@ def _generate_config_fields() -> str:
         "anima_defaults": "Anima設定デフォルト値",
         "animas": "Anima別設定オーバーライド",
         "consolidation": "記憶統合設定",
-        "rag": "RAG（検索拡張生成）設定",
         "priming": "プライミング（自動記憶想起）設定",
         "image_gen": "画像生成設定",
     }

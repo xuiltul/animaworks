@@ -98,7 +98,7 @@ describe("tool labels", () => {
     assert.equal(tb.toolLabel("write_memory_file"), "ファイルを書いています");
     assert.equal(tb.toolLabel("Bash"), "コマンドを実行しています");
     assert.equal(tb.toolLabel("Grep"), "探しています");
-    assert.equal(tb.toolLabel("search_memory"), "探しています");
+    assert.equal(tb.toolLabel("Glob"), "探しています");
     assert.equal(tb.toolLabel("WebFetch"), "調べています");
     assert.equal(tb.toolLabel("web_search"), "調べています");
     assert.equal(tb.toolLabel("send_message"), "メッセージを送っています");

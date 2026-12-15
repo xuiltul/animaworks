@@ -20,9 +20,6 @@ def test_every_engine_forwards_all_mcp_service_credentials(
     anima_dir.mkdir(parents=True)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     expected = {
-        "ANIMAWORKS_EMBED_URL": "http://rag.test/api/internal/embed",
-        "ANIMAWORKS_VECTOR_URL": "http://rag.test/api/internal/vector",
-        "ANIMAWORKS_RERANK_URL": "http://rag.test/api/internal/rerank",
         "ANIMAWORKS_INTERNAL_AUTH": "anima.secret-token",
     }
     for name, value in expected.items():

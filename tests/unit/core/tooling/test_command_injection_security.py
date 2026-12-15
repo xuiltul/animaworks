@@ -37,7 +37,6 @@ def anima_dir(tmp_path: Path) -> Path:
 def memory() -> MagicMock:
     m = MagicMock()
     m.read_permissions.return_value = ""
-    m.search_memory_text.return_value = []
     return m
 
 

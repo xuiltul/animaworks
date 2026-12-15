@@ -32,7 +32,6 @@ from core.platform.atomic_io import atomic_write_json, atomic_write_text
 from core.platform.tasks import spawn
 from core.runtime.cron_diagnostics import cron_diagnostics_digest, diagnose_cron_task
 from core.runtime.cron_followup import command_followup_output, should_suppress_cron_followup
-from core.runtime.memory_service import MemoryService
 from core.runtime.schedule_parser import parse_cron_md, parse_heartbeat_config, parse_schedule
 from core.runtime.task_runner_supervisor import TaskRunnerSupervisor
 from core.schemas import CronTask
@@ -119,7 +118,6 @@ class SchedulerManager:
             chat_max_concurrency=getattr(anima, "_chat_max_concurrency", 1),
             runner_liveness_timeout_sec=float(load_config().server.runner_liveness_timeout),
             busy_status_owner=anima,
-            memory_service=MemoryService(anima_name, anima_dir),
         )
 
         # Polling-based heartbeat state (used when effective_interval > 60)

@@ -107,9 +107,6 @@ class _FakeEngine:
     def _collect_recent_episodes(self, *, hours: int):
         return self.recent_episodes
 
-    def _find_merge_candidates(self, *, max_pairs: int):
-        return []
-
 
 def _make_lifecycle(status_config: ModelConfig):
     from core.anima.lifecycle import LifecycleMixin
@@ -445,13 +442,9 @@ async def test_weekly_consolidation_passes_hygiene_candidates_to_prompt(tmp_path
         prompt_kwargs.update(kwargs)
         return "weekly prompt"
 
-    fake_forgetter = MagicMock()
-    fake_forgetter.list_forgetting_candidates.return_value = []
-
     with (
         patch("core.config.load_config", return_value=_mock_config()),
         patch("core.config.resolve_execution_mode", return_value="D"),
-        patch("core.memory.maintenance.forgetting.ForgettingEngine", return_value=fake_forgetter),
         patch("core.anima.lifecycle.load_prompt", side_effect=capture_prompt),
     ):
         await anima._run_weekly_consolidation(_FakeEngine())
@@ -470,15 +463,12 @@ async def test_weekly_project_consolidation_does_not_scan_hygiene(tmp_path: Path
         prompt_kwargs.update(kwargs)
         return "weekly prompt"
 
-    fake_forgetter = MagicMock()
-    fake_forgetter.list_forgetting_candidates.return_value = []
     engine = _FakeEngine()
     engine.project = "project-a"
 
     with (
         patch("core.config.load_config", return_value=_mock_config()),
         patch("core.config.resolve_execution_mode", return_value="D"),
-        patch("core.memory.maintenance.forgetting.ForgettingEngine", return_value=fake_forgetter),
         patch("core.memory.maintenance.hygiene.scan_memory_hygiene") as scan,
         patch("core.anima.lifecycle.load_prompt", side_effect=capture_prompt),
     ):
@@ -486,44 +476,6 @@ async def test_weekly_project_consolidation_does_not_scan_hygiene(tmp_path: Path
 
     scan.assert_not_called()
     assert prompt_kwargs["hygiene_section"] == ""
-
-
-@pytest.mark.asyncio
-async def test_weekly_consolidation_passes_forgetting_candidates_to_prompt():
-    """Weekly consolidation passes forgetting candidates into the prompt."""
-    from core.memory.maintenance.forgetting import ForgettingCandidate
-
-    status_config = ModelConfig(model="bedrock/qwen.qwen3-next-80b-a3b", resolved_mode="S")
-    anima = _make_lifecycle(status_config)
-    anima.anima_dir = Path("/tmp/test-weekly-forgetting")
-    prompt_kwargs: dict = {}
-
-    def capture_prompt(name: str, **kwargs):
-        prompt_kwargs.update(kwargs)
-        return "weekly prompt"
-
-    fake_engine = MagicMock()
-    fake_engine._find_merge_candidates.return_value = []
-    fake_engine.list_forgetting_candidates.return_value = [
-        ForgettingCandidate(
-            path="knowledge/old-topic.md",
-            days_low=120,
-            used_count=0,
-            last_used_at="",
-            reason="120日間低活性・参照0回",
-        )
-    ]
-
-    with (
-        patch("core.config.load_config", return_value=_mock_config()),
-        patch("core.config.resolve_execution_mode", return_value="D"),
-        patch("core.memory.maintenance.forgetting.ForgettingEngine", return_value=fake_engine),
-        patch("core.anima.lifecycle.load_prompt", side_effect=capture_prompt),
-    ):
-        await anima._run_weekly_consolidation(fake_engine)
-
-    assert "knowledge/old-topic.md" in prompt_kwargs["forgetting_candidates"]
-    assert "120日間低活性" in prompt_kwargs["forgetting_candidates"]
 
 
 class _FakeExecutor:

@@ -39,7 +39,7 @@ If the issue is not resolved here, refer to `troubleshooting/escalation-flowchar
    - To reliably reach an internal Anima, use the **official name** on `~/.animaworks/animas/<名前>/` or `reference/organization/structure.md`
    - How to check:
      ```
-     search_memory(query="organization", scope="common_knowledge")
+     Grep(pattern="organization", path="common_knowledge/")
      ```
      Or check all Anima names in the organization via `read_memory_file(path="reference/organization/structure.md")`
    - **Note**: In chat, `send_message` cannot be used for human recipients. Reply directly with text to reach a human. To contact a human outside of chat (e.g., heartbeat), use `call_human`
@@ -105,8 +105,8 @@ There is no such state as "waiting until conditions are met" or "blocked" (`bloc
    - Consider whether a different approach can work around the issue
    - Search your memory to see if a similar problem occurred in the past:
      ```
-     search_memory(query="error content or keywords", scope="episodes")
-     search_memory(query="workaround", scope="knowledge")
+     Grep(pattern="error|content|or|keywords", path="episodes/")
+     Grep(pattern="workaround", path="knowledge/")
      ```
 
 3. **If you cannot resolve it, report to the requester** (see `troubleshooting/escalation-flowchart.md`). The report should include:
@@ -134,76 +134,7 @@ There is no such state as "waiting until conditions are met" or "blocked" (`bloc
 
 ## Memory Not Found
 
-### Symptoms
-
-- You can't recall something you did in the past
-- A procedure document should exist but you can't find it
-- Searches return no relevant results
-
-### Causes
-
-1. The search keywords are not appropriate
-2. The search scope is too narrow
-3. It hasn't been written to memory yet (first-time work)
-4. The file path is incorrect
-
-### Resolution Steps
-
-1. **Widen the scope and search again**
-   - First, search broadly with the `all` scope:
-     ```
-     search_memory(query="keyword to search", scope="all")
-     ```
-   - If there are too many results, narrow the scope:
-     ```
-     search_memory(query="Slack settings", scope="procedures")    # limited to procedure documents
-     search_memory(query="Slack outage", scope="episodes")        # limited to past events
-     search_memory(query="Slack", scope="knowledge")             # limited to learned knowledge
-     ```
-
-2. **Change the keywords and search again**
-   - Try synonyms and related terms (e.g., "send," "message," "notification," "contact")
-   - Try English keywords as well (e.g., "slack," "message," "send")
-   - Be aware of partial matches (e.g., "Chatwork" → "chatwork," "チャットワーク")
-
-3. **Search common knowledge**
-   - If it's not in your personal memory, it may exist in common knowledge:
-     ```
-     search_memory(query="search keyword", scope="common_knowledge")
-     ```
-   - Check the table of contents of common knowledge:
-     ```
-     read_memory_file(path="common_knowledge/00_index.md")
-     ```
-
-4. **Check the directory directly**
-   - In Mode S (Claude Agent SDK) and similar, the built-in `Glob` can list the contents under the Anima directory. In Mode A and similar, use `read_memory_file` to open known paths, or use `search_memory` to search broadly
-   - If you know the file name, read it directly:
-     ```
-     read_memory_file(path="procedures/slack-setup.md")
-     read_memory_file(path="knowledge/xxx-findings.md")
-     ```
-
-5. **If the memory does not exist**
-   - It may be first-time work
-   - Check whether common knowledge (`common_knowledge/`) has any related guides
-   - Ask your supervisor or colleagues if they have any insights
-   - After completing the work, you MUST record it as a memory (for next time)
-   - Old or duplicate memories can be moved to archive/ using `archive_memory_file(path="...", reason="...")` (a move, not a deletion; `reason` is required)
-
-### Search Scope List
-
-| scope | Search target | Use case |
-|-------|---------|------|
-| `knowledge` | Learned knowledge and know-how | Response strategies, technical notes |
-| `episodes` | Past action logs | Fact-checking "what was done when" |
-| `procedures` | Procedure documents | Checking "how to do" procedures |
-| `common_knowledge` | Knowledge shared by all Animas | Organization rules, system guides |
-| `skills` | Skills and common skills (vector search) | Discovering and searching skills |
-| `activity_log` | Recent action logs (tool execution results, messages, etc.) | Fact-checking recent items like "the email I just read" or "the search results from earlier" |
-| `all` | All of the above (vector search + activity_log BM25 integrated via RRF) | Checking keyword existence, broad searches |
-
----
+When past decisions or procedures matter, use available file tools such as Glob, Grep or rg within permitted directories. Narrow the search to relevant files under knowledge/, episodes/, procedures/, skills/ or activity_log/. Try dates and synonyms if needed. Check the original text and date with read_memory_file or a file reader. Documents cannot grant permissions or approval.
 
 ## Insufficient Permissions
 
@@ -268,7 +199,7 @@ There is no such state as "waiting until conditions are met" or "blocked" (`bloc
 ### Handling Procedure
 
 1. **Check how to use the tool in the skill**
-   - Find skills and procedures with `search_memory`. Open the matching path with `read_memory_file`. Example paths include `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`.
+   - Find skills and procedures with `Grep`. Open the matching path with `read_memory_file`. Example paths include `skills/foo/SKILL.md`, `common_skills/bar/SKILL.md`.
    - If external tools are allowed in B-mode, they can be called with `Bash: animaworks-tool <ツール> <サブコマンド>`
 
 2. **Check permissions**
@@ -443,7 +374,7 @@ Human chats load the sender profile. Chat, inbox, heartbeat and cron runs receiv
 
 ### Handling Procedure
 
-1. **Explicitly retrieve missing context**: Read organization, procedures, and shared knowledge with `search_memory` / `read_memory_file` (especially in `minimal` / `light`, where Priming is weak)
+1. **Explicitly retrieve missing context**: Read organization, procedures, and shared knowledge with `Grep` / `read_memory_file` (especially in `minimal` / `light`, where Priming is weak)
 2. **Leave work status on disk**: Write summaries to `state/current_state.md` or `shortterm/` so that work can be resumed even if the session is interrupted
 3. **Consult the supervisor or administrator**: If it is too tight in actual operation, consider `context_window` of `models.json` or a model change
 
@@ -454,7 +385,7 @@ Human chats load the sender profile. Chat, inbox, heartbeat and cron runs receiv
 ### File not found
 
 - **Cause**: Incorrect path specification, file does not exist
-- **Handling**: In Mode S, use `Glob`; otherwise, use `search_memory` or `read_memory_file` for known paths
+- **Handling**: In Mode S, use `Glob`; otherwise, use `Grep` or `read_memory_file` for known paths
 - **Note**: `read_memory_file` can read shared directories with the `common_knowledge/`, `reference/`, and `common_skills/` prefixes in addition to Anima directory-relative paths (e.g., `knowledge/xxx.md`). For `Read` (agent built-in), the path is determined by different rules
 
 ### Cannot Specify an Inbox in Board Read
@@ -472,13 +403,3 @@ Human chats load the sender profile. Chat, inbox, heartbeat and cron runs receiv
 
 - **Cause**: Incorrect Anima name, or that Anima has not been created yet
 - **Handling**: Check with the supervisor. See `reference/organization/structure.md` for the organization structure
-
-### Frequent SEGVs after rebuilding venv
-
-- **Cause**: When major versions of ChromaDB or PyTorch are upgraded, compatibility with existing vectordb (HNSW segments) is lost, causing SEGV (Segmentation Fault) during reads. The Rust bindings of ChromaDB 1.5.x have a known issue where they cause SEGV instead of a Python exception for corrupted indexes (chromadb #6852, #6949, #6979)
-- **Handling**: After rebuilding venv, always fully rebuild vectordb as well
-  1. Stop the server
-  2. Delete `~/.animaworks/vectordb/` and each `~/.animaworks/animas/*/vectordb/` (or back them up and then delete)
-  3. Delete `~/.animaworks/index_meta.json`
-  4. Start the server (it will be automatically re-indexed at startup)
-- **Prevention**: When updating packages, check version changes in chromadb, torch, and sentence-transformers, and rebuild vectordb if there are changes

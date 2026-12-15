@@ -6784,20 +6784,6 @@
       ],
       "translator_version": "2"
     },
-    "templates/en/prompts/tool_descriptions/search_memory.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "0bb25a673720c6977f7fc08cc45a608a04a978d7b0191be493b1c4bd7188b672"
-      ],
-      "source": "templates/ja/prompts/tool_descriptions/search_memory.md",
-      "source_sha256": "4a53f0d54504fcf04f3c8f120d52587db25bd330666f989f1670cf07151c86e7",
-      "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/en/prompts/tool_descriptions/send_message.md": {
       "engine": "local",
       "generated": "2026-11-29",
@@ -12516,20 +12502,6 @@
       ],
       "translator_version": "2"
     },
-    "templates/ko/prompts/tool_descriptions/search_memory.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "0bb25a673720c6977f7fc08cc45a608a04a978d7b0191be493b1c4bd7188b672"
-      ],
-      "source": "templates/ja/prompts/tool_descriptions/search_memory.md",
-      "source_sha256": "4a53f0d54504fcf04f3c8f120d52587db25bd330666f989f1670cf07151c86e7",
-      "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/ko/prompts/tool_descriptions/send_message.md": {
       "engine": "local",
       "generated": "2026-11-29",
@@ -18243,20 +18215,6 @@
       ],
       "source": "templates/ja/prompts/tool_descriptions/report_procedure_outcome.md",
       "source_sha256": "0fc61a795ff41b6789c1776e6ec338395df7ce413b8d203a9c58065a50f36753",
-      "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
-    "templates/zh/prompts/tool_descriptions/search_memory.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
-      "section_hashes": [
-        "0bb25a673720c6977f7fc08cc45a608a04a978d7b0191be493b1c4bd7188b672"
-      ],
-      "source": "templates/ja/prompts/tool_descriptions/search_memory.md",
-      "source_sha256": "4a53f0d54504fcf04f3c8f120d52587db25bd330666f989f1670cf07151c86e7",
       "statuses": [
         "translated"
       ],

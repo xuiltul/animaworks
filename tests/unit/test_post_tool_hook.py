@@ -80,47 +80,6 @@ class TestBuildPostToolHook:
         assert result.get("async_") is True
 
 
-class TestMcpRuleAttachment:
-    """PostToolUse leaves ACTION-RULE attachment to the ToolHandler.
-
-    MCP aw tools (``mcp__aw__*``) get rules attached by the handler
-    (``core.tooling.handler``), and native SDK tools never map to an action
-    tool, so PostToolUse attaches nothing for either.
-    """
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        ("tool_name", "tool_input"),
-        [
-            ("mcp__aw__send_message", {"to": "u", "text": "hi"}),
-            ("Bash", {"command": "animaworks-tool gmail send --to a@example.com"}),
-        ],
-    )
-    async def test_post_tool_hook_does_not_attach_action_rules(self, tmp_path, monkeypatch, tool_name, tool_input):
-        from core.execution.engines.claude._sdk_hooks import _build_post_tool_hook
-        from core.tooling.policy import action_gate
-        from core.tooling.policy.action_gate import ActionRule
-
-        found = [ActionRule(rule_id="r1", content="RULE-BODY", score=0.9)]
-        calls = []
-
-        def _fake_find_action_rules(*args, **kwargs):
-            calls.append(args)
-            return found
-
-        monkeypatch.setattr(action_gate, "find_action_rules", _fake_find_action_rules)
-        monkeypatch.setattr(action_gate, "format_action_rules", lambda rules: "RULE-BODY")
-
-        hook = _build_post_tool_hook(tmp_path)
-        result = await hook(
-            {"tool_name": tool_name, "tool_input": tool_input},
-            None,
-            None,
-        )
-        assert result == {}
-        assert calls == []
-
-
 class TestUpdateKnowledgeFrontmatter:
     """Tests for _update_knowledge_frontmatter."""
 

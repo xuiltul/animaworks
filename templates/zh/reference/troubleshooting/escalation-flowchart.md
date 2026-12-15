@@ -38,15 +38,15 @@
 
 1. **搜索记忆**
    ```
-   search_memory(query="問題に関連するキーワード", scope="all")
+   Grep(pattern="問題に関連するキーワード")
    ```
    - 确认过去是否经历过同样的问题
    - 确认操作手册（procedures/）中是否有应对方法
-   - 如果想**回忆刚才做过的事**（最近的工具结果・邮件正文・搜索结果等），尝试 `scope="activity_log"`。`scope="all"` 中 activity_log 也会经由 BM25 进行 RRF 合并，但显式限定到 activity_log 更容易减少噪声
+   - `activity_log/` → `Grep` / `rg`
 
 2. **搜索共享知识**
    ```
-   search_memory(query="問題に関連するキーワード", scope="common_knowledge")
+   Grep(pattern="問題に関連するキーワード", path="common_knowledge/")
    ```
    - 确认 `troubleshooting/common-issues.md` 中是否有对应的问题
 

@@ -59,7 +59,6 @@ AnimaWorks の統合設定ファイルは `~/.animaworks/config.json` に配置�
     "taro": { "supervisor": "aoi", "speciality": null }
   },
   "consolidation": { "daily_enabled": true, "daily_time": "02:00" },
-  "rag": { "enabled": true },
   "priming": { "max_tokens": 2000 },
   "image_gen": {}
 }
@@ -80,7 +79,6 @@ AnimaWorks の統合設定ファイルは `~/.animaworks/config.json` に配置�
 | `anima_defaults` | 全 Anima 共通のデフォルト設定 |
 | `animas` | Anima の組織レイアウト（supervisor, speciality）。モデル設定は status.json |
 | `consolidation` | 記憶統合（日次/週次）の設定 |
-| `rag` | RAG（埋め込みベクトル検索）の設定 |
 | `priming` | プライミング（自動記憶取得）のトークン予算 |
 | `image_gen` | 画像生成のスタイル設定 |
 
@@ -148,9 +146,6 @@ AnimaWorks の統合設定ファイルは `~/.animaworks/config.json` に配置�
 | `consolidation` | 記憶統合設定 |
 | `helper_models` |  |
 | `background_review` |  |
-| `rag` | RAG（検索拡張生成）設定 |
-| `gpu` |  |
-| `memory` |  |
 | `skills` |  |
 | `chatwork_tool` |  |
 | `prompt` |  |

@@ -463,7 +463,7 @@ def _schedule_startup_asset_reconciliation(app: FastAPI) -> None:
 async def _startup_animas_background(app: FastAPI, *, suppress_errors: bool = True) -> None:
     """Background task: start anima processes and post-startup services.
 
-    Runs inside startup initialization after RAG preflight, while the
+    Runs inside startup initialization, while the
     readiness gate keeps dashboard/API routes on the progress page.
     """
     try:
@@ -722,15 +722,6 @@ async def _slack_channel_resync(app: FastAPI) -> None:
         logger.debug("Periodic Slack channel sync failed", exc_info=True)
 
 
-def _prepare_child_env_urls(app: FastAPI) -> None:
-    from core.memory.rag.endpoints import RagEndpoints, child_env
-
-    _embed_config = load_config()
-    _server_port = getattr(app.state, "listen_port", getattr(_embed_config.server, "port", 18500))
-    app.state.child_env_urls = child_env(RagEndpoints.for_server(_server_port))
-    app.state.supervisor.child_env_urls = app.state.child_env_urls
-
-
 async def _run_startup_initialization(app: FastAPI) -> None:
     """Run heavyweight startup work after the ASGI app is accepting requests."""
     app.state.worker_services_ready = False
@@ -741,11 +732,6 @@ async def _run_startup_initialization(app: FastAPI) -> None:
             validate_helper_model_credentials(app.state.animas_dir)
         except Exception as exc:
             logger.warning("Helper model credential validation skipped: %s", type(exc).__name__)
-
-        _prepare_child_env_urls(app)
-        from core.memory.rag.vector_registry import configure_server_vector_access
-
-        configure_server_vector_access(app.state.supervisor.send_request, asyncio.get_running_loop())
 
         preflight_runner = getattr(app.state, "startup_preflight_runner", _startup_default_preflight_runner)
         startup_progress.set_phase("preflight", detail=t("startup.detail_preflight"), reset_counts=True)
@@ -774,25 +760,9 @@ async def _run_startup_initialization(app: FastAPI) -> None:
 
 
 async def _run_model_warmup() -> None:
-    """Pre-load embed/rerank/STT models in the background so the first real
+    """Pre-load STT models in the background so the first real
     request (e.g. a voice utterance right after restart) doesn't pay the
     20-30s cold-load penalty."""
-
-    def _warm_native() -> None:
-        from core.config import load_config
-        from core.memory.rag.embedding import thread_safe_encode
-        from core.memory.retrieval.reranker import get_reranker
-
-        thread_safe_encode(["ウォームアップ"], purpose="query")
-        model_name = load_config().rag.cross_encoder_model
-        reranker = get_reranker(model_name) if model_name else get_reranker()
-        reranker.score_sync("ウォームアップ", ["テスト"])
-
-    try:
-        await asyncio.to_thread(_warm_native)
-        logger.info("Model warmup complete: embed+rerank")
-    except Exception:
-        logger.exception("Model warmup failed: embed/rerank")
 
     try:
         from core.config import load_config
@@ -970,7 +940,7 @@ async def _activate_runtime_services(app: FastAPI) -> None:
     app.state.msg_log_scheduler = msg_log_scheduler
 
     # ── Startup initialization ─────────────────────────
-    # Heavy RAG preflight/reindex and anima spawning run after lifespan
+    # SDK preflight and anima spawning run after lifespan
     # yields so uvicorn can bind and serve the progress page immediately.
     app.state._anima_startup_task = asyncio.create_task(
         _run_startup_initialization(app),
@@ -1135,9 +1105,6 @@ async def lifespan(app: FastAPI):
 
         await stop_gateway(app)
         await app.state.supervisor.shutdown_all()
-        from core.memory.rag.vector_registry import configure_server_vector_access
-
-        configure_server_vector_access(None)
         from core.paths import get_data_dir as _shutdown_get_data_dir
         from server.internal_auth import remove_operator_token
 
@@ -1447,13 +1414,6 @@ def create_app(
             and path.startswith("/api/internal/")
             and _is_safe_localhost_request(request)
         ):
-            # Vector startup and preflight have finished before workers are
-            # spawned. Workers need embed/vector and persistence endpoints
-            # during their own initialization; gating those on all workers
-            # being ready creates a startup dependency cycle. Catch-up indexing
-            # can change the progress phase before public readiness, so service
-            # availability must not depend on that display state. This only
-            # bypasses readiness: the normal auth/setup guards still run.
             return await call_next(request)
 
         headers = {"Retry-After": "5", "Cache-Control": "no-store"}

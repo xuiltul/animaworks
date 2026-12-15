@@ -79,7 +79,7 @@ def test_cleanup_removes_only_retired_keys_and_is_idempotent(tmp_path: Path) -> 
     assert loaded.system.mode == "server"
     assert loaded.heartbeat.interval_minutes == 45
     assert loaded.background_task.enabled is True
-    assert loaded.rag.embedding_model == "keep-this-model"
+    assert not hasattr(loaded, "rag")
     assert loaded.interaction.web_base_url == "https://example.test"
     assert not hasattr(loaded.system, "gateway")
     assert not hasattr(loaded.system, "worker")

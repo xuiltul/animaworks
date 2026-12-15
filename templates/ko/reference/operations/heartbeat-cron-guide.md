@@ -151,7 +151,6 @@ full 프로파일의 모델(models.json의 `harness_profile`가 없거나 `full`
 - **정리 `cleanup_old_tasks(max_age_hours=24)`**: `status`이 `completed` / `failed`에서 `completed_at`가 **인수로 지정한 시간(기본 24시간)보다 오래된** JSON을 삭제한다. 추가로 `running`인 채로 `created_at`부터 **48시간 초과** 경과한 파일은 크래시 고아로 삭제한다. 반환값은 삭제 건수.
 - **보유 시간**: `cleanup_old_tasks`의 완료 작업 보유 시간은 인수 `max_age_hours`(기본 24시간)로 지정한다. 대응하는 `config.json` 설정 키는 없다.
 
-- **그 외의 서버 정시 작업**: Anima 단위의 `cron.md`과는 별도로, 라이프사이클이 메모리 보수·RAG 등의 시스템 Cron을 등록한다(예: 일일 컨솔리데이션 02:00, 일일 인덱스 04:00). 시각은 설정 타임존 기준.
 
 ### 하트비트 설정의 핫 리로드
 

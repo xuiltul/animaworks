@@ -206,11 +206,6 @@ STRINGS: dict[str, dict[str, str]] = {
             "이는 나중에 자신의 TaskExecutor가 실행하므로 이번 턴에서는 더 이상 다루지 마세요."
         ),
     },
-    "action_rule.attached": {
-        "ja": "この操作に関係する行動ルール。内容に反していたら、いま是正すること。",
-        "en": "Action rules related to this call. If the action conflicted with them, correct it now.",
-        "ko": "이 작업과 관련된 행동 규칙입니다. 내용에 위배된다면 지금 바로 잡으십시오.",
-    },
     "executor.unavailable_no_configured_fallback": {
         "ja": "実行方式 {mode}（{model}）を利用できません。利用可能な fallback_models を設定してください。",
         "en": "Execution mode {mode} ({model}) is unavailable. Configure an available fallback_models route.",

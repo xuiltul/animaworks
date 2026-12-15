@@ -20,10 +20,8 @@ from core.anima.workspace_files import (
     LEGACY_RENAMES,
     SOUL_FILE,
 )
-from core.config.file_access_policy import load_denied_roots, memory_source_is_allowed
 from core.i18n import t
 from core.memory.io import archive_episode_before_write
-from core.memory.retrieval.search_metadata import format_result_metadata_line
 from core.tooling._handler_protocols import (
     _MemoryToolsHost,
 )
@@ -50,7 +48,6 @@ _SEARCH_MAX_TOKENS = 8_000
 _SEARCH_MAX_LINES = 600
 _SEARCH_CONTEXT_BASE = 128_000
 _SEARCH_MIN_RESULTS = 3
-_PROJECT_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _CASE_RECORD_PR_RE = re.compile(r"(?<![\w])#\s*\d{2,}\b")
 # Hex runs that mix digits and letters, so plain numbers (amounts, IDs) don't count.
 _CASE_RECORD_SHA_RE = re.compile(
@@ -151,20 +148,6 @@ def _looks_like_case_record(content: str) -> bool:
     if _CASE_RECORD_PR_RE.search(content) or _CASE_RECORD_SHA_RE.search(content):
         return True
     return len(set(_CASE_RECORD_DATE_RE.findall(content))) >= 2
-
-
-def _source_is_in_project(source: str, project: str) -> bool:
-    """Return whether a search source belongs to exactly one project archive."""
-    normalized = source.replace("\\", "/")
-    if ".." in normalized.split("/"):
-        return False
-    return (
-        re.match(
-            rf"^(?:episodes|knowledge|procedures|facts)/projects/{re.escape(project)}/",
-            normalized,
-        )
-        is not None
-    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -480,255 +463,6 @@ class MemoryToolsMixin:
         "common_skills/": "shared_common_skills",
     }
 
-    def _record_memory_file_used(self: _MemoryToolsHost, rel: str) -> None:
-        """Best-effort explicit-use accounting for indexed memory files."""
-        collection = self._collection_for_memory_file(rel)
-        if collection is None:
-            return
-        try:
-            indexer = self._memory._get_indexer()
-            if indexer is None:
-                return
-            vector_store = indexer.vector_store
-            hits = vector_store.get_by_metadata(collection, {"source_file": rel}, limit=10_000)
-            if not hits:
-                return
-
-            from core.memory.rag.retriever import MemoryRetriever, RetrievalResult
-
-            rag_results = [
-                RetrievalResult(
-                    doc_id=hit.document.id,
-                    content=hit.document.content,
-                    score=hit.score,
-                    metadata=dict(hit.document.metadata),
-                    source_scores={},
-                )
-                for hit in hits
-            ]
-            retriever = MemoryRetriever(vector_store, indexer, self._anima_dir / "knowledge")
-            retriever.record_access(rag_results, self._current_anima_name(), kind="used")
-        except Exception:
-            logger.debug("Failed to record explicit memory use for %s", rel, exc_info=True)
-
-    def _collection_for_memory_file(self: _MemoryToolsHost, rel: str) -> str | None:
-        for prefix, template in self._USED_COLLECTION_PREFIXES.items():
-            if rel.startswith(prefix):
-                return template.format(anima=self._current_anima_name())
-        return None
-
-    def _current_anima_name(self: _MemoryToolsHost) -> str:
-        return str(getattr(self, "_anima_name", "") or self._anima_dir.name)
-
-    def _memory_source_is_denied(self: _MemoryToolsHost, source: str, denied_roots: tuple[Path, ...]) -> bool:
-        """Return whether a persisted search hit originated below an explicit deny root."""
-        return not memory_source_is_allowed(self._anima_dir, source, denied_roots)
-
-    def _update_longterm_bm25_source(self: _MemoryToolsHost, rel: str) -> None:
-        if not rel.startswith(("knowledge/", "episodes/", "procedures/")):
-            return
-        try:
-            from core.memory.retrieval.bm25 import update_longterm_bm25_source
-
-            update_longterm_bm25_source(self._anima_dir, rel)
-        except Exception:
-            logger.debug("Failed to update long-term BM25 index after memory write: %s", rel, exc_info=True)
-
-    def _anima_search_hint(self: _MemoryToolsHost, query: str) -> str | None:
-        """If query looks like a search for a registered Anima, return a redirect hint.
-
-        Checks all anima directories and config aliases so that queries like
-        'kanna', '環奈', 'kanna is alive?' all produce a helpful redirect to
-        ping_subordinate instead of silently returning empty results.
-        """
-        try:
-            animas_dir = self._anima_dir.parent
-            query_lower = query.lower()
-            matched_name: str | None = None
-
-            # Pass 1: check anima directory names
-            for d in sorted(animas_dir.iterdir()):
-                if not d.is_dir() or d.name == self._anima_name:
-                    continue
-                if not (d / IDENTITY_FILE).exists():
-                    continue
-                if d.name.lower() in query_lower:
-                    matched_name = d.name
-                    break
-
-            # Pass 2: check aliases from config
-            if matched_name is None:
-                try:
-                    from core.config import load_config
-
-                    config = load_config()
-                    for name, cfg in config.animas.items():
-                        if name == self._anima_name:
-                            continue
-                        for alias in cfg.aliases or []:
-                            if alias and alias.lower() in query_lower:
-                                matched_name = name
-                                break
-                        if matched_name:
-                            break
-                except Exception:
-                    logger.debug("handler_memory operation failed", exc_info=True)
-
-            if matched_name:
-                return (
-                    f"[重要] '{matched_name}' はメモリファイルではなく、"
-                    f"登録済みの Anima（AIエージェント）です。"
-                    f"メモリを検索しても '{matched_name}' の情報は見つかりません。\n"
-                    f"稼働状態を確認するには ping_subordinate(name='{matched_name}') を呼び出してください。"
-                )
-        except Exception:
-            logger.debug("handler_memory read failed", exc_info=True)
-        return None
-
-    def _handle_search_memory(self: _MemoryToolsHost, args: dict[str, Any]) -> str:
-        scope = args.get("scope", "all")
-        query = args.get("query", "")
-        offset = int(args.get("offset", 0))
-        project = args["project"] if "project" in args else getattr(self, "_default_project", None)
-        if project is not None and (not isinstance(project, str) or not _PROJECT_NAME_RE.fullmatch(project)):
-            return _error_result(
-                "InvalidArguments",
-                "project must contain only letters, numbers, underscores, or hyphens",
-            )
-        if scope == "code":
-            if not project:
-                return t("handler.code_search_requires_project")
-            from core.memory.retrieval.code_index import search_code
-
-            code_results = search_code(self._anima_dir, project, query, limit=offset + 10)
-            if isinstance(code_results, str):
-                return code_results
-            results = code_results[offset:]
-            return self._format_search_results(query, scope, offset, results)
-        time_range = args.get("time_range") or {}
-        if not isinstance(time_range, dict):
-            time_range = {}
-        time_start = time_range.get("after") if time_range else None
-        time_end = time_range.get("before") if time_range else None
-        if getattr(self, "_superuser", False):
-            denied_roots = ()
-        elif hasattr(self, "_load_permissions_config") and hasattr(self, "_resolved_file_deny_roots"):
-            config = self._load_permissions_config()
-            denied_roots = self._resolved_file_deny_roots(config)
-        else:
-            # Keep MemoryToolsMixin usable in isolation for compatibility.
-            anima_dir = getattr(self, "_anima_dir", None)
-            denied_roots = load_denied_roots(Path(anima_dir)) if anima_dir is not None else ()
-        if time_start is not None and not isinstance(time_start, str):
-            time_start = str(time_start)
-        if time_end is not None and not isinstance(time_end, str):
-            time_end = str(time_end)
-
-        # If the query seems to be about a registered Anima, redirect immediately.
-        anima_hint = self._anima_search_hint(query)
-
-        legacy_time_range: dict[str, str] = {}
-        if time_start is not None:
-            legacy_time_range["time_start"] = time_start
-        if time_end is not None:
-            legacy_time_range["time_end"] = time_end
-        results = self._memory.search_memory_text(
-            query,
-            scope=scope,
-            offset=offset,
-            context_window=getattr(self, "_context_window", _SEARCH_CONTEXT_BASE),
-            **legacy_time_range,
-        )
-        if denied_roots:
-            results = [
-                result
-                for result in results
-                if not self._memory_source_is_denied(str(result.get("source_file", "")), denied_roots)
-            ]
-        if project:
-            results = [
-                result for result in results if _source_is_in_project(str(result.get("source_file", "")), project)
-            ]
-        return self._format_search_results(query, scope, offset, results, anima_hint=anima_hint)
-
-    def _format_search_results(
-        self: _MemoryToolsHost,
-        query: str,
-        scope: str,
-        offset: int,
-        results: list[dict[str, Any]],
-        *,
-        anima_hint: str | None = None,
-    ) -> str:
-        logger.debug(
-            "search_memory query=%s scope=%s offset=%d results=%d",
-            query,
-            scope,
-            offset,
-            len(results),
-        )
-        if not results:
-            if offset > 0:
-                base = f"No more results for '{query}' at offset={offset}."
-            else:
-                base = f"No results for '{query}'"
-            if anima_hint:
-                return f"{base}\n\n{anima_hint}"
-            return base
-
-        scale = min(1.0, getattr(self, "_context_window", _SEARCH_CONTEXT_BASE) / _SEARCH_CONTEXT_BASE)
-        max_tokens = int(_SEARCH_MAX_TOKENS * scale)
-        max_lines = int(_SEARCH_MAX_LINES * scale)
-
-        search_method = results[0].get("search_method", "vector") if results else "vector"
-        header = f'Search results for "{query}" ({search_method}, {scope}, {offset + 1}-{offset + len(results)}):\n'
-        meta = getattr(self._memory, "last_search_meta", {}) or {}
-        if meta.get("low_confidence"):
-            header = header.strip() + " [low-confidence]\n"
-
-        output_parts: list[str] = [header]
-        total_tokens = len(header) // 4
-        total_lines = header.count("\n") + 1
-
-        for shown_count, r in enumerate(results):
-            source = r.get("source_file", "unknown")
-            score = r.get("score", 0.0)
-            chunk_idx = r.get("chunk_index", 0)
-            total_chunks = r.get("total_chunks", 1)
-            content = r.get("content", "")
-            metadata_line = format_result_metadata_line(r)
-            if r.get("last_scan"):
-                metadata_line = f"indexed: {r['last_scan']}"
-
-            entry_header = (
-                f"[{offset + shown_count + 1}] score={score:.2f} | {source} | chunk {chunk_idx + 1}/{total_chunks}"
-            )
-            if metadata_line:
-                entry = f"\n{entry_header}\n{metadata_line}\n{content}\n"
-            else:
-                entry = f"\n{entry_header}\n{content}\n"
-
-            entry_tokens = len(entry) // 4
-            entry_lines = entry.count("\n") + 1
-
-            if shown_count >= _SEARCH_MIN_RESULTS and (
-                total_tokens + entry_tokens > max_tokens or total_lines + entry_lines > max_lines
-            ):
-                output_parts.append("\n(truncated — output limit reached)")
-                break
-
-            output_parts.append(entry)
-            total_tokens += entry_tokens
-            total_lines += entry_lines
-
-        if len(results) >= 10:
-            output_parts.append(f"\nUse offset={offset + len(results)} to see next page.")
-
-        result = "".join(output_parts)
-        if anima_hint:
-            result = f"{anima_hint}\n\n{result}"
-        return result
-
     @staticmethod
     def _is_skill_path(rel: str) -> bool:
         """Return True if *rel* points to a skill or procedure file."""
@@ -985,7 +719,6 @@ class MemoryToolsMixin:
 
             # Record skill view event
             self._record_skill_view_if_applicable(rel)
-            self._record_memory_file_used(rel)
 
             content = path.read_text(encoding="utf-8") if path.is_file() else ""
             if soul_path is not None:
@@ -1342,7 +1075,6 @@ class MemoryToolsMixin:
             auto_frontmatter_applied=auto_frontmatter_applied,
             similar_hint=similar_hint,
         )
-        self._update_memory_write_indexes(request)
         return result
 
     def _record_memory_file_change(self: _MemoryToolsHost, request: _MemoryWriteRequest) -> None:
@@ -1432,46 +1164,6 @@ class MemoryToolsMixin:
                 result = f"{result}\n\n{t('handler.procedure_format_validation', msg=validation_msg)}"
         return result
 
-    def _update_memory_write_indexes(self: _MemoryToolsHost, request: _MemoryWriteRequest) -> None:
-        rel = request.rel
-        path = request.path
-        if rel.startswith(("skills/", "procedures/")) and rel.endswith(".md"):
-            indexer = self._memory._get_indexer()
-            if indexer:
-                memory_type = "skills" if rel.startswith("skills/") else "procedures"
-                try:
-                    indexer.index_file(path, memory_type=memory_type, force=True)
-                except Exception as exc:
-                    logger.warning("Failed to update RAG index for %s: %s", rel, exc)
-            self._update_longterm_bm25_source(rel)
-
-        if rel.startswith("knowledge/") and rel.endswith(".md"):
-            origin = request.write_origin
-            if not origin:
-                try:
-                    from core.memory.frontmatter import parse_frontmatter
-
-                    current_meta, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
-                    origin = str(current_meta.get("origin", ""))
-                except OSError:
-                    origin = ""
-
-            indexer = self._memory._get_indexer()
-            if indexer:
-                try:
-                    indexer.index_file(
-                        path,
-                        memory_type="knowledge",
-                        force=True,
-                        origin=origin or None,
-                    )
-                except Exception as exc:
-                    logger.warning("Failed to update RAG index for %s: %s", rel, exc)
-            self._update_longterm_bm25_source(rel)
-
-        if rel.startswith("episodes/") and rel.endswith(".md"):
-            self._update_longterm_bm25_source(rel)
-
     def _handle_archive_memory_file(self: _MemoryToolsHost, args: dict[str, Any]) -> str:
         """Archive a memory file by moving it to archive/superseded/."""
         import shutil
@@ -1508,7 +1200,7 @@ class MemoryToolsMixin:
             return _error_result(
                 "FileNotFound",
                 f"File not found: {rel}",
-                suggestion="Check the path with list_directory or search_memory",
+                suggestion="Check the path with Glob or Grep",
             )
 
         if not target.is_file():
@@ -1559,7 +1251,6 @@ class MemoryToolsMixin:
                 route="archive_memory_file",
                 reason=reason,
             )
-        self._update_longterm_bm25_source(rel)
 
         logger.info("archive_memory_file: %s -> %s (reason: %s)", rel, dest.name, reason)
 

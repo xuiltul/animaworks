@@ -29,7 +29,6 @@ def anima_dir(tmp_path: Path) -> Path:
 def memory() -> MagicMock:
     m = MagicMock()
     m.read_permissions.return_value = ""
-    m.search_memory_text.return_value = []
     return m
 
 
@@ -192,19 +191,8 @@ class TestHandleBackgroundExecution:
         memory: MagicMock,
         background_manager: BackgroundTaskManager,
     ):
-        """Memory tools (search_memory, etc.) are handled before the background
+        """Memory tools (read_memory_file, etc.) are handled before the background
         check and should work normally regardless of background_manager."""
-        memory.search_memory_text.return_value = [
-            {
-                "source_file": "knowledge/test.md",
-                "content": "found it",
-                "score": 0.9,
-                "chunk_index": 0,
-                "total_chunks": 1,
-                "memory_type": "knowledge",
-                "search_method": "vector",
-            },
-        ]
         handler = ToolHandler(
             anima_dir=anima_dir,
             memory=memory,
@@ -213,7 +201,9 @@ class TestHandleBackgroundExecution:
             background_manager=background_manager,
         )
 
-        result = handler.handle("search_memory", {"query": "test"})
+        (anima_dir / "knowledge").mkdir(exist_ok=True)
+        (anima_dir / "knowledge/test.md").write_text("found it")
+        result = handler.handle("read_memory_file", {"path": "knowledge/test.md"})
         assert "found it" in result
         # No background tasks should have been created
         assert background_manager.active_count() == 0

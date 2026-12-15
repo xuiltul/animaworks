@@ -223,7 +223,7 @@ def test_strip_tool_protocol_messages_flattens_history():
                 {
                     "id": "call_1",
                     "type": "function",
-                    "function": {"name": "search_memory", "arguments": "{}"},
+                    "function": {"name": "read_memory_file", "arguments": "{}"},
                 },
                 {
                     "id": "call_2",
@@ -233,17 +233,17 @@ def test_strip_tool_protocol_messages_flattens_history():
             ],
             "thinking_blocks": [{"type": "thinking", "thinking": "secret"}],
         },
-        {"role": "tool", "tool_call_id": "call_1", "name": "search_memory", "content": "result"},
+        {"role": "tool", "tool_call_id": "call_1", "name": "read_memory_file", "content": "result"},
         {"role": "tool", "tool_call_id": "call_2", "name": "read_file", "content": "file data"},
         {"role": "user", "content": "Provide the final answer."},
     ]
     flattened = strip_tool_protocol_messages(messages)
     assert flattened == [
-        {"role": "assistant", "content": "[Tools used: search_memory, read_file]"},
+        {"role": "assistant", "content": "[Tools used: read_memory_file, read_file]"},
         {
             "role": "user",
             "content": (
-                "[Result from search_memory]\nresult\n\n[Result from read_file]\nfile data\n\nProvide the final answer."
+                "[Result from read_memory_file]\nresult\n\n[Result from read_file]\nfile data\n\nProvide the final answer."
             ),
         },
     ]

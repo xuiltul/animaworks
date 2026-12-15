@@ -6,7 +6,6 @@ from core.execution._tool_summary import make_tool_detail_chunk, summarize_tool_
 
 
 class TestSummarizeToolArgs:
-
     def test_bash_truncates_command(self):
         cmd = "x" * 200
         result = summarize_tool_args("Bash", {"command": cmd})
@@ -42,9 +41,13 @@ class TestSummarizeToolArgs:
         assert summarize_tool_args("send_message", {"to": "alice"}) == "→ alice"
 
     def test_delegate_task(self):
-        result = summarize_tool_args("delegate_task", {
-            "name": "bob", "instruction": "do stuff",
-        })
+        result = summarize_tool_args(
+            "delegate_task",
+            {
+                "name": "bob",
+                "instruction": "do stuff",
+            },
+        )
         assert result == "→ bob: do stuff"
 
     def test_web_search(self):
@@ -55,9 +58,6 @@ class TestSummarizeToolArgs:
 
     def test_create_skill(self):
         assert summarize_tool_args("create_skill", {"skill_name": "greet"}) == "greet"
-
-    def test_search_memory(self):
-        assert summarize_tool_args("search_memory", {"query": "hello"}) == "hello"
 
     def test_save_memory(self):
         assert summarize_tool_args("save_memory", {"category": "episodes"}) == "episodes"
@@ -118,7 +118,6 @@ class TestSummarizeToolArgs:
 
 
 class TestMakeToolDetailChunk:
-
     def test_returns_chunk_for_known_tool(self):
         chunk = make_tool_detail_chunk("Read", "tool_1", {"file_path": "/x.py"})
         assert chunk is not None

@@ -259,9 +259,9 @@ class TestToolRecordExtraction:
         assert "test" in record.input_summary
 
     def test_mcp_aw_prefix_stripped(self, executor):
-        evt = {"tool_name": "mcp_aw_search_memory", "tool_id": "t2", "parameters": {}}
+        evt = {"tool_name": "mcp_aw_read_memory_file", "tool_id": "t2", "parameters": {}}
         record = executor._extract_tool_record(evt)
-        assert record.tool_name == "search_memory"
+        assert record.tool_name == "read_memory_file"
 
     def test_with_result_event(self, executor):
         tool_evt = {"tool_name": "read_file", "tool_id": "t3", "parameters": {"path": "/tmp/x"}}
@@ -359,7 +359,7 @@ class TestExecute:
             {"type": "init", "session_id": "s2", "model": "gemini-2.5-pro", "timestamp": "2026-03-20T00:00:00Z"},
             {
                 "type": "tool_use",
-                "tool_name": "mcp_aw_search_memory",
+                "tool_name": "mcp_aw_read_memory_file",
                 "tool_id": "t1",
                 "parameters": {"query": "hello"},
                 "timestamp": "2026-03-20T00:00:01Z",
@@ -389,7 +389,7 @@ class TestExecute:
             result = await executor.execute(prompt="search")
 
         assert len(result.tool_call_records) == 1
-        assert result.tool_call_records[0].tool_name == "search_memory"
+        assert result.tool_call_records[0].tool_name == "read_memory_file"
         assert result.tool_call_records[0].result_summary == "found: greeting memory"
         assert result.text == "I found it!"
 

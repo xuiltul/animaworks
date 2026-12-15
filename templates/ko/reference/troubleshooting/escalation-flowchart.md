@@ -38,15 +38,15 @@
 
 1. **기억 검색**
    ```
-   search_memory(query="問題に関連するキーワード", scope="all")
+   Grep(pattern="問題に関連するキーワード")
    ```
    - 과거에 같은 문제를 경험했는지 확인
    - 절차서(procedures/）에 대처 방법이 있는지 확인
-   - **방금 한 일을 떠올리고 싶다면**(최근 도구 결과·메일 본문·검색 결과 등) `scope="activity_log"`를 시도한다. `scope="all"`에서도 activity_log는 BM25 경유로 RRF 병합되지만, 명시적으로 activity_log로 좁히면 노이즈가 줄기 쉽다
+   - `activity_log/` → `Grep` / `rg`
 
 2. **공유 지식 검색**
    ```
-   search_memory(query="問題に関連するキーワード", scope="common_knowledge")
+   Grep(pattern="問題に関連するキーワード", path="common_knowledge/")
    ```
    - `troubleshooting/common-issues.md`에 해당하는 문제가 있는지 확인
 

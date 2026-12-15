@@ -90,7 +90,6 @@ def handler(tmp_path: Path) -> ToolHandler:
     (messenger.shared_dir / "channels").mkdir(parents=True)
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     return ToolHandler(anima_dir=anima_dir, memory=memory, messenger=messenger, tool_registry=[])
 
 
