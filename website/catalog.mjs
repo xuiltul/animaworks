@@ -23,7 +23,7 @@ export const groups = [
   ],
   [
     ['運用と安全', 'Operations and safety', '운영과 보안'],
-    'operations/index operations/recovery security enclave operations/configuration operations/dev-team operations/company operations/gpu operations/slim-runtime-migration',
+    'operations/index operations/recovery security enclave operations/configuration operations/dev-team operations/company operations/slim-runtime-migration',
   ],
   [
     ['リファレンス', 'Reference', '참조'],

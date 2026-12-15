@@ -55,7 +55,6 @@ def test_librarian_template_configuration(tmp_path: Path, locale: str) -> None:
     assert status == {
         "enabled": True,
         "heartbeat_enabled": False,
-        "consolidation_enabled": True,
         "role": "general",
         "speciality": "librarian",
     }
