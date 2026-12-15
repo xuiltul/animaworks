@@ -317,22 +317,6 @@ async def test_weekly_consolidation_self_turn_uses_the_anima_model_config(anima_
 
 
 @pytest.mark.asyncio
-async def test_background_review_runs_on_own_model_with_sdk_fallback(anima_dir: Path) -> None:
-    from core.memory.maintenance.background_review import _run_model
-
-    memory = MagicMock()
-    memory.read_model_config.return_value = ModelConfig(model="claude-opus-5-5", credential="anthropic")
-    completion = AsyncMock(return_value="[]")
-    with patch("core.llm.oneshot.one_shot_completion", completion):
-        raw, model = await _run_model("prompt", anima_dir, memory, _config())
-
-    assert (raw, model) == ("[]", "claude-opus-5-5")
-    assert completion.await_args.kwargs["model"] == "claude-opus-5-5"
-    assert completion.await_args.kwargs["credential"] == "anthropic"
-    assert completion.await_args.kwargs["allow_agent_sdk_fallback"] is True
-
-
-@pytest.mark.asyncio
 async def test_helper_one_shot_does_not_retry_with_legacy_helper(anima_dir: Path) -> None:
     from core.llm.helper_completion import one_shot_helper_completion
 

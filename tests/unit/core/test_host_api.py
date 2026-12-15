@@ -34,11 +34,11 @@ def test_host_api_keep_alive_client_inherits_auth(monkeypatch) -> None:
     host = HostAPIClient()
 
     with patch("httpx.Client") as client_factory:
-        client = host.http_client(base_url="http://root.test/api/internal/vector", timeout=12.0)
+        client = host.http_client(base_url="http://root.test/api/internal/company", timeout=12.0)
 
     assert client is client_factory.return_value
     client_factory.assert_called_once_with(
-        base_url="http://root.test/api/internal/vector",
+        base_url="http://root.test/api/internal/company",
         timeout=12.0,
         headers={"X-AnimaWorks-Internal-Auth": "alice.per-anima-token"},
     )

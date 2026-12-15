@@ -8,7 +8,6 @@ from typing import Any
 _EXPORTS = {
     "AnimaModelConfig": "core.config.schemas",
     "AnimaWorksConfig": "core.config.schemas",
-    "BackgroundReviewConfig": "core.config.schemas",
     "CredentialConfig": "core.config.schemas",
     "HelperModelFallback": "core.config.schemas",
     "HelperModelRole": "core.config.schemas",

@@ -9,8 +9,7 @@ and that marker files are read/written correctly.
 
 from __future__ import annotations
 
-import json
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -56,64 +55,3 @@ class TestMarkerHelpers:
         d = _marker_dir(tmp_path / "data")
         assert d.exists()
         assert d.name == "run"
-
-
-# ── Catch-up detection logic ────────────────────────────────────────
-
-
-class TestCatchupDetection:
-    """Test the time-delta thresholds used in _catchup_missed_jobs."""
-
-    def test_daily_missed_when_marker_old(self, tmp_path: Path) -> None:
-        marker = tmp_path / "last_daily_consolidation"
-        _write_marker(marker, datetime.now(_TEST_TZ) - timedelta(hours=40))
-        last = _read_marker(marker)
-        assert last is not None
-        assert (datetime.now(_TEST_TZ) - last) > timedelta(hours=36)
-
-    def test_daily_not_missed_when_recent(self, tmp_path: Path) -> None:
-        marker = tmp_path / "last_daily_consolidation"
-        _write_marker(marker, datetime.now(_TEST_TZ) - timedelta(hours=10))
-        last = _read_marker(marker)
-        assert last is not None
-        assert (datetime.now(_TEST_TZ) - last) <= timedelta(hours=36)
-
-    def test_weekly_missed_when_marker_old(self, tmp_path: Path) -> None:
-        marker = tmp_path / "last_weekly_integration"
-        _write_marker(marker, datetime.now(_TEST_TZ) - timedelta(days=10))
-        last = _read_marker(marker)
-        assert last is not None
-        assert (datetime.now(_TEST_TZ) - last) > timedelta(days=9)
-
-    def test_weekly_not_missed_when_recent(self, tmp_path: Path) -> None:
-        marker = tmp_path / "last_weekly_integration"
-        _write_marker(marker, datetime.now(_TEST_TZ) - timedelta(days=5))
-        last = _read_marker(marker)
-        assert last is not None
-        assert (datetime.now(_TEST_TZ) - last) <= timedelta(days=9)
-
-
-# ── Catch-up execution ──────────────────────────────────────────────
-
-
-def _make_supervisor(tmp_path: Path):
-    from server.supervisor.manager import ProcessSupervisor
-
-    animas_dir = tmp_path / "animas"
-    animas_dir.mkdir(parents=True, exist_ok=True)
-    shared_dir = tmp_path / "shared"
-    shared_dir.mkdir(parents=True, exist_ok=True)
-    run_dir = tmp_path / "run"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    return ProcessSupervisor(
-        animas_dir=animas_dir,
-        shared_dir=shared_dir,
-        run_dir=run_dir,
-    )
-
-
-def _create_anima_dir(animas_dir: Path, name: str, *, enabled: bool = True) -> None:
-    d = animas_dir / name
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "IDENTITY.md").write_text(f"# {name}", encoding="utf-8")
-    (d / "status.json").write_text(json.dumps({"enabled": enabled}), encoding="utf-8")

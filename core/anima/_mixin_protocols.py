@@ -20,7 +20,6 @@ class _MessagingHost(Protocol):
     _notify_lock_released: Any
     _resolve_chat_external_recipient: Any
     _send_chat_reply_via_resolved: Any
-    _session_compactor: Any
     _status_slots: Any
     _sync_interactive_bootstrap_state: Any
     _task_slots: Any
@@ -107,7 +106,6 @@ class _LifecycleHost(Protocol):
     _mark_busy_start: Any
     _notify_lock_released: Any
     _resolve_background_config: Any
-    _run_autonomous_skill_learning: Any
     _run_daily_consolidation: Any
     _run_heartbeat_agent_session: Any
     _run_weekly_consolidation: Any

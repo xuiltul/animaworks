@@ -36,7 +36,7 @@
 | [記憶システム](memory/index.md) | 記憶の設計、ディレクトリ、frontmatter。 |
 | [自動想起](memory/priming.md) | 実行時に記憶をコンテキストへ取り込む方式。 |
 | [意図的想起と検索](memory/retrieval.md) | ファイルの探索、原文確認、アクセス権限。 |
-| [統合と見直し](memory/consolidation.md) | 日次・週次処理、記憶の見直し、手続き記憶。 |
+| [統合と見直し](memory/consolidation.md) | 必要時の記憶の見直し、手続き記憶。 |
 | [アクティビティログ](memory/activity-log.md) | JSONL の活動記録とストリーミング時の復旧記録。 |
 | [セキュリティ](security.md) | 権限境界、保護、セキュリティ運用。 |
 | [Enclave](enclave.md) | 隔離ランタイムの構築、データ参照、点検と監査。 |

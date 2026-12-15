@@ -176,8 +176,8 @@ class TestLifespan:
             patch("core.org.org_sync.sync_org_structure"),
             patch("core.org.org_sync.detect_orphan_animas"),
             patch("server.app._reconcile_assets_at_startup", new_callable=AsyncMock),
-            patch("server.app._run_model_warmup", new_callable=AsyncMock),
             patch("server.app._startup_animas_background", new=fake_startup_animas),
+            patch("server.routes.voice._get_stt") as get_stt,
             patch("core.config.global_permissions.GlobalPermissionsCache.get") as mock_gp,
             patch("core.config.helper_models.validate_helper_model_credentials") as validate_helper_credentials,
         ):
@@ -188,6 +188,8 @@ class TestLifespan:
                 validate_helper_credentials.assert_called_once_with(mock_app.state.animas_dir)
                 scheduled_ids = {call.kwargs.get("id") for call in mock_scheduler.add_job.call_args_list}
                 assert "asset_reconciliation" not in scheduled_ids
+                assert "claude_auto_update" not in scheduled_ids
+                get_stt.assert_not_called()
 
         mock_supervisor.shutdown_all.assert_awaited_once()
 

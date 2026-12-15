@@ -58,7 +58,6 @@ AnimaWorks의 통합 설정 파일은 `~/.animaworks/config.json`에 배치된�
     "aoi": { "supervisor": null, "speciality": null },
     "taro": { "supervisor": "aoi", "speciality": null }
   },
-  "consolidation": { "daily_enabled": true, "daily_time": "02:00" },
   "priming": { "max_tokens": 2000 },
   "image_gen": {}
 }
@@ -94,7 +93,6 @@ AnimaWorks의 통합 설정 파일은 `~/.animaworks/config.json`에 배치된�
 | `speciality` | `str | None` | None |  |
 | `model` | `str | None` | None |  |
 | `heartbeat_enabled` | `bool | None` | None |  |
-| `background_review_enabled` | `bool | None` | None |  |
 | `token_budget_monthly` | `int | None` | None |  |
 | `aliases` | `list[str]` | `[]` |  |
 
@@ -125,7 +123,6 @@ AnimaWorks의 통합 설정 파일은 `~/.animaworks/config.json`에 배치된�
 | `thinking_effort` | `str | None` | None |  |
 | `mode_s_auth` | `str | None` | None |  |
 | `default_workspace` | `str` | `""` |  |
-| `consolidation_enabled` | `bool` | `True` |  |
 | `heartbeat_enabled` | `bool` | `True` |  |
 | `token_budget_monthly` | `int | None` | None |  |
 
@@ -145,7 +142,6 @@ AnimaWorks의 통합 설정 파일은 `~/.animaworks/config.json`에 배치된�
 | `animas` | Anima별 설정 오버라이드 |
 | `consolidation` | 기억 통합 설정 |
 | `helper_models` |  |
-| `background_review` |  |
 | `gpu` |  |
 | `memory` |  |
 | `skills` |  |

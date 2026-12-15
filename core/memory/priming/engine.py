@@ -34,8 +34,8 @@ logger = logging.getLogger("animaworks.priming")
 _BUDGET_SENDER_PROFILE = 400
 _BUDGET_PENDING_TASKS = 500
 _BUDGET_RECENT_OUTBOUND = 250
-# Triggers where the pending task queue is relevant context.
-PENDING_TASK_TRIGGERS = frozenset({"chat", "heartbeat", "inbox", "cron"})
+# Heartbeat handles overflow and task results alongside its own queue snapshot.
+PENDING_TASK_TRIGGERS = frozenset({"heartbeat"})
 # The sender profile is only loaded for a human chat conversation.
 SENDER_PROFILE_TRIGGERS = frozenset({"chat"})
 
@@ -44,7 +44,7 @@ class PrimingEngine:
     """Event-scoped priming engine (no automatic semantic search).
 
     A. Sender profile (direct file read; human chat only)
-    E. Pending tasks (persistent task queue summary; relevant triggers only)
+    E. Overflow and task results (Heartbeat only)
     Recent outbound + pending human notifications (safeguards)
     """
 
@@ -114,16 +114,20 @@ class PrimingEngine:
         Pending human notifications are retained independently of the budget.
         """
         token_budget = _DEFAULT_MAX_PRIMING_TOKENS if max_tokens is None else max_tokens
-        calls: list[tuple[str, object]] = [
-            ("outbound", self._collect_recent_outbound()),
-            ("pending_human_notifications", self._collect_pending_human_notifications(channel=channel)),
-        ]
+        calls: list[tuple[str, object]] = []
+        if channel in _outbound.HUMAN_NOTIFICATION_CHANNELS:
+            calls.append(("pending_human_notifications", self._collect_pending_human_notifications(channel=channel)))
+        if channel in {"heartbeat", "inbox"}:
+            calls.append(("outbound", self._collect_recent_outbound()))
         if channel in SENDER_PROFILE_TRIGGERS and self._is_human_sender(sender_name):
             calls.append(("A", self._channel_a_sender_profile(sender_name)))
         if channel in PENDING_TASK_TRIGGERS:
             # Heartbeat already builds its queue and digest from one snapshot.
             # Keep result and overflow notices on that channel.
-            calls.append(("E", self._channel_e_pending_tasks(include_queue=channel != "heartbeat")))
+            calls.append(("E", self._channel_e_pending_tasks(include_queue=False)))
+
+        if not calls:
+            return PrimingResult()
 
         values = await asyncio.gather(
             *(self._run_priming_channel(name, coro) for name, coro in calls),

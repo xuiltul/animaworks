@@ -47,7 +47,6 @@ class AnimaModelConfig(BaseModel):
     speciality: str | None = None
     model: str | None = None
     heartbeat_enabled: bool | None = None
-    background_review_enabled: bool | None = None
     token_budget_monthly: int | None = None
     aliases: list[str] = []
     """Alternative names (e.g. Japanese) that resolve to this anima's canonical name."""
@@ -84,7 +83,6 @@ class AnimaDefaults(BaseModel):
     thinking_effort: str | None = None  # "low"/"medium"/"high"/"max" (default: "high")
     mode_s_auth: str | None = None  # Mode S auth: "max"|"api"|"bedrock"|"vertex"|None(=max)
     default_workspace: str = ""
-    consolidation_enabled: bool = True
     heartbeat_enabled: bool = True  # 既定true。falseで定期heartbeatのみ無効化。メッセージ起因HB・cronは影響なし
     token_budget_monthly: int | None = None  # None = monthly token usage is unlimited
 
@@ -155,31 +153,16 @@ class PromptConfig(BaseModel):
 
 
 class PrimingConfig(BaseModel):
-    """Configuration for priming layer (automatic memory retrieval)."""
+    """Limits for event-specific context."""
 
     max_tokens: int = Field(default=2000, ge=200)
     channel_timeout_seconds: float = Field(default=60.0, ge=0.1)
 
 
-class BackgroundReviewConfig(BaseModel):
-    """Limits for asynchronous post-session memory review."""
-
-    enabled: bool = True
-    chat_every_user_turns: int = Field(default=10, ge=1)
-    min_interval_minutes: int = Field(default=10, ge=0)
-    max_per_day: int = Field(default=24, ge=1)
-    max_input_bytes: int = Field(default=60 * 1024, ge=2048)
-    max_writes: int = Field(default=3, ge=0)
-    peer_profile_max_chars: int = Field(default=1500, ge=1)
-
-
 class ConsolidationConfig(BaseModel):
     """Configuration for memory consolidation processes."""
 
-    daily_enabled: bool = True
     curator_auto_apply_enabled: bool = False
-    daily_time: str = "02:00"  # Format: HH:MM
-    min_episodes_threshold: int = 1
     llm_model: str = DEFAULT_CONSOLIDATION_MODEL
     llm_credential: str = ""
     episode_summary_max_input_bytes: int = Field(
@@ -201,19 +184,6 @@ class ConsolidationConfig(BaseModel):
         default=True,
         description="Exclude 'did nothing' cron executions from daily episode-summary input.",
     )
-    ipc_timeout_base_seconds: int = Field(default=1800, ge=60)
-    ipc_timeout_per_activity_entry_seconds: float = Field(default=4.0, ge=0.0)
-    ipc_timeout_per_episode_seconds: float = Field(default=120.0, ge=0.0)
-    ipc_timeout_max_seconds: int = Field(default=7200, ge=60)
-    weekly_ipc_timeout_seconds: int = Field(default=3600, ge=60)
-    max_concurrent_animas: int = Field(
-        default=3,
-        description="Maximum number of Anima daily/weekly consolidations to run concurrently.",
-    )
-    weekly_enabled: bool = False
-    weekly_time: str = "sun:03:00"  # Format: day:HH:MM
-    inactivity_skip_enabled: bool = True
-    inactivity_days: int = Field(default=7, ge=1)
     episode_summary_input_profile: Literal["full", "compact"] = "compact"
     episode_summary_cron_digest_min_runs: int = Field(default=6, ge=1)
     episode_summary_cron_digest_max_notable_runs: int = Field(default=5, ge=0)
@@ -567,7 +537,7 @@ class MCPConfig(BaseModel):
 
     # Limit the advertised aw MCP tool set by trigger: interactive triggers
     # (chat / inbox / cron / task) skip the skill-management tools, while
-    # heartbeat / consolidation still receive the full set.  Set False to
+    # explicit consolidation runs still receive the full set.  Set False to
     # always expose every tool (previous behaviour).
     trigger_scoped_tools: bool = True
 
@@ -898,12 +868,6 @@ class HeartbeatConfig(BaseModel):
             "delegate_task already writes the pending descriptor for the target; "
             "the DM only wakes an extra inbox run. Set false to skip it."
         ),
-    )
-    idle_compaction_minutes: float = Field(
-        default=10.0,
-        ge=1.0,
-        le=120.0,
-        description="Minutes after last stream end to trigger idle auto-compaction",
     )
     resolved_interaction_reminder_hours: int = Field(
         default=48,
@@ -1338,7 +1302,6 @@ class AnimaWorksConfig(BaseModel):
         default_factory=HelperModelsConfig,
         description="Resolved model, credential, fallbacks, and one-shot policy for each helper role.",
     )
-    background_review: BackgroundReviewConfig = BackgroundReviewConfig()
     skills: SkillsConfig = SkillsConfig()
     chatwork_tool: ChatworkToolConfig = ChatworkToolConfig()
     prompt: PromptConfig = PromptConfig()
@@ -1390,7 +1353,6 @@ __all__ = [
     "AnimaDefaults",
     "AnimaModelConfig",
     "AnimaWorksConfig",
-    "BackgroundReviewConfig",
     "BackgroundTaskConfig",
     "BackgroundToolConfig",
     "CLIConfig",

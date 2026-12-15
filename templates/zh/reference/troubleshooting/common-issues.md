@@ -368,7 +368,7 @@ send_message(
 | light | **≥ 16_000 且 < 32_000**  仅基本上下文 |
 | minimal | **< 16_000**  仅基本上下文 |
 
-与人聊天时读取发送者资料。聊天、Inbox、Heartbeat 和 Cron 会收到未完成任务。近期发送记录用于避免重复联系。尚未发给人的通知单独处理。
+聊天会读取用户资料，Inbox 和 Heartbeat 会读取近期发送记录。用户通知发送到聊天和 Heartbeat。Heartbeat 包含任务列表，其他情况下按需使用 list_tasks。
 
 **2. 系统提示词本体的收缩** — `core/agent/priming.py` `_fit_prompt_to_context_window`: 当系统＋用户的估算 token + 工具 schema overhead 超过 **上下文窗口的约 80%** 时，将 `build_system_prompt` 按 **系统预算 75% → 50% → 25%** 逐步缩小并重新构建。在 **25% 以下的阶段**，会先将 **Priming 块和面向人类的通知块清空**后再应用。若仍无法容纳，则对系统提示词进行**按字节的硬截断**。
 

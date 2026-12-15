@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/architecture/index.md -->
-<!-- i18n: source-sha256=fbd7cf225014edb4654f1a16173201b060215e3b07e5f46dd1d4ee9d520b329c generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=43219e024ac12e5a5ed152168ce736bc1b6706d267ddba121c219d564d64a95b generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > 확인한 커밋: d6bad2fc4
 
@@ -14,12 +14,10 @@ flowchart TD
     Supervisor <-->|IPC: Unix socket / loopback TCP| Root[Anima root process]
     Root --> Scheduler[Scheduler / inbox dispatch]
     Root -->|IPC v2| Runner[Isolated task runner]
-    Runner -->|HTTP service URLs| Memory[Memory and vector services]
-    Root --> Memory
+    Runner --> Store
     Root --> Store[(Anima memory store)]
     Runner --> Engine[Execution layer]
     Engine --> Engines[Claude / Codex / Grok / Cursor / Gemini / Antigravity / LiteLLM]
-    Memory --> Store
     Runner --> Tasks[(Shared TaskStore)]
     Server --> Tasks
 ```

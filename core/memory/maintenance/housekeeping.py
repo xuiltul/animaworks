@@ -26,7 +26,6 @@ from typing import Any, Literal
 
 from core.config.models import HousekeepingConfig, InboxConfig
 from core.i18n import t
-from core.platform.atomic_io import atomic_write_text
 from core.platform.locks import acquire_file_lock, release_file_lock
 from core.platform.scratch import remove_scratch_entry
 from core.time_utils import now_local, today_local
@@ -102,7 +101,6 @@ _HOUSEKEEPING_RULES = (
     _rule("archive_superseded", "*/archive/superseded/*", "delete_old_files", "archive_superseded_retention_days", age_mode="archive", files_only=True, error_label="archived file", success_log="Archive/superseded cleanup: deleted %d files"),
     _rule("archive_versions", "*/archive/versions/*", "archive_versions", "archive_versions_keep_per_file"),
     _rule("shared_inbox", "*/{pending,processed,expired,quarantine}/*", "shared_inbox", "ttl_hours", "expired_retention_days", "processed_retention_days", "quarantine_retention_days", root="data", path="shared/inbox", config_section="inbox"),
-    _rule("skill_curator", "*/state/skill_curator/report-<today>.json", "skill_curator"),
 )
 # fmt: on
 
@@ -233,42 +231,6 @@ def _delete_old_files(
 
 
 # ── Sub-functions ───────────────────────────────────────────────
-
-
-def _run_skill_curator_reports(animas_dir: Path) -> dict[str, Any]:
-    """Generate daily deterministic Skill Curator reports for all Animas."""
-    if not animas_dir.is_dir():
-        return {"skipped": True}
-    generated = 0
-    for anima_dir in sorted(p for p in animas_dir.iterdir() if p.is_dir()):
-        try:
-            from core.paths import get_common_skills_dir
-            from core.skills.curator import SkillCurator
-            from core.skills.index import SkillIndex
-
-            index = SkillIndex(
-                anima_dir / "skills",
-                get_common_skills_dir(),
-                anima_dir / "procedures",
-                anima_dir=anima_dir,
-            )
-            index.build_index()
-            report = SkillCurator(anima_dir, common_skills_dir=get_common_skills_dir()).generate_report(
-                index.search("", include_blocked=True)
-            )
-            report_dir = anima_dir / "state" / "skill_curator"
-            report_dir.mkdir(parents=True, exist_ok=True)
-            report_path = report_dir / f"report-{today_local().isoformat()}.json"
-            import json
-
-            atomic_write_text(
-                report_path,
-                json.dumps(report, ensure_ascii=False, indent=2, default=str),
-            )
-            generated += 1
-        except Exception:
-            logger.debug("Skill Curator report failed for %s", anima_dir, exc_info=True)
-    return {"generated_reports": generated}
 
 
 def _rotate_prompt_logs_all(
@@ -1899,5 +1861,4 @@ _HOUSEKEEPING_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {
     "suppressed_messages": _rotate_suppressed_message_logs,
     "archive_versions": _prune_archive_versions,
     "shared_inbox": _cleanup_shared_inbox,
-    "skill_curator": _run_skill_curator_reports,
 }

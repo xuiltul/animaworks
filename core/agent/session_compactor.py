@@ -5,21 +5,13 @@
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
 
-"""Per-Anima × per-thread_id idle compaction timer management.
-
-Manages compaction timers using asyncio.Handle (via loop.call_later).
-When a session goes idle for ``idle_minutes``, mode-specific compaction
-runs (SDK compact, conversation compress, shortterm save, etc.).
-"""
+"""Manual session compaction and context-limit handoff."""
 
 from __future__ import annotations
 
 import asyncio
-import contextvars
 import inspect
 import logging
-from collections.abc import Callable
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -42,201 +34,12 @@ _TOOL_EVENT_TYPES = frozenset({"tool_use", "tool_result"})
 # Activity ``ctx`` labels a chat-session tool may carry ("" = mode without ctx).
 _CHAT_TOOL_CONTEXTS = frozenset({"chat", ""})
 
-# LRU limit for _timers (same as conversation_locks).
-_MAX_TIMERS = 20
-_SWEEP_INTERVAL_SEC = 60.0
-
-
-def _already_swept(swept_at: str, updated: datetime) -> bool:
-    """True when the sweep already handled this exact measurement."""
-    if not swept_at:
-        return False
-    try:
-        marked = datetime.fromisoformat(swept_at)
-    except ValueError:
-        return False
-    if marked.tzinfo is None:
-        marked = marked.replace(tzinfo=UTC)
-    return marked >= updated
-
-
-# ── SessionCompactor ──────────────────────────────────────────
-
-
-class SessionCompactor:
-    """Anima別 × thread_id別のアイドルコンパクションタイマー管理。"""
-
-    def __init__(self, idle_minutes: float = 10.0) -> None:
-        """Initialize compactor with idle threshold in minutes.
-
-        Args:
-            idle_minutes: Minutes of inactivity before compaction runs.
-        """
-        self._idle_minutes = idle_minutes
-        # key: (anima_name, thread_id) → asyncio.Handle
-        self._timers: dict[tuple[str, str], asyncio.Handle] = {}
-        self._sweep_task: asyncio.Task[None] | None = None
-        self._sweep_anima: DigitalAnima | None = None
-
-    def schedule(
-        self,
-        anima_name: str,
-        thread_id: str,
-        callback: Callable[[], None],
-    ) -> None:
-        """Schedule a compaction timer (cancel existing if any, then reschedule).
-
-        Args:
-            anima_name: Anima name.
-            thread_id: Thread/conversation ID.
-            callback: Sync callable invoked when timer fires (e.g. schedules
-                asyncio.create_task(run_idle_compaction(...))).
-        """
-        key = (anima_name, thread_id)
-        if key in self._timers:
-            self._timers[key].cancel()
-            del self._timers[key]
-            logger.info("SessionCompactor rescheduled: %s (%.1f min)", key, self._idle_minutes)
-        else:
-            logger.info("SessionCompactor scheduled: %s (%.1f min)", key, self._idle_minutes)
-
-        while len(self._timers) >= _MAX_TIMERS:
-            oldest = next(iter(self._timers))
-            h = self._timers.pop(oldest)
-            h.cancel()
-            logger.debug("SessionCompactor LRU evict: %s", oldest)
-
-        loop = asyncio.get_running_loop()
-        # Detach from the scheduling cycle's context: this timer fires minutes
-        # after the cycle ends, so inheriting its cycle_id would misattribute
-        # the idle-compaction logs to an unrelated, long-finished cycle. A fresh
-        # empty Context makes the fired work log as cycle-less (cycle_id "-").
-        handle = loop.call_later(
-            self._idle_minutes * 60,
-            self._fire,
-            key,
-            callback,
-            context=contextvars.Context(),
-        )
-        self._timers[key] = handle
-
-    def _fire(self, key: tuple[str, str], callback: Callable[[], None]) -> None:
-        """Invoked when timer fires; removes handle and invokes callback."""
-        self._timers.pop(key, None)
-        logger.info("SessionCompactor timer fired: %s", key)
-        try:
-            callback()
-        except Exception:
-            logger.exception("SessionCompactor callback failed for %s", key)
-
-    def cancel(self, anima_name: str, thread_id: str) -> None:
-        """Cancel the timer for the given anima and thread."""
-        key = (anima_name, thread_id)
-        if key in self._timers:
-            self._timers[key].cancel()
-            del self._timers[key]
-            logger.info("SessionCompactor cancelled: %s", key)
-
-    def start(self, anima: DigitalAnima) -> None:
-        """Start the persistent sweep that does not depend on call_later."""
-        if self._sweep_task is not None and not self._sweep_task.done():
-            return
-        self._sweep_anima = anima
-        self._sweep_task = asyncio.create_task(
-            self._sweep_loop(),
-            name=f"session-compaction-sweep-{anima.name}",
-        )
-        logger.info("SessionCompactor sweep started: %s", anima.name)
-
-    async def _sweep_once(self, anima: DigitalAnima | None = None) -> None:
-        """Compact every stale persisted chat session found on disk."""
-        target = anima or self._sweep_anima
-        if target is None:
-            return
-        from core.execution.engines.claude._sdk_session import load_session_state, mark_session_swept_async
-
-        state_dir = target.anima_dir / "state"
-        prefix = "current_session_chat"
-        try:
-            paths = tuple(state_dir.glob(f"{prefix}*.json"))
-        except OSError:
-            logger.exception("SessionCompactor sweep could not list %s", state_dir)
-            return
-        now = datetime.now(UTC)
-        for path in paths:
-            stem = path.stem
-            if stem == prefix:
-                thread_id = "default"
-            elif stem.startswith(f"{prefix}_"):
-                thread_id = stem[len(prefix) + 1 :]
-            else:
-                continue
-            try:
-                state = load_session_state(target.anima_dir, "chat", thread_id)
-                if state is None or not state.session_id:
-                    continue
-                updated = datetime.fromisoformat(state.updated_at)
-                if updated.tzinfo is None:
-                    updated = updated.replace(tzinfo=UTC)
-                if (now - updated).total_seconds() < self._idle_minutes * 60:
-                    continue
-                if _already_swept(state.swept_at, updated):
-                    continue
-                logger.info(
-                    "SessionCompactor sweep firing: anima=%s thread=%s idle=%.1f min",
-                    target.name,
-                    thread_id,
-                    (now - updated).total_seconds() / 60,
-                )
-                await run_idle_compaction(target, thread_id)
-                # Only Mode S deletes the state file. For every other mode the
-                # file survives with the same ``updated_at``, so without this
-                # marker the sweep would recompact it on every tick.
-                await mark_session_swept_async(target.anima_dir, "chat", thread_id)
-            except Exception:
-                logger.exception(
-                    "SessionCompactor sweep failed for %s/%s; continuing",
-                    target.name,
-                    thread_id,
-                )
-
-    async def _sweep_loop(self) -> None:
-        """Run periodic disk-backed session checks until cancelled."""
-        while True:
-            try:
-                await asyncio.sleep(_SWEEP_INTERVAL_SEC)
-                await self._sweep_once()
-            except asyncio.CancelledError:
-                raise
-            except Exception:
-                logger.exception("SessionCompactor sweep loop failed; continuing")
-
-    def cancel_all_for_anima(self, anima_name: str) -> None:
-        """Cancel all timers for an anima (e.g. on anima stop)."""
-        to_remove = [k for k in self._timers if k[0] == anima_name]
-        for key in to_remove:
-            self._timers[key].cancel()
-            del self._timers[key]
-
-    def shutdown(self) -> None:
-        """Cancel all timers and the disk-backed sweep."""
-        for handle in self._timers.values():
-            handle.cancel()
-        self._timers.clear()
-        if self._sweep_task is not None:
-            self._sweep_task.cancel()
-            self._sweep_task = None
-        self._sweep_anima = None
-
-
-# ── Activity-log based context extraction ─────────────────────
-
 
 def _extract_recent_chat_context(
     anima_dir: Path,
     thread_id: str = "default",
 ) -> dict[str, Any]:
-    """Extract recent chat context from the activity_log for idle compaction."""
+    """Extract recent chat context from the activity_log for manual compaction."""
     from core.activity.format import (
         EVENT_SETS,
         EntryRole,
@@ -368,7 +171,7 @@ def _extract_recent_chat_context(
         "tool_uses": tool_uses[-_MAX_TOOL_ENTRIES:],
         "original_prompt": first_user[:2000],
         "timestamp": now.isoformat(),
-        "trigger": "idle_compaction",
+        "trigger": "manual_compaction",
         "notes": "Auto-extracted from activity_log (session discarded)",
     }
 
@@ -381,7 +184,7 @@ async def _compact_mode_s_shared(
     anima_name: str,
     thread_id: str,
     *,
-    trigger: str = "idle_compaction",
+    trigger: str = "manual_compaction",
     notes: str = "",
 ) -> bool:
     """Extract context, save shortterm, and discard a Mode S session."""
@@ -452,8 +255,8 @@ async def _compact_conversation(
             SessionState(
                 accumulated_response="\n".join(summary_parts)[-4000:],
                 timestamp=now_local().isoformat(),
-                trigger="idle_compaction",
-                notes="Auto-saved during idle compaction",
+                trigger="manual_compaction",
+                notes="Saved during manual compaction",
             ),
         )
 
@@ -474,17 +277,17 @@ async def _compact_conversation(
 # ── Public API ────────────────────────────────────────────────
 
 
-async def run_idle_compaction(anima: DigitalAnima, thread_id: str) -> bool:
-    """Run mode-specific idle compaction for the given anima and thread.
+async def run_manual_compaction(anima: DigitalAnima, thread_id: str) -> bool:
+    """Run mode-specific manual compaction for the given anima and thread.
 
     Acquires the thread lock with a 30-second timeout. If the lock cannot
     be acquired (or compaction otherwise fails), compaction is skipped and
-    ``False`` is returned. On success logs an "idle_compaction" activity
+    ``False`` is returned. On success logs an "manual_compaction" activity
     event and returns ``True``.
     """
     mode = anima.agent.execution_mode
     logger.info(
-        "run_idle_compaction: start (anima=%s, mode=%s, thread=%s)",
+        "run_manual_compaction: start (anima=%s, mode=%s, thread=%s)",
         anima.name,
         mode,
         thread_id,
@@ -495,7 +298,7 @@ async def run_idle_compaction(anima: DigitalAnima, thread_id: str) -> bool:
         await asyncio.wait_for(lock.acquire(), timeout=30)
     except TimeoutError:
         logger.warning(
-            "Idle compaction skipped for %s/%s: lock timeout",
+            "Session compaction skipped for %s/%s: lock timeout",
             anima.name,
             thread_id,
         )
@@ -531,13 +334,13 @@ async def run_idle_compaction(anima: DigitalAnima, thread_id: str) -> bool:
                 clear_engine = None
             _record_result(await _compact_conversation(anima, thread_id, clear_engine=clear_engine))
     except Exception:
-        logger.exception("Idle compaction failed for %s/%s", anima.name, thread_id)
+        logger.exception("Session compaction failed for %s/%s", anima.name, thread_id)
         return False
     finally:
         lock.release()
 
     logger.info(
-        "run_idle_compaction: success (anima=%s, mode=%s, thread=%s)",
+        "run_manual_compaction: success (anima=%s, mode=%s, thread=%s)",
         anima.name,
         mode,
         thread_id,
@@ -547,10 +350,10 @@ async def run_idle_compaction(anima: DigitalAnima, thread_id: str) -> bool:
 
         activity = ActivityLogger(anima.anima_dir)
         await activity.alog(
-            "idle_compaction",
-            summary=f"Idle compaction completed (mode={mode}, thread={thread_id})",
+            "manual_compaction",
+            summary=f"Session compaction completed (mode={mode}, thread={thread_id})",
             meta=compaction_meta,
         )
     except Exception:
-        logger.warning("Failed to log idle_compaction activity", exc_info=True)
+        logger.warning("Failed to log manual_compaction activity", exc_info=True)
     return True

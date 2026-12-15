@@ -108,7 +108,7 @@ class TestChannelEPendingTasks:
         result = await engine._channel_e_pending_tasks()
         assert "1 " in result or "1件" in result
 
-    async def test_prime_memories_returns_pending_tasks(self, temp_anima_dir, monkeypatch):
+    async def test_prime_memories_skips_queue_and_preserves_heartbeat_overflow(self, temp_anima_dir, monkeypatch):
         from core.tasks.queue import TaskQueueManager
 
         manager = TaskQueueManager(temp_anima_dir)
@@ -123,7 +123,7 @@ class TestChannelEPendingTasks:
         monkeypatch.setattr(engine, "_collect_recent_outbound", _empty_text)
         monkeypatch.setattr(engine, "_collect_pending_human_notifications", lambda **kwargs: _empty_text())
         result = await engine.prime_memories(sender_name="test", channel="inbox")
-        assert "Important task" in result.pending_tasks
+        assert "Important task" not in result.pending_tasks
         overflow = temp_anima_dir / "state" / "overflow_inbox"
         overflow.mkdir()
         (overflow / "1.md").touch()
@@ -167,3 +167,31 @@ async def test_sender_profile_only_for_human_chat(temp_anima_dir, monkeypatch):
     assert (await engine.prime_memories(sender_name="operator", channel="inbox")).sender_profile == ""
     assert (await engine.prime_memories(sender_name="operator", channel="heartbeat")).sender_profile == ""
     assert calls == ["operator"]
+
+
+@pytest.mark.parametrize(
+    ("channel", "expected"),
+    [
+        ("chat", {"profile", "notifications"}),
+        ("heartbeat", {"notifications", "outbound", "results"}),
+        ("inbox", {"outbound"}),
+        ("cron", set()),
+        ("task", set()),
+    ],
+)
+async def test_context_reads_are_scoped_to_trigger(temp_anima_dir, channel, expected, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    engine = PrimingEngine(temp_anima_dir)
+    sources = {
+        "profile": "_channel_a_sender_profile",
+        "notifications": "_collect_pending_human_notifications",
+        "outbound": "_collect_recent_outbound",
+        "results": "_channel_e_pending_tasks",
+    }
+    for name in sources.values():
+        monkeypatch.setattr(engine, name, AsyncMock(return_value=""))
+    await engine.prime_memories(sender_name="human", channel=channel)
+    assert {key for key, name in sources.items() if getattr(engine, name).await_count} == expected
+    if channel == "heartbeat":
+        engine._channel_e_pending_tasks.assert_awaited_once_with(include_queue=False)

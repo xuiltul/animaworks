@@ -657,14 +657,6 @@ class _FakeMessagingAgent:
         return []
 
 
-class _FakeSessionCompactor:
-    def cancel(self, *args, **kwargs):
-        return None
-
-    def schedule(self, *args, **kwargs):
-        return None
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("voice_mode", "voice_effort", "expected_effort"),
@@ -706,7 +698,6 @@ async def test_process_message_stream_uses_message_specific_voice_effort(
     anima._thread_locks = {"default": asyncio.Lock()}
     anima._interrupt_events = {}
     anima._active_chat_conversations = {}
-    anima._session_compactor = _FakeSessionCompactor()
     anima._status_slots = {}
     anima._task_slots = {}
     anima._activity = MagicMock()

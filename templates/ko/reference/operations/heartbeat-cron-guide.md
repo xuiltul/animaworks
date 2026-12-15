@@ -127,7 +127,6 @@ Chat(인간과의 대화)과 TaskExec(실작업)은 메인 모델을 유지한�
 - **이전으로부터의 변화**: activity_log·cron 로그·작업 상태에서 발신자별 메시지, cron의 시작·스킵·실패, 작업 상태의 변화, 해소된 대기, 사람의 답장, fallback을 모아서 프롬프트에 넣는다(크기에 상한 있음).
 - **자발 안건** 자발 안건은 `state/initiatives.jsonl`에 남는다(open 최대 10건). 상급자의 `review_initiative`와 주간 GitHub 확인으로 평가한다. 반응이 없으면 미평가로 둔다.
 - **세션 시간 제한**(`config.json`의 `heartbeat`): `soft_timeout_seconds`(기본 300초) 경과 시 랩업용 리마인더를 주입하고, `hard_timeout_seconds`을 설정하면 해당 초 수로 세션을 강제 종료한다(기본 0＝무효).
-- **아이들 시 자동 컴팩트**: `heartbeat.idle_compaction_minutes`(기본 10분) — 스트림 종료 후 이 시간이 경과하면 아이들 자동 컴팩션이 실행된다(실행 엔진 측 설정).
 
 ### 정기 하트비트의 스케줄 방식
 

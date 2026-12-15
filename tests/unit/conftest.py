@@ -80,14 +80,6 @@ def _block_real_llm_sdk_sessions(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _disable_unsolicited_background_reviews(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Prevent unrelated unit tests from launching background LLM calls."""
-    from core.memory.maintenance import background_review
-
-    monkeypatch.setattr(background_review, "_review_config", lambda _anima_dir: None)
-
-
-@pytest.fixture(autouse=True)
 def _global_permissions_for_unit_tests(tmp_path: Path) -> None:
     """Load ``permissions.global.json`` template so command block patterns match production.
 

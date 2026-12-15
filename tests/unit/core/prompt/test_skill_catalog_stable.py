@@ -78,7 +78,8 @@ def test_skills_are_discovered_on_demand(anima: Path, mode: str, trigger: str) -
     result = build_system_prompt(
         _memory(anima), message="verify quasar release manifest", execution_mode=mode, trigger=trigger
     ).system_prompt
-    assert 'scope="skills"' in result
+    assert "skills/" in result
+    assert "rg" in result and "read_memory_file" in result
     assert "read_memory_file" in result
     assert "skill_catalog" not in result
     for name in ("release-audit", "probation-copy", "auto-copy", "acme-policy", "shared-guide"):

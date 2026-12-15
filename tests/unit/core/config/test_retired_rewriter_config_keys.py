@@ -49,7 +49,7 @@ def test_config_with_retired_rewriter_keys_loads(tmp_path: Path) -> None:
     for role in _RETIRED_HELPER_ROLES:
         assert not hasattr(config.helper_models, role)
         assert role not in HELPER_MODEL_ROLES
-    assert config.consolidation.daily_enabled is True
+    assert not hasattr(config.consolidation, "daily_enabled")
 
 
 def test_retired_helper_roles_do_not_break_resolution(tmp_path: Path) -> None:

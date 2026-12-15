@@ -366,7 +366,6 @@ class TestProcessMessage:
 
             dp = DigitalAnima(anima_dir, shared_dir)
             _wire_session_type(dp)
-            dp._session_compactor.schedule = MagicMock()
             dp.agent.run_cycle_streaming = _stream_cycle_result(
                 _make_cycle_result(trigger="message:cmnt", session_type="chat", summary="Hello!")
             )
@@ -1204,7 +1203,6 @@ class TestProcessMessageStreamConversationSave:
 
             dp = DigitalAnima(anima_dir, shared_dir)
             _wire_session_type(dp)
-            dp._session_compactor.schedule = MagicMock()
 
             async def mock_stream(prompt, trigger="manual", **kwargs):
                 yield {"type": "text_delta", "text": "secret"}

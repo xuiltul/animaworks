@@ -336,8 +336,8 @@ Grep(pattern="…", path="activity_log/")
 | `HEARTBEAT.md` | 自分 / 上司 | 随時 |
 | `cron.md` | 自分 / 上司 | 随時 |
 | `state/*` | 自分（ツール経由） | 随時 |
-| `episodes/` | システム自動 | 日次 |
-| `knowledge/` | 自分 / 自動統合 | 随時 |
+| `episodes/` | 自分 | 随時 |
+| `knowledge/` | 自分 | 随時 |
 | `procedures/` | 自分 / 自動生成 | 随時 |
 | `skills/` | 自分 | 随時 |
 | `shortterm/` | システム自動 | 自動 |

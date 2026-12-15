@@ -180,7 +180,6 @@ class _SkillsToolsHost(Protocol):
     _curator_index_entries: Any
     _external: Any
     _handle_curator_state_change: Any
-    _mark_curator_reviewed: Any
     _memory: Any
     _read_paths: Any
     _scan_created_skill: Any

@@ -33,6 +33,7 @@ async def test_mode_a_discovers_skills_without_injecting_catalog(make_agent_core
     captured = [message["content"] for message in messages if message.get("role") == "system"]
     assert captured
     assert "skill_catalog" not in captured[0]
-    assert 'scope="skills"' in captured[0]
+    assert "skills/" in captured[0]
+    assert "rg" in captured[0] and "read_memory_file" in captured[0]
     assert "zzz-release-audit" not in captured[0]
     assert "zzz-blocked-audit" not in captured[0]

@@ -248,6 +248,7 @@ def test_housekeeping_table_resolves_every_declared_setting() -> None:
     inbox = InboxConfig()
 
     assert current_housekeeping._HOUSEKEEPING_RULES
+    assert "skill_curator" not in current_housekeeping._HOUSEKEEPING_HANDLERS
     assert len({rule.result_key for rule in current_housekeeping._HOUSEKEEPING_RULES}) == len(
         current_housekeeping._HOUSEKEEPING_RULES
     )
@@ -290,7 +291,6 @@ async def test_housekeeping_matches_pre_refactor_file_and_rotation_results(
         return {"generated_reports": 0}
 
     monkeypatch.setattr(before_module, "_run_skill_curator_reports", skip_report_generation)
-    monkeypatch.setitem(current_housekeeping._HOUSEKEEPING_HANDLERS, "skill_curator", skip_report_generation)
 
     from core.tasks.board import housekeeping as taskboard_housekeeping
 

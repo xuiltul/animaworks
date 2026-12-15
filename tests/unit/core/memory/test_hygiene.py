@@ -109,4 +109,4 @@ def test_weekly_templates_include_hygiene_section_once() -> None:
         ).read_text(encoding="utf-8")
         assert template.count("{hygiene_section}") == 1
         assert "{knowledge_files_list}" not in template
-        assert template.count("{merge_candidates}") == 1
+        assert "{merge_candidates}" not in template

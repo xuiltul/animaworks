@@ -41,7 +41,6 @@ STATUS_JSON_FIELD_MAP: dict[str, str] = {
     "voice_thinking_effort": "voice_thinking_effort",
     "mode_s_auth": "mode_s_auth",
     "default_workspace": "default_workspace",
-    "consolidation_enabled": "consolidation_enabled",
     "heartbeat_enabled": "heartbeat_enabled",
     "token_budget_monthly": "token_budget_monthly",
     "extra_mcp_servers": "extra_mcp_servers",

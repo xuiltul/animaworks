@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: 1903943244f5710c0dbfdd77900b4478fae95babbd419d33a129c329a23958a9 -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: e7cff477f83fddce07c98098a08e27c21671e070e0ab44d6e180d7604942805b -->
 
 # 設定リファレンス
 
@@ -89,7 +89,6 @@
 | `anima_defaults.thinking_effort` | `str \| None` | `null` | "low"/"medium"/"high"/"max" (default: "high") |
 | `anima_defaults.mode_s_auth` | `str \| None` | `null` | Mode S auth: "max"\|"api"\|"bedrock"\|"vertex"\|None(=max) |
 | `anima_defaults.default_workspace` | `str` | `""` | — |
-| `anima_defaults.consolidation_enabled` | `bool` | `true` | — |
 | `anima_defaults.heartbeat_enabled` | `bool` | `true` | 既定true。falseで定期heartbeatのみ無効化。メッセージ起因HB・cronは影響なし |
 | `anima_defaults.token_budget_monthly` | `int \| None` | `null` | None = monthly token usage is unlimited |
 
@@ -103,7 +102,6 @@
 | `animas.speciality` | `str \| None` | `null` | — |
 | `animas.model` | `str \| None` | `null` | — |
 | `animas.heartbeat_enabled` | `bool \| None` | `null` | — |
-| `animas.background_review_enabled` | `bool \| None` | `null` | — |
 | `animas.token_budget_monthly` | `int \| None` | `null` | — |
 | `animas.aliases` | `list[str]` | `[]` | — |
 
@@ -112,26 +110,13 @@
 | キー | 型 | 既定値 | 説明 |
 |---|---|---|---|
 | `consolidation` | `ConsolidationConfig` | `{ConsolidationConfig}` | 記憶統合の動作とスケジュール。 |
-| `consolidation.daily_enabled` | `bool` | `true` | — |
 | `consolidation.curator_auto_apply_enabled` | `bool` | `false` | — |
-| `consolidation.daily_time` | `str` | `"02:00"` | Format: HH:MM |
-| `consolidation.min_episodes_threshold` | `int` | `1` | — |
 | `consolidation.llm_model` | `str` | `"claude-sonnet-5-5"` | — |
 | `consolidation.llm_credential` | `str` | `""` | — |
 | `consolidation.episode_summary_max_input_bytes` | `int` | `204800` | Maximum UTF-8 prompt size for each daily episode-summary LLM call. |
 | `consolidation.episode_summary_backfill_days` | `int` | `7` | Look back this many local days for unprocessed daily episode activity. |
 | `consolidation.episode_summary_backfill_max_days_per_run` | `int` | `1` | Maximum older days to backfill during one daily consolidation (yesterday is separate). |
 | `consolidation.episode_summary_exclude_noop_cron` | `bool` | `true` | Exclude 'did nothing' cron executions from daily episode-summary input. |
-| `consolidation.ipc_timeout_base_seconds` | `int` | `1800` | — |
-| `consolidation.ipc_timeout_per_activity_entry_seconds` | `float` | `4.0` | — |
-| `consolidation.ipc_timeout_per_episode_seconds` | `float` | `120.0` | — |
-| `consolidation.ipc_timeout_max_seconds` | `int` | `7200` | — |
-| `consolidation.weekly_ipc_timeout_seconds` | `int` | `3600` | — |
-| `consolidation.max_concurrent_animas` | `int` | `3` | Maximum number of Anima daily/weekly consolidations to run concurrently. |
-| `consolidation.weekly_enabled` | `bool` | `false` | — |
-| `consolidation.weekly_time` | `str` | `"sun:03:00"` | Format: day:HH:MM |
-| `consolidation.inactivity_skip_enabled` | `bool` | `true` | — |
-| `consolidation.inactivity_days` | `int` | `7` | — |
 | `consolidation.episode_summary_input_profile` | `Literal['full', 'compact']` | `"compact"` | — |
 | `consolidation.episode_summary_cron_digest_min_runs` | `int` | `6` | — |
 | `consolidation.episode_summary_cron_digest_max_notable_runs` | `int` | `5` | — |
@@ -177,19 +162,6 @@
 | `helper_models.asset_reconcile.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
 | `helper_models.asset_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
 | `helper_models.asset_reconcile.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-
-### `background_review`
-
-| キー | 型 | 既定値 | 説明 |
-|---|---|---|---|
-| `background_review` | `BackgroundReviewConfig` | `{BackgroundReviewConfig}` | セッション後の非同期振り返りと人物像更新の設定。 |
-| `background_review.enabled` | `bool` | `true` | — |
-| `background_review.chat_every_user_turns` | `int` | `10` | — |
-| `background_review.min_interval_minutes` | `int` | `10` | — |
-| `background_review.max_per_day` | `int` | `24` | — |
-| `background_review.max_input_bytes` | `int` | `61440` | — |
-| `background_review.max_writes` | `int` | `3` | — |
-| `background_review.peer_profile_max_chars` | `int` | `1500` | — |
 
 ### `skills`
 
@@ -511,7 +483,6 @@
 | `heartbeat.default_model` | `str \| None` | `null` | global background model for heartbeat/cron (None = use main model) |
 | `heartbeat.enable_read_ack` | `bool` | `false` | — |
 | `heartbeat.delegation_dm_enabled` | `bool` | `true` | delegate_task already writes the pending descriptor for the target; the DM only wakes an extra inbox run. Set false to skip it. |
-| `heartbeat.idle_compaction_minutes` | `float` | `10.0` | Minutes after last stream end to trigger idle auto-compaction |
 | `heartbeat.resolved_interaction_reminder_hours` | `int` | `48` | Hours to inject resolved-approval reminders into the system prompt; 0 disables the reminder section |
 
 ### `voice`
@@ -755,7 +726,6 @@
 | `background_credential` | `str \| None` | `null` | — |
 | `background_model` | `str \| None` | `null` | heartbeat や cron で使うモデル上書き。 |
 | `background_thinking_effort` | `str \| None` | `null` | — |
-| `consolidation_enabled` | `—` | `—` | — |
 | `context_absolute_ceiling` | `float` | `0.75` | — |
 | `context_threshold` | `float` | `0.5` | — |
 | `conversation_history_threshold` | `float` | `0.3` | — |

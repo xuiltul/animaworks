@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=322fd8e85ce10182285e994f554130245026e26b591f9e69f33bfa88db797d31 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=5e6c94aff839f9b68ea7a011932c3c670fb2a9e4fa4545a24dd950be4cc830bc generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 # Configuration Reference
 
@@ -89,7 +89,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `anima_defaults.thinking_effort` | `str \| None` | `null` | "low"/"medium"/"high"/"max" (default: "high") |
 | `anima_defaults.mode_s_auth` | `str \| None` | `null` | Mode S auth: "max"\|"api"\|"bedrock"\|"vertex"\|None(=max) |
 | `anima_defaults.default_workspace` | `str` | `""` | — |
-| `anima_defaults.consolidation_enabled` | `bool` | `true` | — |
 | `anima_defaults.heartbeat_enabled` | `bool` | `true` | Default true. If false, only disables periodic heartbeat. Message-triggered heartbeats and cron are unaffected |
 | `anima_defaults.token_budget_monthly` | `int \| None` | `null` | None = monthly token usage is unlimited |
 
@@ -103,7 +102,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `animas.speciality` | `str \| None` | `null` | — |
 | `animas.model` | `str \| None` | `null` | — |
 | `animas.heartbeat_enabled` | `bool \| None` | `null` | — |
-| `animas.background_review_enabled` | `bool \| None` | `null` | — |
 | `animas.token_budget_monthly` | `int \| None` | `null` | — |
 | `animas.aliases` | `list[str]` | `[]` | — |
 
@@ -112,30 +110,13 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `consolidation` | `ConsolidationConfig` | `{ConsolidationConfig}` | Behavior and schedule of consolidation. |
-| `consolidation.daily_enabled` | `bool` | `true` | — |
-| `consolidation.synaptic_downscaling_enabled` | `bool` | `true` | — |
 | `consolidation.curator_auto_apply_enabled` | `bool` | `false` | — |
-| `consolidation.daily_time` | `str` | `"02:00"` | Format: HH:MM |
-| `consolidation.min_episodes_threshold` | `int` | `1` | — |
 | `consolidation.llm_model` | `str` | `"claude-sonnet-5-5"` | — |
 | `consolidation.llm_credential` | `str` | `""` | — |
 | `consolidation.episode_summary_max_input_bytes` | `int` | `204800` | Maximum UTF-8 prompt size for each daily episode-summary LLM call. |
 | `consolidation.episode_summary_backfill_days` | `int` | `7` | Look back this many local days for unprocessed daily episode activity. |
 | `consolidation.episode_summary_backfill_max_days_per_run` | `int` | `1` | Maximum older days to backfill during one daily consolidation (yesterday is separate). |
 | `consolidation.episode_summary_exclude_noop_cron` | `bool` | `true` | Exclude 'did nothing' cron executions from daily episode-summary input. |
-| `consolidation.ipc_timeout_base_seconds` | `int` | `1800` | — |
-| `consolidation.ipc_timeout_per_activity_entry_seconds` | `float` | `4.0` | — |
-| `consolidation.ipc_timeout_per_episode_seconds` | `float` | `120.0` | — |
-| `consolidation.ipc_timeout_max_seconds` | `int` | `7200` | — |
-| `consolidation.weekly_ipc_timeout_seconds` | `int` | `3600` | — |
-| `consolidation.max_concurrent_animas` | `int` | `3` | Maximum number of Anima daily/weekly consolidations to run concurrently. |
-| `consolidation.weekly_enabled` | `bool` | `false` | — |
-| `consolidation.weekly_time` | `str` | `"sun:03:00"` | Format: day:HH:MM |
-| `consolidation.indexing_enabled` | `bool` | `true` | Daily RAG indexing toggle |
-| `consolidation.indexing_time` | `str` | `"04:00"` | Format: HH:MM |
-| `consolidation.post_processing_cooldown_seconds` | `int` | `30` | — |
-| `consolidation.inactivity_skip_enabled` | `bool` | `true` | — |
-| `consolidation.inactivity_days` | `int` | `7` | — |
 | `consolidation.episode_summary_input_profile` | `Literal['full', 'compact']` | `"compact"` | — |
 | `consolidation.episode_summary_cron_digest_min_runs` | `int` | `6` | — |
 | `consolidation.episode_summary_cron_digest_max_notable_runs` | `int` | `5` | — |
@@ -181,71 +162,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `helper_models.asset_reconcile.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
 | `helper_models.asset_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
 | `helper_models.asset_reconcile.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-
-### `background_review`
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `background_review` | `BackgroundReviewConfig` | `{BackgroundReviewConfig}` | Configuration for asynchronous post-session reflection and persona updates. |
-| `background_review.enabled` | `bool` | `true` | — |
-| `background_review.chat_every_user_turns` | `int` | `10` | — |
-| `background_review.min_interval_minutes` | `int` | `10` | — |
-| `background_review.max_per_day` | `int` | `24` | — |
-| `background_review.max_input_bytes` | `int` | `61440` | — |
-| `background_review.max_writes` | `int` | `3` | — |
-| `background_review.peer_profile_max_chars` | `int` | `1500` | — |
-
-### `rag`
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `rag` | `RAGConfig` | `{RAGConfig}` | Configuration for retrieval-augmented generation and memory search. |
-| `rag.enabled` | `bool` | `true` | — |
-| `rag.embedding_model` | `str` | `"intfloat/multilingual-e5-small"` | — |
-| `rag.embedding_e5_prefix_enabled` | `bool` | `false` | When enabled, prefix query embeddings with embedding_query_prefix and indexed document embeddings with embedding_document_prefix. This is intended for E5-family ablations and requires re-indexing for document-prefix changes to take effect. |
-| `rag.embedding_query_prefix` | `str` | `"query: "` | — |
-| `rag.embedding_document_prefix` | `str` | `"passage: "` | — |
-| `rag.embedding_max_seq_length` | `int` | `2048` | Cap on the embedding model's max sequence length (tokens). Long-context models like ruri-v3 default to 8192, which blows up GPU activation memory during bulk encode. 0 = use model default. |
-| `rag.use_gpu` | `bool` | `false` | — |
-| `rag.chroma_native_threads` | `int` | `4` | Upper limit on each of chroma's tokio and rayon thread pools, which otherwise take one thread per CPU in every process that opens a vector store. Takes effect when the process starts. 0 = chroma default. |
-| `rag.min_retrieval_score` | `float` | `0.3` | — |
-| `rag.skill_match_min_score` | `float` | `0.75` | — |
-| `rag.repair_enabled` | `bool` | `true` | — |
-| `rag.repair_error_threshold` | `int` | `2` | — |
-| `rag.repair_window_minutes` | `int` | `5` | — |
-| `rag.repair_cooldown_minutes` | `int` | `60` | — |
-| `rag.repair_max_consecutive_failures` | `int` | `2` | — |
-| `rag.repair_timeout_seconds` | `int` | `1800` | — |
-| `rag.repair_poll_interval_seconds` | `int` | `5` | — |
-| `rag.repair_max_concurrent` | `int` | `1` | — |
-| `rag.upsert_quarantine_failure_threshold` | `int` | `3` | — |
-| `rag.shared_check_ttl_seconds` | `float` | `30.0` | — |
-| `rag.shared_check_backoff_initial_seconds` | `float` | `5.0` | — |
-| `rag.shared_check_backoff_max_seconds` | `float` | `300.0` | — |
-| `rag.rerank_enabled` | `bool` | `true` | — |
-| `rag.rerank_candidate_pool` | `int` | `50` | — |
-| `rag.cross_encoder_model` | `str` | `"cross-encoder/ms-marco-MiniLM-L-12-v2"` | — |
-| `rag.confidence_threshold` | `float` | `0.35` | — |
-| `rag.rrf_confidence_threshold` | `float` | `0.02` | — |
-
-### `gpu`
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `gpu` | `GPUConfig` | `{GPUConfig}` | Configuration for GPU usage and device selection. |
-| `gpu.embedding_device` | `Literal['auto', 'cuda', 'mps', 'cpu']` | `"auto"` | — |
-| `gpu.reranker_device` | `Literal['auto', 'cuda', 'mps', 'cpu']` | `"cpu"` | — |
-| `gpu.embedding_batch_size` | `int` | `32` | — |
-| `gpu.embedding_bulk_yield_batches` | `int` | `5` | Maximum consecutive embedding batches bulk work may yield to waiting interactive work. |
-| `gpu.torch_num_threads` | `int` | `4` | torch intra-op CPU threads for embedding and reranking. 0 = torch default (one per core). |
-| `gpu.torch_num_interop_threads` | `int` | `1` | torch inter-op CPU threads for embedding and reranking. 0 = torch default (one per core). |
-
-### `memory`
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `memory` | `MemoryConfig` | `{MemoryConfig}` | Common configuration for memory storage and search. |
-| `memory.action_rules_enabled` | `bool` | `false` | Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results. |
 
 ### `skills`
 
@@ -567,7 +483,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `heartbeat.default_model` | `str \| None` | `null` | global background model for heartbeat/cron (None = use main model) |
 | `heartbeat.enable_read_ack` | `bool` | `false` | — |
 | `heartbeat.delegation_dm_enabled` | `bool` | `true` | delegate_task already writes the pending descriptor for the target; the DM only wakes an extra inbox run. Set false to skip it. |
-| `heartbeat.idle_compaction_minutes` | `float` | `10.0` | Minutes after last stream end to trigger idle auto-compaction |
 | `heartbeat.resolved_interaction_reminder_hours` | `int` | `48` | Hours to inject resolved-approval reminders into the system prompt; 0 disables the reminder section |
 
 ### `voice`
@@ -644,7 +559,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `housekeeping.facts_lock_stale_hours` | `int` | `24` | — |
 | `housekeeping.curator_report_retention_days` | `int` | `30` | — |
 | `housekeeping.task_results_retention_days` | `int` | `7` | — |
-| `housekeeping.corrupt_vectordb_keep_generations` | `int` | `2` | — |
 | `housekeeping.tmp_retention_days` | `int` | `14` | — |
 | `housekeeping.backup_retention_days` | `int` | `90` | — |
 | `housekeeping.codex_log_max_size_mb` | `int` | `200` | — |
@@ -812,7 +726,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `background_credential` | `str \| None` | `null` | — |
 | `background_model` | `str \| None` | `null` | Model override used for heartbeat and cron. |
 | `background_thinking_effort` | `str \| None` | `null` | — |
-| `consolidation_enabled` | `—` | `—` | — |
 | `context_absolute_ceiling` | `float` | `0.75` | — |
 | `context_threshold` | `float` | `0.5` | — |
 | `conversation_history_threshold` | `float` | `0.3` | — |

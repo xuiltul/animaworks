@@ -192,7 +192,7 @@ async def test_system_job_evaluates_every_target(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr("core.anima.initiatives.evaluate_initiatives", fake_evaluate)
 
     class _Harness(SchedulerMixin):
-        def _iter_consolidation_targets(self):  # type: ignore[override]
+        def _iter_enabled_animas(self):  # type: ignore[override]
             return [("bad", tmp_path / "bad"), ("good", tmp_path / "good")]
 
     await _Harness()._run_initiative_evaluation()

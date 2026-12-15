@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/README.md -->
-<!-- i18n: source-sha256=211828d037e8010fe58401ed064df90a4e0c6c78ba25533306f73836fd9d34c5 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=0f526217932eeec1c3d69d742c00e0ffc4bfec937dff109fbff3ab0080754e77 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > 확인한 커밋: d6bad2fc4
 
@@ -38,14 +38,13 @@
 | [메시징](architecture/messaging.md) | DM, Board, 인간에 대한 알림, Inbox wake와 메시지 처리, 외부 연동. |
 | [기억 시스템](memory/index.md) | 기억의 설계, 디렉터리, frontmatter. |
 | [자동 상기](memory/priming.md) | 런타임에 기억을 컨텍스트로 불러오는 방식. |
-| [의도적 상기와 검색](memory/retrieval.md) | `search_memory`, 검색 처리, RAG, 복구. |
-| [통합과 망각](memory/consolidation.md) | 일간·주간 처리, 기억의 재검토, 절차 기억. |
+| [의도적 회상과 검색](memory/retrieval.md) | 파일 탐색, 원문 확인, 접근 권한. |
+| [통합 및 검토](memory/consolidation.md) | 필요할 때 기록 검토, 절차 기억. |
 | [액티비티 로그](memory/activity-log.md) | JSONL의 활동 기록과 스트리밍 시의 복구 기록. |
 | [보안](security.md) | 권한 경계, 보호, 보안 운영. |
 | [Enclave](enclave.md) | 격리 런타임의 구축, 데이터 참조, 점검과 감사. |
 | [설정](operations/configuration.md) | 전체 설정과 Anima별 설정 방법. |
 | [회사 관리](operations/company.md) | 조직·회사 정보의 관리. |
-| [GPU 운영](operations/gpu.md) | GPU를 사용하는 컴포넌트의 운영. |
 | [개발 팀](operations/dev-team.md) | 개발 환경과 팀 운영. |
 | [Slim Runtime 이행](operations/slim-runtime-migration.md) | Slim Runtime의 이행 절차. |
 | [Slack 연동](integrations/slack.md) | Slack 연결의 설정과 운영. |

@@ -58,7 +58,6 @@ All settings are defined using the `AnimaWorksConfig` model and have the followi
     "aoi": { "supervisor": null, "speciality": null },
     "taro": { "supervisor": "aoi", "speciality": null }
   },
-  "consolidation": { "daily_enabled": true, "daily_time": "02:00" },
   "priming": { "max_tokens": 2000 },
   "image_gen": {}
 }
@@ -94,7 +93,6 @@ Role of each section:
 | `speciality` | `str | None` | None |  |
 | `model` | `str | None` | None |  |
 | `heartbeat_enabled` | `bool | None` | None |  |
-| `background_review_enabled` | `bool | None` | None |  |
 | `token_budget_monthly` | `int | None` | None |  |
 | `aliases` | `list[str]` | `[]` |  |
 
@@ -125,7 +123,6 @@ Role of each section:
 | `thinking_effort` | `str | None` | None |  |
 | `mode_s_auth` | `str | None` | None |  |
 | `default_workspace` | `str` | `""` |  |
-| `consolidation_enabled` | `bool` | `True` |  |
 | `heartbeat_enabled` | `bool` | `True` |  |
 | `token_budget_monthly` | `int | None` | None |  |
 
@@ -145,7 +142,6 @@ Role of each section:
 | `animas` | Per-Anima configuration overrides |
 | `consolidation` | Memory consolidation settings |
 | `helper_models` |  |
-| `background_review` |  |
 | `gpu` |  |
 | `memory` |  |
 | `skills` |  |

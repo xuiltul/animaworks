@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/brain-mapping.md -->
-<!-- i18n: source-sha256=a73c31a76f0d39e87684d8fe7d2b9c18bfd386ea5ab696246997beb2d08f6d55 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=dfb2c97bd657532ef905feaada1e05f3fcf8c0785d52200dbba888a6002a90b3 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > Confirmed commit: 193a5e72
 
@@ -33,7 +33,7 @@ Working memory has capacity constraints (Cowan, 2001). A limited context is not 
 
 ### Consolidation and Forgetting
 
-Research on memory consolidation during sleep and synaptic homeostasis (Tononi & Cirelli, 2003) shows that both retention and selection are involved in memory function. AnimaWorks also provides opportunities to review usage and content, not just long-term storage of records. See [Memory Consolidation and Forgetting](memory/consolidation.md) for the current process.
+Research on memory consolidation during sleep and synaptic homeostasis (Tononi & Cirelli, 2003) highlights retention and selection. AnimaWorks allows records and their use to be reviewed. See [Memory review](memory/consolidation.md).
 
 ### Collaboration of Incomplete Individuals
 

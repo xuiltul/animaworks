@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/cli.md -->
-<!-- i18n: source-sha256=ddb8566c643f0429ef232f44cca58443c7c9c62f41c1b8d9ebfa7bc58bd94d96 generated=2026-11-10 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=bd4c4b104e4680e6b64e9a6c966f392900790210b8d6c9d020d9132996b78592 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 # CLI Reference: `animaworks`
 
@@ -642,19 +642,6 @@ Import OpenClaw data
 | --json | flag | false | — | Output JSON instead of Markdown |
 | --target-anima | option | — | — | Target anima for generated drafts |
 
-## `index`
-
-Index memory files into vector database for hybrid search.
-
-`usage: animaworks index [-h] [--anima ANIMA] [--full] [--shared] [--dry-run]`
-
-| Name | Type | Default | Choices | Description |
-|---|---|---|---|---|
-| --anima | option | — | — | Index only this anima's memories (default: all animas) |
-| --full | flag | false | — | Force full re-indexing (delete existing index and rebuild) |
-| --shared | flag | false | — | Index shared collections (common_knowledge + common_skills) into each enabled anima's DB |
-| --dry-run | flag | false | — | Show what would be indexed without actually indexing |
-
 ## `init`
 
 Initialize the runtime directory and create an anima as needed.
@@ -774,33 +761,12 @@ View anima logs
 
 Run a stdio MCP server for an anima
 
-`usage: animaworks mcp [-h] --anima ANIMA [--project PROJECT] [--tools TOOLS]`
+`usage: animaworks mcp [-h] --anima ANIMA [--tools TOOLS]`
 
 | Name | Type | Default | Choices | Description |
 |---|---|---|---|---|
 | --anima | option | — | — | Anima name |
-| --project | option | — | — | Default project archive |
-| --tools | option | "search_memory,read_memory_file,write_memory_file" | — | Comma-separated exposed tools |
-
-## `memory`
-
-Check and maintain memories
-
-`usage: animaworks memory [-h] {forgetting-dry-run} ...`
-
-| Name | Type | Default | Choices | Description |
-|---|---|---|---|---|
-| — | — | — | — | — |
-
-## `memory forgetting-dry-run`
-
-Show the number of items subject to low activation and complete forgetting without updating.
-
-`usage: animaworks memory forgetting-dry-run [-h] --anima ANIMA`
-
-| Name | Type | Default | Choices | Description |
-|---|---|---|---|---|
-| --anima | option | — | — | Anima name to check |
+| --tools | option | "read_memory_file,write_memory_file" | — | Comma-separated exposed tools |
 
 ## `migrate`
 
@@ -975,16 +941,6 @@ Stop all running profiles
 |---|---|---|---|---|
 | --force | flag | false | — | Force stop (SIGKILL after timeout) |
 
-## `rag-repair-status`
-
-Show RAG repair state for all animas
-
-`usage: animaworks rag-repair-status [-h] [--json]`
-
-| Name | Type | Default | Choices | Description |
-|---|---|---|---|---|
-| --json | flag | false | — | Print structured JSON |
-
 ## `remake-assets`
 
 Regenerate character assets using Vibe Transfer to match the art style of a reference anima. Supports selective step execution and automatic backup.
@@ -1010,26 +966,6 @@ Regenerate character assets using Vibe Transfer to match the art style of a refe
 | --image-style | option | — | anime, realistic | Image style (default: from config.json image_gen.image_style) |
 | --no-backup | flag | false | — | Skip automatic backup of existing assets |
 | --dry-run | flag | false | — | Show what would be done without making API calls |
-
-## `repair-rag`
-
-Rebuild RAG through the active phase3 vector owner.
-
-`usage: animaworks repair-rag [-h]
-                             [--anima ANIMA | --all | --suspect-only | --list-suspects]
-                             [--full] [--shared]
-                             [--window-minutes WINDOW_MINUTES]`
-
-| Name | Type | Default | Choices | Description |
-|---|---|---|---|---|
-| --anima | option | — | — | Anima name to repair |
-| --all | flag | false | — | Repair all enabled animas |
-| --suspect-only | flag | false | — | Repair animas with recent RAG corruption evidence |
-| --list-suspects | flag | false | — | List suspected corrupt RAG DBs without repairing |
-| --full | flag | false | — | Required confirmation for destructive quarantine and full rebuild |
-| --shared | flag | false | — | Accepted for compatibility; phase3 always rebuilds shared collections too |
-| --window-minutes | option | — | — | Lookback window for --suspect-only/--list-suspects (default: repair config window) |
-| --reason | option | "manual_repair_rag_cli" | — | ==SUPPRESS== |
 
 ## `reset`
 

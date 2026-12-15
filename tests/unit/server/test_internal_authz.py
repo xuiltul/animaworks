@@ -134,40 +134,6 @@ def _endpoint_cases(task_id: str):
             {"from_person": "boss", "to_person": "sub", "content": "hello"},
             "from_person",
         ),
-        (
-            "post",
-            "/api/internal/vector/query",
-            {"anima_name": "boss", "collection": "x", "embedding": []},
-            "anima_name",
-        ),
-        (
-            "post",
-            "/api/internal/vector/upsert",
-            {"anima_name": "boss", "collection": "x", "documents": []},
-            "anima_name",
-        ),
-        (
-            "post",
-            "/api/internal/vector/update-metadata",
-            {"anima_name": "boss", "collection": "x", "ids": [], "metadatas": []},
-            "anima_name",
-        ),
-        (
-            "post",
-            "/api/internal/vector/delete-documents",
-            {"anima_name": "boss", "collection": "x", "ids": []},
-            "anima_name",
-        ),
-        (
-            "post",
-            "/api/internal/vector/get-by-metadata",
-            {"anima_name": "boss", "collection": "x", "where": {}},
-            "anima_name",
-        ),
-        ("post", "/api/internal/vector/get-by-ids", {"anima_name": "boss", "collection": "x", "ids": []}, "anima_name"),
-        ("post", "/api/internal/vector/create-collection", {"anima_name": "boss", "collection": "x"}, "anima_name"),
-        ("post", "/api/internal/vector/delete-collection", {"anima_name": "boss", "collection": "x"}, "anima_name"),
-        ("post", "/api/internal/vector/list-collections", {"anima_name": "boss"}, "anima_name"),
         ("post", "/api/internal/notification-mapping", {"ts": "1", "channel": "C", "anima_name": "boss"}, "anima_name"),
         ("post", "/api/internal/call-human/confirm", {"anima_name": "boss", "session_id": "s"}, "anima_name"),
         ("post", "/api/internal/interaction/create", {"anima_name": "boss", "options": ["yes"]}, "anima_name"),
@@ -237,22 +203,11 @@ def test_named_endpoint_identity_matrix(authz_client, method, url, body, claim_f
     assert operator.status_code < 300, f"operator {url}: {operator.status_code} {operator.text}"
 
 
-def test_vector_requires_named_owner(authz_client):
-    client, auth, _task_id, app = authz_client
-    for path in ("/api/internal/vector/query", "/api/internal/vector/upsert"):
-        resp = client.post(
-            path,
-            json={"anima_name": None, "collection": "shared", "embedding": [], "documents": []},
-            headers=_headers(auth, "boss"),
-        )
-        assert resp.status_code == 422, f"{path}: {resp.status_code} {resp.text}"
-    own = client.post(
-        "/api/internal/vector/upsert",
-        json={"anima_name": "boss", "collection": "x", "documents": []},
-        headers=_headers(auth, "boss"),
-    )
-    assert own.status_code == 200
-    app.state.supervisor.send_request.assert_awaited()
+def test_retired_retrieval_endpoints_are_absent(authz_client):
+    client, auth, _, _ = authz_client
+    for route in ("vector/query", "vector/upsert", "embed", "rerank"):
+        resp = client.post(f"/api/internal/{route}", json={}, headers=_headers(auth, "boss"))
+        assert resp.status_code == 404
 
 
 def test_delegate_requires_direct_subordinate(authz_client):

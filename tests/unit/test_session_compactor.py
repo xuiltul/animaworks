@@ -1,11 +1,10 @@
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
-"""Unit tests for session idle auto-compaction."""
+"""Unit tests for manual session compaction."""
 
 from __future__ import annotations
 
-import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -14,13 +13,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.agent.session_compactor import (
-    SessionCompactor,
     _compact_conversation,
     _compact_mode_s,
     _extract_recent_chat_context,
-    run_idle_compaction,
+    run_manual_compaction,
 )
-from core.config.models import HeartbeatConfig
 from core.execution.engines.claude._sdk_session import _load_session_id
 from core.memory.conversation.compression import CompressionResult
 from core.schemas import ModelConfig
@@ -36,148 +33,6 @@ def _compression_result(performed: bool = False) -> CompressionResult:
         raw_turns_after=20 if performed else 0,
         compressed_turns=40 if performed else 0,
     )
-
-
-class TestSessionCompactor:
-    """SessionCompactor timer management."""
-
-    @pytest.mark.asyncio
-    async def test_schedule_new_timer(self) -> None:
-        """Timer is scheduled correctly for new (anima, thread_id)."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-        callback = MagicMock()
-
-        compactor.schedule("alice", "thread-1", callback)
-
-        assert len(compactor._timers) == 1
-        key = ("alice", "thread-1")
-        assert key in compactor._timers
-        handle = compactor._timers[key]
-        assert not handle.cancelled()
-
-    @pytest.mark.asyncio
-    async def test_schedule_cancels_existing_on_reschedule(self) -> None:
-        """Existing timer is cancelled when rescheduling same key."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-        callback1 = MagicMock()
-        callback2 = MagicMock()
-
-        compactor.schedule("alice", "thread-1", callback1)
-        old_handle = compactor._timers[("alice", "thread-1")]
-        compactor.schedule("alice", "thread-1", callback2)
-
-        assert old_handle.cancelled()
-        assert len(compactor._timers) == 1
-        assert compactor._timers[("alice", "thread-1")] is not old_handle
-
-    def test_cancel_existing_timer(self) -> None:
-        """cancel() removes and cancels the timer for given anima/thread."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-        loop = asyncio.new_event_loop()
-        try:
-            handle = loop.call_later(3600, lambda: None)
-            compactor._timers[("alice", "thread-1")] = handle
-
-            compactor.cancel("alice", "thread-1")
-
-            assert ("alice", "thread-1") not in compactor._timers
-            assert handle.cancelled()
-        finally:
-            loop.close()
-
-    def test_cancel_nonexistent_is_noop(self) -> None:
-        """cancel() on non-existent key does nothing."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-        compactor.cancel("alice", "thread-1")
-        assert len(compactor._timers) == 0
-
-    def test_cancel_all_for_anima(self) -> None:
-        """cancel_all_for_anima() cancels all timers for the anima."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-        loop = asyncio.new_event_loop()
-        try:
-            h1 = loop.call_later(3600, lambda: None)
-            h2 = loop.call_later(3600, lambda: None)
-            compactor._timers[("alice", "t1")] = h1
-            compactor._timers[("alice", "t2")] = h2
-            compactor._timers[("bob", "t1")] = loop.call_later(3600, lambda: None)
-
-            compactor.cancel_all_for_anima("alice")
-
-            assert ("alice", "t1") not in compactor._timers
-            assert ("alice", "t2") not in compactor._timers
-            assert ("bob", "t1") in compactor._timers
-            assert h1.cancelled()
-            assert h2.cancelled()
-        finally:
-            loop.close()
-
-    def test_shutdown(self) -> None:
-        """shutdown() cancels all timers for the compactor."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-        loop = asyncio.new_event_loop()
-        try:
-            h1 = loop.call_later(3600, lambda: None)
-            h2 = loop.call_later(3600, lambda: None)
-            compactor._timers[("alice", "t1")] = h1
-            compactor._timers[("bob", "t1")] = h2
-
-            compactor.shutdown()
-
-            assert len(compactor._timers) == 0
-            assert h1.cancelled()
-            assert h2.cancelled()
-        finally:
-            loop.close()
-
-    @pytest.mark.asyncio
-    async def test_lru_eviction(self) -> None:
-        """When _MAX_TIMERS exceeded, oldest timer is evicted."""
-        with patch("core.agent.session_compactor._MAX_TIMERS", 3):
-            compactor = SessionCompactor(idle_minutes=5.0)
-            callback = MagicMock()
-
-            compactor.schedule("a", "t1", callback)
-            compactor.schedule("a", "t2", callback)
-            compactor.schedule("a", "t3", callback)
-            assert len(compactor._timers) == 3
-
-            compactor.schedule("a", "t4", callback)
-
-            assert len(compactor._timers) == 3
-            assert ("a", "t1") not in compactor._timers
-            assert ("a", "t2") in compactor._timers
-            assert ("a", "t3") in compactor._timers
-            assert ("a", "t4") in compactor._timers
-
-    def test_fire_invokes_callback_and_removes_handle(self) -> None:
-        """_fire() invokes callback and removes handle from dict."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-        callback = MagicMock()
-        key = ("alice", "thread-1")
-        compactor._timers[key] = MagicMock()
-
-        compactor._fire(key, callback)
-
-        callback.assert_called_once()
-        assert key not in compactor._timers
-
-    def test_fire_handles_callback_exception(self) -> None:
-        """_fire() catches and logs callback exceptions without propagating."""
-        compactor = SessionCompactor(idle_minutes=5.0)
-
-        def failing_callback() -> None:
-            raise ValueError("boom")
-
-        key = ("alice", "thread-1")
-        compactor._timers[key] = MagicMock()
-
-        compactor._fire(key, failing_callback)
-
-        assert key not in compactor._timers
-
-
-# ── _load_session_id immortal sessions ──────────────────────────────────────
 
 
 class TestLoadSessionIdImmortal:
@@ -206,37 +61,6 @@ class TestLoadSessionIdImmortal:
         assert "skip_timeout_check" not in sig.parameters
 
 
-# ── HeartbeatConfig.idle_compaction_minutes ───────────────────────────────────
-
-
-class TestHeartbeatConfigIdleCompactionMinutes:
-    """HeartbeatConfig.idle_compaction_minutes default and validation."""
-
-    def test_default_value_is_10(self) -> None:
-        """Default idle_compaction_minutes is 10.0."""
-        config = HeartbeatConfig()
-        assert config.idle_compaction_minutes == 10.0
-
-    def test_validation_accepts_valid_range(self) -> None:
-        """Accepts values within ge=1.0, le=120.0."""
-        config = HeartbeatConfig(idle_compaction_minutes=1.0)
-        assert config.idle_compaction_minutes == 1.0
-
-        config = HeartbeatConfig(idle_compaction_minutes=120.0)
-        assert config.idle_compaction_minutes == 120.0
-
-    def test_validation_rejects_below_min(self) -> None:
-        """Rejects values below 1.0."""
-        with pytest.raises(ValueError):
-            HeartbeatConfig(idle_compaction_minutes=0.5)
-
-    def test_validation_rejects_above_max(self) -> None:
-        """Rejects values above 120.0."""
-        with pytest.raises(ValueError):
-            HeartbeatConfig(idle_compaction_minutes=121.0)
-
-
-# ── COMPACT_TIMEOUT_SEC ───────────────────────────────────────────────────────
 
 
 class TestCompactTimeoutSec:
@@ -369,8 +193,8 @@ class TestModeSpecificCompaction:
             mock_stm.save.assert_called_once()
             saved_state = mock_stm.save.call_args[0][0]
             assert "User asked about tasks" in saved_state.accumulated_response
-            assert saved_state.trigger == "idle_compaction"
-            assert saved_state.notes == "Auto-saved during idle compaction"
+            assert saved_state.trigger == "manual_compaction"
+            assert saved_state.notes == "Saved during manual compaction"
 
     @pytest.mark.asyncio
     async def test_compact_mode_a_skips_shortterm_when_state_empty(
@@ -529,7 +353,7 @@ class TestModeSpecificCompaction:
         state = json.loads(shortterm_json.read_text(encoding="utf-8"))
         assert "Hello" in state["accumulated_response"]
         assert "I read the file" in state["accumulated_response"]
-        assert state["trigger"] == "idle_compaction"
+        assert state["trigger"] == "manual_compaction"
         assert len(state["tool_uses"]) > 0
         assert not session_file.exists()
 
@@ -833,7 +657,7 @@ class TestExtractRecentChatContext:
         assert "Hello" in result["accumulated_response"]
 
     def test_trigger_and_notes_fields(self, anima_dir: Path) -> None:
-        """Result includes idle_compaction trigger and notes."""
+        """Result includes manual_compaction trigger and notes."""
         entries = [
             {
                 "ts": "2026-04-13T10:00:00+09:00",
@@ -852,7 +676,7 @@ class TestExtractRecentChatContext:
 
         result = _extract_recent_chat_context(anima_dir)
 
-        assert result["trigger"] == "idle_compaction"
+        assert result["trigger"] == "manual_compaction"
         assert "activity_log" in result["notes"]
 
     def test_excludes_background_tools_from_chat_handover(self, anima_dir: Path) -> None:
@@ -1046,11 +870,11 @@ class TestExtractRecentChatContext:
             assert "tool_use_id" not in tu
 
 
-# ── run_idle_compaction ───────────────────────────────────────────────────────
+# ── run_manual_compaction ───────────────────────────────────────────────────────
 
 
-class TestRunIdleCompaction:
-    """run_idle_compaction behavior."""
+class TestRunManualCompaction:
+    """run_manual_compaction behavior."""
 
     @pytest.mark.asyncio
     async def test_lock_timeout_skips_compaction(self) -> None:
@@ -1063,14 +887,14 @@ class TestRunIdleCompaction:
         mock_lock.release = MagicMock()
         anima._get_thread_lock = MagicMock(return_value=mock_lock)
 
-        await run_idle_compaction(anima, "thread-1")
+        await run_manual_compaction(anima, "thread-1")
 
         mock_lock.acquire.assert_awaited_once()
         mock_lock.release.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_dispatches_to_mode_a(self) -> None:
-        """run_idle_compaction dispatches to conversation compaction for mode 'a'."""
+        """run_manual_compaction dispatches to conversation compaction for mode 'a'."""
         anima = MagicMock()
         anima.name = "alice"
         anima.agent.execution_mode = "a"
@@ -1086,7 +910,7 @@ class TestRunIdleCompaction:
             mock_compact.return_value = {"compression_performed": False}
             with patch("core.activity.logger.ActivityLogger") as mock_activity:
                 mock_activity.return_value.alog = AsyncMock()
-                await run_idle_compaction(anima, "thread-1")
+                await run_manual_compaction(anima, "thread-1")
 
             mock_compact.assert_awaited_once_with(anima, "thread-1", clear_engine=None)
 
@@ -1140,7 +964,7 @@ class TestRunIdleCompaction:
             lock.release = MagicMock()
             anima._get_thread_lock = MagicMock(return_value=lock)
 
-            assert await run_idle_compaction(anima, "thread-1") is True
+            assert await run_manual_compaction(anima, "thread-1") is True
 
         assert path.exists() is (not should_clear)
 
@@ -1171,7 +995,7 @@ class TestRunIdleCompaction:
             mock_a.return_value = {"compression_performed": False}
             with patch("core.activity.logger.ActivityLogger") as mock_activity:
                 mock_activity.return_value.alog = AsyncMock()
-                await run_idle_compaction(anima, "thread-1")
+                await run_manual_compaction(anima, "thread-1")
 
             mock_s.assert_awaited_once()
             mock_a.assert_awaited_once_with(anima, "thread-1", clear_engine=None)
@@ -1196,7 +1020,7 @@ class TestRunIdleCompaction:
             patch("core.activity.logger.ActivityLogger") as mock_activity,
         ):
             mock_activity.return_value.alog = AsyncMock()
-            await run_idle_compaction(anima, "thread-1")
+            await run_manual_compaction(anima, "thread-1")
 
         mock_lock.release.assert_called_once()
 
@@ -1262,46 +1086,3 @@ class TestModeABlockingShorttermClear:
 
 
 # ── Integration with anima.py ───────────────────────────────────────────────────
-
-
-class TestAnimaIntegration:
-    """SessionCompactor initialization in DigitalAnima."""
-
-    def test_session_compactor_initialized_with_idle_minutes_from_config(self, tmp_path: Path) -> None:
-        """DigitalAnima.__init__ creates SessionCompactor with idle_minutes from config."""
-        anima_dir = tmp_path / "animas" / "test-session"
-        shared_dir = tmp_path / "shared"
-        for d in [
-            anima_dir / "state",
-            anima_dir / "episodes",
-            anima_dir / "shortterm",
-            shared_dir / "inbox" / "test-session",
-        ]:
-            d.mkdir(parents=True, exist_ok=True)
-        (anima_dir / "IDENTITY.md").write_text("# Test", encoding="utf-8")
-        (anima_dir / "AGENTS.md").write_text("Test", encoding="utf-8")
-        (anima_dir / "status.json").write_text(
-            '{"enabled": true, "model": "claude-sonnet-4-6"}',
-            encoding="utf-8",
-        )
-
-        with (
-            patch("core.anima.digital_anima.AgentCore") as mock_agent_cls,
-            patch("core.anima.digital_anima.MemoryManager"),
-            patch("core.config.models.load_config") as mock_load_config,
-        ):
-            mock_agent = MagicMock()
-            mock_agent.background_manager = None
-            mock_agent._tool_handler = MagicMock()
-            mock_agent_cls.return_value = mock_agent
-
-            mock_config = MagicMock()
-            mock_config.heartbeat.idle_compaction_minutes = 15.0
-            mock_load_config.return_value = mock_config
-
-            from core.anima.digital_anima import DigitalAnima
-
-            anima = DigitalAnima(anima_dir, shared_dir)
-
-            assert anima._session_compactor is not None
-            assert anima._session_compactor._idle_minutes == 15.0

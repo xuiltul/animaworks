@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 734f5bbc570c3e299433376104b6d7ea07968d6390db8a8a9dadb5f866f23a44 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 16cf3d6cbd485ed4e4c0958c1dc63cc67eaf891cf230f3fb55550c1aeabe2e4a -->
 
 # モジュール一覧
 
@@ -132,11 +132,11 @@ LLM エージェントの実行、会話制御、エンジン連携。
 |---|---:|---|
 | `core.agent` | 23 | — |
 | `core.agent.agent_core` | 325 | — |
-| `core.agent.cycle` | 1533 | — |
+| `core.agent.cycle` | 1512 | — |
 | `core.agent.executor_factory` | 169 | — |
 | `core.agent.priming` | 357 | — |
 | `core.agent.prompt_log` | 151 | — |
-| `core.agent.session_compactor` | 556 | Per-Anima × per-thread_id idle compaction timer management. |
+| `core.agent.session_compactor` | 359 | Manual session compaction and context-limit handoff. |
 
 ## `core.anima`
 
@@ -145,12 +145,12 @@ Digital Anima のライフサイクルと実行時オブジェクト。
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `core.anima` | 23 | — |
-| `core.anima._mixin_protocols（非公開）` | 122 | Structural host protocols for the compositional mixins. |
+| `core.anima._mixin_protocols（非公開）` | 120 | Structural host protocols for the compositional mixins. |
 | `core.anima.admin` | 103 | — |
 | `core.anima.asset_reconciler` | 792 | — |
 | `core.anima.bootstrap_state` | 592 | — |
 | `core.anima.chat_attachments` | 253 | — |
-| `core.anima.digital_anima` | 683 | — |
+| `core.anima.digital_anima` | 676 | — |
 | `core.anima.emotion_tag` | 84 | Shared emotion-tag extraction for LLM responses. |
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
@@ -162,7 +162,7 @@ Digital Anima のライフサイクルと実行時オブジェクト。
 | `core.anima.inbox_overflow` | 100 | — |
 | `core.anima.initiatives` | 472 | — |
 | `core.anima.lifecycle` | 1545 | — |
-| `core.anima.messaging` | 1318 | — |
+| `core.anima.messaging` | 1284 | — |
 | `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
 | `core.anima.settings_store` | 111 | — |
@@ -197,7 +197,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
-| `core.config` | 42 | — |
+| `core.config` | 41 | — |
 | `core.config.anima_registry` | 314 | Anima registration in config.json: register, unregister, rename. |
 | `core.config.env_slots` | 92 | — |
 | `core.config.file_access_policy` | 591 | — |
@@ -213,8 +213,8 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.config.models` | 99 | Central configuration module — facade re-exporting split modules. |
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
-| `core.config.resolver` | 153 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1444 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.resolver` | 152 | Configuration resolution: status.json merge with anima_defaults. |
+| `core.config.schemas` | 1406 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -278,7 +278,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.cli_stream` | 328 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
-| `core.execution.engines.claude._sdk_hooks（非公開）` | 633 | — |
+| `core.execution.engines.claude._sdk_hooks（非公開）` | 626 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
 | `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
@@ -292,7 +292,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.engines.cursor.executor` | 682 | — |
 | `core.execution.engines.gemini.executor` | 461 | — |
 | `core.execution.engines.grok.executor` | 1033 | — |
-| `core.execution.engines.litellm._litellm_context（非公開）` | 528 | — |
+| `core.execution.engines.litellm._litellm_context（非公開）` | 521 | — |
 | `core.execution.engines.litellm._litellm_tools（非公開）` | 404 | — |
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 1068 | — |
@@ -420,7 +420,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.lifecycle` | 234 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 298 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 539 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 540 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -535,8 +535,7 @@ anima の起動、停止、初期化のライフサイクル。
 
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
-| `core.lifecycle` | 16 | — |
-| `core.lifecycle.system_consolidation` | 188 | — |
+| `core.lifecycle` | 15 | — |
 
 ## `core.llm`
 
@@ -586,18 +585,17 @@ Model Context Protocol サーバーとクライアント。
 | `core.memory.conversation.state_update` | 55 | State update functions for conversation memory finalization. |
 | `core.memory.conversation.streaming_journal` | 473 | — |
 | `core.memory.facts.connections` | 544 | — |
-| `core.memory.facts.entity_index` | 249 | — |
+| `core.memory.facts.keys` | 17 | Read legacy entity aliases without building an index. |
 | `core.memory.facts.observability` | 41 | — |
 | `core.memory.facts.store` | 460 | — |
 | `core.memory.frontmatter` | 430 | — |
 | `core.memory.importance` | 44 | — |
 | `core.memory.io` | 59 | — |
 | `core.memory.maintenance.activity_compaction` | 479 | — |
-| `core.memory.maintenance.background_review` | 564 | — |
 | `core.memory.maintenance.consolidation` | 842 | — |
 | `core.memory.maintenance.cron_logger` | 159 | — |
 | `core.memory.maintenance.cron_noop` | 325 | — |
-| `core.memory.maintenance.housekeeping` | 1903 | — |
+| `core.memory.maintenance.housekeeping` | 1864 | — |
 | `core.memory.maintenance.hygiene` | 75 | — |
 | `core.memory.maintenance.resolution_tracker` | 60 | — |
 | `core.memory.manager` | 588 | — |
@@ -605,7 +603,7 @@ Model Context Protocol サーバーとクライアント。
 | `core.memory.priming.channel_a` | 70 | — |
 | `core.memory.priming.channel_e` | 202 | — |
 | `core.memory.priming.constants` | 13 | — |
-| `core.memory.priming.engine` | 171 | — |
+| `core.memory.priming.engine` | 175 | — |
 | `core.memory.priming.format` | 69 | — |
 | `core.memory.priming.items` | 59 | — |
 | `core.memory.priming.outbound` | 245 | — |
@@ -794,12 +792,12 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.runtime.ipc` | 508 | IPC communication layer using JSON Lines over a platform-specific transport. |
 | `core.runtime.ipc_v2` | 414 | Persistent duplex IPC v2 used between an Anima main and task runners. |
 | `core.runtime.process_role` | 25 | Process role metadata shared by AnimaWorks process entry points. |
-| `core.runtime.runner` | 1266 | Child process entry point for Anima subprocess. |
+| `core.runtime.runner` | 1262 | Child process entry point for Anima subprocess. |
 | `core.runtime.schedule_parser` | 484 | — |
-| `core.runtime.scheduler_manager` | 1105 | APScheduler management for heartbeat and cron tasks. |
+| `core.runtime.scheduler_manager` | 1080 | APScheduler management for heartbeat and cron tasks. |
 | `core.runtime.state_writer` | 27 | — |
 | `core.runtime.streaming_handler` | 445 | Streaming IPC message handler. |
-| `core.runtime.task_runner` | 1104 | Disposable task runner entry point. |
+| `core.runtime.task_runner` | 1101 | Disposable task runner entry point. |
 | `core.runtime.task_runner_supervisor` | 1458 | Anima-main-side lifecycle manager for disposable task runner processes. |
 | `core.runtime.transport` | 240 | Transport helpers for IPC server/client communication. |
 
@@ -814,7 +812,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.skills.activation_render` | 56 | — |
 | `core.skills.activation_state` | 89 | — |
 | `core.skills.cron_context` | 251 | — |
-| `core.skills.curator` | 520 | — |
+| `core.skills.curator` | 432 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
@@ -882,7 +880,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tasks.external.sources.gmail` | 124 | Gmail external tasks collector (unread inbox, last 7 days). |
 | `core.tasks.external.sources.slack` | 184 | Slack external tasks collector (unreplied mentions via message cache). |
 | `core.tasks.external.store` | 51 | Atomic JSON snapshot store for external tasks. |
-| `core.tasks.pending_executor` | 1714 | Execute claimed TaskStore work in background lanes. |
+| `core.tasks.pending_executor` | 1702 | Execute claimed TaskStore work in background lanes. |
 | `core.tasks.queue` | 581 | — |
 | `core.tasks.waiting` | 117 | — |
 | `core.tasks.wake` | 70 | Cross-process wake fan-out for the PendingTaskExecutor. |
@@ -927,7 +925,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `core.tooling` | 1 | Tooling package; import specific modules to avoid eager handler loading. |
-| `core.tooling._handler_protocols（非公開）` | 223 | Structural host protocols for the compositional mixins. |
+| `core.tooling._handler_protocols（非公開）` | 222 | Structural host protocols for the compositional mixins. |
 | `core.tooling.codex_command_hook` | 31 | Core command-policy decision for Codex's PreToolUse hook. |
 | `core.tooling.dispatch` | 256 | — |
 | `core.tooling.handler` | 873 | — |
@@ -943,7 +941,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
-| `core.tooling.handler_skills` | 887 | — |
+| `core.tooling.handler_skills` | 874 | — |
 | `core.tooling.handler_subordinate_control` | 457 | — |
 | `core.tooling.handler_workspace` | 279 | — |
 | `core.tooling.org_helpers` | 158 | — |
@@ -964,7 +962,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.policy.schemas.task` | 277 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 102 | — |
-| `core.tooling.policy.surface` | 268 | — |
+| `core.tooling.policy.surface` | 263 | — |
 | `core.tooling.policy.tool_content` | 42 | — |
 | `core.tooling.skill_creator` | 120 | — |
 | `core.tooling.skill_promotion_tool` | 176 | — |
@@ -1037,7 +1035,7 @@ LLM 利用量とコストの記録・集計。
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `server` | 7 | — |
-| `server.app` | 1609 | — |
+| `server.app` | 1562 | — |
 | `server.board_hooks` | 168 | — |
 | `server.enclave_delivery` | 327 | Collect completed enclave ask jobs and deliver them to host inboxes. |
 | `server.events` | 56 | — |
@@ -1124,12 +1122,11 @@ LLM 利用量とコストの記録・集計。
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `server.supervisor` | 23 | Server-level supervision APIs for managing Anima processes. |
-| `server.supervisor._manager_protocols（非公開）` | 83 | Structural host protocols for the compositional mixins. |
+| `server.supervisor._manager_protocols（非公開）` | 78 | Structural host protocols for the compositional mixins. |
 | `server.supervisor._mgr_health（非公開）` | 468 | Health check mixin for ProcessSupervisor. |
 | `server.supervisor._mgr_reconcile（非公開）` | 322 | Reconciliation mixin for ProcessSupervisor. |
-| `server.supervisor._mgr_scheduler（非公開）` | 1077 | System scheduler mixin for ProcessSupervisor. |
-| `server.supervisor.activity_schedule` | 100 | — |
-| `server.supervisor.auto_updater` | 198 | — |
-| `server.supervisor.manager` | 1302 | Process Supervisor - Manages lifecycle of Anima child processes. |
+| `server.supervisor._mgr_scheduler（非公開）` | 419 | System scheduler mixin for ProcessSupervisor. |
+| `server.supervisor.activity_schedule` | 110 | — |
+| `server.supervisor.manager` | 1300 | Process Supervisor - Manages lifecycle of Anima child processes. |
 | `server.supervisor.process_handle` | 767 | Process handle for managing child Anima processes. |
 | `server.supervisor.restart_state` | 169 | Unified restart state machine for ProcessSupervisor. |

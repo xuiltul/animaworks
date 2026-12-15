@@ -18,7 +18,7 @@ description: "도구 체계의 전체 개요와 사용 가이드"
 | 구분 | 도구 목록의 구성 |
 |------|----------------------|
 | **MCP 이용 모드(S / C / D / G / X)** | 엔진 내장 도구에 더해, MCP 경유로 AnimaWorks 도구를 이용한다. `MCP_TOOL_NAMES`의 허용 목록과 `resolve_tool_surface`에 의한 트리거·역할 판정은 `core/tooling/surface.py`에 집약되어 있다. |
-| **Mode A(LiteLLM. 구 B도 같은 surface)** | `build_unified_tool_list`(`core/tooling/schemas/builder.py`)은 `resolve_tool_surface`이 선택한 스키마를 구성한다. `call_human`은 알림 설정 시, `delegate_task` / `ping_subordinate`은 부하가 있을 경우에 포함되며, `submit_tasks`은 `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` 트리거로 이용할 수 있다. 스킬 관리 도구는 heartbeat / consolidation에 한정된다. `consolidation:*`에서는 통신·위임·작업 투입·작업 공간 권한 부여의 도구가 숨겨진다. |
+| **Mode A(LiteLLM. 구 B도 같은 surface)** | `build_unified_tool_list`(`core/tooling/schemas/builder.py`)은 `resolve_tool_surface`이 선택한 스키마를 구성한다. `call_human`은 알림 설정 시, `delegate_task` / `ping_subordinate`은 부하가 있을 경우에 포함되며, `submit_tasks`은 `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` 트리거로 이용할 수 있다. 스킬 관리 도구는 consolidation에 한정된다. `consolidation:*`에서는 통신·위임·작업 투입·작업 공간 권한 부여의 도구가 숨겨진다. |
 
 ### MCP(Mode S / C / D / G / X)에서 공개되는 AnimaWorks 도구
 
@@ -33,7 +33,7 @@ description: "도구 체계의 전체 개요와 사용 가이드"
 - **스킬 관리**: `promote_procedure_to_skill`, `curate_skills`, `archive_skill`, `restore_skill`, `block_skill`, `unblock_skill`, `delete_skill`, `set_skill_lifecycle`
 - **고용**: `create_anima`
 
-`mcp.trigger_scoped_tools`이 유효한 경우, 스킬 관리계 도구(`promote_procedure_to_skill`이나 라이프사이클 관리 등)는 heartbeat·consolidation일 때만 표시되며, `create_skill`는 이 제한의 대상이 아닙니다. `call_human`은 알림 채널 설정 시, `delegate_task`은 직속 부하가 있을 때만 표시되며, `create_anima`는 `newstaff` 스킬을 가진 경우에 이용할 수 있습니다. Mode A와 더 엄격한 쪽을 맞추기 위해, `grant_workspace_access`는 consolidation 중에 표시되지 않습니다.
+`mcp.trigger_scoped_tools`이 유효한 경우, 스킬 관리계 도구(`promote_procedure_to_skill`이나 라이프사이클 관리 등)는 consolidation일 때만 표시되며, `create_skill`는 이 제한의 대상이 아닙니다. `call_human`은 알림 채널 설정 시, `delegate_task`은 직속 부하가 있을 때만 표시되며, `create_anima`는 `newstaff` 스킬을 가진 경우에 이용할 수 있습니다. Mode A와 더 엄격한 쪽을 맞추기 위해, `grant_workspace_access`는 consolidation 중에 표시되지 않습니다.
 
 ### Mode A의 도구 목록에 포함되지 않는 예
 

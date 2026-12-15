@@ -35,23 +35,14 @@ class TestLifecycleConsolidationIntegration:
         supervisor.scheduler = AsyncIOScheduler(timezone=get_app_timezone())
         from core.config.models import AnimaWorksConfig
 
-        config = AnimaWorksConfig()
-        config.consolidation.weekly_enabled = True
+        config = AnimaWorksConfig.model_validate({"consolidation": {"daily_enabled": True, "weekly_enabled": True}})
         with patch("core.config.load_config", return_value=config):
             supervisor._setup_system_crons()
 
         jobs = supervisor.scheduler.get_jobs()
         job_ids = [job.id for job in jobs]
 
-        assert "system_daily_consolidation" in job_ids
-        assert "system_weekly_integration" in job_ids
-
-        daily_job = next(j for j in jobs if j.id == "system_daily_consolidation")
-        assert daily_job.name == "System: Daily Consolidation"
-
-        weekly_job = next(j for j in jobs if j.id == "system_weekly_integration")
-        assert weekly_job.name == "System: Weekly Integration"
-
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+        assert "system_daily_consolidation" not in job_ids
+        assert "system_weekly_integration" not in job_ids
+        assert "system_housekeeping" in job_ids
+        assert "system_activity_schedule" in job_ids

@@ -3,7 +3,7 @@ from __future__ import annotations
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
-"""Atomic facts: storage and the entity index.
+"""Legacy fact files for the connections view and data migrations.
 
 The main names are re-exported lazily, so importing a submodule does not
 load the whole package.

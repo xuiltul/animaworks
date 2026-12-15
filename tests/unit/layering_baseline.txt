@@ -20,8 +20,6 @@ core.llm.oneshot -> core.execution.engines.claude
 core.llm.oneshot -> core.execution.engines.codex.setup
 core.llm.oneshot -> core.execution.engines.codex.setup
 core.memory.conversation.compression -> core.prompt.context
-core.memory.maintenance.background_review -> core.anima.lifecycle
-core.memory.maintenance.background_review -> core.anima.lifecycle
 core.memory.maintenance.consolidation -> core.prompt.context
 core.memory.maintenance.housekeeping -> core.agent.prompt_log
 core.memory.priming.channel_a -> core.integrations._async_compat
