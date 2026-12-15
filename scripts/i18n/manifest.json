@@ -3709,14 +3709,14 @@
       "translator_version": "2"
     },
     "templates/en/anima_templates/librarian/cron.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "900b8605cb581319a49aaa5a935a24153dd94ca73bd441fa993da1c89c9ce2a4"
+        "fa16f238adb55beb87d8e58de8cd041b76b536b5652c706087700b7f0eccffbf"
       ],
       "source": "templates/ja/anima_templates/librarian/cron.md",
-      "source_sha256": "103b12b226c5a83da6217bdb12c9083cda54adee18fe18e958183d7cd635b2bb",
+      "source_sha256": "202b247fc39b9a32d189810662db4c6a525a6d1bf5203d6cbfc5888ffb378387",
       "statuses": [
         "translated"
       ],
@@ -9371,14 +9371,14 @@
       "translator_version": "2"
     },
     "templates/ko/anima_templates/librarian/cron.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "900b8605cb581319a49aaa5a935a24153dd94ca73bd441fa993da1c89c9ce2a4"
+        "fa16f238adb55beb87d8e58de8cd041b76b536b5652c706087700b7f0eccffbf"
       ],
       "source": "templates/ja/anima_templates/librarian/cron.md",
-      "source_sha256": "103b12b226c5a83da6217bdb12c9083cda54adee18fe18e958183d7cd635b2bb",
+      "source_sha256": "202b247fc39b9a32d189810662db4c6a525a6d1bf5203d6cbfc5888ffb378387",
       "statuses": [
         "translated"
       ],
@@ -15033,14 +15033,14 @@
       "translator_version": "2"
     },
     "templates/zh/anima_templates/librarian/cron.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "900b8605cb581319a49aaa5a935a24153dd94ca73bd441fa993da1c89c9ce2a4"
+        "fa16f238adb55beb87d8e58de8cd041b76b536b5652c706087700b7f0eccffbf"
       ],
       "source": "templates/ja/anima_templates/librarian/cron.md",
-      "source_sha256": "103b12b226c5a83da6217bdb12c9083cda54adee18fe18e958183d7cd635b2bb",
+      "source_sha256": "202b247fc39b9a32d189810662db4c6a525a6d1bf5203d6cbfc5888ffb378387",
       "statuses": [
         "translated"
       ],
