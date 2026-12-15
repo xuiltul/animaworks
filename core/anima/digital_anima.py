@@ -28,7 +28,6 @@ from typing import Any
 
 from core.activity.logger import ActivityLogger
 from core.agent.agent_core import AgentCore
-from core.agent.session_compactor import SessionCompactor
 from core.exceptions import ExecutionError  # noqa: F401
 from core.i18n import t
 from core.memory import MemoryManager
@@ -155,12 +154,6 @@ class DigitalAnima(
         self._busy_since: datetime | None = None
         self._isolated_busy_jobs_provider: Callable[[], dict[str, Any]] | None = None
         self._on_lock_released: Callable[[], None] | None = None
-
-        # Idle compaction timer (per-thread)
-        from core.config.models import load_config
-
-        _idle_min = load_config().heartbeat.idle_compaction_minutes
-        self._session_compactor = SessionCompactor(idle_minutes=_idle_min)
 
         # Wire background task completion callback
         for agent in self._iter_lane_agents():

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=322fd8e85ce10182285e994f554130245026e26b591f9e69f33bfa88db797d31 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=5e6c94aff839f9b68ea7a011932c3c670fb2a9e4fa4545a24dd950be4cc830bc generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 # 설정 참조
 
@@ -89,7 +89,6 @@
 | `anima_defaults.thinking_effort` | `str \| None` | `null` | "low"/"medium"/"high"/"max" (기본값: "high") |
 | `anima_defaults.mode_s_auth` | `str \| None` | `null` | Mode S 인증: "max"\|"api"\|"bedrock"\|"vertex"\|None(=max) |
 | `anima_defaults.default_workspace` | `str` | `""` | — |
-| `anima_defaults.consolidation_enabled` | `bool` | `true` | — |
 | `anima_defaults.heartbeat_enabled` | `bool` | `true` | 기본 true. false로 정기 heartbeat만 비활성화. 메시지 기반 HB·cron은 영향 없음 |
 | `anima_defaults.token_budget_monthly` | `int \| None` | `null` | None = 월간 토큰 사용량 무제한 |
 
@@ -103,7 +102,6 @@
 | `animas.speciality` | `str \| None` | `null` | — |
 | `animas.model` | `str \| None` | `null` | — |
 | `animas.heartbeat_enabled` | `bool \| None` | `null` | — |
-| `animas.background_review_enabled` | `bool \| None` | `null` | — |
 | `animas.token_budget_monthly` | `int \| None` | `null` | — |
 | `animas.aliases` | `list[str]` | `[]` | — |
 
@@ -112,30 +110,13 @@
 | 키 | 유형 | 기본값 | 설명 |
 |---|---|---|---|
 | `consolidation` | `ConsolidationConfig` | `{ConsolidationConfig}` | 기억 통합의 동작과 스케줄. |
-| `consolidation.daily_enabled` | `bool` | `true` | — |
-| `consolidation.synaptic_downscaling_enabled` | `bool` | `true` | — |
 | `consolidation.curator_auto_apply_enabled` | `bool` | `false` | — |
-| `consolidation.daily_time` | `str` | `"02:00"` | 형식: HH:MM |
-| `consolidation.min_episodes_threshold` | `int` | `1` | — |
 | `consolidation.llm_model` | `str` | `"claude-sonnet-5-5"` | — |
 | `consolidation.llm_credential` | `str` | `""` | — |
 | `consolidation.episode_summary_max_input_bytes` | `int` | `204800` | 일일 에피소드 요약 LLM 호출마다의 최대 UTF-8 프롬프트 크기. |
 | `consolidation.episode_summary_backfill_days` | `int` | `7` | 처리되지 않은 일일 에피소드 활동을 이만큼의 로컬 일수만큼 거슬러 조회. |
 | `consolidation.episode_summary_backfill_max_days_per_run` | `int` | `1` | 한 번의 일일 통합 중 백필할 수 있는 최대 과거 일수 (어제는 별도). |
 | `consolidation.episode_summary_exclude_noop_cron` | `bool` | `true` | 일일 에피소드 요약 입력에서 '아무것도 하지 않은' cron 실행을 제외. |
-| `consolidation.ipc_timeout_base_seconds` | `int` | `1800` | — |
-| `consolidation.ipc_timeout_per_activity_entry_seconds` | `float` | `4.0` | — |
-| `consolidation.ipc_timeout_per_episode_seconds` | `float` | `120.0` | — |
-| `consolidation.ipc_timeout_max_seconds` | `int` | `7200` | — |
-| `consolidation.weekly_ipc_timeout_seconds` | `int` | `3600` | — |
-| `consolidation.max_concurrent_animas` | `int` | `3` | 동시에 실행할 Anima daily/weekly 통합의 최대 개수. |
-| `consolidation.weekly_enabled` | `bool` | `false` | — |
-| `consolidation.weekly_time` | `str` | `"sun:03:00"` | 형식: day:HH:MM |
-| `consolidation.indexing_enabled` | `bool` | `true` | 일일 RAG 인덱싱 토글 |
-| `consolidation.indexing_time` | `str` | `"04:00"` | 형식: HH:MM |
-| `consolidation.post_processing_cooldown_seconds` | `int` | `30` | — |
-| `consolidation.inactivity_skip_enabled` | `bool` | `true` | — |
-| `consolidation.inactivity_days` | `int` | `7` | — |
 | `consolidation.episode_summary_input_profile` | `Literal['full', 'compact']` | `"compact"` | — |
 | `consolidation.episode_summary_cron_digest_min_runs` | `int` | `6` | — |
 | `consolidation.episode_summary_cron_digest_max_notable_runs` | `int` | `5` | — |
@@ -181,71 +162,6 @@
 | `helper_models.asset_reconcile.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
 | `helper_models.asset_reconcile.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
 | `helper_models.asset_reconcile.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
-
-### `background_review`
-
-| 키 | 유형 | 기본값 | 설명 |
-|---|---|---|---|
-| `background_review` | `BackgroundReviewConfig` | `{BackgroundReviewConfig}` | 세션 후 비동기 회고 및 인물상 업데이트 설정. |
-| `background_review.enabled` | `bool` | `true` | — |
-| `background_review.chat_every_user_turns` | `int` | `10` | — |
-| `background_review.min_interval_minutes` | `int` | `10` | — |
-| `background_review.max_per_day` | `int` | `24` | — |
-| `background_review.max_input_bytes` | `int` | `61440` | — |
-| `background_review.max_writes` | `int` | `3` | — |
-| `background_review.peer_profile_max_chars` | `int` | `1500` | — |
-
-### `rag`
-
-| 키 | 유형 | 기본값 | 설명 |
-|---|---|---|---|
-| `rag` | `RAGConfig` | `{RAGConfig}` | 검색 확장 생성과 기억 검색 설정. |
-| `rag.enabled` | `bool` | `true` | — |
-| `rag.embedding_model` | `str` | `"intfloat/multilingual-e5-small"` | — |
-| `rag.embedding_e5_prefix_enabled` | `bool` | `false` | When enabled, prefix query embeddings with embedding_query_prefix and indexed document embeddings with embedding_document_prefix. This is intended for E5-family ablations and requires re-indexing for document-prefix changes to take effect. |
-| `rag.embedding_query_prefix` | `str` | `"query: "` | — |
-| `rag.embedding_document_prefix` | `str` | `"passage: "` | — |
-| `rag.embedding_max_seq_length` | `int` | `2048` | 임베딩 모델의 최대 시퀀스 길이(토큰) 상한. ruri-v3 같은 장문맥 모델은 기본값이 8192라서 대량 인코딩 시 GPU 활성화 메모리가 폭증한다. 0 = 모델 기본값 사용. |
-| `rag.use_gpu` | `bool` | `false` | — |
-| `rag.chroma_native_threads` | `int` | `4` | chroma의 tokio 및 rayon 스레드 풀 각각의 상한. 기본적으로는 벡터 스토어를 여는 모든 프로세스에서 CPU당 하나의 스레드를 사용한다. 프로세스 시작 시 적용된다. 0 = chroma 기본값. |
-| `rag.min_retrieval_score` | `float` | `0.3` | — |
-| `rag.skill_match_min_score` | `float` | `0.75` | — |
-| `rag.repair_enabled` | `bool` | `true` | — |
-| `rag.repair_error_threshold` | `int` | `2` | — |
-| `rag.repair_window_minutes` | `int` | `5` | — |
-| `rag.repair_cooldown_minutes` | `int` | `60` | — |
-| `rag.repair_max_consecutive_failures` | `int` | `2` | — |
-| `rag.repair_timeout_seconds` | `int` | `1800` | — |
-| `rag.repair_poll_interval_seconds` | `int` | `5` | — |
-| `rag.repair_max_concurrent` | `int` | `1` | — |
-| `rag.upsert_quarantine_failure_threshold` | `int` | `3` | — |
-| `rag.shared_check_ttl_seconds` | `float` | `30.0` | — |
-| `rag.shared_check_backoff_initial_seconds` | `float` | `5.0` | — |
-| `rag.shared_check_backoff_max_seconds` | `float` | `300.0` | — |
-| `rag.rerank_enabled` | `bool` | `true` | — |
-| `rag.rerank_candidate_pool` | `int` | `50` | — |
-| `rag.cross_encoder_model` | `str` | `"cross-encoder/ms-marco-MiniLM-L-12-v2"` | — |
-| `rag.confidence_threshold` | `float` | `0.35` | — |
-| `rag.rrf_confidence_threshold` | `float` | `0.02` | — |
-
-### `gpu`
-
-| 키 | 유형 | 기본값 | 설명 |
-|---|---|---|---|
-| `gpu` | `GPUConfig` | `{GPUConfig}` | GPU 사용과 디바이스 선택 설정. |
-| `gpu.embedding_device` | `Literal['auto', 'cuda', 'mps', 'cpu']` | `"auto"` | — |
-| `gpu.reranker_device` | `Literal['auto', 'cuda', 'mps', 'cpu']` | `"cpu"` | — |
-| `gpu.embedding_batch_size` | `int` | `32` | — |
-| `gpu.embedding_bulk_yield_batches` | `int` | `5` | 대량 작업이 대기 중인 대화형 작업에 양보할 수 있는 최대 연속 임베딩 배치 수. |
-| `gpu.torch_num_threads` | `int` | `4` | 임베딩 및 리랭킹용 torch intra-op CPU 스레드 수. 0 = torch 기본값(코어당 하나). |
-| `gpu.torch_num_interop_threads` | `int` | `1` | 임베딩 및 리랭킹용 torch inter-op CPU 스레드 수. 0 = torch 기본값(코어당 하나). |
-
-### `memory`
-
-| 키 | 유형 | 기본값 | 설명 |
-|---|---|---|---|
-| `memory` | `MemoryConfig` | `{MemoryConfig}` | 기억 저장·검색의 공통 설정. |
-| `memory.action_rules_enabled` | `bool` | `false` | 일치하는 지식 [ACTION-RULE] 본문을 부작용 도구 결과에 첨부합니다. |
 
 ### `skills`
 
@@ -567,7 +483,6 @@
 | `heartbeat.default_model` | `str \| None` | `null` | heartbeat/cron의 전역 백그라운드 모델 (None = 메인 모델 사용) |
 | `heartbeat.enable_read_ack` | `bool` | `false` | — |
 | `heartbeat.delegation_dm_enabled` | `bool` | `true` | delegate_task는 이미 대상에 대한 대기 설명자를 작성함; DM은 추가 inbox 실행만 깨움. false로 설정하면 건너뜀. |
-| `heartbeat.idle_compaction_minutes` | `float` | `10.0` | 마지막 스트림 종료 후 유휴 자동 압축을 트리거하기까지의 분 |
 | `heartbeat.resolved_interaction_reminder_hours` | `int` | `48` | 해결된 승인 리마인더를 시스템 프롬프트에 주입하는 시간(시간 단위); 0은 리마인더 섹션 비활성화 |
 
 ### `voice`
@@ -644,7 +559,6 @@
 | `housekeeping.facts_lock_stale_hours` | `int` | `24` | — |
 | `housekeeping.curator_report_retention_days` | `int` | `30` | — |
 | `housekeeping.task_results_retention_days` | `int` | `7` | — |
-| `housekeeping.corrupt_vectordb_keep_generations` | `int` | `2` | — |
 | `housekeeping.tmp_retention_days` | `int` | `14` | — |
 | `housekeeping.backup_retention_days` | `int` | `90` | — |
 | `housekeeping.codex_log_max_size_mb` | `int` | `200` | — |
@@ -812,7 +726,6 @@
 | `background_credential` | `str \| None` | `null` | — |
 | `background_model` | `str \| None` | `null` | heartbeat나 cron에서 사용하는 모델 오버라이드. |
 | `background_thinking_effort` | `str \| None` | `null` | — |
-| `consolidation_enabled` | `—` | `—` | — |
 | `context_absolute_ceiling` | `float` | `0.75` | — |
 | `context_threshold` | `float` | `0.5` | — |
 | `conversation_history_threshold` | `float` | `0.3` | — |

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/cli.md -->
-<!-- i18n: source-sha256=ddb8566c643f0429ef232f44cca58443c7c9c62f41c1b8d9ebfa7bc58bd94d96 generated=2026-11-10 engine=local model=deepseek-v4.1-flash-1017-abl translator=2 -->
+<!-- i18n: source-sha256=bd4c4b104e4680e6b64e9a6c966f392900790210b8d6c9d020d9132996b78592 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 # CLI 참조: `animaworks`
 
@@ -642,19 +642,6 @@ OpenClaw 데이터 가져오기
 | --json | 플래그 | false | — | Markdown 대신 JSON 출력 |
 | --target-anima | 옵션 | — | — | 생성된 초안의 대상 anima |
 
-## `index`
-
-하이브리드 검색을 위해 메모리 파일을 벡터 데이터베이스에 인덱싱합니다.
-
-`usage: animaworks index [-h] [--anima ANIMA] [--full] [--shared] [--dry-run]`
-
-| 이름 | 유형 | 기본값 | 선택지 | 설명 |
-|---|---|---|---|---|
-| --anima | 옵션 | — | — | 이 anima의 메모리만 인덱싱 (기본값: 모든 anima) |
-| --full | 플래그 | false | — | 전체 재인덱싱 강제 (기존 인덱스 삭제 후 재구축) |
-| --shared | 플래그 | false | — | 공유 컬렉션(common_knowledge + common_skills)을 각 활성 anima의 DB에 인덱싱 |
-| --dry-run | 플래그 | false | — | 실제 인덱싱 없이 인덱싱될 항목만 표시 |
-
 ## `init`
 
 런타임 디렉터리를 초기화하고, 필요에 따라 anima를 생성합니다.
@@ -774,33 +761,13 @@ anima 로그 보기
 
 anima용 stdio MCP 서버 실행
 
-`usage: animaworks mcp [-h] --anima ANIMA [--project PROJECT] [--tools TOOLS]`
+`usage: animaworks mcp [-h] --anima ANIMA [--tools TOOLS]`
 
 | 이름 | 유형 | 기본값 | 선택지 | 설명 |
 |---|---|---|---|---|
 | --anima | 옵션 | — | — | Anima 이름 |
 | --project | 옵션 | — | — | 기본 프로젝트 아카이브 |
-| --tools | 옵션 | "search_memory,read_memory_file,write_memory_file" | — | 쉼표로 구분된 노출 도구 |
-
-## `memory`
-
-메모리 확인 및 유지보수
-
-`usage: animaworks memory [-h] {forgetting-dry-run} ...`
-
-| 이름 | 유형 | 기본값 | 선택지 | 설명 |
-|---|---|---|---|---|
-| — | — | — | — | — |
-
-## `memory forgetting-dry-run`
-
-업데이트 없이 저활성화 및 완전 망각 대상 건수를 표시합니다
-
-`usage: animaworks memory forgetting-dry-run [-h] --anima ANIMA`
-
-| 이름 | 유형 | 기본값 | 선택지 | 설명 |
-|---|---|---|---|---|
-| --anima | 옵션 | — | — | 확인할 Anima 이름 |
+| --tools | 옵션 | "read_memory_file,write_memory_file" | — | 쉼표로 구분된 노출 도구 |
 
 ## `migrate`
 
@@ -975,16 +942,6 @@ List known models
 |---|---|---|---|---|
 | --force | 플래그 | false | — | 강제 중지 (타임아웃 후 SIGKILL) |
 
-## `rag-repair-status`
-
-모든 anima의 RAG 복구 상태 표시
-
-`usage: animaworks rag-repair-status [-h] [--json]`
-
-| 이름 | 유형 | 기본값 | 선택지 | 설명 |
-|---|---|---|---|---|
-| --json | 플래그 | false | — | 구조화된 JSON 출력 |
-
 ## `remake-assets`
 
 Regenerate character assets using Vibe Transfer to match the art style of a reference anima. Supports selective step execution and automatic backup.
@@ -1010,26 +967,6 @@ Regenerate character assets using Vibe Transfer to match the art style of a refe
 | --image-style | option | — | anime, realistic | Image style (default: from config.json image_gen.image_style) |
 | --no-backup | flag | false | — | Skip automatic backup of existing assets |
 | --dry-run | flag | false | — | Show what would be done without making API calls |
-
-## `repair-rag`
-
-활성 phase3 벡터 소유자를 통해 RAG를 재구축합니다.
-
-`usage: animaworks repair-rag [-h]
-                             [--anima ANIMA | --all | --suspect-only | --list-suspects]
-                             [--full] [--shared]
-                             [--window-minutes WINDOW_MINUTES]`
-
-| 이름 | 유형 | 기본값 | 선택지 | 설명 |
-|---|---|---|---|---|
-| --anima | option | — | — | 복구할 Anima 이름 |
-| --all | flag | false | — | 활성화된 모든 anima 복구 |
-| --suspect-only | flag | false | — | 최근 RAG 손상 증거가 있는 anima만 복구 |
-| --list-suspects | flag | false | — | 복구하지 않고 의심되는 RAG DB 목록만 표시 |
-| --full | flag | false | — | 파괴적 격리 및 전체 재구축에 대한 확인 필요 |
-| --shared | flag | false | — | 호환성을 위해 허용됨; phase3는 공유 컬렉션도 항상 재구축함 |
-| --window-minutes | option | — | — | --suspect-only/--list-suspects 조회 기간 (기본값: 복구 설정 창) |
-| --reason | option | "manual_repair_rag_cli" | — | ==SUPPRESS== |
 
 ## `reset`
 

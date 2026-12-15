@@ -336,8 +336,8 @@ Grep(pattern="…", path="activity_log/")
 | `HEARTBEAT.md` | 본인 / 상급자 | 수시 |
 | `cron.md` | 본인 / 상급자 | 수시 |
 | `state/*` | 본인(도구를 통해) | 수시 |
-| `episodes/` | 시스템 자동 | 매일 |
-| `knowledge/` | 본인 / 자동 통합 | 수시 |
+| `episodes/` | 본인 | 수시 |
+| `knowledge/` | 본인 | 수시 |
 | `procedures/` | 본인 / 자동 생성 | 수시 |
 | `skills/` | 본인 | 수시 |
 | `shortterm/` | 시스템 자동 | 자동 |

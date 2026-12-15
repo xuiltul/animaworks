@@ -19,7 +19,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from core.memory.facts.entity_index import entity_registry_path, normalize_entity_key
+from core.memory.facts.keys import entity_registry_path, normalize_entity_key
 from core.memory.facts.store import FactRecord, fact_entity_names, facts_dir, is_fact_active
 from core.memory.frontmatter import parse_frontmatter
 from core.time_utils import ensure_aware, now_local

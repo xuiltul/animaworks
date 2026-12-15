@@ -521,12 +521,14 @@ class TestTriggerScopedTools:
             assert "read_memory_file" in names
             assert "send_message" in names
 
-    def test_heartbeat_keeps_skill_management(self) -> None:
-        """heartbeat and consolidation keep every tool."""
+    def test_only_explicit_consolidation_keeps_skill_management(self) -> None:
+        """Keep maintenance tools out of routine heartbeat runs."""
         from core.tooling.policy.surface import ToolSurfaceContext, resolve_tool_surface
 
         context = ToolSurfaceContext(has_subordinates=True, has_newstaff_skill=True, include_notification_tools=True)
-        for trigger in ("heartbeat", "heartbeat:seeded", "consolidation", "consolidation:cc"):
+        for trigger in ("heartbeat", "heartbeat:seeded"):
+            assert self.SKILL_MANAGEMENT.isdisjoint(resolve_tool_surface(context, trigger, "S"))
+        for trigger in ("consolidation", "consolidation:cc"):
             names = set(resolve_tool_surface(context, trigger, "S"))
             assert names >= self.SKILL_MANAGEMENT, trigger
             assert "curate_skills" in names
@@ -574,10 +576,10 @@ class TestTriggerScopedTools:
         assert "attach_file" in set(value.split(","))
 
     def test_mcp_tools_env_for_trigger_full_returns_none(self) -> None:
-        """heartbeat and disabled config leave the env var unset (full tool set)."""
+        """consolidation and disabled config leave the env var unset (full tool set)."""
         from core.mcp.server import _mcp_tools_env_for_trigger
 
-        assert _mcp_tools_env_for_trigger("heartbeat", enabled=True) is None
+        assert _mcp_tools_env_for_trigger("consolidation", enabled=True) is None
         assert _mcp_tools_env_for_trigger("inbox", enabled=False) is None
 
     @staticmethod
@@ -658,8 +660,8 @@ class TestTriggerScopedTools:
             result = asyncio.run(list_tools())
         assert "create_anima" not in {t.name for t in result}
 
-    def test_skill_tool_not_found_message_mentions_heartbeat(self) -> None:
-        """Not-found message for a skill tool hints it is available in heartbeat."""
+    def test_skill_tool_not_found_message_mentions_consolidation(self) -> None:
+        """Not-found message for a skill tool hints it is available in consolidation."""
         from core.mcp.server import _tool_not_found_message
 
         msg = _tool_not_found_message("curate_skills")
@@ -710,15 +712,16 @@ class TestAgentSdkMcpTriggerEnv:
             env = executor._build_mcp_env()
         assert "ANIMAWORKS_MCP_TOOLS" not in env or env.get("ANIMAWORKS_MCP_TOOLS") == ""
 
-    def test_heartbeat_leaves_full_tool_set(self, tmp_path: Path) -> None:
-        """Heartbeat leaves ANIMAWORKS_MCP_TOOLS unset so the full set is advertised."""
+    def test_heartbeat_uses_scoped_tool_set(self, tmp_path: Path) -> None:
+        """Heartbeat keeps the completion tool but skips skill maintenance."""
         from core.execution.session.session_context import RuntimeSessionContext, runtime_session_scope
 
         executor = self._executor(tmp_path)
         ctx = RuntimeSessionContext.create(session_type="heartbeat", thread_id="t", trigger="heartbeat")
         with runtime_session_scope(ctx):
             env = executor._build_mcp_env()
-        assert "ANIMAWORKS_MCP_TOOLS" not in env
+        assert "heartbeat_done" in env["ANIMAWORKS_MCP_TOOLS"].split(",")
+        assert "curate_skills" not in env["ANIMAWORKS_MCP_TOOLS"].split(",")
 
 
 # ── TestResolveToolTimeout ───────────────────────────────────────────

@@ -40,4 +40,4 @@ Anima ごとの記憶領域は `~/.animaworks/animas/{name}/` の下にある。
 
 `procedures/` では `description`、`confidence`、`success_count`、`failure_count`、`version`、`created_at`、`updated_at` が手順の説明と利用結果の追跡に使われる。`auto_distilled` は自動蒸留で作られた手順を示し、`protected` は保護指定である。`core/memory/skill_metadata.py` は手順のメタデータを skill catalog と共通の形式で扱う。`description` がない場合は文書の `## 概要` から補える。スキル文書のメタデータ読込は `core/skills/loader.py` が担う。
 
-設定項目の一覧と既定値は[設定リファレンス](../reference/config.md)を参照する。日々の統合と手順の利用追跡は[統合と見直し](consolidation.md)に記載する。
+設定項目の一覧と既定値は[設定リファレンス](../reference/config.md)を参照する。記憶の整理と手順の利用追跡は[統合と見直し](consolidation.md)に記載する。

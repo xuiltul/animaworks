@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/README.md -->
-<!-- i18n: source-sha256=211828d037e8010fe58401ed064df90a4e0c6c78ba25533306f73836fd9d34c5 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=0f526217932eeec1c3d69d742c00e0ffc4bfec937dff109fbff3ab0080754e77 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > Confirmed commit: d6bad2fc4
 
@@ -38,14 +38,13 @@ Start with the [three-person demo](../../demo/README.ja.md) ([English instructio
 | [Messaging](architecture/messaging.md) | DM, Board, notifications to humans, Inbox wake and message processing, external integrations. |
 | [Memory System](memory/index.md) | Memory design, directories, frontmatter. |
 | [Automatic Recall](memory/priming.md) | The method for bringing memory into context at runtime. |
-| [Intentional Recall and Search](memory/retrieval.md) | `search_memory`, search processing, RAG, repair. |
-| [Integration and Forgetting](memory/consolidation.md) | Daily and weekly processing, memory review, procedural memory. |
+| [Intentional recall and search](memory/retrieval.md) | File discovery, primary sources and permissions. |
+| [Consolidation and review](memory/consolidation.md) | On-demand reviews and procedural memory. |
 | [Activity Log](memory/activity-log.md) | JSONL activity records and recovery records during streaming. |
 | [Security](security.md) | Permission boundaries, protection, security operations. |
 | [Enclave](enclave.md) | Construction of the isolated runtime, data reference, inspection and audit. |
 | [Configuration](operations/configuration.md) | Global configuration and per-Anima configuration methods. |
 | [Company Management](operations/company.md) | Management of organization and company information. |
-| [GPU Operations](operations/gpu.md) | Operations of components that use the GPU. |
 | [Development Team](operations/dev-team.md) | Development environment and team operations. |
 | [Slim Runtime Migration](operations/slim-runtime-migration.md) | Migration procedure for Slim Runtime. |
 | [Slack Integration](integrations/slack.md) | Configuration and operations for Slack connection. |

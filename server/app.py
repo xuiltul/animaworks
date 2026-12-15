@@ -759,26 +759,6 @@ async def _run_startup_initialization(app: FastAPI) -> None:
         logger.exception("Startup initialization failed")
 
 
-async def _run_model_warmup() -> None:
-    """Pre-load STT models in the background so the first real
-    request (e.g. a voice utterance right after restart) doesn't pay the
-    20-30s cold-load penalty."""
-
-    try:
-        from core.config import load_config
-        from server.routes.voice import _get_stt
-
-        stt = _get_stt(load_config().voice)
-        # 1s of 16kHz mono PCM16 silence — enough to force the model load.
-        await stt.transcribe_buffer_async(b"\x00\x00" * 16000)
-        logger.info("Model warmup complete: stt")
-    except ImportError as exc:
-        # Voice input is an optional extra; say so once instead of a traceback.
-        logger.info("Voice STT warmup skipped: %s", exc)
-    except Exception:
-        logger.exception("Model warmup failed: stt")
-
-
 async def _warm_model_catalog() -> None:
     """Prime the server-side model list before a UI opens its picker."""
     try:
@@ -845,32 +825,6 @@ async def _activate_runtime_services(app: FastAPI) -> None:
         IntervalTrigger(minutes=10),
         id="orphan_anima_detection",
         name="System: Orphan Anima Detection",
-        replace_existing=True,
-    )
-
-    # ── Claude CLI / SDK auto-update ─────────────────
-    from server.supervisor.auto_updater import run_update_check
-
-    async def _auto_update_claude() -> None:
-        try:
-            result = await run_update_check(
-                supervisor=app.state.supervisor,
-                animas_dir=app.state.animas_dir,
-            )
-            sdk_info = result.get("sdk", "")
-            cli_info = result.get("cli", "")
-            if "→" in sdk_info or "→" in cli_info:
-                logger.info("Auto-update completed: sdk=%s cli=%s", sdk_info, cli_info)
-        except asyncio.CancelledError:
-            logger.debug("Auto-update cancelled (shutdown)")
-        except Exception:
-            logger.exception("Auto-update check failed")
-
-    msg_log_scheduler.add_job(
-        _auto_update_claude,
-        IntervalTrigger(hours=4),
-        id="claude_auto_update",
-        name="System: Claude CLI/SDK Auto-Update",
         replace_existing=True,
     )
 
@@ -945,7 +899,6 @@ async def _activate_runtime_services(app: FastAPI) -> None:
     app.state._anima_startup_task = asyncio.create_task(
         _run_startup_initialization(app),
     )
-    app.state._model_warmup_task = asyncio.create_task(_run_model_warmup())
     app.state._model_catalog_warmup_task = asyncio.create_task(_warm_model_catalog())
 
     logger.info("Server started (startup initialization running in background)")

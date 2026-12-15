@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from core.memory.facts.entity_index import normalize_entity_key
+from core.memory.facts.keys import normalize_entity_key
 
 
 def normalize_peer_name(name: str) -> str:

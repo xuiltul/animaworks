@@ -253,7 +253,6 @@ class AnimaRunner:
             logger.info("Initializing Anima: %s", self.anima_name)
 
             self.anima = DigitalAnima(anima_dir=self._anima_dir, shared_dir=self.shared_dir)
-            self.anima._session_compactor.start(self.anima)
             self._repair_interrupted_heartbeat()
 
             # Create delegate instances
@@ -666,7 +665,7 @@ class AnimaRunner:
         ``core.runtime.task_runner`` processes plus all their descendants)
         are excluded: they are managed by ``TaskRunnerSupervisor`` (liveness
         watchdog and child exit cleanup), so this sweep only targets Claude
-        CLIs the Anima main itself launched (e.g. idle compaction via the SDK).
+        CLIs the Anima main itself launched (e.g. manual compaction via the SDK).
 
         Individual process errors are ignored so one bad PID does not block
         the rest. Failures in the overall walk are logged at DEBUG only.
@@ -1070,18 +1069,17 @@ class AnimaRunner:
     async def _handle_compact_session(self, params: dict[str, Any]) -> dict[str, Any]:
         """Handle a manual compaction request for the given thread.
 
-        Runs the same mode-specific idle compaction as the scheduler but on
-        demand. Returns ``status`` of ``"ok"`` when compaction ran, or
+        Runs mode-specific compaction on demand. Returns ``status`` of ``"ok"`` when compaction ran, or
         ``"skipped"`` when the thread lock could not be acquired in time.
         """
         if not self.anima:
             raise AnimaNotRunningError("Anima not initialized")
 
-        from core.agent.session_compactor import run_idle_compaction
+        from core.agent.session_compactor import run_manual_compaction
         from core.skills.activation_state import validate_thread_id
 
         thread_id = validate_thread_id(params.get("thread_id", "default"))
-        ok = await run_idle_compaction(self.anima, thread_id)
+        ok = await run_manual_compaction(self.anima, thread_id)
         return {
             "status": "ok" if ok else "skipped",
             "thread_id": thread_id,
@@ -1092,8 +1090,6 @@ class AnimaRunner:
 
     async def _cleanup(self) -> None:
         """Clean up resources."""
-        if self.anima is not None:
-            self.anima._session_compactor.shutdown()
         # Release process lock and remove pidfile
         if self._lock_file:
             try:

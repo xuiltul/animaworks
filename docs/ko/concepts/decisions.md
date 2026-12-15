@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/concepts/decisions.md -->
-<!-- i18n: source-sha256=544694d8c67d4fb2071df2b5dc9a6624f290d26f3e7cd1f5523a9da5d4a2e972 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=c89b098f823aaf9bc45ebaa533e90b1d52e1613efb3b3e1889cb7e3e61868d95 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > 확인한 커밋: d6bad2fc4
 
@@ -20,7 +20,7 @@ sequenceDiagram
     T->>M: Sender and open work
     M-->>T: Context
     opt Evidence needed
-        T->>M: search_memory
+        T->>M: Glob / Grep
         M-->>T: Matches
         T->>M: read_memory_file
     end
@@ -44,7 +44,7 @@ flowchart LR
     Review --> Files
 ```
 
-대화 요약은 다음 인계에도 사용한다. 요약에서 빠진 조건은 원문에서 확인한다. 색인은 다시 만들 수 있지만 기록을 잃으면 근거도 사라진다. 요약, 색인 관리, 지식 본문 수정을 구분하는 이유다.
+세션 요약은 인수인계에도 쓰인다. 빠진 조건은 원문에서 확인한다. 기록을 잃으면 근거도 사라지므로 요약과 지식 본문 편집은 별도로 진행한다.
 
 ## 자율성 평가
 

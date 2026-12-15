@@ -18,7 +18,7 @@ Tools are organized into the following three layers.
 | Category | How the tool list is assembled |
 |------|----------------------|
 | **MCP usage mode (S / C / D / G / X)** | In addition to engine built-in tools, AnimaWorks tools are used via MCP. The allow list in `MCP_TOOL_NAMES` and the trigger/role determination by `resolve_tool_surface` are consolidated in `core/tooling/surface.py`. |
-| **Mode A (LiteLLM. Old B has the same surface)** | `build_unified_tool_list` (`core/tooling/schemas/builder.py`) assembles the schemas selected by `resolve_tool_surface`. `call_human` is included when notifications are configured, `delegate_task` / `ping_subordinate` are included when there are subordinates, and `submit_tasks` is available with the `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` triggers. Skill management tools are limited to heartbeat / consolidation. In `consolidation:*`, tools for communication, delegation, task submission, and workspace permission granting are hidden. |
+| **Mode A (LiteLLM. Old B has the same surface)** | `build_unified_tool_list` (`core/tooling/schemas/builder.py`) assembles the schemas selected by `resolve_tool_surface`. `call_human` is included when notifications are configured, `delegate_task` / `ping_subordinate` are included when there are subordinates, and `submit_tasks` is available with the `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` triggers. Skill management tools are limited to consolidation. In `consolidation:*`, tools for communication, delegation, task submission, and workspace permission granting are hidden. |
 
 ### AnimaWorks tools exposed in MCP (Mode S / C / D / G / X)
 
@@ -33,7 +33,7 @@ The overall allow list `MCP_TOOL_NAMES` is defined in `core/tooling/surface.py`.
 - **Skill management**: `promote_procedure_to_skill`, `curate_skills`, `archive_skill`, `restore_skill`, `block_skill`, `unblock_skill`, `delete_skill`, `set_skill_lifecycle`
 - **Hiring**: `create_anima`
 
-When `mcp.trigger_scoped_tools` is enabled, skill management tools (such as `promote_procedure_to_skill` and lifecycle management) are shown only during heartbeat/consolidation, and `create_skill` is exempt from this restriction. `call_human` is shown only when a notification channel is configured, `delegate_task` only when there are direct subordinates, and `create_anima` is available when the `newstaff` skill is held. To align with the stricter side of Mode A, `grant_workspace_access` is not shown during consolidation.
+When `mcp.trigger_scoped_tools` is enabled, skill management tools (such as `promote_procedure_to_skill` and lifecycle management) are shown only during consolidation, and `create_skill` is exempt from this restriction. `call_human` is shown only when a notification channel is configured, `delegate_task` only when there are direct subordinates, and `create_anima` is available when the `newstaff` skill is held. To align with the stricter side of Mode A, `grant_workspace_access` is not shown during consolidation.
 
 ### Examples of tools not included in the Mode A tool list
 

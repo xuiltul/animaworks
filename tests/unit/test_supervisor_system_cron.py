@@ -63,8 +63,8 @@ class TestSupervisorSchedulerInit:
 
         jobs = sup.scheduler.get_jobs()
         job_ids = [j.id for j in jobs]
-        assert "system_daily_consolidation" in job_ids
-        assert "system_weekly_integration" in job_ids
+        assert "system_daily_consolidation" not in job_ids
+        assert "system_weekly_integration" not in job_ids
 
         sup.scheduler.shutdown(wait=False)
 

@@ -336,8 +336,8 @@ Asset files such as character images and 3D models.
 | `HEARTBEAT.md` | Self / supervisor | As needed |
 | `cron.md` | Self / supervisor | As needed |
 | `state/*` | Self (via tools) | As needed |
-| `episodes/` | Automatic by the system | Daily |
-| `knowledge/` | Self / automatic merge | As needed |
+| `episodes/` | Self | As needed |
+| `knowledge/` | Self | As needed |
 | `procedures/` | Self / automatic generation | As needed |
 | `skills/` | Self | As needed |
 | `shortterm/` | Automatic by the system | Automatic |

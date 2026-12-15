@@ -18,7 +18,7 @@ description: "工具体系全貌与使用指南"
 | 区分 | 工具列表的组装方式 |
 |------|----------------------|
 | **MCP 使用模式（S / C / D / G / X）** | 除引擎内置工具外，还通过 MCP 使用 AnimaWorks 工具。`MCP_TOOL_NAMES` 的允许列表与 `resolve_tool_surface` 的触发器・角色判定集中在 `core/tooling/surface.py` 中。 |
-| **Mode A（LiteLLM。旧 B 也是相同 surface）** | `build_unified_tool_list`（`core/tooling/schemas/builder.py`）组装 `resolve_tool_surface` 选择的 schema。`call_human` 在配置通知时包含，`delegate_task` / `ping_subordinate` 在有部下时包含，`submit_tasks` 可通过 `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` 触发器使用。技能管理工具仅限于 heartbeat / consolidation。在 `consolidation:*` 中，通信・委派・任务投入・工作区权限授予的工具会被隐藏。 |
+| **Mode A（LiteLLM。旧 B 也是相同 surface）** | `build_unified_tool_list`（`core/tooling/schemas/builder.py`）组装 `resolve_tool_surface` 选择的 schema。`call_human` 在配置通知时包含，`delegate_task` / `ping_subordinate` 在有部下时包含，`submit_tasks` 可通过 `background` / `submit_tasks` / `heartbeat` / `cron` / `inbox` 触发器使用。技能管理工具仅限于 consolidation。在 `consolidation:*` 中，通信・委派・任务投入・工作区权限授予的工具会被隐藏。 |
 
 ### 在 MCP（Mode S / C / D / G / X）中公开的 AnimaWorks 工具
 
@@ -33,7 +33,7 @@ description: "工具体系全貌与使用指南"
 - **技能管理**: `promote_procedure_to_skill`, `curate_skills`, `archive_skill`, `restore_skill`, `block_skill`, `unblock_skill`, `delete_skill`, `set_skill_lifecycle`
 - **雇用**: `create_anima`
 
-当 `mcp.trigger_scoped_tools` 有效时，技能管理类工具（`promote_procedure_to_skill` 及生命周期管理等）仅在 heartbeat・consolidation 时显示，`create_skill` 不受此限制。`call_human` 仅在配置通知频道时显示，`delegate_task` 仅在存在直属部下时显示，`create_anima` 在拥有 `newstaff` 技能时可用。为与 Mode A 中更严格的一侧保持一致，`grant_workspace_access` 在 consolidation 期间不显示。
+当 `mcp.trigger_scoped_tools` 有效时，技能管理类工具（`promote_procedure_to_skill` 及生命周期管理等）仅在 consolidation 时显示，`create_skill` 不受此限制。`call_human` 仅在配置通知频道时显示，`delegate_task` 仅在存在直属部下时显示，`create_anima` 在拥有 `newstaff` 技能时可用。为与 Mode A 中更严格的一侧保持一致，`grant_workspace_access` 在 consolidation 期间不显示。
 
 ### 不包含在 Mode A 工具列表中的示例
 

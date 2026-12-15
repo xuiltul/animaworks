@@ -429,7 +429,7 @@ def _resolve_tool_timeout(name: str) -> float | None:
 def _tool_not_found_message(name: str) -> str:
     """Build a localized "not exposed" message for *name*.
 
-    For skill-management tools (only advertised during heartbeat /
+    For skill-management tools (only advertised during explicit
     consolidation) an extra sentence explains when they become available.
     """
     from core.i18n import t as _t

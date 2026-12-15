@@ -989,7 +989,7 @@ class AnimaMergeService:
 
     def rebuild_indexes(self, journal: MergeJournal) -> dict[str, Any]:
         """Rebuild target-derived indexes with resumable journal substeps."""
-        self._run_rebuild_substep(journal, "entities", self._rebuild_entities)
+        self._run_rebuild_substep(journal, "entities", lambda: {"entities": len(self._merged_entity_keys())})
 
         substeps = journal.data.get("phases", {}).get(MergePhase.REBUILD_INDEXES.value, {}).get("substeps", {})
         return {
@@ -1019,12 +1019,15 @@ class AnimaMergeService:
         journal.complete_substep(phase, name, artifacts)
         return artifacts
 
-    def _rebuild_entities(self) -> dict[str, Any]:
-        from core.memory.facts.entity_index import rebuild_entity_registry
+    def _merged_entity_keys(self) -> set[str]:
+        from core.memory.facts.keys import normalize_entity_key
+        from core.memory.facts.store import fact_entity_names
 
-        registry = rebuild_entity_registry(self.target_dir)
-        entities = registry.get("entities", {})
-        return {"entities": len(entities) if isinstance(entities, dict) else 0}
+        return {
+            normalize_entity_key(name)
+            for record in iter_fact_records(self.target_dir, include_expired=True)
+            for name in fact_entity_names(record)
+        }
 
     # ── VERIFY and TOMBSTONE ──────────────────────────────────
 
@@ -1052,6 +1055,7 @@ class AnimaMergeService:
         probes = self._build_memory_probes(journal)
         results: list[dict[str, Any]] = []
         failures: list[str] = []
+        entity_keys = self._merged_entity_keys() if any(p["category"] == "entities" for p in probes) else set()
         for probe in probes:
             query = str(probe.pop("query"))
             if not query:
@@ -1060,7 +1064,7 @@ class AnimaMergeService:
                 continue
             if probe["category"] == "entities":
                 expected_entity = str(probe.pop("expected_entity"))
-                matched = self._verify_entity_probe(query, expected_entity)
+                matched = expected_entity in entity_keys
                 hits = int(matched)
             else:
                 from .verification import probe_query
@@ -1105,7 +1109,7 @@ class AnimaMergeService:
         }
 
     def _build_memory_probes(self, journal: MergeJournal) -> list[dict[str, Any]]:
-        from core.memory.facts.entity_index import normalize_entity_key
+        from core.memory.facts.keys import normalize_entity_key
         from core.memory.facts.store import fact_entity_names
 
         from .verification import probe_query
@@ -1213,20 +1217,6 @@ class AnimaMergeService:
                 return handle.read(16_384)
         except OSError:
             return ""
-
-    def _verify_entity_probe(self, query: str, expected: str) -> bool:
-        # 検証目的は「sourceのエンティティがtargetのregistryへ移行済みか」。
-        # query側の抽出器はタイムスタンプ等の低品質エンティティ名を認識しないため、
-        # registry直接照合で判定する(query経由だと移行成功でも偽陰性になる)。
-        from core.memory.facts.entity_index import load_entity_registry, normalize_entity_key
-
-        registry = load_entity_registry(self.target_dir, rebuild_on_corrupt=False)
-        entities = registry.get("entities", {})
-        if not isinstance(entities, dict):
-            return False
-        if expected in entities:
-            return True
-        return any(normalize_entity_key(key) == expected for key in entities)
 
     def _smoke_check_target(self) -> dict[str, Any]:
         if not self._server_running():

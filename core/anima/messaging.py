@@ -13,7 +13,6 @@ references are resolved at runtime via MRO when mixed into ``DigitalAnima``.
 """
 
 import asyncio
-import contextvars
 import inspect
 import json
 import logging
@@ -46,7 +45,6 @@ from core.llm.guard.error_classifier import (
 from core.memory.conversation.memory import ConversationMemory, ToolRecord
 from core.memory.conversation.streaming_journal import StreamingJournal
 from core.paths import load_prompt
-from core.platform.tasks import spawn
 from core.schemas import EXTERNAL_PLATFORM_SOURCES, CycleResult, ImageData, ModelConfig
 from core.time_utils import now_local, today_local
 from core.trust import ORIGIN_HUMAN, ORIGIN_SYSTEM
@@ -75,15 +73,6 @@ async def _write_conversation_transcript(conversation: Any, *args: Any, **kwargs
     sync_write = getattr(conversation, "write_transcript", None)
     if callable(sync_write):
         await asyncio.to_thread(sync_write, *args, **kwargs)
-
-
-def _record_chat_user_turn(owner: Any) -> None:
-    try:
-        from core.memory.maintenance.background_review import request_background_review
-
-        request_background_review(owner.anima_dir, "", user_turn=True)
-    except Exception:
-        logger.warning("Could not queue chat background review for %s", getattr(owner, "name", "unknown"))
 
 
 def _chat_received_meta(thread_id: str, files: list[dict[str, Any]] | None = None) -> dict[str, Any]:
@@ -382,21 +371,6 @@ def _agent_session_context(owner: Any):
     return nullcontext()
 
 
-def _schedule_chat_idle_compaction(owner: Any, thread_id: str) -> None:
-    """Schedule chat compaction without inheriting the completed cycle context."""
-
-    def _fire_compaction() -> None:
-        from core.agent.session_compactor import run_idle_compaction
-
-        contextvars.Context().run(
-            spawn,
-            run_idle_compaction(owner, thread_id),
-            name=f"idle-compaction-{owner.name}-{thread_id}",
-        )
-
-    owner._session_compactor.schedule(owner.name, thread_id, _fire_compaction)
-
-
 async def _inject_chat_message(
     owner: Any,
     content: str,
@@ -444,7 +418,6 @@ async def _inject_chat_message(
         meta={**_chat_received_meta(thread_id, files), "steer": True},
         origin=ORIGIN_HUMAN,
     )
-    _record_chat_user_turn(owner)
     return True
 
 
@@ -827,9 +800,6 @@ class MessagingMixin:
                     from_person,
                 )
 
-        # Cancel any pending idle-compaction timer for this thread
-        self._session_compactor.cancel(self.name, thread_id)
-
         operation_name = "process_message" if _sync_compat else "process_message_stream"
         logger.info(
             "[%s] %s WAITING from=%s content_len=%d images=%d",
@@ -940,7 +910,6 @@ class MessagingMixin:
                     origin=ORIGIN_HUMAN,
                 )
                 chat_started_at = getattr(received_activity, "ts", None)
-                _record_chat_user_turn(self)
 
                 if source and source in EXTERNAL_PLATFORM_SOURCES:
                     _ctx = t("anima.platform_context", source=source)
@@ -1123,7 +1092,6 @@ class MessagingMixin:
                                 )
                             else:
                                 logger.info("[%s] process_message_stream END", self.name)
-                                _schedule_chat_idle_compaction(self, thread_id)
                         if external_chat_recipient is not None and chunk.get("type") == "text_delta":
                             continue
                         yield chunk
@@ -1194,8 +1162,6 @@ class MessagingMixin:
                         pass
                     self._status_slots[_conv_key] = "idle"
                     self._task_slots[_conv_key] = ""
-                    if _sync_compat:
-                        _schedule_chat_idle_compaction(self, thread_id)
         finally:
             self._notify_lock_released()
 

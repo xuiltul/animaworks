@@ -2,19 +2,19 @@
   "files": {
     "docs/en/README.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
         "16b42dc91eb283ce4a97e91065292deadee83b4d2068d457effedb7531e9d5b6",
         "db9270ecfa3575e447ef37de20740cba808e409858459c76aebf08576201f00d",
         "09ecf810914163b9ee8ddf91c0862f7bb72366733a00f46961af683328382209",
-        "25d8af1c33dc96ef09e5889785e98ae6ab115a47f8478877709db0d9b7556f36",
+        "5aeb1652488183aacab78f93f805063a29ebe927b5a25d1fa7f2c05a284f5d97",
         "a43daaa9aed86ba15c60542525593a47f52092bda8e1885f695e68b9a9f512cd",
         "ae1c1a68a9a7de2b4f897008a0a18f6d0fd7e93a14a5f231edb979b3af2de9c7"
       ],
       "source": "docs/ja/README.md",
-      "source_sha256": "211828d037e8010fe58401ed064df90a4e0c6c78ba25533306f73836fd9d34c5",
+      "source_sha256": "0f526217932eeec1c3d69d742c00e0ffc4bfec937dff109fbff3ab0080754e77",
       "statuses": [
         "translated",
         "translated",
@@ -82,16 +82,16 @@
     },
     "docs/en/architecture/index.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "673ef105591794a8b80a9298ee9a47899a8e35e043604aae52133663c66097b3",
+        "9c8cf316323750200a89e03ae2342b3b641ec1411cb6b90194d1f3a5b7fdf12d",
         "5446adfc738e4a31aa1eda302c4e92fe0c4fcd8221607efa0574e5f7d365ffa3",
         "8069c9e9e0a066eaf84f18cf45bd746a0ec487c0e7f347c09c87f3641e5cdc08"
       ],
       "source": "docs/ja/architecture/index.md",
-      "source_sha256": "fbd7cf225014edb4654f1a16173201b060215e3b07e5f46dd1d4ee9d520b329c",
+      "source_sha256": "43219e024ac12e5a5ed152168ce736bc1b6706d267ddba121c219d564d64a95b",
       "statuses": [
         "translated",
         "translated",
@@ -150,17 +150,17 @@
     },
     "docs/en/architecture/process.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
         "6537c3c58ad4a702355fbfb6c89955b2058bb89ec8bf42b226a717105ce523a3",
-        "69bf59bdc3eeb3083a25ffc118c132851e532631b15db1e0d1e663fdecaaecbb",
-        "f3206536d7828d727dd1894f031dfee1334da388fb2f07d26292a89881329fe5",
+        "f8bcb8aa775b9c59be8e00ccdc4e908ae1cd7abaa5bc7c8cb8824334937e2beb",
+        "e917fe10b88c284f3c0877b3e36ad2cdbc6d9b8ea48a5adf235d4ef2237a0fc7",
         "668ebb15699e1ade2b9e026af33eec01ace8a04c8d36111d1b38aec2e315f97c"
       ],
       "source": "docs/ja/architecture/process.md",
-      "source_sha256": "c5c90cc16dea6a9e59720a7e7a5f5d1600f4e5dcf41ba703c6ea4c813d71bfa0",
+      "source_sha256": "f217164d6a612d1fd86ff30c81dcb5685ae7d6709831dc28a5f23230be8db793",
       "statuses": [
         "translated",
         "translated",
@@ -217,9 +217,9 @@
       "translator_version": "2"
     },
     "docs/en/brain-mapping.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "74599b7fcd44f8a3eabcae1c4b8c7507f670b04b10246b9efb944dfa436c9e7e",
         "23ee0217e46bbb81960ae48465ddf63648d85e08a5f6eea7210108b44d300860",
@@ -228,12 +228,12 @@
         "9a2433226ec292f602d765b4e46732ba326c33d4c790d59a6599e91f0247c576",
         "47898c5a797a4ee45759ec16758da18c7108043e6eca5c5974444ca49cc6e6cb",
         "91fe5b66dc443242cdc37bd09e1a0b71bbac19af0d1fb83a48e8e0e65a8ec898",
-        "3abee7fb7fc3b868a74aa737ca7f5e2f404d3a44e5b0b0a60753b88ccb2bd7d8",
+        "6d6129353dc3c08f1ff782e825ed1067cf8a16ee8030655e75235785a32a38d3",
         "1717d38d4441fa755b5f3426dee8cb71b9bd02b0c37bd3661b573a4e7108ebf7",
         "512e81adc1759a1956b02f8cf806fe210eccfecfe6c4c2989bd4ecea222f6032"
       ],
       "source": "docs/ja/brain-mapping.md",
-      "source_sha256": "a73c31a76f0d39e87684d8fe7d2b9c18bfd386ea5ab696246997beb2d08f6d55",
+      "source_sha256": "dfb2c97bd657532ef905feaada1e05f3fcf8c0785d52200dbba888a6002a90b3",
       "statuses": [
         "translated",
         "translated",
@@ -272,17 +272,17 @@
     },
     "docs/en/concepts/decisions.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
         "833eb93da4d4a43f621c2aed1d95dfe9342ad1084245b196a41f98e60448fc83",
-        "f8968bf71856e6a835220617465cf24d87559163d94971420d506e1c7003f24d",
-        "290dfaf63c0e8ba77993c22cbdc9eb00fc17469bad18eb31e38d9f23418dc01d",
+        "188e4784ef585bbc30df4b49125500fcf34476e3dacd4ba19340b148d92a8832",
+        "cf2257fb2eccebe2ce2ce4744b92d7657ad35028d2b6350c4467af1c8f2dd9ad",
         "6bdfe9cab4216d369bb319a2fc2695ee66e08c5f3f3333613343aaf0228c4978"
       ],
       "source": "docs/ja/concepts/decisions.md",
-      "source_sha256": "544694d8c67d4fb2071df2b5dc9a6624f290d26f3e7cd1f5523a9da5d4a2e972",
+      "source_sha256": "c89b098f823aaf9bc45ebaa533e90b1d52e1613efb3b3e1889cb7e3e61868d95",
       "statuses": [
         "translated",
         "translated",
@@ -553,24 +553,18 @@
       "translator_version": "2"
     },
     "docs/en/memory/consolidation.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "74599b7fcd44f8a3eabcae1c4b8c7507f670b04b10246b9efb944dfa436c9e7e",
-        "af4cdd3bc56f16c315b9175cd22f4e7a8cd7f2de893964a7209268dd9e49f192",
-        "1f5d40460631504832b8b913782891840b6555ad362e76ff496b29f9639127cd",
-        "e728aa683c54e5ebbf4eb309376749d22c68c93df8d6e2ef1c8ffbc78764bc54",
-        "bedfaaa6a454652482686099a6a9e3a95742763f6f37f874b0a27eeb21034f80",
-        "1328f6d23580d18a93b033ebcad5e01a2f3bb2fb35f509b8e7256686ac7ed6a9",
-        "6981c0499a095753401d168b64df17c67ab7de0d4bed6411273995678af6013b"
+        "f3ce45c6d619ad1f5801801efadd4a9cc81492fd331be1979138b8c48c301f84",
+        "e975aeae61383699779a012893d207eb8569729b5078da458de9e0e206d7bef1",
+        "8f2f3581ea296dc310962120303d496b7d6fb011378df9cfd114a9ff0d1dea56",
+        "842330cb49d61d050162c4494caccb4d1913a7a2d1530d36621280407781efe9"
       ],
       "source": "docs/ja/memory/consolidation.md",
-      "source_sha256": "7523a263e39b4211362ffd8afdf388b9737621e1e45efdf9505ca6646b880d2e",
+      "source_sha256": "6def11ed57b2a5b903d2ee0fe7413dc8e009ba771fd1a1de95ee66f81f6773dd",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -580,17 +574,17 @@
     },
     "docs/en/memory/index.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "2a3496e25ed326a87f684a3839073d685ddfe05b1fb3e07f0a083772344afa92",
-        "5454ab69aa9624d506f0b6fce0edb28fa41c62dbfd5c3aaa73d76abd7688bcf8",
+        "43130351a60c8061b3ce27ddd5a0f73246e2eb0c2b14996b3ca73096c75f29cb",
+        "d7cfd95f2010d8e84c6655800931addfeed954615afdb18efd66b80bf66b56ad",
         "e3578322d375e19fac9884e0f12360a3794259ca6d69f4ecebc9980b9ca10234",
-        "576a2e0c2a7f19a8f0e862164f6baa6525d775c8cb266ca8ef635fde3608581e"
+        "61ce4791b62868d70dbf60c9d9a83836822bdc0b9f13f99ee1c2fdbfe38f6b8d"
       ],
       "source": "docs/ja/memory/index.md",
-      "source_sha256": "db62f17a5ed0da63b2ccab8704b3ef30f058edbaa0424b20505115d71c829fc7",
+      "source_sha256": "02bf486dc725f4d648b4120387802ed1719169decf927a37d32a00ae296057a4",
       "statuses": [
         "translated",
         "translated",
@@ -601,14 +595,14 @@
       "translator_version": "2"
     },
     "docs/en/memory/priming.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "1eb7f536790c0579ca17fd1d338faa6fbf593537bcacc455a25e25c43df5622b"
+        "e2902b1b7d2dcae7c29640eb502448e36437f930fccad3636d48880f6eeca42a"
       ],
       "source": "docs/ja/memory/priming.md",
-      "source_sha256": "2aebeab10eb81afc904d6169b6ec912b504bdd838515364769059cbc6a793d1b",
+      "source_sha256": "9de5508d304ce5c5877d7b690d8f9a3f87c8338a669fb76fbd48817a1898d522",
       "statuses": [
         "translated"
       ],
@@ -616,24 +610,16 @@
     },
     "docs/en/memory/retrieval.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
-        "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "4fad4e282a823bec92a1a783f8ed8d04189cafe5c0a8e2ae6733c0446a7ada42",
-        "0a327ded219e02899b706f818af06351c7e3a0f2ef346dbc144a8918b09d842d",
-        "772192f7cf2584dd8d317fad3159fba9bf512b839561aaf9294b1acab4ae4132",
-        "91c02d98da5b1e24951735cbe323ec0877c102f5a43001f1cadfcf3891c60449",
-        "f654231ddeea3d60288eec868783b1a1f1cec05e840925cf4c3a465b20f5d5d2",
-        "b2086fa0e464b6ecf5e8ae09be70c3070b5b85238dbed2ab91d23c11dcc3025c"
+        "5389d85fade7895952749581ef0dcf45b555d061baff83d89ce6a4994558a6b6",
+        "841d1a34910801f87c4af81bc51643014487f354366dc4086dc8c18614d74463",
+        "4acad5d3a823c9c30fe1780b88095cede0189626236e2264785528cc11c431f6"
       ],
       "source": "docs/ja/memory/retrieval.md",
-      "source_sha256": "56a9ca572a2f70cda9ee9e788aa9362e6c8df2789d2f96dfb8c7686c406dbbe1",
+      "source_sha256": "576b264b91b9c8dd52f8ecb20e118cd69205542ddb41a57c8e4d062c04faf453",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated"
@@ -641,9 +627,9 @@
       "translator_version": "2"
     },
     "docs/en/operations/company.md": {
-      "engine": "local",
-      "generated": "2026-11-15",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "0c4148331d5c29ab9aeffff9b0007b45d3bc298b67317e65a4ed1ce72ef4fcb6",
         "f8cea417404b21d81e397419ef3ffd7fad8fa0e0f65be5e554b1d0aff6a32787",
@@ -651,10 +637,10 @@
         "de4061d6f38daf10ed1224b4c40394cf83867d2325e4840fb2eade34f4223f01",
         "27253794a861d4e3fcdc67cab84945bf294dd5556f0d35a912037c282841f85c",
         "58f18696f04a8f5e8b9f77a66ba83748b97955576a719b4083180a74c183a816",
-        "aaef3fe8cb06a2336aa5fb0bffbb730986fe19c86d7914f37502cbac8e7ccca0"
+        "95e1064793379af49ce06f4f690952a3da5793685e7df8f98f964d4a41e65a71"
       ],
       "source": "docs/ja/operations/company.md",
-      "source_sha256": "2327b7793a54d6271a2504245e4bb7059a9dd22cee520d3789b3fb4b120e5ece",
+      "source_sha256": "598c96915889ac905e823f851f79af57370da270d0a2af54348aaa9b37d5a464",
       "statuses": [
         "translated",
         "translated",
@@ -712,44 +698,16 @@
       ],
       "translator_version": "2"
     },
-    "docs/en/operations/gpu.md": {
-      "engine": "local",
-      "generated": "2026-11-15",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "0c4148331d5c29ab9aeffff9b0007b45d3bc298b67317e65a4ed1ce72ef4fcb6",
-        "d8721c0795fa55550c3ffa254334b1a9a81e719da93db6f4c4db4fb966b610eb",
-        "8e7893885a79c70a294642a293729e2264ee4634b4c079998fe372a8c3453cc0",
-        "070c77dafcfe0c563c7906c4382a776d9d40300fa4577fca54df7fcce5f8fdc9",
-        "ed8c24b3dd058181ef22ade14da0468cf90a8060034342f17a65df17ea4cf63c",
-        "d1276ba32caa6dcc4d31032e551fc0d17acd2b07e096a1ccc786c17c91820293",
-        "d0ffbe6c67aba800b06f20903a49dc58539fec785a254ea7649de486d7fac568",
-        "dd7064e314141f3838e0bdf9b766f2b6d12ea7ac904bec273f5052444187291f"
-      ],
-      "source": "docs/ja/operations/gpu.md",
-      "source_sha256": "d1884fcbfff860b73ade714750f2d4ff0ac207538925f825253f91797e19509f",
-      "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "docs/en/operations/index.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "2c4eb15eec9f63f604102da660ea3ab21265f453709be805171709b207e41787"
+        "d8ff0eac96319c10f4cddf31c55c94059d97b39f28562bd2e4bf12d7b5d94d4c"
       ],
       "source": "docs/ja/operations/index.md",
-      "source_sha256": "41615f4192cfc68f060bb08a2e97a0647004245fd31acd96ca3c9bd4a0df532f",
+      "source_sha256": "5083f69d3e8d63bbfc617b9958dee3a25f5ce4dedcb8fe79c1599ea37001519d",
       "statuses": [
         "translated",
         "translated"
@@ -850,13 +808,13 @@
     },
     "docs/en/reference/README.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "e5985c68e75de5022b4ff3731da5b7721c9824f943e67eb17cfb3e0e823eec60",
+      "source_sha256": "7c604f28cbe02cce87ead6959e342e5a38ee25bf5610ffbccdaa369aeda9947b",
       "statuses": [
         "translated"
       ],
@@ -864,7 +822,7 @@
     },
     "docs/en/reference/api.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "8cdb88e8278e6d1cb7ef3e40dcb359bca47f37e921b1926ed979aa44376fba60",
@@ -879,7 +837,7 @@
         "4ed6bf5047bf76b7331a94ea03f2af560ecee9ac66793b592aac6e2d3a47501d",
         "2a619a6d8eb0f022883fc6a27daca0ec269a9062eedbe9cfedc0d6eafc98b4ea",
         "ccdb1c03bc87e48b3e3ecfe332e203731d9991895e55b256766237ef04c37b0b",
-        "7e3b98dbc72ffd783240bdf7519e477300a5dcac3485be0e414645ae597d5d65",
+        "45b17ab93f24ca5bb16d8e27ffc15206924ca6416bd0bb41841ee77278e9ef06",
         "0557a8f2c2ab2d2f40b4fb6189ad9d77fdd1e0d0308ada9b63ab204d3757a281",
         "f63ee9269a5420402df39d827fef259120a93499986f457c8c4955dbd3852c6f",
         "5a4277a085cb0dae7900e2e847807be9cf28d29465e6ddf3662da2a077381209",
@@ -888,7 +846,7 @@
         "76c5769a38854ca471e0022955d8f5d2dbfd324425dc6211109a70d57b2c6d48",
         "ccd0a89b0373504514db3c449fda864f27e61ec8d6c7df127c2499dfcc4a474e",
         "64d0d9e90d85979857578dfb824f360bcb538aa7539413922d353fcd79f254a2",
-        "c562949acc253b4d5924dac62716f3916c06c94a4184826bd961f413b438f368",
+        "91b8e12bb74c8b2493535aef412ae88c8eb89b7b4edb2937ed6489fb2ab38a6b",
         "ac04295eea48afdeb76f233352e83f7c33061dd56386521a34c55f142cc4d61a",
         "a3558bf4880d4f4bbf573cef475fc300322763eb7cbb05bce7657adc1770c90a",
         "abe4b60c1945e53eb0cf40009ace8b2675cb48adc4ab387c72c28d5fee7d86be",
@@ -898,7 +856,7 @@
         "b2946790b5dbbbf545749647d87dfb32938040584f8d1c10c46ad1617cbc6190"
       ],
       "source": "docs/ja/reference/api.md",
-      "source_sha256": "9705e0f357b841ace75c4ac597a60b41a3f94350b0b4f5d1739f4b69531e0ea6",
+      "source_sha256": "c223aa65ce118d7ef27dfbf50cf8c5c717e6e3eff35696b21d4c49980c62404a",
       "statuses": [
         "translated",
         "translated",
@@ -933,9 +891,9 @@
       "translator_version": "2"
     },
     "docs/en/reference/cli.md": {
-      "engine": "local",
-      "generated": "2026-11-15",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "cd0fe5af9c4fa5a24a4f71e50cf0fd4c5fd80945ee9817e6ab7882fb80bc7088",
         "06179867cd49ba3efaa84111116e02fc4f92f91c405ca82f1d86f85ec04e2217",
@@ -990,7 +948,6 @@
         "49f9de2838de958f0fdf1c3f01856e13f86b87247b1748e979dd44bbb939a3bf",
         "70de28456369d18fa927a413f096e19d5a0a522cd2cfebf3f71026b5f8f8a97b",
         "d9d95212e7de647f8941e6ec24fdd81ad3c7fd357572d6bbb1029f9afc422b15",
-        "3c327ad2517acdcd70bce4abc8d64afc0ad9f483d6aa8514611b920f46ed8121",
         "e2d237bc8e5f557e3b76ce0a4f6c9a18905b3d411ab854aa8124eae1b6db97c0",
         "ee4ae2c16cd08602f77067926fb203566e51a694558f6889727d6657d4698f97",
         "5aec648fdfcbf6ec6ad5696490da66a66432663a5633b6381aad18b971d1861b",
@@ -1000,9 +957,7 @@
         "e4e0252d7e0d302f3c74c7fa197d2a3f5b8b68ce6cd63dacecb6df529adf6351",
         "d708ab1b8c43e7ac733df0347476e8fde5cfb0f30cdb56671fd19815545020f6",
         "fbdc102d3936c57539d26a5f885f013d9b316ac440d02e9a3416abcde3a02670",
-        "5623b9c104c932b9395560274cfd22660441053fb6e940cc05e2ca8589c6fbcd",
-        "64fa50de4279c983543cf435efd8f591cae0e7fb0b416c79e291a52621881321",
-        "2a719f236a75dfa6474a601a1641a21d4f217b2098c8538b99964b943bc7fc1a",
+        "f814a078afc845fd42475c966c7942f54d1fbb360f4111501b530cb11d0cc77a",
         "b0f081a5e44d4baca7145671ae4633010807ec3a6ee90cf5b2bfeb3dd713af98",
         "a2ce61169dc5cadfeec0c4ac36ccdff019771705e710d7e9f7d1259b324389a0",
         "aaf917f95c19e6cf67778b3527acf3ca8b204beaf3a85bb073e1aad4d6003ea9",
@@ -1018,9 +973,7 @@
         "ca0e95ee56c72c11d0d6ebeba325667b8cde50c567c3a6fc66a4a3fdad8a947f",
         "ccdc96278da4ab0267efad511b007c64926decb2d5628b8209b5423c0a641f10",
         "c2b63dab92550226e417a655be7412eec97d96951338b3f110c921cf4e83ec5a",
-        "9e453e3103625cf7642d2ea9330c023c323304b04f002ba00d210493782f8c32",
         "bfb42c6a2e220cbaaecd8099cd0497371dc949e3efc764195e2a4a692d211541",
-        "873c918cae64603e268f1fc0eb145c05e5d79b0ae20d9c02e40a57949af775a4",
         "adfa610a6b1c1922fb66df51946ce54f69d04999680d2e5f520d03086be4aa27",
         "aa88ba7afcf86f75d5cadf64b528576d7897685121189685a1eed1a36e91ce07",
         "c27dfa4613a5e59c4db378dcf2d34567e5023739bd8fe4ff75a385ba8d9cb351",
@@ -1050,12 +1003,12 @@
         "d742abda6849976a43f90b5cb483f6c0f73c837b127d8ea7a1271f49fd7d309f",
         "854a43f745e0ec9e749f49e4aeb859ecbb7f2763784078cf3e2d4028937bf87b",
         "5bc4622488f6cd8ddf5500e8bc682683f9d7121567aea8809b89db89cebec324",
-        "d26f5517b370378ced1219eac80401693a15688c6ddf0daae5b855abd59d9917",
+        "b3d37fd535ab97a9cd8efe1f63bab7d89c5df3d5db475741f675cb2f654e7d8f",
         "3c093c8382deb25ef4e4b37518f24dd0e71bb8716c9b6bb5fecd2ef91f92d3a8",
         "cdd92bc843239ba3524fc3265ff45a0829723f8f9750e83013eaffe729571aee",
         "e684fae4591656ba7d5204dd265aafff0f730047486c5f94b64646ad8bcc3b89",
         "865c092fd0cd45fef0579b2e7ee2a1c0f9c6a6ef4cc19d1c6a783a2bec373000",
-        "43a209d5053c4baf9657f8a04e338a7876cdc1aceed97a59adae97a02ed43616",
+        "5ec90199010933dcf30cb917908198eda62513c9487d59fb8fd61f93ef2eca9f",
         "7df5e6e7ff2a624247e2c1665a38a3286dd691e1c5ab4cd94133dbc3319b4f89",
         "586f914b5153152bebdcce75f514234bcb4207f4936214684d5c70c0d28ee815",
         "3d77bd04666032afeedac72c1918a2b9b5980577a4578c1e8d9251012afe3454",
@@ -1086,13 +1039,8 @@
         "f328facc7d958c5500821685a80edba2866091546eb0860dc433770aa72559c8"
       ],
       "source": "docs/ja/reference/cli.md",
-      "source_sha256": "ddb8566c643f0429ef232f44cca58443c7c9c62f41c1b8d9ebfa7bc58bd94d96",
+      "source_sha256": "bd4c4b104e4680e6b64e9a6c966f392900790210b8d6c9d020d9132996b78592",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -1239,9 +1187,9 @@
       "translator_version": "2"
     },
     "docs/en/reference/config.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "a0b9dc46470423ca1cbb1378367859e04d8af300406f30128dbd4e40021044b3",
         "48e01c65e90a41b432e6067ce933a0e1dab40ed89bc0b7387e473ea5d38c4a61",
@@ -1253,14 +1201,10 @@
         "c99e40b2d29eb92343f8c3ce9add1260de58f69b40b4737deb134568e472557b",
         "355502297c656c4adf80cd7c66358d3768e0522724f7fe40525499ab283d9271",
         "725fea00db67322abd33352e64dbb72d26a5907f3beb2c9d97fd88e8c5fec557",
-        "89f71e10e8f6ed2b0535480aa4e87bf9768e873ee9a2ea13cf8eb2239256c9cf",
-        "8b638f78e596031740c51b7baf802924d92ff5775c31ddc34c7fedf0535834f4",
-        "2780c06936002c1e32fed1d3f6e0264abd463b4b2cae4ef15ea42886be5ffe77",
+        "6645f51cd6ecae779ea10a5dc2950de5bca5c4fb096c2fcdd4841c4fe5db02ea",
+        "f4b600ee391e6d0c83b0d3ad3cd2f1f132e2b8b908ee1058aa2615998f35d671",
+        "1bf1da54284f2c5e044035dee938fb76e372f3f642aa552adc8d53b4ef5b42cc",
         "a3397b236da19a7ce662a4894ab4a30f4c516246ab74092f0de10d69450a93f8",
-        "4900f3f2d6b1c6ff545c56c10865d7310afdd8ed75b3bbfb6db2a52043a4f86d",
-        "61c9b6a28ed8741cda09c417985f872367b0b3c8f01ab8ffc013b45be00cf26b",
-        "02508900e0fa12987c3fed6ac724afb43eda3f5f3cf7734072fd4a9b8ce4eb4d",
-        "1d375475b780d9648522018930f77ddc7fef423f89167483ea4aa78e9bc25f9b",
         "58b7bf6d33b6689e1a4bb7921b5397e0fa35dc1c3829e25d2b5cd39b640e7f12",
         "56f2866e36e518c269e71e1a6a1a8aaed6cbe8f99d87a91bc3c780cdb9b7a029",
         "4663431a3c513ab350f8ad662e615f8c6f0491d3ac3dd06ee2438bf3490aed15",
@@ -1279,10 +1223,10 @@
         "4043f9988b223fcfc9c074071dca49f0d67c05b8fbc43823d5d198eb576ae07e",
         "84d088d0320ed03dca691fff835784354851d368bbb8eadf8091d1668675ac2c",
         "c92b92889d5508beb5a117e564320ee0ec18db0f481d96987104efc5a04d71f7",
-        "4a6ff4f31650e80df2becf82d3c663b0d819461766d3bc6fb0cc50d264734b1b",
+        "2a5a087d59b31eb4c49a14fb4e66c489056fed1f16dfaf118ea8c2ac64b55431",
         "c778b517546a21ec2f719ac66457cf0f8d207911309527cb88ea4b65e3e61203",
         "af5d0b130f25ba9a62dd2f610400767b6287cbd0d5c0603594e65f7fcf7610f6",
-        "4c095451bf0346ecc45c2186621924f639fa0e13646a6bf94bfce97ef820c2bf",
+        "90e8e8604334e210782be94788d05238df87c6005e53d2d7c9f2eed0f7e8fa1a",
         "f28b1902fc058978b5ebca20728e831308cf35c23df2e18bac10301fa8defa0b",
         "95715bbf572be93de90802eedb4cee99d54d2765ca1f6d9f73602c485b024468",
         "88e29188a55ad604366e237ff7fd064e40a7011628028262ffe3f1ba410ab81e",
@@ -1294,16 +1238,12 @@
         "8b1bc6285a8c7b04f4eb1aff9825bbd0f1f044cb7be1d39f539c04d80713e80e",
         "f3170bfc10e84018970de99b7e338d1116e3995941510b918b23cae435c5a1ee",
         "0e303085900f7984932804cc9b400f166f1646c46c8ebbe240e46c4495498403",
-        "713d76083e946a74ddbdeed03c9bacf17ffbc2a138d9082c580508d0d5ae0e7d",
+        "a98f49c7e32d9dfbdde278f5f7764b3d57296ad633f09f82e35c9d457c7d3879",
         "0549d2795c73b561e0beff9a90cfd76944ecdd4892a4a535ff8bb70ab6c7e0d9"
       ],
       "source": "docs/ja/reference/config.md",
-      "source_sha256": "322fd8e85ce10182285e994f554130245026e26b591f9e69f33bfa88db797d31",
+      "source_sha256": "5e6c94aff839f9b68ea7a011932c3c670fb2a9e4fa4545a24dd950be4cc830bc",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -1358,25 +1298,25 @@
     },
     "docs/en/reference/modules.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "634f8af831c4c84dc0818d00f302b452444ae5feac0e7795950d99440e29cc3a",
-        "b3857dc2b024c17bd07540f1ac645d192039c1b495a44d2c9b2bc3c2fe1e5c6d",
-        "02d0876a10c500689a3f1b82d104c9f239c9d00c5e27e8ee6f673895d059c01f",
+        "b5ec46ba3594a36ee77562b5da17ff1155ceec5da2b1668cafd1d02a019ff0ad",
+        "da60e16b14e450f22e12e58204a0e86fba33a9e30e112af4d9e109b29c2c5b23",
         "c80022cb13a3e9f5deb954c4457fafd54b008160af85716f6927ccbd83bec508",
         "18909cfc681b6aac93aac8e22b62ad839fad82ee7b4671b605e498bedb8faa89",
-        "acd76e8bd6a6742ac3895f856953c183c11c893ee428ae4914ce17f9fb3573ed",
+        "b2e760d8e667d4b00034ffd5a47d8df7362251d9b3b48359f0f4b42fd66d308c",
         "b7a65b4e732d4db2a86f5bf826e2d6a9c33f2dd7dfffc6d413beee307a76ff23",
-        "fdc2c63ecd88ced70fc6e4ef0f0c691032f8d92643e7cce84a92fe451028a269",
-        "139c0aad6371aad79e1832d70507478a4c1432da2d4cccf5bb5288a4c16a079e",
+        "76a9c82ee732bad2665128a55ae91acb38cd1c0ca4c480f0183cb751d02262a1",
+        "433752d981073ec4867859e7f6bddba83cf4eab84bf049ef2a4ac424860e70a7",
         "8adb5ee73d2b5cce7dc58972e49f859cec2f49afb0cf6bb429550388f6b857bc",
         "810bafb84ae797e5cb2eecd2b73e7739ac144a116de206945dc099d88594da1b",
-        "f06c019adb534f92f9aee44a45614ab2dd6b3c4a2b1a5c46e8d9003c22ed6392",
+        "c8c08e94a17a0348575f3242a334530f6cea50ca364514ed53a44a2e1ca7097b",
         "740fc5f737b0cb929c7d803ba48f3e7be09333bcb2a36a9d8ddeabe92349c473",
         "252bf5183ffc86b550636f1867659fb64f56144899ff0a96fae09948d933a06c",
         "43e14a07b686b10cf2b1070d11b3026fc008ad4522e79633ccb4e6c5e7ed1456",
-        "8ede702459fde6d9d4b4fbeded739024e0409b7e169477e6d30d4a04e6c450b0",
+        "7f2cae8a7961d1c39d87bb76f6df421deaf508bc5f9ed9914cc811b7e1dfb04e",
         "f0aecf721bef1a56db8b934ca24a6af4a9d498c1e42b9a24448caf1166fa0295",
         "e05594baf207eab670d3fb12a851c51089f8125cbf9e97c2dcc9848d49e34a43",
         "20b064913d1d6c8f89dd344fd5251d1b5a62c11860f2703273068d704e127dce",
@@ -1387,57 +1327,51 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "d434e9f420e16d74a1b1dcd991177641ca03a728f1b6d596879a4a7280d250e5",
+        "ad1d4fcd10a7a2acc4e2cb9122754a558193d9cc4eb3453376e2dbdebe9dae67",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
-        "6ded38aaf4970350426e5888240d6fe04aa0142ddb2e1225bde9212f8eb72871",
+        "6fc81f217268d4e3622d0b72f6ef8cb9eda8e3b569a3be2e0ae5888ea5041640",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
         "291b5524f7f28aff94167cdc4c077d5649ed529f1558bcc868204ed1d07d2291",
-        "6b5e8211ff14310786c2a5cc9abc651a2a0c95281aec6ea33ab72d549b0c44ad",
+        "c6400f78f340a783cc6a80d8a04a9d9bf8f5bcb1b895a413f389221a2d1b21f7",
         "7d3e59d60a5472510a4dc9464f7c8326ca756c1f2a14634cffe5b6fe0358641b",
         "1f62a5cf44fc1a2ebfdec75317352f64b83bc5b9a1f04f5260ca7c7929d8abbb",
-        "50ecb831005e5160fb1c93c6e35565a7d3ae7df34261fc6c7394eb1525b05b65",
-        "89ed5a85a974e25f27fa8348ddb2ec00ab1054f61815002136873c057da12626",
+        "73d84b1de0e287b60f29c7c3dfe4fded5c839013e83cc17f9384522abcaa72e3",
+        "be9810c19758597058ccd35e1c39f9f76229486469112544a26be66da58bb7b4",
         "c9657669b40deb7705aa33a032a3d91638b44174edc8249cfd10250248abeb8c",
         "da733e8060b668f36d0de296db62a77b8ababed37e9b89f658006bf9a0571793",
         "e2900ed827fdee594bfd3f0636a86385d846704d906cb914bc336df196040f2a",
         "6f757d763b51a015899ea2a24116b7c25a6889007e734348af81ae052c8ad187",
-        "b8ccab6c498a269a9d5e9f14fcac479bd174801ae4325722f9670549faba40f4",
-        "7ef10cee4b9e74825a08c56478839dcdc2a0437c523ad1a5ab3778a0c60b8626",
-        "9677e170f0a92d30541b1b1f05047a6fff5b1cd9f48c670f041a5215c9b6feed",
         "9eee023cd949b9d9e18499bad8b0953db432714ef79c85d80ee24084f68b2ba2",
-        "983600869d3083b6142bc5a9d9e80875d35795c6adab7ca73d9c2d900151346c",
+        "a8c714dd03990f730417451fafff0694468b4bed895d5f1703f2c4337f251115",
         "d19434603a6d95b011ca4be6eff8cf79946f11e4c8fae1ebe9c16eda0ea94352",
         "f25144984620d4e33c067ce62ecdae1185c3f6f65f092bf449abd2f2fa2c6a45",
-        "68d81b317b7a3c346555de0159c2732d93db25f27a2f3bc85551b5252ead6e15",
+        "b314b61b2a21554c1db47d2d6907105460df07a45e45f1af82b83390f85bacf1",
         "0b24d27113aa2867d554a66d5dee8f46ee261b00e34ab5e3ba37be84973fa126",
-        "e33c47612ef27461042cdc48a71698c4df056b77d9305f3c3617a99bb800c486",
-        "67f2295fd7efe1374361da4f7b5c22374cbb33f983d8d929ee78b3f2a63df819",
-        "b0d088c5280039cf839c8b525e17918ce41f698f22c7b7f8c7961d3213a03ad6",
-        "bbda0489b3d3808436ddcab3e367b5586e41bed0096b589e33cf8ce6a9c8cd4a",
+        "7c860028e18269856299ae7a1fddf00d4206835f80197743c96a93cc50632a20",
+        "5b64559064d42d91b7e0cf1b676f53e5a75ad7395520a527ba83bd416add0293",
+        "9b2ed054aefd3a3495c75b4823919f498f15bb86abad69cf953c17d3c3136ec3",
+        "18ee39c366a960e4b6ddfcf712b0223c257a641501b704145b38d609d9266901",
         "be41131dbd224012ea02f3af189695d451284f08c307f8271f7dbf34e90e5243",
         "92077023d4d5ec9888ad2e8ade8ee90686ed349baeed7db13adfe3a4b47d7168",
-        "bc104a8fdb2f21aa3be5edd07b1aa0cadefb58cdd1e5ca8ef5f59eb6874953e0",
+        "cc8dade231cf5b350c2555aefd21ce9383d80f0e4a1ee056695031b9825ceda6",
         "0a89b4f5f6058e32eb38c28efbeb7eae4e319427e7d78598f2c55a43fff182e6",
         "8d8e7b7e6a4e8682f5e3b16031146f93b146ea59ba8488a5cec0b0bfee25ac5a",
         "0145570f12b08dfd049022afd510d4d3dda0ce072e041f47c548b6674901c44b",
         "22643f9aea2b88ff6d47a312dfdc402d7523c815b12bea494ecc40b49c42d0ae",
-        "9584f78a4c30d5d57feb52e9fc0256fe640eb5f5df6e9096f5d517a40bd9d688",
+        "02385fa9cd14ae9f531bd99315c771148683da3f30c0db14cb65290416ddd7b3",
         "520f44139b43df05c7d2bf7df0465ea32cbc2a052cbd7858e46e41bd295b2d11",
         "378c6fe93dc0d917a3ecc92a23f4eac9dab169aa846cf28f73131413e5875b7e",
         "def37e21efc0a41b5f6d3413ec7542e985ea1e85a70d9117327e56f05e03df9a",
-        "4b14b5996a266fabd20bfc5565f3a33ced9c0daa471a7b8709cbce4d2de1ccf7",
-        "f69ed152235cb7285c6d6cdda87af8ba21c9488c57ff0910237feb843cb20c83",
-        "cd82b3d087096adb8e8ca7c5bac239060f291584eb79bd7abdad68c78e9c7cbb",
-        "da360f752331beecf0289d8b839fed92661ac031dace267d0efcfdd38a3aaed4",
+        "a75b252a9966ce1dc2020946f62707afc2c5bc222c49a22ad5344ade8841cff0",
+        "e1ee7fda7f3a0c848d01cb5f546b3a9f97db9f9c2e32e5ccadbef1a77dcc5e4f",
+        "7ea15bb79b8d382319a900ec98eddbc2c7e7367d881a0502d8ebeaba47c83ccf",
+        "ec8b08eab3af8629ce867b207b2f2b75e1dea50d356e8cffe95de40899a5f174",
         "37068781c363ef65bd9e2c66bcd951a9b6996a0624028972e1e7c4069d8b8e40",
-        "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
+        "5a23467be5c9b68cd19261def588969d88c004312bda6b942592dc801eea7c63"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "5bf6bd02388a606f6180f4ca4df98b8284284542f1e93ed2591505a6fbc69abd",
+      "source_sha256": "41311dbd7ad214537646c6501d89375f3a7207332a9e3ef60212649fefa8f03f",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -1630,19 +1564,19 @@
     },
     "docs/ko/README.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
         "16b42dc91eb283ce4a97e91065292deadee83b4d2068d457effedb7531e9d5b6",
         "db9270ecfa3575e447ef37de20740cba808e409858459c76aebf08576201f00d",
         "09ecf810914163b9ee8ddf91c0862f7bb72366733a00f46961af683328382209",
-        "25d8af1c33dc96ef09e5889785e98ae6ab115a47f8478877709db0d9b7556f36",
+        "5aeb1652488183aacab78f93f805063a29ebe927b5a25d1fa7f2c05a284f5d97",
         "a43daaa9aed86ba15c60542525593a47f52092bda8e1885f695e68b9a9f512cd",
         "ae1c1a68a9a7de2b4f897008a0a18f6d0fd7e93a14a5f231edb979b3af2de9c7"
       ],
       "source": "docs/ja/README.md",
-      "source_sha256": "211828d037e8010fe58401ed064df90a4e0c6c78ba25533306f73836fd9d34c5",
+      "source_sha256": "0f526217932eeec1c3d69d742c00e0ffc4bfec937dff109fbff3ab0080754e77",
       "statuses": [
         "translated",
         "translated",
@@ -1710,16 +1644,16 @@
     },
     "docs/ko/architecture/index.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "673ef105591794a8b80a9298ee9a47899a8e35e043604aae52133663c66097b3",
+        "9c8cf316323750200a89e03ae2342b3b641ec1411cb6b90194d1f3a5b7fdf12d",
         "5446adfc738e4a31aa1eda302c4e92fe0c4fcd8221607efa0574e5f7d365ffa3",
         "8069c9e9e0a066eaf84f18cf45bd746a0ec487c0e7f347c09c87f3641e5cdc08"
       ],
       "source": "docs/ja/architecture/index.md",
-      "source_sha256": "fbd7cf225014edb4654f1a16173201b060215e3b07e5f46dd1d4ee9d520b329c",
+      "source_sha256": "43219e024ac12e5a5ed152168ce736bc1b6706d267ddba121c219d564d64a95b",
       "statuses": [
         "translated",
         "translated",
@@ -1778,17 +1712,17 @@
     },
     "docs/ko/architecture/process.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
         "6537c3c58ad4a702355fbfb6c89955b2058bb89ec8bf42b226a717105ce523a3",
-        "69bf59bdc3eeb3083a25ffc118c132851e532631b15db1e0d1e663fdecaaecbb",
-        "f3206536d7828d727dd1894f031dfee1334da388fb2f07d26292a89881329fe5",
+        "f8bcb8aa775b9c59be8e00ccdc4e908ae1cd7abaa5bc7c8cb8824334937e2beb",
+        "e917fe10b88c284f3c0877b3e36ad2cdbc6d9b8ea48a5adf235d4ef2237a0fc7",
         "668ebb15699e1ade2b9e026af33eec01ace8a04c8d36111d1b38aec2e315f97c"
       ],
       "source": "docs/ja/architecture/process.md",
-      "source_sha256": "c5c90cc16dea6a9e59720a7e7a5f5d1600f4e5dcf41ba703c6ea4c813d71bfa0",
+      "source_sha256": "f217164d6a612d1fd86ff30c81dcb5685ae7d6709831dc28a5f23230be8db793",
       "statuses": [
         "translated",
         "translated",
@@ -1845,9 +1779,9 @@
       "translator_version": "2"
     },
     "docs/ko/brain-mapping.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "74599b7fcd44f8a3eabcae1c4b8c7507f670b04b10246b9efb944dfa436c9e7e",
         "23ee0217e46bbb81960ae48465ddf63648d85e08a5f6eea7210108b44d300860",
@@ -1856,12 +1790,12 @@
         "9a2433226ec292f602d765b4e46732ba326c33d4c790d59a6599e91f0247c576",
         "47898c5a797a4ee45759ec16758da18c7108043e6eca5c5974444ca49cc6e6cb",
         "91fe5b66dc443242cdc37bd09e1a0b71bbac19af0d1fb83a48e8e0e65a8ec898",
-        "3abee7fb7fc3b868a74aa737ca7f5e2f404d3a44e5b0b0a60753b88ccb2bd7d8",
+        "6d6129353dc3c08f1ff782e825ed1067cf8a16ee8030655e75235785a32a38d3",
         "1717d38d4441fa755b5f3426dee8cb71b9bd02b0c37bd3661b573a4e7108ebf7",
         "512e81adc1759a1956b02f8cf806fe210eccfecfe6c4c2989bd4ecea222f6032"
       ],
       "source": "docs/ja/brain-mapping.md",
-      "source_sha256": "a73c31a76f0d39e87684d8fe7d2b9c18bfd386ea5ab696246997beb2d08f6d55",
+      "source_sha256": "dfb2c97bd657532ef905feaada1e05f3fcf8c0785d52200dbba888a6002a90b3",
       "statuses": [
         "translated",
         "translated",
@@ -1900,17 +1834,17 @@
     },
     "docs/ko/concepts/decisions.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
         "833eb93da4d4a43f621c2aed1d95dfe9342ad1084245b196a41f98e60448fc83",
-        "f8968bf71856e6a835220617465cf24d87559163d94971420d506e1c7003f24d",
-        "290dfaf63c0e8ba77993c22cbdc9eb00fc17469bad18eb31e38d9f23418dc01d",
+        "188e4784ef585bbc30df4b49125500fcf34476e3dacd4ba19340b148d92a8832",
+        "cf2257fb2eccebe2ce2ce4744b92d7657ad35028d2b6350c4467af1c8f2dd9ad",
         "6bdfe9cab4216d369bb319a2fc2695ee66e08c5f3f3333613343aaf0228c4978"
       ],
       "source": "docs/ja/concepts/decisions.md",
-      "source_sha256": "544694d8c67d4fb2071df2b5dc9a6624f290d26f3e7cd1f5523a9da5d4a2e972",
+      "source_sha256": "c89b098f823aaf9bc45ebaa533e90b1d52e1613efb3b3e1889cb7e3e61868d95",
       "statuses": [
         "translated",
         "translated",
@@ -2181,24 +2115,18 @@
       "translator_version": "2"
     },
     "docs/ko/memory/consolidation.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "74599b7fcd44f8a3eabcae1c4b8c7507f670b04b10246b9efb944dfa436c9e7e",
-        "af4cdd3bc56f16c315b9175cd22f4e7a8cd7f2de893964a7209268dd9e49f192",
-        "1f5d40460631504832b8b913782891840b6555ad362e76ff496b29f9639127cd",
-        "e728aa683c54e5ebbf4eb309376749d22c68c93df8d6e2ef1c8ffbc78764bc54",
-        "bedfaaa6a454652482686099a6a9e3a95742763f6f37f874b0a27eeb21034f80",
-        "1328f6d23580d18a93b033ebcad5e01a2f3bb2fb35f509b8e7256686ac7ed6a9",
-        "6981c0499a095753401d168b64df17c67ab7de0d4bed6411273995678af6013b"
+        "f3ce45c6d619ad1f5801801efadd4a9cc81492fd331be1979138b8c48c301f84",
+        "e975aeae61383699779a012893d207eb8569729b5078da458de9e0e206d7bef1",
+        "8f2f3581ea296dc310962120303d496b7d6fb011378df9cfd114a9ff0d1dea56",
+        "842330cb49d61d050162c4494caccb4d1913a7a2d1530d36621280407781efe9"
       ],
       "source": "docs/ja/memory/consolidation.md",
-      "source_sha256": "7523a263e39b4211362ffd8afdf388b9737621e1e45efdf9505ca6646b880d2e",
+      "source_sha256": "6def11ed57b2a5b903d2ee0fe7413dc8e009ba771fd1a1de95ee66f81f6773dd",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -2208,17 +2136,17 @@
     },
     "docs/ko/memory/index.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "2a3496e25ed326a87f684a3839073d685ddfe05b1fb3e07f0a083772344afa92",
-        "5454ab69aa9624d506f0b6fce0edb28fa41c62dbfd5c3aaa73d76abd7688bcf8",
+        "43130351a60c8061b3ce27ddd5a0f73246e2eb0c2b14996b3ca73096c75f29cb",
+        "d7cfd95f2010d8e84c6655800931addfeed954615afdb18efd66b80bf66b56ad",
         "e3578322d375e19fac9884e0f12360a3794259ca6d69f4ecebc9980b9ca10234",
-        "576a2e0c2a7f19a8f0e862164f6baa6525d775c8cb266ca8ef635fde3608581e"
+        "61ce4791b62868d70dbf60c9d9a83836822bdc0b9f13f99ee1c2fdbfe38f6b8d"
       ],
       "source": "docs/ja/memory/index.md",
-      "source_sha256": "db62f17a5ed0da63b2ccab8704b3ef30f058edbaa0424b20505115d71c829fc7",
+      "source_sha256": "02bf486dc725f4d648b4120387802ed1719169decf927a37d32a00ae296057a4",
       "statuses": [
         "translated",
         "translated",
@@ -2229,14 +2157,14 @@
       "translator_version": "2"
     },
     "docs/ko/memory/priming.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "1eb7f536790c0579ca17fd1d338faa6fbf593537bcacc455a25e25c43df5622b"
+        "e2902b1b7d2dcae7c29640eb502448e36437f930fccad3636d48880f6eeca42a"
       ],
       "source": "docs/ja/memory/priming.md",
-      "source_sha256": "2aebeab10eb81afc904d6169b6ec912b504bdd838515364769059cbc6a793d1b",
+      "source_sha256": "9de5508d304ce5c5877d7b690d8f9a3f87c8338a669fb76fbd48817a1898d522",
       "statuses": [
         "translated"
       ],
@@ -2244,24 +2172,16 @@
     },
     "docs/ko/memory/retrieval.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
-        "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "4fad4e282a823bec92a1a783f8ed8d04189cafe5c0a8e2ae6733c0446a7ada42",
-        "0a327ded219e02899b706f818af06351c7e3a0f2ef346dbc144a8918b09d842d",
-        "772192f7cf2584dd8d317fad3159fba9bf512b839561aaf9294b1acab4ae4132",
-        "91c02d98da5b1e24951735cbe323ec0877c102f5a43001f1cadfcf3891c60449",
-        "f654231ddeea3d60288eec868783b1a1f1cec05e840925cf4c3a465b20f5d5d2",
-        "b2086fa0e464b6ecf5e8ae09be70c3070b5b85238dbed2ab91d23c11dcc3025c"
+        "5389d85fade7895952749581ef0dcf45b555d061baff83d89ce6a4994558a6b6",
+        "841d1a34910801f87c4af81bc51643014487f354366dc4086dc8c18614d74463",
+        "4acad5d3a823c9c30fe1780b88095cede0189626236e2264785528cc11c431f6"
       ],
       "source": "docs/ja/memory/retrieval.md",
-      "source_sha256": "56a9ca572a2f70cda9ee9e788aa9362e6c8df2789d2f96dfb8c7686c406dbbe1",
+      "source_sha256": "576b264b91b9c8dd52f8ecb20e118cd69205542ddb41a57c8e4d062c04faf453",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated"
@@ -2269,9 +2189,9 @@
       "translator_version": "2"
     },
     "docs/ko/operations/company.md": {
-      "engine": "local",
-      "generated": "2026-11-15",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "0c4148331d5c29ab9aeffff9b0007b45d3bc298b67317e65a4ed1ce72ef4fcb6",
         "f8cea417404b21d81e397419ef3ffd7fad8fa0e0f65be5e554b1d0aff6a32787",
@@ -2279,10 +2199,10 @@
         "de4061d6f38daf10ed1224b4c40394cf83867d2325e4840fb2eade34f4223f01",
         "27253794a861d4e3fcdc67cab84945bf294dd5556f0d35a912037c282841f85c",
         "58f18696f04a8f5e8b9f77a66ba83748b97955576a719b4083180a74c183a816",
-        "aaef3fe8cb06a2336aa5fb0bffbb730986fe19c86d7914f37502cbac8e7ccca0"
+        "95e1064793379af49ce06f4f690952a3da5793685e7df8f98f964d4a41e65a71"
       ],
       "source": "docs/ja/operations/company.md",
-      "source_sha256": "2327b7793a54d6271a2504245e4bb7059a9dd22cee520d3789b3fb4b120e5ece",
+      "source_sha256": "598c96915889ac905e823f851f79af57370da270d0a2af54348aaa9b37d5a464",
       "statuses": [
         "translated",
         "translated",
@@ -2340,44 +2260,16 @@
       ],
       "translator_version": "2"
     },
-    "docs/ko/operations/gpu.md": {
-      "engine": "local",
-      "generated": "2026-11-15",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "0c4148331d5c29ab9aeffff9b0007b45d3bc298b67317e65a4ed1ce72ef4fcb6",
-        "d8721c0795fa55550c3ffa254334b1a9a81e719da93db6f4c4db4fb966b610eb",
-        "8e7893885a79c70a294642a293729e2264ee4634b4c079998fe372a8c3453cc0",
-        "070c77dafcfe0c563c7906c4382a776d9d40300fa4577fca54df7fcce5f8fdc9",
-        "ed8c24b3dd058181ef22ade14da0468cf90a8060034342f17a65df17ea4cf63c",
-        "d1276ba32caa6dcc4d31032e551fc0d17acd2b07e096a1ccc786c17c91820293",
-        "d0ffbe6c67aba800b06f20903a49dc58539fec785a254ea7649de486d7fac568",
-        "dd7064e314141f3838e0bdf9b766f2b6d12ea7ac904bec273f5052444187291f"
-      ],
-      "source": "docs/ja/operations/gpu.md",
-      "source_sha256": "d1884fcbfff860b73ade714750f2d4ff0ac207538925f825253f91797e19509f",
-      "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "docs/ko/operations/index.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "3f6b19b238716c7c09b0375a2e08bf578f6daa31e401f69cd0fa2e71efd7bb26",
-        "2c4eb15eec9f63f604102da660ea3ab21265f453709be805171709b207e41787"
+        "d8ff0eac96319c10f4cddf31c55c94059d97b39f28562bd2e4bf12d7b5d94d4c"
       ],
       "source": "docs/ja/operations/index.md",
-      "source_sha256": "41615f4192cfc68f060bb08a2e97a0647004245fd31acd96ca3c9bd4a0df532f",
+      "source_sha256": "5083f69d3e8d63bbfc617b9958dee3a25f5ce4dedcb8fe79c1599ea37001519d",
       "statuses": [
         "translated",
         "translated"
@@ -2478,13 +2370,13 @@
     },
     "docs/ko/reference/README.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "e5985c68e75de5022b4ff3731da5b7721c9824f943e67eb17cfb3e0e823eec60",
+      "source_sha256": "7c604f28cbe02cce87ead6959e342e5a38ee25bf5610ffbccdaa369aeda9947b",
       "statuses": [
         "translated"
       ],
@@ -2492,7 +2384,7 @@
     },
     "docs/ko/reference/api.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "8cdb88e8278e6d1cb7ef3e40dcb359bca47f37e921b1926ed979aa44376fba60",
@@ -2507,7 +2399,7 @@
         "4ed6bf5047bf76b7331a94ea03f2af560ecee9ac66793b592aac6e2d3a47501d",
         "2a619a6d8eb0f022883fc6a27daca0ec269a9062eedbe9cfedc0d6eafc98b4ea",
         "ccdb1c03bc87e48b3e3ecfe332e203731d9991895e55b256766237ef04c37b0b",
-        "7e3b98dbc72ffd783240bdf7519e477300a5dcac3485be0e414645ae597d5d65",
+        "45b17ab93f24ca5bb16d8e27ffc15206924ca6416bd0bb41841ee77278e9ef06",
         "0557a8f2c2ab2d2f40b4fb6189ad9d77fdd1e0d0308ada9b63ab204d3757a281",
         "f63ee9269a5420402df39d827fef259120a93499986f457c8c4955dbd3852c6f",
         "5a4277a085cb0dae7900e2e847807be9cf28d29465e6ddf3662da2a077381209",
@@ -2516,7 +2408,7 @@
         "76c5769a38854ca471e0022955d8f5d2dbfd324425dc6211109a70d57b2c6d48",
         "ccd0a89b0373504514db3c449fda864f27e61ec8d6c7df127c2499dfcc4a474e",
         "64d0d9e90d85979857578dfb824f360bcb538aa7539413922d353fcd79f254a2",
-        "c562949acc253b4d5924dac62716f3916c06c94a4184826bd961f413b438f368",
+        "91b8e12bb74c8b2493535aef412ae88c8eb89b7b4edb2937ed6489fb2ab38a6b",
         "ac04295eea48afdeb76f233352e83f7c33061dd56386521a34c55f142cc4d61a",
         "a3558bf4880d4f4bbf573cef475fc300322763eb7cbb05bce7657adc1770c90a",
         "abe4b60c1945e53eb0cf40009ace8b2675cb48adc4ab387c72c28d5fee7d86be",
@@ -2526,7 +2418,7 @@
         "b2946790b5dbbbf545749647d87dfb32938040584f8d1c10c46ad1617cbc6190"
       ],
       "source": "docs/ja/reference/api.md",
-      "source_sha256": "9705e0f357b841ace75c4ac597a60b41a3f94350b0b4f5d1739f4b69531e0ea6",
+      "source_sha256": "c223aa65ce118d7ef27dfbf50cf8c5c717e6e3eff35696b21d4c49980c62404a",
       "statuses": [
         "translated",
         "translated",
@@ -2561,9 +2453,9 @@
       "translator_version": "2"
     },
     "docs/ko/reference/cli.md": {
-      "engine": "local",
-      "generated": "2026-11-15",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "cd0fe5af9c4fa5a24a4f71e50cf0fd4c5fd80945ee9817e6ab7882fb80bc7088",
         "06179867cd49ba3efaa84111116e02fc4f92f91c405ca82f1d86f85ec04e2217",
@@ -2618,7 +2510,6 @@
         "49f9de2838de958f0fdf1c3f01856e13f86b87247b1748e979dd44bbb939a3bf",
         "70de28456369d18fa927a413f096e19d5a0a522cd2cfebf3f71026b5f8f8a97b",
         "d9d95212e7de647f8941e6ec24fdd81ad3c7fd357572d6bbb1029f9afc422b15",
-        "3c327ad2517acdcd70bce4abc8d64afc0ad9f483d6aa8514611b920f46ed8121",
         "e2d237bc8e5f557e3b76ce0a4f6c9a18905b3d411ab854aa8124eae1b6db97c0",
         "ee4ae2c16cd08602f77067926fb203566e51a694558f6889727d6657d4698f97",
         "5aec648fdfcbf6ec6ad5696490da66a66432663a5633b6381aad18b971d1861b",
@@ -2628,9 +2519,7 @@
         "e4e0252d7e0d302f3c74c7fa197d2a3f5b8b68ce6cd63dacecb6df529adf6351",
         "d708ab1b8c43e7ac733df0347476e8fde5cfb0f30cdb56671fd19815545020f6",
         "fbdc102d3936c57539d26a5f885f013d9b316ac440d02e9a3416abcde3a02670",
-        "5623b9c104c932b9395560274cfd22660441053fb6e940cc05e2ca8589c6fbcd",
-        "64fa50de4279c983543cf435efd8f591cae0e7fb0b416c79e291a52621881321",
-        "2a719f236a75dfa6474a601a1641a21d4f217b2098c8538b99964b943bc7fc1a",
+        "f814a078afc845fd42475c966c7942f54d1fbb360f4111501b530cb11d0cc77a",
         "b0f081a5e44d4baca7145671ae4633010807ec3a6ee90cf5b2bfeb3dd713af98",
         "a2ce61169dc5cadfeec0c4ac36ccdff019771705e710d7e9f7d1259b324389a0",
         "aaf917f95c19e6cf67778b3527acf3ca8b204beaf3a85bb073e1aad4d6003ea9",
@@ -2646,9 +2535,7 @@
         "ca0e95ee56c72c11d0d6ebeba325667b8cde50c567c3a6fc66a4a3fdad8a947f",
         "ccdc96278da4ab0267efad511b007c64926decb2d5628b8209b5423c0a641f10",
         "c2b63dab92550226e417a655be7412eec97d96951338b3f110c921cf4e83ec5a",
-        "9e453e3103625cf7642d2ea9330c023c323304b04f002ba00d210493782f8c32",
         "bfb42c6a2e220cbaaecd8099cd0497371dc949e3efc764195e2a4a692d211541",
-        "873c918cae64603e268f1fc0eb145c05e5d79b0ae20d9c02e40a57949af775a4",
         "adfa610a6b1c1922fb66df51946ce54f69d04999680d2e5f520d03086be4aa27",
         "aa88ba7afcf86f75d5cadf64b528576d7897685121189685a1eed1a36e91ce07",
         "c27dfa4613a5e59c4db378dcf2d34567e5023739bd8fe4ff75a385ba8d9cb351",
@@ -2678,12 +2565,12 @@
         "d742abda6849976a43f90b5cb483f6c0f73c837b127d8ea7a1271f49fd7d309f",
         "854a43f745e0ec9e749f49e4aeb859ecbb7f2763784078cf3e2d4028937bf87b",
         "5bc4622488f6cd8ddf5500e8bc682683f9d7121567aea8809b89db89cebec324",
-        "d26f5517b370378ced1219eac80401693a15688c6ddf0daae5b855abd59d9917",
+        "b3d37fd535ab97a9cd8efe1f63bab7d89c5df3d5db475741f675cb2f654e7d8f",
         "3c093c8382deb25ef4e4b37518f24dd0e71bb8716c9b6bb5fecd2ef91f92d3a8",
         "cdd92bc843239ba3524fc3265ff45a0829723f8f9750e83013eaffe729571aee",
         "e684fae4591656ba7d5204dd265aafff0f730047486c5f94b64646ad8bcc3b89",
         "865c092fd0cd45fef0579b2e7ee2a1c0f9c6a6ef4cc19d1c6a783a2bec373000",
-        "43a209d5053c4baf9657f8a04e338a7876cdc1aceed97a59adae97a02ed43616",
+        "5ec90199010933dcf30cb917908198eda62513c9487d59fb8fd61f93ef2eca9f",
         "7df5e6e7ff2a624247e2c1665a38a3286dd691e1c5ab4cd94133dbc3319b4f89",
         "586f914b5153152bebdcce75f514234bcb4207f4936214684d5c70c0d28ee815",
         "3d77bd04666032afeedac72c1918a2b9b5980577a4578c1e8d9251012afe3454",
@@ -2714,13 +2601,8 @@
         "f328facc7d958c5500821685a80edba2866091546eb0860dc433770aa72559c8"
       ],
       "source": "docs/ja/reference/cli.md",
-      "source_sha256": "ddb8566c643f0429ef232f44cca58443c7c9c62f41c1b8d9ebfa7bc58bd94d96",
+      "source_sha256": "bd4c4b104e4680e6b64e9a6c966f392900790210b8d6c9d020d9132996b78592",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -2867,9 +2749,9 @@
       "translator_version": "2"
     },
     "docs/ko/reference/config.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "a0b9dc46470423ca1cbb1378367859e04d8af300406f30128dbd4e40021044b3",
         "48e01c65e90a41b432e6067ce933a0e1dab40ed89bc0b7387e473ea5d38c4a61",
@@ -2881,14 +2763,10 @@
         "c99e40b2d29eb92343f8c3ce9add1260de58f69b40b4737deb134568e472557b",
         "355502297c656c4adf80cd7c66358d3768e0522724f7fe40525499ab283d9271",
         "725fea00db67322abd33352e64dbb72d26a5907f3beb2c9d97fd88e8c5fec557",
-        "89f71e10e8f6ed2b0535480aa4e87bf9768e873ee9a2ea13cf8eb2239256c9cf",
-        "8b638f78e596031740c51b7baf802924d92ff5775c31ddc34c7fedf0535834f4",
-        "2780c06936002c1e32fed1d3f6e0264abd463b4b2cae4ef15ea42886be5ffe77",
+        "6645f51cd6ecae779ea10a5dc2950de5bca5c4fb096c2fcdd4841c4fe5db02ea",
+        "f4b600ee391e6d0c83b0d3ad3cd2f1f132e2b8b908ee1058aa2615998f35d671",
+        "1bf1da54284f2c5e044035dee938fb76e372f3f642aa552adc8d53b4ef5b42cc",
         "a3397b236da19a7ce662a4894ab4a30f4c516246ab74092f0de10d69450a93f8",
-        "4900f3f2d6b1c6ff545c56c10865d7310afdd8ed75b3bbfb6db2a52043a4f86d",
-        "61c9b6a28ed8741cda09c417985f872367b0b3c8f01ab8ffc013b45be00cf26b",
-        "02508900e0fa12987c3fed6ac724afb43eda3f5f3cf7734072fd4a9b8ce4eb4d",
-        "1d375475b780d9648522018930f77ddc7fef423f89167483ea4aa78e9bc25f9b",
         "58b7bf6d33b6689e1a4bb7921b5397e0fa35dc1c3829e25d2b5cd39b640e7f12",
         "56f2866e36e518c269e71e1a6a1a8aaed6cbe8f99d87a91bc3c780cdb9b7a029",
         "4663431a3c513ab350f8ad662e615f8c6f0491d3ac3dd06ee2438bf3490aed15",
@@ -2907,10 +2785,10 @@
         "4043f9988b223fcfc9c074071dca49f0d67c05b8fbc43823d5d198eb576ae07e",
         "84d088d0320ed03dca691fff835784354851d368bbb8eadf8091d1668675ac2c",
         "c92b92889d5508beb5a117e564320ee0ec18db0f481d96987104efc5a04d71f7",
-        "4a6ff4f31650e80df2becf82d3c663b0d819461766d3bc6fb0cc50d264734b1b",
+        "2a5a087d59b31eb4c49a14fb4e66c489056fed1f16dfaf118ea8c2ac64b55431",
         "c778b517546a21ec2f719ac66457cf0f8d207911309527cb88ea4b65e3e61203",
         "af5d0b130f25ba9a62dd2f610400767b6287cbd0d5c0603594e65f7fcf7610f6",
-        "4c095451bf0346ecc45c2186621924f639fa0e13646a6bf94bfce97ef820c2bf",
+        "90e8e8604334e210782be94788d05238df87c6005e53d2d7c9f2eed0f7e8fa1a",
         "f28b1902fc058978b5ebca20728e831308cf35c23df2e18bac10301fa8defa0b",
         "95715bbf572be93de90802eedb4cee99d54d2765ca1f6d9f73602c485b024468",
         "88e29188a55ad604366e237ff7fd064e40a7011628028262ffe3f1ba410ab81e",
@@ -2922,16 +2800,12 @@
         "8b1bc6285a8c7b04f4eb1aff9825bbd0f1f044cb7be1d39f539c04d80713e80e",
         "f3170bfc10e84018970de99b7e338d1116e3995941510b918b23cae435c5a1ee",
         "0e303085900f7984932804cc9b400f166f1646c46c8ebbe240e46c4495498403",
-        "713d76083e946a74ddbdeed03c9bacf17ffbc2a138d9082c580508d0d5ae0e7d",
+        "a98f49c7e32d9dfbdde278f5f7764b3d57296ad633f09f82e35c9d457c7d3879",
         "0549d2795c73b561e0beff9a90cfd76944ecdd4892a4a535ff8bb70ab6c7e0d9"
       ],
       "source": "docs/ja/reference/config.md",
-      "source_sha256": "322fd8e85ce10182285e994f554130245026e26b591f9e69f33bfa88db797d31",
+      "source_sha256": "5e6c94aff839f9b68ea7a011932c3c670fb2a9e4fa4545a24dd950be4cc830bc",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -2986,25 +2860,25 @@
     },
     "docs/ko/reference/modules.md": {
       "engine": "codex",
-      "generated": "2026-12-14",
+      "generated": "2026-12-15",
       "model": "gpt-6",
       "section_hashes": [
         "634f8af831c4c84dc0818d00f302b452444ae5feac0e7795950d99440e29cc3a",
-        "b3857dc2b024c17bd07540f1ac645d192039c1b495a44d2c9b2bc3c2fe1e5c6d",
-        "02d0876a10c500689a3f1b82d104c9f239c9d00c5e27e8ee6f673895d059c01f",
+        "b5ec46ba3594a36ee77562b5da17ff1155ceec5da2b1668cafd1d02a019ff0ad",
+        "da60e16b14e450f22e12e58204a0e86fba33a9e30e112af4d9e109b29c2c5b23",
         "c80022cb13a3e9f5deb954c4457fafd54b008160af85716f6927ccbd83bec508",
         "18909cfc681b6aac93aac8e22b62ad839fad82ee7b4671b605e498bedb8faa89",
-        "acd76e8bd6a6742ac3895f856953c183c11c893ee428ae4914ce17f9fb3573ed",
+        "b2e760d8e667d4b00034ffd5a47d8df7362251d9b3b48359f0f4b42fd66d308c",
         "b7a65b4e732d4db2a86f5bf826e2d6a9c33f2dd7dfffc6d413beee307a76ff23",
-        "fdc2c63ecd88ced70fc6e4ef0f0c691032f8d92643e7cce84a92fe451028a269",
-        "139c0aad6371aad79e1832d70507478a4c1432da2d4cccf5bb5288a4c16a079e",
+        "76a9c82ee732bad2665128a55ae91acb38cd1c0ca4c480f0183cb751d02262a1",
+        "433752d981073ec4867859e7f6bddba83cf4eab84bf049ef2a4ac424860e70a7",
         "8adb5ee73d2b5cce7dc58972e49f859cec2f49afb0cf6bb429550388f6b857bc",
         "810bafb84ae797e5cb2eecd2b73e7739ac144a116de206945dc099d88594da1b",
-        "f06c019adb534f92f9aee44a45614ab2dd6b3c4a2b1a5c46e8d9003c22ed6392",
+        "c8c08e94a17a0348575f3242a334530f6cea50ca364514ed53a44a2e1ca7097b",
         "740fc5f737b0cb929c7d803ba48f3e7be09333bcb2a36a9d8ddeabe92349c473",
         "252bf5183ffc86b550636f1867659fb64f56144899ff0a96fae09948d933a06c",
         "43e14a07b686b10cf2b1070d11b3026fc008ad4522e79633ccb4e6c5e7ed1456",
-        "8ede702459fde6d9d4b4fbeded739024e0409b7e169477e6d30d4a04e6c450b0",
+        "7f2cae8a7961d1c39d87bb76f6df421deaf508bc5f9ed9914cc811b7e1dfb04e",
         "f0aecf721bef1a56db8b934ca24a6af4a9d498c1e42b9a24448caf1166fa0295",
         "e05594baf207eab670d3fb12a851c51089f8125cbf9e97c2dcc9848d49e34a43",
         "20b064913d1d6c8f89dd344fd5251d1b5a62c11860f2703273068d704e127dce",
@@ -3015,57 +2889,51 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "d434e9f420e16d74a1b1dcd991177641ca03a728f1b6d596879a4a7280d250e5",
+        "ad1d4fcd10a7a2acc4e2cb9122754a558193d9cc4eb3453376e2dbdebe9dae67",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
-        "6ded38aaf4970350426e5888240d6fe04aa0142ddb2e1225bde9212f8eb72871",
+        "6fc81f217268d4e3622d0b72f6ef8cb9eda8e3b569a3be2e0ae5888ea5041640",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
         "291b5524f7f28aff94167cdc4c077d5649ed529f1558bcc868204ed1d07d2291",
-        "6b5e8211ff14310786c2a5cc9abc651a2a0c95281aec6ea33ab72d549b0c44ad",
+        "c6400f78f340a783cc6a80d8a04a9d9bf8f5bcb1b895a413f389221a2d1b21f7",
         "7d3e59d60a5472510a4dc9464f7c8326ca756c1f2a14634cffe5b6fe0358641b",
         "1f62a5cf44fc1a2ebfdec75317352f64b83bc5b9a1f04f5260ca7c7929d8abbb",
-        "50ecb831005e5160fb1c93c6e35565a7d3ae7df34261fc6c7394eb1525b05b65",
-        "89ed5a85a974e25f27fa8348ddb2ec00ab1054f61815002136873c057da12626",
+        "73d84b1de0e287b60f29c7c3dfe4fded5c839013e83cc17f9384522abcaa72e3",
+        "be9810c19758597058ccd35e1c39f9f76229486469112544a26be66da58bb7b4",
         "c9657669b40deb7705aa33a032a3d91638b44174edc8249cfd10250248abeb8c",
         "da733e8060b668f36d0de296db62a77b8ababed37e9b89f658006bf9a0571793",
         "e2900ed827fdee594bfd3f0636a86385d846704d906cb914bc336df196040f2a",
         "6f757d763b51a015899ea2a24116b7c25a6889007e734348af81ae052c8ad187",
-        "b8ccab6c498a269a9d5e9f14fcac479bd174801ae4325722f9670549faba40f4",
-        "7ef10cee4b9e74825a08c56478839dcdc2a0437c523ad1a5ab3778a0c60b8626",
-        "9677e170f0a92d30541b1b1f05047a6fff5b1cd9f48c670f041a5215c9b6feed",
         "9eee023cd949b9d9e18499bad8b0953db432714ef79c85d80ee24084f68b2ba2",
-        "983600869d3083b6142bc5a9d9e80875d35795c6adab7ca73d9c2d900151346c",
+        "a8c714dd03990f730417451fafff0694468b4bed895d5f1703f2c4337f251115",
         "d19434603a6d95b011ca4be6eff8cf79946f11e4c8fae1ebe9c16eda0ea94352",
         "f25144984620d4e33c067ce62ecdae1185c3f6f65f092bf449abd2f2fa2c6a45",
-        "68d81b317b7a3c346555de0159c2732d93db25f27a2f3bc85551b5252ead6e15",
+        "b314b61b2a21554c1db47d2d6907105460df07a45e45f1af82b83390f85bacf1",
         "0b24d27113aa2867d554a66d5dee8f46ee261b00e34ab5e3ba37be84973fa126",
-        "e33c47612ef27461042cdc48a71698c4df056b77d9305f3c3617a99bb800c486",
-        "67f2295fd7efe1374361da4f7b5c22374cbb33f983d8d929ee78b3f2a63df819",
-        "b0d088c5280039cf839c8b525e17918ce41f698f22c7b7f8c7961d3213a03ad6",
-        "bbda0489b3d3808436ddcab3e367b5586e41bed0096b589e33cf8ce6a9c8cd4a",
+        "7c860028e18269856299ae7a1fddf00d4206835f80197743c96a93cc50632a20",
+        "5b64559064d42d91b7e0cf1b676f53e5a75ad7395520a527ba83bd416add0293",
+        "9b2ed054aefd3a3495c75b4823919f498f15bb86abad69cf953c17d3c3136ec3",
+        "18ee39c366a960e4b6ddfcf712b0223c257a641501b704145b38d609d9266901",
         "be41131dbd224012ea02f3af189695d451284f08c307f8271f7dbf34e90e5243",
         "92077023d4d5ec9888ad2e8ade8ee90686ed349baeed7db13adfe3a4b47d7168",
-        "bc104a8fdb2f21aa3be5edd07b1aa0cadefb58cdd1e5ca8ef5f59eb6874953e0",
+        "cc8dade231cf5b350c2555aefd21ce9383d80f0e4a1ee056695031b9825ceda6",
         "0a89b4f5f6058e32eb38c28efbeb7eae4e319427e7d78598f2c55a43fff182e6",
         "8d8e7b7e6a4e8682f5e3b16031146f93b146ea59ba8488a5cec0b0bfee25ac5a",
         "0145570f12b08dfd049022afd510d4d3dda0ce072e041f47c548b6674901c44b",
         "22643f9aea2b88ff6d47a312dfdc402d7523c815b12bea494ecc40b49c42d0ae",
-        "9584f78a4c30d5d57feb52e9fc0256fe640eb5f5df6e9096f5d517a40bd9d688",
+        "02385fa9cd14ae9f531bd99315c771148683da3f30c0db14cb65290416ddd7b3",
         "520f44139b43df05c7d2bf7df0465ea32cbc2a052cbd7858e46e41bd295b2d11",
         "378c6fe93dc0d917a3ecc92a23f4eac9dab169aa846cf28f73131413e5875b7e",
         "def37e21efc0a41b5f6d3413ec7542e985ea1e85a70d9117327e56f05e03df9a",
-        "4b14b5996a266fabd20bfc5565f3a33ced9c0daa471a7b8709cbce4d2de1ccf7",
-        "f69ed152235cb7285c6d6cdda87af8ba21c9488c57ff0910237feb843cb20c83",
-        "cd82b3d087096adb8e8ca7c5bac239060f291584eb79bd7abdad68c78e9c7cbb",
-        "da360f752331beecf0289d8b839fed92661ac031dace267d0efcfdd38a3aaed4",
+        "a75b252a9966ce1dc2020946f62707afc2c5bc222c49a22ad5344ade8841cff0",
+        "e1ee7fda7f3a0c848d01cb5f546b3a9f97db9f9c2e32e5ccadbef1a77dcc5e4f",
+        "7ea15bb79b8d382319a900ec98eddbc2c7e7367d881a0502d8ebeaba47c83ccf",
+        "ec8b08eab3af8629ce867b207b2f2b75e1dea50d356e8cffe95de40899a5f174",
         "37068781c363ef65bd9e2c66bcd951a9b6996a0624028972e1e7c4069d8b8e40",
-        "bdfec2e785e9dc589c387b63e544d5b60cd692cea40cdf6ea135752077a00d32"
+        "5a23467be5c9b68cd19261def588969d88c004312bda6b942592dc801eea7c63"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "5bf6bd02388a606f6180f4ca4df98b8284284542f1e93ed2591505a6fbc69abd",
+      "source_sha256": "41311dbd7ad214537646c6501d89375f3a7207332a9e3ef60212649fefa8f03f",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -3552,11 +3420,11 @@
     },
     "templates/en/anima_templates/dev-engineer/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-engineer/status.json",
-      "source_sha256": "d7ed4b4d1c9ddcc28f8c6646e1f86d8aed2b7c7be83d7b60fd0f7877da82c903",
+      "source_sha256": "dc685f5784970e7361f4349a0597f8e8a27fa661291759e784c31b7309460399",
       "statuses": [],
       "translator_version": "2"
     },
@@ -3666,11 +3534,11 @@
     },
     "templates/en/anima_templates/dev-lead/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-lead/status.json",
-      "source_sha256": "f87223edc8a2398b2952ae2d0c4a9e331db23625062445151b3f08cec81974b5",
+      "source_sha256": "df99882558b501bc403a36cc3e9c903f5d7f283446fbaea060a20a16c663d165",
       "statuses": [],
       "translator_version": "2"
     },
@@ -3776,11 +3644,11 @@
     },
     "templates/en/anima_templates/dev-researcher/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-researcher/status.json",
-      "source_sha256": "ebba300ed2679cfc4ff5834c065d07b6959d08ba42dafd18c22c00efcf70838c",
+      "source_sha256": "8ed21185fde2e8269cd954d28b220471a7dc29c7bd61bab4ecb06f39729a63bc",
       "statuses": [],
       "translator_version": "2"
     },
@@ -3866,18 +3734,18 @@
     },
     "templates/en/anima_templates/librarian/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/librarian/status.json",
-      "source_sha256": "a3df31b1fec6c5ef1ed97797355285a900c2dfcbe5a1ada3ee184c4f97b4233e",
+      "source_sha256": "cc346ff4e0ee3439b50c6f6d48e9602e62164c5c2315438116b70d921d782033",
       "statuses": [],
       "translator_version": "2"
     },
     "templates/en/common_knowledge/00_index.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "3d4391b44f641783d6748db8ced2337e158e9f7eb62821fcfa1ba95e92bd6f9a",
         "e10e30f7a30ac6d894b1ca2232eccbb21dbe11550176b5942b18366796bd8294",
@@ -3889,12 +3757,12 @@
         "6ce12ad74a10aa0f04d852a04107531ef09ca454e1cae654cbe274dcf3596cc3",
         "95f6abdff9ac1f482e63aef52b63ccac061677819284e89de4ef52d1bd3e6f19",
         "77ccf10a37059f7ff20118851fd698a12e905ff36ae944d8e57ed8bb175ee2dd",
-        "e7d9520062ca545ec086fb7eb67dba33f8bf881c0b21bb9cffc6022d595eb196",
-        "069e3142bba0dc3926d37455d09cacd41ee89c1d94acae70b5bde43a0c57793d",
-        "28782549769b7c527d79cc734a3538bfc73909ef6b2350304a16c131a646c087"
+        "eae3d21f3956ef3a96e87923afcad9f1afb4f2032a41d5309934728f885eb882",
+        "2754ca96dd709c0c7de9910b4d4f9cec3aa338811e653ee134f02d7720cf35cb",
+        "0097906ae89b93b2d3fb560a6593d7c6301530141d9ff16f099f2d392c03eb2d"
       ],
       "source": "templates/ja/common_knowledge/00_index.md",
-      "source_sha256": "0e640f061863ba8d7926a516b9b4b3b11f230d05349180b4195795a478dc6399",
+      "source_sha256": "cb6ad4bce8cc80b2e4abc6e96ea45529d109ed9bc9277df57ee3224d70143460",
       "statuses": [
         "translated",
         "translated",
@@ -3913,9 +3781,9 @@
       "translator_version": "2"
     },
     "templates/en/common_knowledge/anatomy/essentials.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "7a307084a5ceef375d830d0e62b9606394fcd82fe76567bc4f462acea0d5353c",
         "abbaf3a06df22a09e31bfe3d23bd0ad0c2f6d20c521ffaf5ba101e753eb08b02",
@@ -3930,15 +3798,15 @@
         "ee2136130e8b51f6339a3f71d18269080ef081a0afd1566b0c4f8d3f53485e8e",
         "0c6ff9c91a9e7a747fbdc58ee5940abee5291736e90b9bd1641baa7ca3094a95",
         "764ae57e31574dbc88dbb2052d00515270880d2bbacca8e30fc91546cb59f751",
-        "dd664d67f0c2db3d9c482282acd4982e576d45d180c053d66249ac41fe291370",
+        "b5962f1c9b2079e35028530c6ecb539296f50ebb3d82f4919786719168a1aa8a",
         "b889d07e1f2df16fd23aaabd2dd83bef8df5cc6d1706b2669bf195b18a1b5944",
         "17f3a5f2b4c617f434ed16745c5ab6369a1c0c84829184aad8864c2dd38d7760",
         "25a37209d5dd6e8518af6d3ea7778fe8c7b43bc55da89a1f58f00ae598c4991c",
         "1a2b65d9053f51a68d2fe74515d004797a6a515e27e9ac4b550b6d9805a68ac3",
-        "3e5d7d8ebf28676c38dddeea3bff0b3dba25b8663295d08646efbdb9504c9cbc"
+        "49d37640ac71ebc50aee1677a3a0566be39965c77a66d99acbed9a3b1ad9085d"
       ],
       "source": "templates/ja/common_knowledge/anatomy/essentials.md",
-      "source_sha256": "48afe9304706f6054ffb54f50b0a15405eb3a09a14961e3b0d0b48dc487e9118",
+      "source_sha256": "aaabcd4596ac27b443b8a69e6786a7609ef3cef6afe413cb1db496a38385e4e2",
       "statuses": [
         "translated",
         "translated",
@@ -3985,26 +3853,26 @@
       "translator_version": "2"
     },
     "templates/en/common_knowledge/anatomy/what-is-anima.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "bd7494ec0f0ceeed623ab5de4948e9befa4779ada3c132933f14b732858cfa28",
         "1397b0c1ad19bc65e17461c0c46d9af2170459cb20f3c1ae0bf938bf2566ffb0",
         "1f72971c943b069cead447a85706cf92849fa33c7cf6c6b07ed8dec538711b0c",
         "a7bb4d0b54239a9e0af6f08074a8f44bfbcce9d97efc9c4dfd21a5e585a087c5",
-        "cc41dab9000b77f4755bff952bf02d3571f5b1895bb9edaaf1a76820e4706df7",
+        "8e3d10671ec33c9f0eff8a4bb77fd823d8d5fb6c3a67abd33d7930c501378c36",
         "59e28d73ac79cf9bc776b8214f5c63f38d0f6f3b035db86af85115a5c57fb5e6",
         "cc4db5425bc2cfd6683c22d69d46fc3424b49297445fd64785177f2105f785fc",
         "8006a2ebc4f5c0a27749d00e438df2821e589355f8af93f9205b391157bf0ab5",
         "63f149baaa45ced1d28461475896982295a8ea1d82788422634ef1fa63916fc4",
         "b950fe83cddf681896bd618b5b38c0270a3687c6fde6e645bfc0b1b5634d942a",
         "1550575285f91a77b7ef9b27b0c48c90e6fbb2fb7fcef47325404bdf679baafe",
-        "33ea2bf0bd5c1cb4bc1f483d87241b33b93d004003d38b1998092f54901f2618",
+        "9bfb6d6b63df7174789ce036ebbb4661bf42d33077e4279208112e960513bf61",
         "6b5ff38970ff5b3217661ba659711051c956950fb5b490b8eda2d97b736db02f"
       ],
       "source": "templates/ja/common_knowledge/anatomy/what-is-anima.md",
-      "source_sha256": "99267f074460e7f635b2d5c03bb051ca5263d02401a4bbdc18575e5137576b2b",
+      "source_sha256": "a18679cb215443069ca8f6dc6b66a867f88b9139e7f21ed838e3d2fecc679a47",
       "statuses": [
         "translated",
         "translated",
@@ -4459,12 +4327,12 @@
       "translator_version": "2"
     },
     "templates/en/common_knowledge/security/prompt-injection-awareness.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f65d0904a3d1e85e844ddf9071cb8d43a57be3455c8d3639fdc906441c38a781",
-        "6bd6a04f074a4a89b2ad39a208860d93edd60d6c2daa95f5056b16bee1134965",
+        "59f1374f6060322491f0cbb1fdc72aa90496f99f6fbfd5fbf5dae935a032d7dd",
         "8deac7db1d48dba7c5b1b663e4c9ec3b0a79866404abe1295cffd5d9c98e552a",
         "ee2134593e3fd5876625196501a01531e40e740b2f7dbdc8850d536721e8f136",
         "c65b6d01e84c7656a40df138f95f6254c490e8cec11bbe4840d9496af91547e7",
@@ -4481,7 +4349,7 @@
         "adca3acde5fd20f1270609dc60b07e6bd336e49c21ba79e9138a83e2b7129b02"
       ],
       "source": "templates/ja/common_knowledge/security/prompt-injection-awareness.md",
-      "source_sha256": "fa61377cd0e08b811ee5a1f8ededfec09dc707a77de5e6d55171c3a49bdac4c8",
+      "source_sha256": "9d4fe314a2f6508180932bbcf9c7d02f1c75cab3058744107da9aa57e71de08b",
       "statuses": [
         "translated",
         "translated",
@@ -4547,11 +4415,11 @@
       "translator_version": "2"
     },
     "templates/en/common_skills/animaworks-guide/SKILL.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "a4d6885c42dcb040768b4e31c7ed4be138abd34c27688a49f2b03bbe06718886",
+        "9483b7726b2cc85c320b72637966e701be78c5c975823d00b3de48e0035afee2",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
         "8796e39cd32a1b1d456d5b52d6a3abf95c3c5d445514ebb7746e2cac8819aa24",
         "4eec2a261a2ef99db106c41ec46114f4d589a172791c41dd585e04be3775084f",
@@ -4574,22 +4442,20 @@
         "2c9e978e56bbf87dfdac4f7d555e79f0faac7e43039d77066202f1c3b783a559",
         "d646496214058d4f2bafa804f61af47058b7893bafad54e96f952721e8961e7e",
         "b0e72b081a189561538819d17dbf97e3fea76b9c166a2b21db8127f6eed7465c",
-        "3f53eb86f748013e984789c10d206a50b7d4e139000f2c6b354197dda0f5b0da",
         "09b853c621e84eac87453a8dae9b2e176a23ae61170bf0d7fbaadeddeeb67602",
         "5db74bfdb190e8c49ffa13af0a7924286e0b7ee757018d49fb3461e8192fa724",
         "0a22021253fd806d7d0290278a13284dccd7b36b57cd16878b6640fd34e39e14",
         "f8bb231fe722d23a6a8e3b97f46185ef908577a66e460645c3ce87c2f77c7d71",
         "c7137bdc7b2819b35f0cf3e470f83d56437656a17792ecb550150857f16e99e0",
         "db8e2c0b21dec98efe0120564cf758ab53e153e613374e16339879453d5daf5a",
-        "15bd29280c28f1d4571537516491c94e329d8d84daf3c6a97300177eb065499f",
+        "2ebd7222f8700c57b652c93254b698dceff7f7d5baccbff94726ea7f986a4c08",
         "5845a1d0c0fe0becf978e096956c83e6314979e5620d0c055a5da1ceedc029dd",
         "b4817bbbb4a62ad9fd8750437b6020c9964f88a53aff0d448b4ab78c58fc3181",
         "f1e9168116221277627015aa7bda1eeeaf865add59b4dab60e1b8bddd635161c"
       ],
       "source": "templates/ja/common_skills/animaworks-guide/SKILL.md",
-      "source_sha256": "feb18b4c0140a5def8209a45d98922f9815de4c8be63f57bbffdbd859e7b09e2",
+      "source_sha256": "bd4e838fa8ead8e233a743e200e4c46937a991dac825dc473b21395907ba3de6",
       "statuses": [
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -5407,9 +5273,9 @@
       "translator_version": "2"
     },
     "templates/en/common_skills/tool-creator/SKILL.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f73edffba827261ef20244033631b550cc5daf6962493089db1ea260dceaf068",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
@@ -5430,14 +5296,14 @@
         "2f51c2cc0d284094582d4fcecdb796a065f29c81de2f97bf614934b7c8b6e984",
         "2219c7c6a13fc2aecf4b37c83c615de800529ab064d2c9dea2d6f8da1031334c",
         "24c40892a1e07e21328d756d407b926c477323656488a6e5545b07415cbdb1e9",
-        "64ac5e33b16e4483e9c4fbcee5aaeb0ad8bbd8e707083a6142a293cff637b038",
+        "e70b6e407f8ddf97ac51533b53ec5d07bb5bf1b95d18a2b9e985ce253af97fb3",
         "7a7434ea742064c45a7cc4a0e0a2b28a3bed319be5ebef69fcbfc41be5952527",
         "87bf34c2f1d3af49d6a9e0f0f874935c2c20b8abe3f394b8db78941e48211d3f",
         "3a8c7731f9841f7c84e3ec00c38cbbdd142dc9de7f4fca7e00e8f1222cb9f537",
         "83ad2b2b34a103e40de3fc53f26ad0a03784703351886331ee363f4f81b42ab9"
       ],
       "source": "templates/ja/common_skills/tool-creator/SKILL.md",
-      "source_sha256": "c35fad407e06cb8db9a027aca719855efc08a2791ba3b238b4d26f460e35f066",
+      "source_sha256": "533cdea07a38818bce9207d257917cfeeead611fa28d1a8238d4c1fffda257da",
       "statuses": [
         "translated",
         "translated",
@@ -5647,19 +5513,19 @@
       "translator_version": "2"
     },
     "templates/en/prompts/behavior_rules.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "5728f6704ebfd0dfed65d046408cac839d5d7b1245e3ff2c93ad9137399a2c45",
-        "648e024c341f69e120ca3d7d8b30261e5e16db0d476745b369b6173ff1541978",
+        "6f5530b95da24904528e619b339c3114c3104ab96c067b41b3b1712e11aa44c5",
+        "5d9f48ee02f6b3536993f7af062e09a7b063637fb41aa31d567f2473a0096119",
         "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "c757aae79c9b4d5f3a04777310e12d6e33d1fbcfd1e6e22eae7738714e6472b9",
+      "source_sha256": "5ab6a1a026ca2baaec0bf2509fbe1e9eefb31ac51739a338850f60e9173dd302",
       "statuses": [
         "translated",
         "translated",
@@ -6306,30 +6172,16 @@
       ],
       "translator_version": "2"
     },
-    "templates/en/prompts/memory/background_review.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "663ec3cf493ebcdcbcca9f21cdc26f9b62c6a2a4c5702c7f1647b00db56849dd"
-      ],
-      "source": "templates/ja/prompts/memory/background_review.md",
-      "source_sha256": "e8234a77a8fa4261ea44d94d6bc9c49baffb078df1f2cd3f6253ab79ded24dad",
-      "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/en/prompts/memory/consolidation_instruction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "66b9ecc89f70027c32bc8cdf535b9337255f1b3a4ee1795a881307cea60cb491",
-        "a0832942e654ecb91b6a73f418e6ee722696313c4c271b20712f31e96c6fffd2"
+        "914f40a2c41b8992ceb84f965abaf4aa73d24b1289bd3d6c6aed53bc79e74c77"
       ],
       "source": "templates/ja/prompts/memory/consolidation_instruction.md",
-      "source_sha256": "d5654fe5766262d024a70817beaf1514f08ac8ebfd09423e8b534a0d8fea522c",
+      "source_sha256": "3411e583623c41b7d97e6dafcd8d84cfb7a9fcc8bf45c88e0eb968c8159796fa",
       "statuses": [
         "translated",
         "translated"
@@ -6399,18 +6251,16 @@
       "translator_version": "2"
     },
     "templates/en/prompts/memory/weekly_consolidation_instruction.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f35e6d15b425a4241b2e043a9e05525c26f4a49226c682651ad318e25f0f4a01",
-        "854bbfa5bd9b2d1ab7f2d7a3872e5288235d950e2a6fc99e79bc63d102fbb9a6",
-        "5061f7f85165e87c5cc1912bc575e1abcbe23ae65c2e90f44a80d8ca3192a83e"
+        "099a3fa362652812d01a9ed94aa9230987d44d92f7d652dbbc5e49e6c1ed54c7"
       ],
       "source": "templates/ja/prompts/memory/weekly_consolidation_instruction.md",
-      "source_sha256": "fe7f2591a52ffebcfdf162a13a5310f4494244b52121531f93fd0b2a215737d1",
+      "source_sha256": "f18ad12288513720a9b7f6b7945c41a899b871808c35ef727e43f6caf8d388b1",
       "statuses": [
-        "translated",
         "translated",
         "translated"
       ],
@@ -6897,11 +6747,11 @@
       "translator_version": "2"
     },
     "templates/en/reference/00_index.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "912fdf7928cf7a10404559a5cda9fdb438792a70da26ff891984ba632a4903db",
+        "71cd75358dba7dac29f6c6522315b20125fa5d1d3fa359411671fb9fe641e096",
         "533e7894eb4fd4cafcabf5ae07afcb9a056daa0ddd5fe02951ac6a2d885a377b",
         "2cf6c28da94481e35134edeaf8644bdbb4e8a95284e8a827bdd36b6c4b626d8e",
         "b615a69ad2594b25ad85098da6aad4b180f3787e848dff5d6c3e982ab922dcd8",
@@ -6913,7 +6763,7 @@
         "ad2631f1e705144f6a68aa55f56b842546719238ea041edee4b9baa7bb864810"
       ],
       "source": "templates/ja/reference/00_index.md",
-      "source_sha256": "44fadc577ab93b98302e5aaa9bceaea1033832406a15fcea98733d9c9a4a7da3",
+      "source_sha256": "55a9929435551e29643a1a07b8415b6ce17cd93fd33bbe19b48a99c5f93d317f",
       "statuses": [
         "translated",
         "translated",
@@ -6929,9 +6779,9 @@
       "translator_version": "2"
     },
     "templates/en/reference/anatomy/anima-anatomy.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "e3976d99acb09a6f4bb78ec2b2f8014690ff2d9bba1e16dfba67dd31ee5d96b4",
         "6a038e6d84159270f8ad070329784f08feb13a6da7e49890f23f6bf0797369af",
@@ -6956,16 +6806,16 @@
         "711172a1c589b88e45701b5405ee5ef081656d09b634ede3f4a55d76deea1679",
         "16500fc9fb1a10a09042343d7ef5ff115830ae0252a9912fb5188cb2167dc409",
         "63197aafe66097ff9981bb847ba66bb68d9dd4c4ee9a577312ad71c51ee24be6",
-        "59a9e18b96a5452d29db8542285d81b69afde7c4268e532640b316564df46897",
+        "18b58972577e0d7f736d2191fef627bb9bdba815e6b975b238f0ac3bb2b5974b",
         "b71d8a0ecdabebed2cd4417b8735558853eb271416acb3e4f44e6ab310d2c554",
-        "ef8a8561811b4b5c614381f55e4c9d900fce3d8e9529faf249b287322d8e6bab",
+        "8729781772237d949b7d3d12613bf78f94cdbb1ffaec5bbbfd34ac5784e4f2e5",
         "8a41798e9bc026a7210098ea5f45f7adddb84610c3d057176f59431f6f426b3a",
         "edfc912498d2cf7a6cae2f13131677f9194e00909322f91d98793445fdfa8342",
-        "71d84acb36bbea3ca0558fae9339a1c056c26a8b06c541088ee192aa42baa8b9",
+        "1483bfcfea117164d1c66bbedb8ec4998063318c0768c4f38ad196a7e696220e",
         "2af4bb4246b7eff57f640af9cc5e5d22a8e5b004c385cf085b5b93ecb3e72d62"
       ],
       "source": "templates/ja/reference/anatomy/anima-anatomy.md",
-      "source_sha256": "1825a65ec657a2aa6077a332a2e098938baea9ede045540d721e8451fef123b4",
+      "source_sha256": "c510a08b32afe437aa2db07f27787e542fccd2c6bd51377dcbc084df06ac62df",
       "statuses": [
         "translated",
         "translated",
@@ -7017,35 +6867,31 @@
       "translator_version": "2"
     },
     "templates/en/reference/anatomy/memory-system.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "54f9cf92cd11f949d626a9aac4b01877dc15bbfd59ee036a5f365fe57146c7c8",
         "c1ab0a26d16005467e90115878d7aeded03cc8c1f925c8c05dc5117d80cefb10",
         "0fe15cbe4f40e2fc313a1de0faa08fac2a537741ac559fc0e41ef71d907b335f",
-        "7021a8e8b977cd152df8ab0998d93ee0f1c894dbde034f5ad28318fe582a7bf0",
+        "8fa768ce074df6e26280060161f80464dbfc7d13ad78f899b8c2d103acbcbe2b",
         "e9538740f9b48a1f8fb6e18fb8090cb674aef28c78ce25a27f4209aa05b755a7",
-        "956182f835cb8748a75c2af3211d600e41c7b7e461f1d061cb9f3d00074c0325",
-        "3e5e177ea676a11dc6b4fb268b170948f10c76de487639520e66e85ba2bd7280",
+        "f30a0670a4f19fb03cb6d8091983cd3c4f266930647087762bf031c33551459d",
+        "ff7c3a3b0d37e49a542bdf2f1c53f204418e5a069b08d103140f98505b4ab02d",
         "b3aff3604e4442892f286b1db562075ae78232548a363b977da659d94261ab5d",
-        "cf9af757d0aaedcccd4318590459299bedcada9c695f5f99c34a208adb219371",
-        "148a8b0580ea5fcb90169e532e0cfef07c08a0fb0f00e0271a99990e374249f2",
+        "c6f7a7143aa75d7a1ba82f54d908d7f34cc3015a6657fdfc05c4d381c5410d0d",
+        "49f663b7fec34a9be183d2407132bbc66c2041486778c97a3c62be3302914f50",
         "6c81b1969124e0620621463d2544223d0a938797ee48ec3044bcd3a47879cadb",
-        "5372bca13a9c77062970b219f2f2aee0d340b79fc3da746fb96356daff48e28b",
-        "14d304a40818a8cfce1d684134520a4b8fe91a1c95b5ea518e1ff64a9be50de7",
+        "17624cc7ad932b8d3538c01bf31c032a901adbe9a58046d053bf3d035312287f",
+        "880b894a0b7b7ea1cb333466efa7395d523c5bfc21d17382dc82cabe19c36551",
         "83af87a19ef7488a6681fdadea0c04368f6009d2dbbfd0147b3b3c6182c28102",
         "e33a3bf9228a08a578dfb250fd845b9f218cacbaff4af6bca995bbf7032067e7",
-        "fc6141caf70e832c89c03ffe1733a40cc0e5e816a68596dc30325c41c9cdbb05",
-        "81cc4e7de48988b65ca64221537e5d04bf7b44ea93a774397a2acf161cf89936",
-        "9710cdc1ea317955c0416bcb9eac2164d4948dc7025a30cd7caff553627c2934",
-        "25cffff9665f5b50198684f954ebca126de1c3fb91eb3b1a57d8ce5d0b480be3"
+        "1d464a0defec21839c00f9ecab7f38aea591f3b7d54a4fb537108de60124bfd3",
+        "eddd999c804c594f8bf7a8e91b882ef58b207c3c6d7b69aa0fd9abd43a583f7b"
       ],
       "source": "templates/ja/reference/anatomy/memory-system.md",
-      "source_sha256": "184d7b14425c57ace910eab599f594bea67bd77e40f9fe0e8767a7658c8cab72",
+      "source_sha256": "972c020f050aa1e8ea04be51ef6fc6cd5220d8b0fc29dd7495ae6b95313c8b98",
       "statuses": [
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -7067,14 +6913,14 @@
       "translator_version": "2"
     },
     "templates/en/reference/anatomy/priming-channels.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "1eb7f536790c0579ca17fd1d338faa6fbf593537bcacc455a25e25c43df5622b"
+        "c1076de58541d790b13c88b7ff10ec7d18ad13443e83393ebc06bb8ede141879"
       ],
       "source": "templates/ja/reference/anatomy/priming-channels.md",
-      "source_sha256": "2aebeab10eb81afc904d6169b6ec912b504bdd838515364769059cbc6a793d1b",
+      "source_sha256": "3ede1090e9c7c83497c93f38181da0dfef7617997d2b32fcb1124a21f2841b19",
       "statuses": [
         "translated"
       ],
@@ -7179,9 +7025,9 @@
       "translator_version": "2"
     },
     "templates/en/reference/communication/messaging-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "43cf6b80e16e3fa860f2642bdb5911e1ae32424a487cc726714db897f1644a56",
         "7394c0e324fd617c38b43bd86c168ab83d95e8f80446ca40dd3b53a77e49f746",
@@ -7219,7 +7065,7 @@
         "6d229d84156f65fb46705411e304de0acb05b6c2063e38066a966fcdcfc9d368",
         "f4f64fd64bfdeb06247479d01aea6624497cc64705aadb8b2833261bf1e9c582",
         "3ebbf90ccd9839a4a905086f1d2425c6c3b8a63a1df74be4487e6040242c3d17",
-        "c646e88618680fa29d34600f6bf1bd5a4c37529804fe67341574cd5f435cbf2d",
+        "b6543e53d9b4bb622c9e6b30f33c95b84a016eec4e73fc43279fb94876686a57",
         "382a76003429a8f734b64dc10b17ba03607ba2e8a9370e9a6e3e7f39e090b358",
         "7c7580be893b16c28ceeb3063151ecb9e4e4f1ab32b6e75f7b21a14f9aeb5491",
         "d6a4cff6907c055c755f0ea9f74689562bdc9f1d4c3072e6a7eb23b14924fc7d",
@@ -7228,12 +7074,12 @@
         "f5ac29ffe1da3abc648afbb1da62cfa4202bc8d67c7e059e066c6cbce5eedd49",
         "0a95787225f795e882ab9d66114c317e73587c4336b423f86d0d8b52f16dd3a2",
         "a2f9dab93fadd5acdaad4d3f1ecccc6c7596004525c82e4df31f8e487c5b11aa",
-        "0ce94d791e664de9703313f047879d4b66bb1324f4aa49a2826ff0ea5ad7c35d",
+        "a7454db70788606f1f2f14466243cb7b6616251fc57594307fc2943d4d36ecb3",
         "8f73c7af505a135a99759abe4f893b1497141258c718fa193282ff9c5398cf55",
         "63c47277897fa009a3c2b9e1183fa4d91d5babc6bef8d3a51afdf687bb41d551"
       ],
       "source": "templates/ja/reference/communication/messaging-guide.md",
-      "source_sha256": "9327aaa37abf9a15256803f7febe9f903c8ffeff564b1aea06a108bd770c547b",
+      "source_sha256": "a5d6e06f0ae0aface13072629bc247c371131d2707b5b8dd386bb4437e60a029",
       "statuses": [
         "translated",
         "translated",
@@ -7387,39 +7233,15 @@
       "translator_version": "2"
     },
     "templates/en/reference/internals/common-knowledge-access-paths.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "ee025db9a509e116734491638800cc730578b321d6c05a7d52e9ed45525239db",
-        "83612c9713376914d671d33f51eb0f25ed93d6ddbddae28c960da98a07fcb295",
-        "3192ab5f16b7de142b334b754a5b9f174d34b679cc787cf82a8f26f7ea096bdf",
-        "157e3491f02aa7e2d570fa13de3c39866b7202e9f1101889eff08cf4c330dfdd",
-        "0d04ea85ad9b9d4a405f30d7f0ca645c3065b10762b1777e0b25d161aab47220",
-        "6fcdadf39d0e751b03b424994a9caedb615c4ca2ac41c06d23cf2d9e0695df60",
-        "9b7f8007dd5f9e345c67a8e6532e67305b10a9c5b62386ba936029892f5aae6a",
-        "7bc55694e41e3f40cdd57571404d3e05ca2f095e197287ea2b86d9c449307cbe",
-        "0af79d1740c3d80e31ad9ead2cc7bb33f820fdee1871f3a9ac248602c9a76f9f",
-        "41e82d76d61b5c60eae30108506d1ac18aaabc15eaf3e47321f8efe0303aaf26",
-        "405529ffe280d25994ea1cc6204b4ae8cd65351ab3fe84c08293b94f937a8e8e",
-        "55ef900f0b6602aa83e5f94375d3979be378d5cc77b66141b09131f247890099",
-        "1d875df56293e4bddfb107a7d63a6eeb35cfc9c3d7ca7f8d346f4007883f06cb"
+        "052d1fbc9694f6002db6b4d65d1374e3e4032db11d062afbd8eb863b31011cde"
       ],
       "source": "templates/ja/reference/internals/common-knowledge-access-paths.md",
-      "source_sha256": "828b4ae092699893ae6b50ef16b1e360d592e6f5fcc8e31d2ef1d5506b6a825f",
+      "source_sha256": "d90912199c733aff7807ef644e64c8e71f72f86247219449a59ec8cdbbada0fa",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated"
       ],
       "translator_version": "2"
@@ -7451,9 +7273,9 @@
       "translator_version": "2"
     },
     "templates/en/reference/operations/heartbeat-cron-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f5a4639d817cc88c767c97af1b7c8ebb6676faffa23f8f06b74f79e1b87ad543",
         "54795a358f15f9e2f4daeefd69e604be437e1503bf2f282c87b6b4eec56b9f3f",
@@ -7465,10 +7287,10 @@
         "119f962cf28697cd2fbf86637e80adc10cb648b3bc6f999f834fbcc458a10099",
         "cc889e5c8d632d175597b0928f3658e0b5fb8ea847da20e05603c7e7e8c31db7",
         "209dc7110ace1a4e0f339351583b2981521afb82713d3afee275a4558698618a",
-        "53904fbba39b9a206b86243edbb57a8cf15093ca80d091d8abe86ce022d0e13e",
+        "e801a5f3cef2e0bcdc39d119efa04df8f4d55dbf09c653adab1cc79826aad7a1",
         "63c2260d4d66c0726220edb4a6cf30b0f28e4f2c22751d517adf00b7e75c4401",
         "7ec4cbc11cfacbd9177c1086f22347729061b086c1eab708ec9599eaa6a76d09",
-        "ca1e57058d455ed21f0ea6c031475d95b6b11ddd1fe74ac149262836e1d4eaf9",
+        "c246682238fca14fc0c5937c860c1aaa1d959daed4cfe918ad9c105231c25a9d",
         "ee62c9d910181704744430b30964a0465629f42b8eac216768bc816a4437038f",
         "d6088370d1c2086af240e192c31191281c070f2b8bb9e6a14c45984941eb3d08",
         "1949c33ccf256d11cc52fbc3ce323a8a0c183f8468cf32f6f2f8fe6c71c1d0d1",
@@ -7503,7 +7325,7 @@
         "e9aed51af0216bfa8a8e97366efb2408eb56fea12d65c269669b1f039a334ec6"
       ],
       "source": "templates/ja/reference/operations/heartbeat-cron-guide.md",
-      "source_sha256": "2581e0106d7ed91ad69fdc575ee4a7d88ef043dd5a3609671efb3912e1b54d3e",
+      "source_sha256": "81daf5672c8c5cc791dcb7bae12283197b1b431dfe71a25a1d90ac824f8fea0c",
       "statuses": [
         "translated",
         "translated",
@@ -7555,16 +7377,16 @@
       "translator_version": "2"
     },
     "templates/en/reference/operations/memory-writing-guide.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "53a55818ff65197b30c6a3896b8a2b076d7b9d7f54a63e273e9568a876896f9b",
-        "011a4994756de4e50a450685be163806b9af682a14ed713ec13c8ab8fdecdd10",
+        "332b1cd2d48a3c1f0513073ad54f30891158e699d28ad9ac5babb913be9c5f81",
         "1821851e6abf86ca79b0d563f353bec4fc9b50dbea44a54a5267bac9bd978eef"
       ],
       "source": "templates/ja/reference/operations/memory-writing-guide.md",
-      "source_sha256": "cd9aa3dd2622cfe5976de1227b6de746a7be519ac0cc5bd349e1a31f70e3baaf",
+      "source_sha256": "72de89c719716d36a6fd25a9f7f151964b1efe8b1704f0e87aef5934643ec5ad",
       "statuses": [
         "translated",
         "translated",
@@ -7713,19 +7535,19 @@
       "translator_version": "2"
     },
     "templates/en/reference/operations/project-setup.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "8360bb8dbd2cd323bc0f7594ffd91eb618ddf98e3356399377b75ef3d7aec0d8",
         "f00a5831614a155f38a1d1f68ef10e587d4019915d1e43b059c5281be3f5779c",
         "1ab4adc8757ee03eb1eb9a44fbea40513e92b4ec93a240cca7f4ca5f8ec6b524",
         "7de18473ba7055556b0b282e59e98b77062318634aed60c7329a619e98511a77",
-        "37c3b31021b10fb0f2a560e7bc7d6b27d9ca4e34ad3114fb590297f45ccffd36",
+        "9737dbf7a265d1c6409e0e763d1c6621f6b8c58d2e0b1cf62fa2c36b150a5974",
         "e1a13ff112e7103081f705a7a41773b05295d8e255216cdef0a2492938f28723",
-        "88994f0b4e49906c425312ebb1b123297bb4b4894604d4321d9c74897fdc0b69",
-        "1feb3e5774492b3ee3badc65e34474a1423236128f070eac289902f19b697fe7",
-        "c4335d0796065f2d7911dde5f8a7ebf2c32a7f5e9187f50b81b1e765128a2547",
+        "24b19759cbc0c2323fdaf903c01988e62395cd96737c81a3759898330ca70cff",
+        "42cbf79bd8def0df1f1cff86b82bba313f88d13da2c7eebbea1d9a8756b4289c",
+        "ce36efc2084e96f2cfef8224fd910daa786510bf771b23ccfb47c4c3c6d1c9ee",
         "0b8e85acfda1f2d13e274bdd61ac5311323db015f735f5802aac3552030d2dd7",
         "d1dba1acf38bc133658d8ee8ec7c7cbcb6938472dbbbbea1bd8c1332d35faa8d",
         "d7f6e5855d0458220ac8e98013a77e877dfd810906ceef10e4c34080807ad04b",
@@ -7754,7 +7576,7 @@
         "c3d413e07dc04b9b8b72e66ef2efe359f236f8d08ad9eedc6d863b1f2c0f800a"
       ],
       "source": "templates/ja/reference/operations/project-setup.md",
-      "source_sha256": "d3e1c3dd319e715d6d152497fab42300ccad48133417c6dd3a0fb219045187c6",
+      "source_sha256": "d19770eaf97e583c42ed2b1e3674b2d2b3d87dd5b57b51461d0879623b8c5fa8",
       "statuses": [
         "translated",
         "translated",
@@ -7823,32 +7645,32 @@
       "translator_version": "2"
     },
     "templates/en/reference/operations/tool-usage-overview.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "74c21f90db8ea2ce1fadeddac5071937a3580d519402ec9aa7d5e6c7c1023a4e",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
         "d89e3451539ce1d1245967db35b11a37652d79b10195e309fc4bc1ecd57bb0c4",
-        "708ec46d905d361496a32d6f2dacd5b1174bbe8f75d8bddbb7fbf2926b579524",
-        "1a72cfb1935ed038098e0654b709e9fc595c33e75a2cbe38f01ae44ccb3ba5be",
+        "8a76eea66f1b740ff6df1d9e7f75b08ee8e48c1595ba340f3536370593341f79",
+        "7af68850cd217d311ed22e98ed9e61ef2c9452e7bc8ce854158dde5d95e0a9e2",
         "ae61385617bc837be5420b0314c21da4b98b2614f7b9a1a041d15005dac0e4f8",
         "221233ee041a70f76b1f4286b6566eabdf913d92329fefef87c93dc1d053e90f",
         "54344d133475fa6be38d59ed89d44253eaf4021a19793b28dd3ae5db4835c342",
         "2a152e44d1f911cdfc73b37c02c74edb897079134cad03371d3995ee00a60ecd",
         "43567ce80e95c99e4992fb53439c9f1187b772c9f5ec38e2ecf6991cc880ae30",
-        "32d656f1bb62c7677673dba88b50361b5e2c47259b13b235c441d1adb712c323",
+        "4a89122c986b652b1206c983636e2b3c13424202cee3f8c90edd81c3b8af622c",
         "6cb521c154ddf41be61590aba8402f7b571e18c7c68a34a7d6bab75ea5a66a4b",
         "4f8768a17473e4d50190a93e5276894f019357022d71d5bc41d5e95fff0f7578",
-        "6649a4d0f8f441895f84a6ba63f0dfe2aa8b846c3fb7f224e4955089f2122874",
+        "d42fb75f9792556749b3720b7e027479ff6d6dcc6568334b5f99fe85d65a0e8c",
         "0e755e33764a3d77f7ab7296108b17aa361996c67a891501f06917a8336f7046",
         "9fc295a560c0cc2221a5bc8f79f211bb37c0259931019f630a21a41f3c4e78e5",
         "c05b74b54a3f667ef03383653d040bffdaba2a3e7d3442cba161450ea7fb4dc3",
         "a5c89308ca3353afd4a9464cf31a9bcb58900b6363386983e39a5a324067ea2c",
-        "02b1504dd7dbc5fbcecd4b7dc955624b292603f76e846a5229d80588e768da64"
+        "a49694fe5666d196c99a1d58648f34faa37b3ccb0c7e6bf3f35bd859f31859fd"
       ],
       "source": "templates/ja/reference/operations/tool-usage-overview.md",
-      "source_sha256": "823896c7895e036a4c55bf08d938658ac0465daf93b94d39381c2c405d250540",
+      "source_sha256": "bf5cb641ea39a455d690060ef54f731273a8107ea45423a4276adf57cd05f691",
       "statuses": [
         "translated",
         "translated",
@@ -8063,25 +7885,21 @@
       "translator_version": "2"
     },
     "templates/en/reference/troubleshooting/common-issues.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "4bdc4edc5263d5c3796c8be96d2534ce8c3e3681b7b721d5ac7f7da6684515f3",
         "827674e588de548d628235a013350b346b1cf6552dfe015cc960dc19bf717338",
         "1008ecc77311c570bc3906d1da8df73e3aa9d374fa6afeea6bf4b7b160121113",
         "c95573796e98b8b4023a535ed4f898b3e0cd2bd68345290100dd940c9b796b51",
-        "3f01e56e2f4951dd158cffd8d1e5d2c844eef242e297d963f8bd4c4d6690615c",
+        "eb458ea189fc6b39a0d9f096d504a37f05d76322fef904b00e16e38f639057ab",
         "87b8e13ea3d18759aa447dea2e270427437f75b332ecdea7b3a346ae176f172b",
         "1d40aece67d55405642f3db5afce776494858e0390c5a55e54ce17249521dd95",
         "25c374fce7b8facf3a9264a700bbc0a19fa81c9de13fac618233941cf94ea476",
         "0246915612fe5924431de3c732dcf3336ddedd82a6ae61791866180818f17c66",
-        "501993a4927b91de496e920bfe448fa82d45d690ab37047877d3c74675369216",
-        "d8dd24bd741cc527d8485ab4e2c52afc6aba18b4dcfc9c8eb9376f86153f6cdc",
-        "0f9d5d552b0a68bcd0808966adf8f94398b232f6b1e2e1976a0cb25ac05fa0ee",
-        "07540e7a82cc4520ce24685da65a2e0f425babd51630b0c6a2d90e9c8d54dc7a",
-        "12ef73fbca04386ceda93c349525c44cf35aa241f8098b05a7270473f3c00cb5",
-        "d747f00ea531de795b5905ed1fc9aaea752b7374e470908a2768592bb3c73f73",
+        "239a80ab20039e46624e7c4189db1a0bbdc37f6a99a36df28329df1e976f19bc",
+        "4e1454ff217365d417eb1b172e5cd2733489c4a196509d3e0d45539b7e259af7",
         "9d52936c5af19e239c5d4f136bf91d3d6101621aaa257400fbfdb144653f76fe",
         "13da2294b28356c3dc7f9539488bf1b88156f56ad66869bfd4dd39497263a03f",
         "e6328200015b50a407cd1203422f65aa2ff9e37a670925fb6aee303b639ad14f",
@@ -8089,7 +7907,7 @@
         "b88fef9b35157293cfbf1edfaf68cdb82f651da617203384944f01d639241156",
         "b5954dfde14823ddedaa202a6f0aee3dfd0f82709bfc83eed84cee8cb88ced75",
         "a364efec0bdb2627797c09b8f553dc9042c81bb9dc8f9af093e82c79f864de32",
-        "3a5427719aba78adb5988836d1c0c6a8bc4004aa2819540b9838ae1c4d64e596",
+        "e5a021fb87cd69e4110fbc46740b12d76b0be07e4d616bf336e66029690df2bc",
         "90bee78dd3b36e1827120ab4898436c3a758a578e3a2be7b308c6dc6df22367e",
         "1152db9ac89fda5e79b7374735f08021577fd41a037a7b67fd04c3f3c6fd55b4",
         "118b82ba99a269ff7c093937868d4fc7cb170ce7b9c02a41e6cd51df94383510",
@@ -8104,23 +7922,17 @@
         "25716169104522f1dab7d3a06c691b49c2795bd82d9ea061991984a1add9927d",
         "4da74495d835a36781c3d37979f61b06f424542d7fc6d442ccb69f9ef972bf46",
         "57541b25f1f1702f95d1eb7efafc8e2ce5b3fc51670d6fabc7d13156cee29750",
-        "647a5704600d1381f704c5ad02f6fc5f8215dd6b9bcaa1bf8678104c96b9b792",
-        "7ccfcb7dad4a69be2f50dea0f36956434e5a1dcfe2aa82e3f1a263365bc15631",
+        "e34befb1ae6e94b10c4cc9f36835b5556286b0700c3d7191e3c54216e962e3c5",
+        "9584328127bfbeb74b398568c36452f33a28aaf9c7f3218311cec14367fb23df",
         "3c76da7617415e6c715dfe3987377aaf19c388de84b60f867bea71426dd85279",
-        "9c77411b14283129c73b30f31ed07e847adc1a0814155ffbba8665e5539bb788",
+        "ae192c5bea77d71a61eb2c15eed3a1d90b6e801e53e5540f639c8cd40b6b5291",
         "e9779334dd8b2c0bfb1e56656a64212e45d0e299a85534f666697e3256f30c80",
         "0dadab6759114998355cac17fc3608a5acaaa699960816c7808290a43d620371",
-        "b419106f27b9dbc29d59baecb120b2dd23fb2b50002bf3a77a6471528b369a1a",
-        "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
+        "b419106f27b9dbc29d59baecb120b2dd23fb2b50002bf3a77a6471528b369a1a"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "667a6ba8201b601de7a3885c6808bae0d2e40b8bac6dbe588b06b44a0c64a5f2",
+      "source_sha256": "936c7f459e4a418673b588d9ecf2348c362b303257b84d19caf68cb452253a5f",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -8165,15 +7977,15 @@
       "translator_version": "2"
     },
     "templates/en/reference/troubleshooting/escalation-flowchart.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "9a89358f322de7f0bd8f446150f86920886540683440faea9029b747e3742d6b",
         "ffcd929a00a7fd0bb6946e9b493260eb0a567bc5c6ef49a8b694bbbe9b09454b",
         "7ec398a9017856fa9bd6d4a1426cabbf8d466ce9f050d35ecf30fa66584af6dd",
         "5a36e1c4455c321e6f836640294f8e596856175a20b31e2d9aa379dbef432edd",
-        "c823fe7cd1fb23db886885e276aa9f9a1bd2b48dd1471b70c2a4b42f4dcfab62",
+        "5e83c69cdd4d41706999b0bd48ff59158777777b6dffe90f6a3567b26e367ec3",
         "34cc536095765470c64e5540f68d6e406770ed7e782775df265379cc076afa42",
         "b4c15f75d75f8af992816e17acd205b6b234cd39619c25e95f89a3a571fd1efb",
         "af0e600dab4b49b163c599d06c1ca234a926a64cd5ec850af9c9f397db61c4ec",
@@ -8189,7 +8001,7 @@
         "bae83e754618d2557f72f68b56da2a28a63146dbeb3cdaf3f80f3e50c6916555"
       ],
       "source": "templates/ja/reference/troubleshooting/escalation-flowchart.md",
-      "source_sha256": "b5e40897b79bbed82dbb86579361c36b31d69486983ef5c39102da51f55f8a6a",
+      "source_sha256": "4764063fd3a7953a6c6114e7c416bd63cef0e92825bf35492c2fe2a6b967034a",
       "statuses": [
         "translated",
         "translated",
@@ -9270,11 +9082,11 @@
     },
     "templates/ko/anima_templates/dev-engineer/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-engineer/status.json",
-      "source_sha256": "d7ed4b4d1c9ddcc28f8c6646e1f86d8aed2b7c7be83d7b60fd0f7877da82c903",
+      "source_sha256": "dc685f5784970e7361f4349a0597f8e8a27fa661291759e784c31b7309460399",
       "statuses": [],
       "translator_version": "2"
     },
@@ -9384,11 +9196,11 @@
     },
     "templates/ko/anima_templates/dev-lead/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-lead/status.json",
-      "source_sha256": "f87223edc8a2398b2952ae2d0c4a9e331db23625062445151b3f08cec81974b5",
+      "source_sha256": "df99882558b501bc403a36cc3e9c903f5d7f283446fbaea060a20a16c663d165",
       "statuses": [],
       "translator_version": "2"
     },
@@ -9494,11 +9306,11 @@
     },
     "templates/ko/anima_templates/dev-researcher/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-researcher/status.json",
-      "source_sha256": "ebba300ed2679cfc4ff5834c065d07b6959d08ba42dafd18c22c00efcf70838c",
+      "source_sha256": "8ed21185fde2e8269cd954d28b220471a7dc29c7bd61bab4ecb06f39729a63bc",
       "statuses": [],
       "translator_version": "2"
     },
@@ -9584,18 +9396,18 @@
     },
     "templates/ko/anima_templates/librarian/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/librarian/status.json",
-      "source_sha256": "a3df31b1fec6c5ef1ed97797355285a900c2dfcbe5a1ada3ee184c4f97b4233e",
+      "source_sha256": "cc346ff4e0ee3439b50c6f6d48e9602e62164c5c2315438116b70d921d782033",
       "statuses": [],
       "translator_version": "2"
     },
     "templates/ko/common_knowledge/00_index.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "3d4391b44f641783d6748db8ced2337e158e9f7eb62821fcfa1ba95e92bd6f9a",
         "e10e30f7a30ac6d894b1ca2232eccbb21dbe11550176b5942b18366796bd8294",
@@ -9607,12 +9419,12 @@
         "6ce12ad74a10aa0f04d852a04107531ef09ca454e1cae654cbe274dcf3596cc3",
         "95f6abdff9ac1f482e63aef52b63ccac061677819284e89de4ef52d1bd3e6f19",
         "77ccf10a37059f7ff20118851fd698a12e905ff36ae944d8e57ed8bb175ee2dd",
-        "e7d9520062ca545ec086fb7eb67dba33f8bf881c0b21bb9cffc6022d595eb196",
-        "069e3142bba0dc3926d37455d09cacd41ee89c1d94acae70b5bde43a0c57793d",
-        "28782549769b7c527d79cc734a3538bfc73909ef6b2350304a16c131a646c087"
+        "eae3d21f3956ef3a96e87923afcad9f1afb4f2032a41d5309934728f885eb882",
+        "2754ca96dd709c0c7de9910b4d4f9cec3aa338811e653ee134f02d7720cf35cb",
+        "0097906ae89b93b2d3fb560a6593d7c6301530141d9ff16f099f2d392c03eb2d"
       ],
       "source": "templates/ja/common_knowledge/00_index.md",
-      "source_sha256": "0e640f061863ba8d7926a516b9b4b3b11f230d05349180b4195795a478dc6399",
+      "source_sha256": "cb6ad4bce8cc80b2e4abc6e96ea45529d109ed9bc9277df57ee3224d70143460",
       "statuses": [
         "translated",
         "translated",
@@ -9631,9 +9443,9 @@
       "translator_version": "2"
     },
     "templates/ko/common_knowledge/anatomy/essentials.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "7a307084a5ceef375d830d0e62b9606394fcd82fe76567bc4f462acea0d5353c",
         "abbaf3a06df22a09e31bfe3d23bd0ad0c2f6d20c521ffaf5ba101e753eb08b02",
@@ -9648,15 +9460,15 @@
         "ee2136130e8b51f6339a3f71d18269080ef081a0afd1566b0c4f8d3f53485e8e",
         "0c6ff9c91a9e7a747fbdc58ee5940abee5291736e90b9bd1641baa7ca3094a95",
         "764ae57e31574dbc88dbb2052d00515270880d2bbacca8e30fc91546cb59f751",
-        "dd664d67f0c2db3d9c482282acd4982e576d45d180c053d66249ac41fe291370",
+        "b5962f1c9b2079e35028530c6ecb539296f50ebb3d82f4919786719168a1aa8a",
         "b889d07e1f2df16fd23aaabd2dd83bef8df5cc6d1706b2669bf195b18a1b5944",
         "17f3a5f2b4c617f434ed16745c5ab6369a1c0c84829184aad8864c2dd38d7760",
         "25a37209d5dd6e8518af6d3ea7778fe8c7b43bc55da89a1f58f00ae598c4991c",
         "1a2b65d9053f51a68d2fe74515d004797a6a515e27e9ac4b550b6d9805a68ac3",
-        "3e5d7d8ebf28676c38dddeea3bff0b3dba25b8663295d08646efbdb9504c9cbc"
+        "49d37640ac71ebc50aee1677a3a0566be39965c77a66d99acbed9a3b1ad9085d"
       ],
       "source": "templates/ja/common_knowledge/anatomy/essentials.md",
-      "source_sha256": "48afe9304706f6054ffb54f50b0a15405eb3a09a14961e3b0d0b48dc487e9118",
+      "source_sha256": "aaabcd4596ac27b443b8a69e6786a7609ef3cef6afe413cb1db496a38385e4e2",
       "statuses": [
         "translated",
         "translated",
@@ -9703,26 +9515,26 @@
       "translator_version": "2"
     },
     "templates/ko/common_knowledge/anatomy/what-is-anima.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "bd7494ec0f0ceeed623ab5de4948e9befa4779ada3c132933f14b732858cfa28",
         "1397b0c1ad19bc65e17461c0c46d9af2170459cb20f3c1ae0bf938bf2566ffb0",
         "1f72971c943b069cead447a85706cf92849fa33c7cf6c6b07ed8dec538711b0c",
         "a7bb4d0b54239a9e0af6f08074a8f44bfbcce9d97efc9c4dfd21a5e585a087c5",
-        "cc41dab9000b77f4755bff952bf02d3571f5b1895bb9edaaf1a76820e4706df7",
+        "8e3d10671ec33c9f0eff8a4bb77fd823d8d5fb6c3a67abd33d7930c501378c36",
         "59e28d73ac79cf9bc776b8214f5c63f38d0f6f3b035db86af85115a5c57fb5e6",
         "cc4db5425bc2cfd6683c22d69d46fc3424b49297445fd64785177f2105f785fc",
         "8006a2ebc4f5c0a27749d00e438df2821e589355f8af93f9205b391157bf0ab5",
         "63f149baaa45ced1d28461475896982295a8ea1d82788422634ef1fa63916fc4",
         "b950fe83cddf681896bd618b5b38c0270a3687c6fde6e645bfc0b1b5634d942a",
         "1550575285f91a77b7ef9b27b0c48c90e6fbb2fb7fcef47325404bdf679baafe",
-        "33ea2bf0bd5c1cb4bc1f483d87241b33b93d004003d38b1998092f54901f2618",
+        "9bfb6d6b63df7174789ce036ebbb4661bf42d33077e4279208112e960513bf61",
         "6b5ff38970ff5b3217661ba659711051c956950fb5b490b8eda2d97b736db02f"
       ],
       "source": "templates/ja/common_knowledge/anatomy/what-is-anima.md",
-      "source_sha256": "99267f074460e7f635b2d5c03bb051ca5263d02401a4bbdc18575e5137576b2b",
+      "source_sha256": "a18679cb215443069ca8f6dc6b66a867f88b9139e7f21ed838e3d2fecc679a47",
       "statuses": [
         "translated",
         "translated",
@@ -10177,12 +9989,12 @@
       "translator_version": "2"
     },
     "templates/ko/common_knowledge/security/prompt-injection-awareness.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f65d0904a3d1e85e844ddf9071cb8d43a57be3455c8d3639fdc906441c38a781",
-        "6bd6a04f074a4a89b2ad39a208860d93edd60d6c2daa95f5056b16bee1134965",
+        "59f1374f6060322491f0cbb1fdc72aa90496f99f6fbfd5fbf5dae935a032d7dd",
         "8deac7db1d48dba7c5b1b663e4c9ec3b0a79866404abe1295cffd5d9c98e552a",
         "ee2134593e3fd5876625196501a01531e40e740b2f7dbdc8850d536721e8f136",
         "c65b6d01e84c7656a40df138f95f6254c490e8cec11bbe4840d9496af91547e7",
@@ -10199,7 +10011,7 @@
         "adca3acde5fd20f1270609dc60b07e6bd336e49c21ba79e9138a83e2b7129b02"
       ],
       "source": "templates/ja/common_knowledge/security/prompt-injection-awareness.md",
-      "source_sha256": "fa61377cd0e08b811ee5a1f8ededfec09dc707a77de5e6d55171c3a49bdac4c8",
+      "source_sha256": "9d4fe314a2f6508180932bbcf9c7d02f1c75cab3058744107da9aa57e71de08b",
       "statuses": [
         "translated",
         "translated",
@@ -10265,11 +10077,11 @@
       "translator_version": "2"
     },
     "templates/ko/common_skills/animaworks-guide/SKILL.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "a4d6885c42dcb040768b4e31c7ed4be138abd34c27688a49f2b03bbe06718886",
+        "9483b7726b2cc85c320b72637966e701be78c5c975823d00b3de48e0035afee2",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
         "8796e39cd32a1b1d456d5b52d6a3abf95c3c5d445514ebb7746e2cac8819aa24",
         "4eec2a261a2ef99db106c41ec46114f4d589a172791c41dd585e04be3775084f",
@@ -10292,22 +10104,20 @@
         "2c9e978e56bbf87dfdac4f7d555e79f0faac7e43039d77066202f1c3b783a559",
         "d646496214058d4f2bafa804f61af47058b7893bafad54e96f952721e8961e7e",
         "b0e72b081a189561538819d17dbf97e3fea76b9c166a2b21db8127f6eed7465c",
-        "3f53eb86f748013e984789c10d206a50b7d4e139000f2c6b354197dda0f5b0da",
         "09b853c621e84eac87453a8dae9b2e176a23ae61170bf0d7fbaadeddeeb67602",
         "5db74bfdb190e8c49ffa13af0a7924286e0b7ee757018d49fb3461e8192fa724",
         "0a22021253fd806d7d0290278a13284dccd7b36b57cd16878b6640fd34e39e14",
         "f8bb231fe722d23a6a8e3b97f46185ef908577a66e460645c3ce87c2f77c7d71",
         "c7137bdc7b2819b35f0cf3e470f83d56437656a17792ecb550150857f16e99e0",
         "db8e2c0b21dec98efe0120564cf758ab53e153e613374e16339879453d5daf5a",
-        "15bd29280c28f1d4571537516491c94e329d8d84daf3c6a97300177eb065499f",
+        "2ebd7222f8700c57b652c93254b698dceff7f7d5baccbff94726ea7f986a4c08",
         "5845a1d0c0fe0becf978e096956c83e6314979e5620d0c055a5da1ceedc029dd",
         "b4817bbbb4a62ad9fd8750437b6020c9964f88a53aff0d448b4ab78c58fc3181",
         "f1e9168116221277627015aa7bda1eeeaf865add59b4dab60e1b8bddd635161c"
       ],
       "source": "templates/ja/common_skills/animaworks-guide/SKILL.md",
-      "source_sha256": "feb18b4c0140a5def8209a45d98922f9815de4c8be63f57bbffdbd859e7b09e2",
+      "source_sha256": "bd4e838fa8ead8e233a743e200e4c46937a991dac825dc473b21395907ba3de6",
       "statuses": [
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -11125,9 +10935,9 @@
       "translator_version": "2"
     },
     "templates/ko/common_skills/tool-creator/SKILL.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f73edffba827261ef20244033631b550cc5daf6962493089db1ea260dceaf068",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
@@ -11148,14 +10958,14 @@
         "2f51c2cc0d284094582d4fcecdb796a065f29c81de2f97bf614934b7c8b6e984",
         "2219c7c6a13fc2aecf4b37c83c615de800529ab064d2c9dea2d6f8da1031334c",
         "24c40892a1e07e21328d756d407b926c477323656488a6e5545b07415cbdb1e9",
-        "64ac5e33b16e4483e9c4fbcee5aaeb0ad8bbd8e707083a6142a293cff637b038",
+        "e70b6e407f8ddf97ac51533b53ec5d07bb5bf1b95d18a2b9e985ce253af97fb3",
         "7a7434ea742064c45a7cc4a0e0a2b28a3bed319be5ebef69fcbfc41be5952527",
         "87bf34c2f1d3af49d6a9e0f0f874935c2c20b8abe3f394b8db78941e48211d3f",
         "3a8c7731f9841f7c84e3ec00c38cbbdd142dc9de7f4fca7e00e8f1222cb9f537",
         "83ad2b2b34a103e40de3fc53f26ad0a03784703351886331ee363f4f81b42ab9"
       ],
       "source": "templates/ja/common_skills/tool-creator/SKILL.md",
-      "source_sha256": "c35fad407e06cb8db9a027aca719855efc08a2791ba3b238b4d26f460e35f066",
+      "source_sha256": "533cdea07a38818bce9207d257917cfeeead611fa28d1a8238d4c1fffda257da",
       "statuses": [
         "translated",
         "translated",
@@ -11365,19 +11175,19 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/behavior_rules.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "5728f6704ebfd0dfed65d046408cac839d5d7b1245e3ff2c93ad9137399a2c45",
-        "648e024c341f69e120ca3d7d8b30261e5e16db0d476745b369b6173ff1541978",
+        "6f5530b95da24904528e619b339c3114c3104ab96c067b41b3b1712e11aa44c5",
+        "5d9f48ee02f6b3536993f7af062e09a7b063637fb41aa31d567f2473a0096119",
         "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "c757aae79c9b4d5f3a04777310e12d6e33d1fbcfd1e6e22eae7738714e6472b9",
+      "source_sha256": "5ab6a1a026ca2baaec0bf2509fbe1e9eefb31ac51739a338850f60e9173dd302",
       "statuses": [
         "translated",
         "translated",
@@ -12024,30 +11834,16 @@
       ],
       "translator_version": "2"
     },
-    "templates/ko/prompts/memory/background_review.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "663ec3cf493ebcdcbcca9f21cdc26f9b62c6a2a4c5702c7f1647b00db56849dd"
-      ],
-      "source": "templates/ja/prompts/memory/background_review.md",
-      "source_sha256": "e8234a77a8fa4261ea44d94d6bc9c49baffb078df1f2cd3f6253ab79ded24dad",
-      "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/ko/prompts/memory/consolidation_instruction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "66b9ecc89f70027c32bc8cdf535b9337255f1b3a4ee1795a881307cea60cb491",
-        "a0832942e654ecb91b6a73f418e6ee722696313c4c271b20712f31e96c6fffd2"
+        "914f40a2c41b8992ceb84f965abaf4aa73d24b1289bd3d6c6aed53bc79e74c77"
       ],
       "source": "templates/ja/prompts/memory/consolidation_instruction.md",
-      "source_sha256": "d5654fe5766262d024a70817beaf1514f08ac8ebfd09423e8b534a0d8fea522c",
+      "source_sha256": "3411e583623c41b7d97e6dafcd8d84cfb7a9fcc8bf45c88e0eb968c8159796fa",
       "statuses": [
         "translated",
         "translated"
@@ -12117,18 +11913,16 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/memory/weekly_consolidation_instruction.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f35e6d15b425a4241b2e043a9e05525c26f4a49226c682651ad318e25f0f4a01",
-        "854bbfa5bd9b2d1ab7f2d7a3872e5288235d950e2a6fc99e79bc63d102fbb9a6",
-        "5061f7f85165e87c5cc1912bc575e1abcbe23ae65c2e90f44a80d8ca3192a83e"
+        "099a3fa362652812d01a9ed94aa9230987d44d92f7d652dbbc5e49e6c1ed54c7"
       ],
       "source": "templates/ja/prompts/memory/weekly_consolidation_instruction.md",
-      "source_sha256": "fe7f2591a52ffebcfdf162a13a5310f4494244b52121531f93fd0b2a215737d1",
+      "source_sha256": "f18ad12288513720a9b7f6b7945c41a899b871808c35ef727e43f6caf8d388b1",
       "statuses": [
-        "translated",
         "translated",
         "translated"
       ],
@@ -12615,11 +12409,11 @@
       "translator_version": "2"
     },
     "templates/ko/reference/00_index.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "912fdf7928cf7a10404559a5cda9fdb438792a70da26ff891984ba632a4903db",
+        "71cd75358dba7dac29f6c6522315b20125fa5d1d3fa359411671fb9fe641e096",
         "533e7894eb4fd4cafcabf5ae07afcb9a056daa0ddd5fe02951ac6a2d885a377b",
         "2cf6c28da94481e35134edeaf8644bdbb4e8a95284e8a827bdd36b6c4b626d8e",
         "b615a69ad2594b25ad85098da6aad4b180f3787e848dff5d6c3e982ab922dcd8",
@@ -12631,7 +12425,7 @@
         "ad2631f1e705144f6a68aa55f56b842546719238ea041edee4b9baa7bb864810"
       ],
       "source": "templates/ja/reference/00_index.md",
-      "source_sha256": "44fadc577ab93b98302e5aaa9bceaea1033832406a15fcea98733d9c9a4a7da3",
+      "source_sha256": "55a9929435551e29643a1a07b8415b6ce17cd93fd33bbe19b48a99c5f93d317f",
       "statuses": [
         "translated",
         "translated",
@@ -12647,9 +12441,9 @@
       "translator_version": "2"
     },
     "templates/ko/reference/anatomy/anima-anatomy.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "e3976d99acb09a6f4bb78ec2b2f8014690ff2d9bba1e16dfba67dd31ee5d96b4",
         "6a038e6d84159270f8ad070329784f08feb13a6da7e49890f23f6bf0797369af",
@@ -12674,16 +12468,16 @@
         "711172a1c589b88e45701b5405ee5ef081656d09b634ede3f4a55d76deea1679",
         "16500fc9fb1a10a09042343d7ef5ff115830ae0252a9912fb5188cb2167dc409",
         "63197aafe66097ff9981bb847ba66bb68d9dd4c4ee9a577312ad71c51ee24be6",
-        "59a9e18b96a5452d29db8542285d81b69afde7c4268e532640b316564df46897",
+        "18b58972577e0d7f736d2191fef627bb9bdba815e6b975b238f0ac3bb2b5974b",
         "b71d8a0ecdabebed2cd4417b8735558853eb271416acb3e4f44e6ab310d2c554",
-        "ef8a8561811b4b5c614381f55e4c9d900fce3d8e9529faf249b287322d8e6bab",
+        "8729781772237d949b7d3d12613bf78f94cdbb1ffaec5bbbfd34ac5784e4f2e5",
         "8a41798e9bc026a7210098ea5f45f7adddb84610c3d057176f59431f6f426b3a",
         "edfc912498d2cf7a6cae2f13131677f9194e00909322f91d98793445fdfa8342",
-        "71d84acb36bbea3ca0558fae9339a1c056c26a8b06c541088ee192aa42baa8b9",
+        "1483bfcfea117164d1c66bbedb8ec4998063318c0768c4f38ad196a7e696220e",
         "2af4bb4246b7eff57f640af9cc5e5d22a8e5b004c385cf085b5b93ecb3e72d62"
       ],
       "source": "templates/ja/reference/anatomy/anima-anatomy.md",
-      "source_sha256": "1825a65ec657a2aa6077a332a2e098938baea9ede045540d721e8451fef123b4",
+      "source_sha256": "c510a08b32afe437aa2db07f27787e542fccd2c6bd51377dcbc084df06ac62df",
       "statuses": [
         "translated",
         "translated",
@@ -12735,35 +12529,31 @@
       "translator_version": "2"
     },
     "templates/ko/reference/anatomy/memory-system.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "54f9cf92cd11f949d626a9aac4b01877dc15bbfd59ee036a5f365fe57146c7c8",
         "c1ab0a26d16005467e90115878d7aeded03cc8c1f925c8c05dc5117d80cefb10",
         "0fe15cbe4f40e2fc313a1de0faa08fac2a537741ac559fc0e41ef71d907b335f",
-        "7021a8e8b977cd152df8ab0998d93ee0f1c894dbde034f5ad28318fe582a7bf0",
+        "8fa768ce074df6e26280060161f80464dbfc7d13ad78f899b8c2d103acbcbe2b",
         "e9538740f9b48a1f8fb6e18fb8090cb674aef28c78ce25a27f4209aa05b755a7",
-        "956182f835cb8748a75c2af3211d600e41c7b7e461f1d061cb9f3d00074c0325",
-        "3e5e177ea676a11dc6b4fb268b170948f10c76de487639520e66e85ba2bd7280",
+        "f30a0670a4f19fb03cb6d8091983cd3c4f266930647087762bf031c33551459d",
+        "ff7c3a3b0d37e49a542bdf2f1c53f204418e5a069b08d103140f98505b4ab02d",
         "b3aff3604e4442892f286b1db562075ae78232548a363b977da659d94261ab5d",
-        "cf9af757d0aaedcccd4318590459299bedcada9c695f5f99c34a208adb219371",
-        "148a8b0580ea5fcb90169e532e0cfef07c08a0fb0f00e0271a99990e374249f2",
+        "c6f7a7143aa75d7a1ba82f54d908d7f34cc3015a6657fdfc05c4d381c5410d0d",
+        "49f663b7fec34a9be183d2407132bbc66c2041486778c97a3c62be3302914f50",
         "6c81b1969124e0620621463d2544223d0a938797ee48ec3044bcd3a47879cadb",
-        "5372bca13a9c77062970b219f2f2aee0d340b79fc3da746fb96356daff48e28b",
-        "14d304a40818a8cfce1d684134520a4b8fe91a1c95b5ea518e1ff64a9be50de7",
+        "17624cc7ad932b8d3538c01bf31c032a901adbe9a58046d053bf3d035312287f",
+        "880b894a0b7b7ea1cb333466efa7395d523c5bfc21d17382dc82cabe19c36551",
         "83af87a19ef7488a6681fdadea0c04368f6009d2dbbfd0147b3b3c6182c28102",
         "e33a3bf9228a08a578dfb250fd845b9f218cacbaff4af6bca995bbf7032067e7",
-        "fc6141caf70e832c89c03ffe1733a40cc0e5e816a68596dc30325c41c9cdbb05",
-        "81cc4e7de48988b65ca64221537e5d04bf7b44ea93a774397a2acf161cf89936",
-        "9710cdc1ea317955c0416bcb9eac2164d4948dc7025a30cd7caff553627c2934",
-        "25cffff9665f5b50198684f954ebca126de1c3fb91eb3b1a57d8ce5d0b480be3"
+        "1d464a0defec21839c00f9ecab7f38aea591f3b7d54a4fb537108de60124bfd3",
+        "eddd999c804c594f8bf7a8e91b882ef58b207c3c6d7b69aa0fd9abd43a583f7b"
       ],
       "source": "templates/ja/reference/anatomy/memory-system.md",
-      "source_sha256": "184d7b14425c57ace910eab599f594bea67bd77e40f9fe0e8767a7658c8cab72",
+      "source_sha256": "972c020f050aa1e8ea04be51ef6fc6cd5220d8b0fc29dd7495ae6b95313c8b98",
       "statuses": [
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -12785,14 +12575,14 @@
       "translator_version": "2"
     },
     "templates/ko/reference/anatomy/priming-channels.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "1eb7f536790c0579ca17fd1d338faa6fbf593537bcacc455a25e25c43df5622b"
+        "c1076de58541d790b13c88b7ff10ec7d18ad13443e83393ebc06bb8ede141879"
       ],
       "source": "templates/ja/reference/anatomy/priming-channels.md",
-      "source_sha256": "2aebeab10eb81afc904d6169b6ec912b504bdd838515364769059cbc6a793d1b",
+      "source_sha256": "3ede1090e9c7c83497c93f38181da0dfef7617997d2b32fcb1124a21f2841b19",
       "statuses": [
         "translated"
       ],
@@ -12897,9 +12687,9 @@
       "translator_version": "2"
     },
     "templates/ko/reference/communication/messaging-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "43cf6b80e16e3fa860f2642bdb5911e1ae32424a487cc726714db897f1644a56",
         "7394c0e324fd617c38b43bd86c168ab83d95e8f80446ca40dd3b53a77e49f746",
@@ -12937,7 +12727,7 @@
         "6d229d84156f65fb46705411e304de0acb05b6c2063e38066a966fcdcfc9d368",
         "f4f64fd64bfdeb06247479d01aea6624497cc64705aadb8b2833261bf1e9c582",
         "3ebbf90ccd9839a4a905086f1d2425c6c3b8a63a1df74be4487e6040242c3d17",
-        "c646e88618680fa29d34600f6bf1bd5a4c37529804fe67341574cd5f435cbf2d",
+        "b6543e53d9b4bb622c9e6b30f33c95b84a016eec4e73fc43279fb94876686a57",
         "382a76003429a8f734b64dc10b17ba03607ba2e8a9370e9a6e3e7f39e090b358",
         "7c7580be893b16c28ceeb3063151ecb9e4e4f1ab32b6e75f7b21a14f9aeb5491",
         "d6a4cff6907c055c755f0ea9f74689562bdc9f1d4c3072e6a7eb23b14924fc7d",
@@ -12946,12 +12736,12 @@
         "f5ac29ffe1da3abc648afbb1da62cfa4202bc8d67c7e059e066c6cbce5eedd49",
         "0a95787225f795e882ab9d66114c317e73587c4336b423f86d0d8b52f16dd3a2",
         "a2f9dab93fadd5acdaad4d3f1ecccc6c7596004525c82e4df31f8e487c5b11aa",
-        "0ce94d791e664de9703313f047879d4b66bb1324f4aa49a2826ff0ea5ad7c35d",
+        "a7454db70788606f1f2f14466243cb7b6616251fc57594307fc2943d4d36ecb3",
         "8f73c7af505a135a99759abe4f893b1497141258c718fa193282ff9c5398cf55",
         "63c47277897fa009a3c2b9e1183fa4d91d5babc6bef8d3a51afdf687bb41d551"
       ],
       "source": "templates/ja/reference/communication/messaging-guide.md",
-      "source_sha256": "9327aaa37abf9a15256803f7febe9f903c8ffeff564b1aea06a108bd770c547b",
+      "source_sha256": "a5d6e06f0ae0aface13072629bc247c371131d2707b5b8dd386bb4437e60a029",
       "statuses": [
         "translated",
         "translated",
@@ -13105,39 +12895,15 @@
       "translator_version": "2"
     },
     "templates/ko/reference/internals/common-knowledge-access-paths.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "ee025db9a509e116734491638800cc730578b321d6c05a7d52e9ed45525239db",
-        "83612c9713376914d671d33f51eb0f25ed93d6ddbddae28c960da98a07fcb295",
-        "3192ab5f16b7de142b334b754a5b9f174d34b679cc787cf82a8f26f7ea096bdf",
-        "157e3491f02aa7e2d570fa13de3c39866b7202e9f1101889eff08cf4c330dfdd",
-        "0d04ea85ad9b9d4a405f30d7f0ca645c3065b10762b1777e0b25d161aab47220",
-        "6fcdadf39d0e751b03b424994a9caedb615c4ca2ac41c06d23cf2d9e0695df60",
-        "9b7f8007dd5f9e345c67a8e6532e67305b10a9c5b62386ba936029892f5aae6a",
-        "7bc55694e41e3f40cdd57571404d3e05ca2f095e197287ea2b86d9c449307cbe",
-        "0af79d1740c3d80e31ad9ead2cc7bb33f820fdee1871f3a9ac248602c9a76f9f",
-        "41e82d76d61b5c60eae30108506d1ac18aaabc15eaf3e47321f8efe0303aaf26",
-        "405529ffe280d25994ea1cc6204b4ae8cd65351ab3fe84c08293b94f937a8e8e",
-        "55ef900f0b6602aa83e5f94375d3979be378d5cc77b66141b09131f247890099",
-        "1d875df56293e4bddfb107a7d63a6eeb35cfc9c3d7ca7f8d346f4007883f06cb"
+        "052d1fbc9694f6002db6b4d65d1374e3e4032db11d062afbd8eb863b31011cde"
       ],
       "source": "templates/ja/reference/internals/common-knowledge-access-paths.md",
-      "source_sha256": "828b4ae092699893ae6b50ef16b1e360d592e6f5fcc8e31d2ef1d5506b6a825f",
+      "source_sha256": "d90912199c733aff7807ef644e64c8e71f72f86247219449a59ec8cdbbada0fa",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated"
       ],
       "translator_version": "2"
@@ -13169,9 +12935,9 @@
       "translator_version": "2"
     },
     "templates/ko/reference/operations/heartbeat-cron-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f5a4639d817cc88c767c97af1b7c8ebb6676faffa23f8f06b74f79e1b87ad543",
         "54795a358f15f9e2f4daeefd69e604be437e1503bf2f282c87b6b4eec56b9f3f",
@@ -13183,10 +12949,10 @@
         "119f962cf28697cd2fbf86637e80adc10cb648b3bc6f999f834fbcc458a10099",
         "cc889e5c8d632d175597b0928f3658e0b5fb8ea847da20e05603c7e7e8c31db7",
         "209dc7110ace1a4e0f339351583b2981521afb82713d3afee275a4558698618a",
-        "53904fbba39b9a206b86243edbb57a8cf15093ca80d091d8abe86ce022d0e13e",
+        "e801a5f3cef2e0bcdc39d119efa04df8f4d55dbf09c653adab1cc79826aad7a1",
         "63c2260d4d66c0726220edb4a6cf30b0f28e4f2c22751d517adf00b7e75c4401",
         "7ec4cbc11cfacbd9177c1086f22347729061b086c1eab708ec9599eaa6a76d09",
-        "ca1e57058d455ed21f0ea6c031475d95b6b11ddd1fe74ac149262836e1d4eaf9",
+        "c246682238fca14fc0c5937c860c1aaa1d959daed4cfe918ad9c105231c25a9d",
         "ee62c9d910181704744430b30964a0465629f42b8eac216768bc816a4437038f",
         "d6088370d1c2086af240e192c31191281c070f2b8bb9e6a14c45984941eb3d08",
         "1949c33ccf256d11cc52fbc3ce323a8a0c183f8468cf32f6f2f8fe6c71c1d0d1",
@@ -13221,7 +12987,7 @@
         "e9aed51af0216bfa8a8e97366efb2408eb56fea12d65c269669b1f039a334ec6"
       ],
       "source": "templates/ja/reference/operations/heartbeat-cron-guide.md",
-      "source_sha256": "2581e0106d7ed91ad69fdc575ee4a7d88ef043dd5a3609671efb3912e1b54d3e",
+      "source_sha256": "81daf5672c8c5cc791dcb7bae12283197b1b431dfe71a25a1d90ac824f8fea0c",
       "statuses": [
         "translated",
         "translated",
@@ -13273,16 +13039,16 @@
       "translator_version": "2"
     },
     "templates/ko/reference/operations/memory-writing-guide.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "53a55818ff65197b30c6a3896b8a2b076d7b9d7f54a63e273e9568a876896f9b",
-        "011a4994756de4e50a450685be163806b9af682a14ed713ec13c8ab8fdecdd10",
+        "332b1cd2d48a3c1f0513073ad54f30891158e699d28ad9ac5babb913be9c5f81",
         "1821851e6abf86ca79b0d563f353bec4fc9b50dbea44a54a5267bac9bd978eef"
       ],
       "source": "templates/ja/reference/operations/memory-writing-guide.md",
-      "source_sha256": "cd9aa3dd2622cfe5976de1227b6de746a7be519ac0cc5bd349e1a31f70e3baaf",
+      "source_sha256": "72de89c719716d36a6fd25a9f7f151964b1efe8b1704f0e87aef5934643ec5ad",
       "statuses": [
         "translated",
         "translated",
@@ -13431,19 +13197,19 @@
       "translator_version": "2"
     },
     "templates/ko/reference/operations/project-setup.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "8360bb8dbd2cd323bc0f7594ffd91eb618ddf98e3356399377b75ef3d7aec0d8",
         "f00a5831614a155f38a1d1f68ef10e587d4019915d1e43b059c5281be3f5779c",
         "1ab4adc8757ee03eb1eb9a44fbea40513e92b4ec93a240cca7f4ca5f8ec6b524",
         "7de18473ba7055556b0b282e59e98b77062318634aed60c7329a619e98511a77",
-        "37c3b31021b10fb0f2a560e7bc7d6b27d9ca4e34ad3114fb590297f45ccffd36",
+        "9737dbf7a265d1c6409e0e763d1c6621f6b8c58d2e0b1cf62fa2c36b150a5974",
         "e1a13ff112e7103081f705a7a41773b05295d8e255216cdef0a2492938f28723",
-        "88994f0b4e49906c425312ebb1b123297bb4b4894604d4321d9c74897fdc0b69",
-        "1feb3e5774492b3ee3badc65e34474a1423236128f070eac289902f19b697fe7",
-        "c4335d0796065f2d7911dde5f8a7ebf2c32a7f5e9187f50b81b1e765128a2547",
+        "24b19759cbc0c2323fdaf903c01988e62395cd96737c81a3759898330ca70cff",
+        "42cbf79bd8def0df1f1cff86b82bba313f88d13da2c7eebbea1d9a8756b4289c",
+        "ce36efc2084e96f2cfef8224fd910daa786510bf771b23ccfb47c4c3c6d1c9ee",
         "0b8e85acfda1f2d13e274bdd61ac5311323db015f735f5802aac3552030d2dd7",
         "d1dba1acf38bc133658d8ee8ec7c7cbcb6938472dbbbbea1bd8c1332d35faa8d",
         "d7f6e5855d0458220ac8e98013a77e877dfd810906ceef10e4c34080807ad04b",
@@ -13472,7 +13238,7 @@
         "c3d413e07dc04b9b8b72e66ef2efe359f236f8d08ad9eedc6d863b1f2c0f800a"
       ],
       "source": "templates/ja/reference/operations/project-setup.md",
-      "source_sha256": "d3e1c3dd319e715d6d152497fab42300ccad48133417c6dd3a0fb219045187c6",
+      "source_sha256": "d19770eaf97e583c42ed2b1e3674b2d2b3d87dd5b57b51461d0879623b8c5fa8",
       "statuses": [
         "translated",
         "translated",
@@ -13541,32 +13307,32 @@
       "translator_version": "2"
     },
     "templates/ko/reference/operations/tool-usage-overview.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "74c21f90db8ea2ce1fadeddac5071937a3580d519402ec9aa7d5e6c7c1023a4e",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
         "d89e3451539ce1d1245967db35b11a37652d79b10195e309fc4bc1ecd57bb0c4",
-        "708ec46d905d361496a32d6f2dacd5b1174bbe8f75d8bddbb7fbf2926b579524",
-        "1a72cfb1935ed038098e0654b709e9fc595c33e75a2cbe38f01ae44ccb3ba5be",
+        "8a76eea66f1b740ff6df1d9e7f75b08ee8e48c1595ba340f3536370593341f79",
+        "7af68850cd217d311ed22e98ed9e61ef2c9452e7bc8ce854158dde5d95e0a9e2",
         "ae61385617bc837be5420b0314c21da4b98b2614f7b9a1a041d15005dac0e4f8",
         "221233ee041a70f76b1f4286b6566eabdf913d92329fefef87c93dc1d053e90f",
         "54344d133475fa6be38d59ed89d44253eaf4021a19793b28dd3ae5db4835c342",
         "2a152e44d1f911cdfc73b37c02c74edb897079134cad03371d3995ee00a60ecd",
         "43567ce80e95c99e4992fb53439c9f1187b772c9f5ec38e2ecf6991cc880ae30",
-        "32d656f1bb62c7677673dba88b50361b5e2c47259b13b235c441d1adb712c323",
+        "4a89122c986b652b1206c983636e2b3c13424202cee3f8c90edd81c3b8af622c",
         "6cb521c154ddf41be61590aba8402f7b571e18c7c68a34a7d6bab75ea5a66a4b",
         "4f8768a17473e4d50190a93e5276894f019357022d71d5bc41d5e95fff0f7578",
-        "6649a4d0f8f441895f84a6ba63f0dfe2aa8b846c3fb7f224e4955089f2122874",
+        "d42fb75f9792556749b3720b7e027479ff6d6dcc6568334b5f99fe85d65a0e8c",
         "0e755e33764a3d77f7ab7296108b17aa361996c67a891501f06917a8336f7046",
         "9fc295a560c0cc2221a5bc8f79f211bb37c0259931019f630a21a41f3c4e78e5",
         "c05b74b54a3f667ef03383653d040bffdaba2a3e7d3442cba161450ea7fb4dc3",
         "a5c89308ca3353afd4a9464cf31a9bcb58900b6363386983e39a5a324067ea2c",
-        "02b1504dd7dbc5fbcecd4b7dc955624b292603f76e846a5229d80588e768da64"
+        "a49694fe5666d196c99a1d58648f34faa37b3ccb0c7e6bf3f35bd859f31859fd"
       ],
       "source": "templates/ja/reference/operations/tool-usage-overview.md",
-      "source_sha256": "823896c7895e036a4c55bf08d938658ac0465daf93b94d39381c2c405d250540",
+      "source_sha256": "bf5cb641ea39a455d690060ef54f731273a8107ea45423a4276adf57cd05f691",
       "statuses": [
         "translated",
         "translated",
@@ -13781,25 +13547,21 @@
       "translator_version": "2"
     },
     "templates/ko/reference/troubleshooting/common-issues.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "4bdc4edc5263d5c3796c8be96d2534ce8c3e3681b7b721d5ac7f7da6684515f3",
         "827674e588de548d628235a013350b346b1cf6552dfe015cc960dc19bf717338",
         "1008ecc77311c570bc3906d1da8df73e3aa9d374fa6afeea6bf4b7b160121113",
         "c95573796e98b8b4023a535ed4f898b3e0cd2bd68345290100dd940c9b796b51",
-        "3f01e56e2f4951dd158cffd8d1e5d2c844eef242e297d963f8bd4c4d6690615c",
+        "eb458ea189fc6b39a0d9f096d504a37f05d76322fef904b00e16e38f639057ab",
         "87b8e13ea3d18759aa447dea2e270427437f75b332ecdea7b3a346ae176f172b",
         "1d40aece67d55405642f3db5afce776494858e0390c5a55e54ce17249521dd95",
         "25c374fce7b8facf3a9264a700bbc0a19fa81c9de13fac618233941cf94ea476",
         "0246915612fe5924431de3c732dcf3336ddedd82a6ae61791866180818f17c66",
-        "501993a4927b91de496e920bfe448fa82d45d690ab37047877d3c74675369216",
-        "d8dd24bd741cc527d8485ab4e2c52afc6aba18b4dcfc9c8eb9376f86153f6cdc",
-        "0f9d5d552b0a68bcd0808966adf8f94398b232f6b1e2e1976a0cb25ac05fa0ee",
-        "07540e7a82cc4520ce24685da65a2e0f425babd51630b0c6a2d90e9c8d54dc7a",
-        "12ef73fbca04386ceda93c349525c44cf35aa241f8098b05a7270473f3c00cb5",
-        "d747f00ea531de795b5905ed1fc9aaea752b7374e470908a2768592bb3c73f73",
+        "239a80ab20039e46624e7c4189db1a0bbdc37f6a99a36df28329df1e976f19bc",
+        "4e1454ff217365d417eb1b172e5cd2733489c4a196509d3e0d45539b7e259af7",
         "9d52936c5af19e239c5d4f136bf91d3d6101621aaa257400fbfdb144653f76fe",
         "13da2294b28356c3dc7f9539488bf1b88156f56ad66869bfd4dd39497263a03f",
         "e6328200015b50a407cd1203422f65aa2ff9e37a670925fb6aee303b639ad14f",
@@ -13807,7 +13569,7 @@
         "b88fef9b35157293cfbf1edfaf68cdb82f651da617203384944f01d639241156",
         "b5954dfde14823ddedaa202a6f0aee3dfd0f82709bfc83eed84cee8cb88ced75",
         "a364efec0bdb2627797c09b8f553dc9042c81bb9dc8f9af093e82c79f864de32",
-        "3a5427719aba78adb5988836d1c0c6a8bc4004aa2819540b9838ae1c4d64e596",
+        "e5a021fb87cd69e4110fbc46740b12d76b0be07e4d616bf336e66029690df2bc",
         "90bee78dd3b36e1827120ab4898436c3a758a578e3a2be7b308c6dc6df22367e",
         "1152db9ac89fda5e79b7374735f08021577fd41a037a7b67fd04c3f3c6fd55b4",
         "118b82ba99a269ff7c093937868d4fc7cb170ce7b9c02a41e6cd51df94383510",
@@ -13822,23 +13584,17 @@
         "25716169104522f1dab7d3a06c691b49c2795bd82d9ea061991984a1add9927d",
         "4da74495d835a36781c3d37979f61b06f424542d7fc6d442ccb69f9ef972bf46",
         "57541b25f1f1702f95d1eb7efafc8e2ce5b3fc51670d6fabc7d13156cee29750",
-        "647a5704600d1381f704c5ad02f6fc5f8215dd6b9bcaa1bf8678104c96b9b792",
-        "7ccfcb7dad4a69be2f50dea0f36956434e5a1dcfe2aa82e3f1a263365bc15631",
+        "e34befb1ae6e94b10c4cc9f36835b5556286b0700c3d7191e3c54216e962e3c5",
+        "9584328127bfbeb74b398568c36452f33a28aaf9c7f3218311cec14367fb23df",
         "3c76da7617415e6c715dfe3987377aaf19c388de84b60f867bea71426dd85279",
-        "9c77411b14283129c73b30f31ed07e847adc1a0814155ffbba8665e5539bb788",
+        "ae192c5bea77d71a61eb2c15eed3a1d90b6e801e53e5540f639c8cd40b6b5291",
         "e9779334dd8b2c0bfb1e56656a64212e45d0e299a85534f666697e3256f30c80",
         "0dadab6759114998355cac17fc3608a5acaaa699960816c7808290a43d620371",
-        "b419106f27b9dbc29d59baecb120b2dd23fb2b50002bf3a77a6471528b369a1a",
-        "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
+        "b419106f27b9dbc29d59baecb120b2dd23fb2b50002bf3a77a6471528b369a1a"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "667a6ba8201b601de7a3885c6808bae0d2e40b8bac6dbe588b06b44a0c64a5f2",
+      "source_sha256": "936c7f459e4a418673b588d9ecf2348c362b303257b84d19caf68cb452253a5f",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -13883,15 +13639,15 @@
       "translator_version": "2"
     },
     "templates/ko/reference/troubleshooting/escalation-flowchart.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "9a89358f322de7f0bd8f446150f86920886540683440faea9029b747e3742d6b",
         "ffcd929a00a7fd0bb6946e9b493260eb0a567bc5c6ef49a8b694bbbe9b09454b",
         "7ec398a9017856fa9bd6d4a1426cabbf8d466ce9f050d35ecf30fa66584af6dd",
         "5a36e1c4455c321e6f836640294f8e596856175a20b31e2d9aa379dbef432edd",
-        "c823fe7cd1fb23db886885e276aa9f9a1bd2b48dd1471b70c2a4b42f4dcfab62",
+        "5e83c69cdd4d41706999b0bd48ff59158777777b6dffe90f6a3567b26e367ec3",
         "34cc536095765470c64e5540f68d6e406770ed7e782775df265379cc076afa42",
         "b4c15f75d75f8af992816e17acd205b6b234cd39619c25e95f89a3a571fd1efb",
         "af0e600dab4b49b163c599d06c1ca234a926a64cd5ec850af9c9f397db61c4ec",
@@ -13907,7 +13663,7 @@
         "bae83e754618d2557f72f68b56da2a28a63146dbeb3cdaf3f80f3e50c6916555"
       ],
       "source": "templates/ja/reference/troubleshooting/escalation-flowchart.md",
-      "source_sha256": "b5e40897b79bbed82dbb86579361c36b31d69486983ef5c39102da51f55f8a6a",
+      "source_sha256": "4764063fd3a7953a6c6114e7c416bd63cef0e92825bf35492c2fe2a6b967034a",
       "statuses": [
         "translated",
         "translated",
@@ -14988,11 +14744,11 @@
     },
     "templates/zh/anima_templates/dev-engineer/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-engineer/status.json",
-      "source_sha256": "d7ed4b4d1c9ddcc28f8c6646e1f86d8aed2b7c7be83d7b60fd0f7877da82c903",
+      "source_sha256": "dc685f5784970e7361f4349a0597f8e8a27fa661291759e784c31b7309460399",
       "statuses": [],
       "translator_version": "2"
     },
@@ -15102,11 +14858,11 @@
     },
     "templates/zh/anima_templates/dev-lead/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-lead/status.json",
-      "source_sha256": "f87223edc8a2398b2952ae2d0c4a9e331db23625062445151b3f08cec81974b5",
+      "source_sha256": "df99882558b501bc403a36cc3e9c903f5d7f283446fbaea060a20a16c663d165",
       "statuses": [],
       "translator_version": "2"
     },
@@ -15212,11 +14968,11 @@
     },
     "templates/zh/anima_templates/dev-researcher/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/dev-researcher/status.json",
-      "source_sha256": "ebba300ed2679cfc4ff5834c065d07b6959d08ba42dafd18c22c00efcf70838c",
+      "source_sha256": "8ed21185fde2e8269cd954d28b220471a7dc29c7bd61bab4ecb06f39729a63bc",
       "statuses": [],
       "translator_version": "2"
     },
@@ -15302,18 +15058,18 @@
     },
     "templates/zh/anima_templates/librarian/status.json": {
       "engine": "copy",
-      "generated": "2026-11-29",
+      "generated": "2026-12-15",
       "model": "copy",
       "section_hashes": [],
       "source": "templates/ja/anima_templates/librarian/status.json",
-      "source_sha256": "a3df31b1fec6c5ef1ed97797355285a900c2dfcbe5a1ada3ee184c4f97b4233e",
+      "source_sha256": "cc346ff4e0ee3439b50c6f6d48e9602e62164c5c2315438116b70d921d782033",
       "statuses": [],
       "translator_version": "2"
     },
     "templates/zh/common_knowledge/00_index.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "3d4391b44f641783d6748db8ced2337e158e9f7eb62821fcfa1ba95e92bd6f9a",
         "e10e30f7a30ac6d894b1ca2232eccbb21dbe11550176b5942b18366796bd8294",
@@ -15325,12 +15081,12 @@
         "6ce12ad74a10aa0f04d852a04107531ef09ca454e1cae654cbe274dcf3596cc3",
         "95f6abdff9ac1f482e63aef52b63ccac061677819284e89de4ef52d1bd3e6f19",
         "77ccf10a37059f7ff20118851fd698a12e905ff36ae944d8e57ed8bb175ee2dd",
-        "e7d9520062ca545ec086fb7eb67dba33f8bf881c0b21bb9cffc6022d595eb196",
-        "069e3142bba0dc3926d37455d09cacd41ee89c1d94acae70b5bde43a0c57793d",
-        "28782549769b7c527d79cc734a3538bfc73909ef6b2350304a16c131a646c087"
+        "eae3d21f3956ef3a96e87923afcad9f1afb4f2032a41d5309934728f885eb882",
+        "2754ca96dd709c0c7de9910b4d4f9cec3aa338811e653ee134f02d7720cf35cb",
+        "0097906ae89b93b2d3fb560a6593d7c6301530141d9ff16f099f2d392c03eb2d"
       ],
       "source": "templates/ja/common_knowledge/00_index.md",
-      "source_sha256": "0e640f061863ba8d7926a516b9b4b3b11f230d05349180b4195795a478dc6399",
+      "source_sha256": "cb6ad4bce8cc80b2e4abc6e96ea45529d109ed9bc9277df57ee3224d70143460",
       "statuses": [
         "translated",
         "translated",
@@ -15349,9 +15105,9 @@
       "translator_version": "2"
     },
     "templates/zh/common_knowledge/anatomy/essentials.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "7a307084a5ceef375d830d0e62b9606394fcd82fe76567bc4f462acea0d5353c",
         "abbaf3a06df22a09e31bfe3d23bd0ad0c2f6d20c521ffaf5ba101e753eb08b02",
@@ -15366,15 +15122,15 @@
         "ee2136130e8b51f6339a3f71d18269080ef081a0afd1566b0c4f8d3f53485e8e",
         "0c6ff9c91a9e7a747fbdc58ee5940abee5291736e90b9bd1641baa7ca3094a95",
         "764ae57e31574dbc88dbb2052d00515270880d2bbacca8e30fc91546cb59f751",
-        "dd664d67f0c2db3d9c482282acd4982e576d45d180c053d66249ac41fe291370",
+        "b5962f1c9b2079e35028530c6ecb539296f50ebb3d82f4919786719168a1aa8a",
         "b889d07e1f2df16fd23aaabd2dd83bef8df5cc6d1706b2669bf195b18a1b5944",
         "17f3a5f2b4c617f434ed16745c5ab6369a1c0c84829184aad8864c2dd38d7760",
         "25a37209d5dd6e8518af6d3ea7778fe8c7b43bc55da89a1f58f00ae598c4991c",
         "1a2b65d9053f51a68d2fe74515d004797a6a515e27e9ac4b550b6d9805a68ac3",
-        "3e5d7d8ebf28676c38dddeea3bff0b3dba25b8663295d08646efbdb9504c9cbc"
+        "49d37640ac71ebc50aee1677a3a0566be39965c77a66d99acbed9a3b1ad9085d"
       ],
       "source": "templates/ja/common_knowledge/anatomy/essentials.md",
-      "source_sha256": "48afe9304706f6054ffb54f50b0a15405eb3a09a14961e3b0d0b48dc487e9118",
+      "source_sha256": "aaabcd4596ac27b443b8a69e6786a7609ef3cef6afe413cb1db496a38385e4e2",
       "statuses": [
         "translated",
         "translated",
@@ -15421,26 +15177,26 @@
       "translator_version": "2"
     },
     "templates/zh/common_knowledge/anatomy/what-is-anima.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "bd7494ec0f0ceeed623ab5de4948e9befa4779ada3c132933f14b732858cfa28",
         "1397b0c1ad19bc65e17461c0c46d9af2170459cb20f3c1ae0bf938bf2566ffb0",
         "1f72971c943b069cead447a85706cf92849fa33c7cf6c6b07ed8dec538711b0c",
         "a7bb4d0b54239a9e0af6f08074a8f44bfbcce9d97efc9c4dfd21a5e585a087c5",
-        "cc41dab9000b77f4755bff952bf02d3571f5b1895bb9edaaf1a76820e4706df7",
+        "8e3d10671ec33c9f0eff8a4bb77fd823d8d5fb6c3a67abd33d7930c501378c36",
         "59e28d73ac79cf9bc776b8214f5c63f38d0f6f3b035db86af85115a5c57fb5e6",
         "cc4db5425bc2cfd6683c22d69d46fc3424b49297445fd64785177f2105f785fc",
         "8006a2ebc4f5c0a27749d00e438df2821e589355f8af93f9205b391157bf0ab5",
         "63f149baaa45ced1d28461475896982295a8ea1d82788422634ef1fa63916fc4",
         "b950fe83cddf681896bd618b5b38c0270a3687c6fde6e645bfc0b1b5634d942a",
         "1550575285f91a77b7ef9b27b0c48c90e6fbb2fb7fcef47325404bdf679baafe",
-        "33ea2bf0bd5c1cb4bc1f483d87241b33b93d004003d38b1998092f54901f2618",
+        "9bfb6d6b63df7174789ce036ebbb4661bf42d33077e4279208112e960513bf61",
         "6b5ff38970ff5b3217661ba659711051c956950fb5b490b8eda2d97b736db02f"
       ],
       "source": "templates/ja/common_knowledge/anatomy/what-is-anima.md",
-      "source_sha256": "99267f074460e7f635b2d5c03bb051ca5263d02401a4bbdc18575e5137576b2b",
+      "source_sha256": "a18679cb215443069ca8f6dc6b66a867f88b9139e7f21ed838e3d2fecc679a47",
       "statuses": [
         "translated",
         "translated",
@@ -15895,12 +15651,12 @@
       "translator_version": "2"
     },
     "templates/zh/common_knowledge/security/prompt-injection-awareness.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f65d0904a3d1e85e844ddf9071cb8d43a57be3455c8d3639fdc906441c38a781",
-        "6bd6a04f074a4a89b2ad39a208860d93edd60d6c2daa95f5056b16bee1134965",
+        "59f1374f6060322491f0cbb1fdc72aa90496f99f6fbfd5fbf5dae935a032d7dd",
         "8deac7db1d48dba7c5b1b663e4c9ec3b0a79866404abe1295cffd5d9c98e552a",
         "ee2134593e3fd5876625196501a01531e40e740b2f7dbdc8850d536721e8f136",
         "c65b6d01e84c7656a40df138f95f6254c490e8cec11bbe4840d9496af91547e7",
@@ -15917,7 +15673,7 @@
         "adca3acde5fd20f1270609dc60b07e6bd336e49c21ba79e9138a83e2b7129b02"
       ],
       "source": "templates/ja/common_knowledge/security/prompt-injection-awareness.md",
-      "source_sha256": "fa61377cd0e08b811ee5a1f8ededfec09dc707a77de5e6d55171c3a49bdac4c8",
+      "source_sha256": "9d4fe314a2f6508180932bbcf9c7d02f1c75cab3058744107da9aa57e71de08b",
       "statuses": [
         "translated",
         "translated",
@@ -15983,11 +15739,11 @@
       "translator_version": "2"
     },
     "templates/zh/common_skills/animaworks-guide/SKILL.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "a4d6885c42dcb040768b4e31c7ed4be138abd34c27688a49f2b03bbe06718886",
+        "9483b7726b2cc85c320b72637966e701be78c5c975823d00b3de48e0035afee2",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
         "8796e39cd32a1b1d456d5b52d6a3abf95c3c5d445514ebb7746e2cac8819aa24",
         "4eec2a261a2ef99db106c41ec46114f4d589a172791c41dd585e04be3775084f",
@@ -16010,22 +15766,20 @@
         "2c9e978e56bbf87dfdac4f7d555e79f0faac7e43039d77066202f1c3b783a559",
         "d646496214058d4f2bafa804f61af47058b7893bafad54e96f952721e8961e7e",
         "b0e72b081a189561538819d17dbf97e3fea76b9c166a2b21db8127f6eed7465c",
-        "3f53eb86f748013e984789c10d206a50b7d4e139000f2c6b354197dda0f5b0da",
         "09b853c621e84eac87453a8dae9b2e176a23ae61170bf0d7fbaadeddeeb67602",
         "5db74bfdb190e8c49ffa13af0a7924286e0b7ee757018d49fb3461e8192fa724",
         "0a22021253fd806d7d0290278a13284dccd7b36b57cd16878b6640fd34e39e14",
         "f8bb231fe722d23a6a8e3b97f46185ef908577a66e460645c3ce87c2f77c7d71",
         "c7137bdc7b2819b35f0cf3e470f83d56437656a17792ecb550150857f16e99e0",
         "db8e2c0b21dec98efe0120564cf758ab53e153e613374e16339879453d5daf5a",
-        "15bd29280c28f1d4571537516491c94e329d8d84daf3c6a97300177eb065499f",
+        "2ebd7222f8700c57b652c93254b698dceff7f7d5baccbff94726ea7f986a4c08",
         "5845a1d0c0fe0becf978e096956c83e6314979e5620d0c055a5da1ceedc029dd",
         "b4817bbbb4a62ad9fd8750437b6020c9964f88a53aff0d448b4ab78c58fc3181",
         "f1e9168116221277627015aa7bda1eeeaf865add59b4dab60e1b8bddd635161c"
       ],
       "source": "templates/ja/common_skills/animaworks-guide/SKILL.md",
-      "source_sha256": "feb18b4c0140a5def8209a45d98922f9815de4c8be63f57bbffdbd859e7b09e2",
+      "source_sha256": "bd4e838fa8ead8e233a743e200e4c46937a991dac825dc473b21395907ba3de6",
       "statuses": [
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -16843,9 +16597,9 @@
       "translator_version": "2"
     },
     "templates/zh/common_skills/tool-creator/SKILL.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f73edffba827261ef20244033631b550cc5daf6962493089db1ea260dceaf068",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
@@ -16866,14 +16620,14 @@
         "2f51c2cc0d284094582d4fcecdb796a065f29c81de2f97bf614934b7c8b6e984",
         "2219c7c6a13fc2aecf4b37c83c615de800529ab064d2c9dea2d6f8da1031334c",
         "24c40892a1e07e21328d756d407b926c477323656488a6e5545b07415cbdb1e9",
-        "64ac5e33b16e4483e9c4fbcee5aaeb0ad8bbd8e707083a6142a293cff637b038",
+        "e70b6e407f8ddf97ac51533b53ec5d07bb5bf1b95d18a2b9e985ce253af97fb3",
         "7a7434ea742064c45a7cc4a0e0a2b28a3bed319be5ebef69fcbfc41be5952527",
         "87bf34c2f1d3af49d6a9e0f0f874935c2c20b8abe3f394b8db78941e48211d3f",
         "3a8c7731f9841f7c84e3ec00c38cbbdd142dc9de7f4fca7e00e8f1222cb9f537",
         "83ad2b2b34a103e40de3fc53f26ad0a03784703351886331ee363f4f81b42ab9"
       ],
       "source": "templates/ja/common_skills/tool-creator/SKILL.md",
-      "source_sha256": "c35fad407e06cb8db9a027aca719855efc08a2791ba3b238b4d26f460e35f066",
+      "source_sha256": "533cdea07a38818bce9207d257917cfeeead611fa28d1a8238d4c1fffda257da",
       "statuses": [
         "translated",
         "translated",
@@ -17083,19 +16837,19 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/behavior_rules.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "5728f6704ebfd0dfed65d046408cac839d5d7b1245e3ff2c93ad9137399a2c45",
-        "648e024c341f69e120ca3d7d8b30261e5e16db0d476745b369b6173ff1541978",
+        "6f5530b95da24904528e619b339c3114c3104ab96c067b41b3b1712e11aa44c5",
+        "5d9f48ee02f6b3536993f7af062e09a7b063637fb41aa31d567f2473a0096119",
         "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "c757aae79c9b4d5f3a04777310e12d6e33d1fbcfd1e6e22eae7738714e6472b9",
+      "source_sha256": "5ab6a1a026ca2baaec0bf2509fbe1e9eefb31ac51739a338850f60e9173dd302",
       "statuses": [
         "translated",
         "translated",
@@ -17742,30 +17496,16 @@
       ],
       "translator_version": "2"
     },
-    "templates/zh/prompts/memory/background_review.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
-      "section_hashes": [
-        "663ec3cf493ebcdcbcca9f21cdc26f9b62c6a2a4c5702c7f1647b00db56849dd"
-      ],
-      "source": "templates/ja/prompts/memory/background_review.md",
-      "source_sha256": "e8234a77a8fa4261ea44d94d6bc9c49baffb078df1f2cd3f6253ab79ded24dad",
-      "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/zh/prompts/memory/consolidation_instruction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "66b9ecc89f70027c32bc8cdf535b9337255f1b3a4ee1795a881307cea60cb491",
-        "a0832942e654ecb91b6a73f418e6ee722696313c4c271b20712f31e96c6fffd2"
+        "914f40a2c41b8992ceb84f965abaf4aa73d24b1289bd3d6c6aed53bc79e74c77"
       ],
       "source": "templates/ja/prompts/memory/consolidation_instruction.md",
-      "source_sha256": "d5654fe5766262d024a70817beaf1514f08ac8ebfd09423e8b534a0d8fea522c",
+      "source_sha256": "3411e583623c41b7d97e6dafcd8d84cfb7a9fcc8bf45c88e0eb968c8159796fa",
       "statuses": [
         "translated",
         "translated"
@@ -17835,18 +17575,16 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/memory/weekly_consolidation_instruction.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f35e6d15b425a4241b2e043a9e05525c26f4a49226c682651ad318e25f0f4a01",
-        "854bbfa5bd9b2d1ab7f2d7a3872e5288235d950e2a6fc99e79bc63d102fbb9a6",
-        "5061f7f85165e87c5cc1912bc575e1abcbe23ae65c2e90f44a80d8ca3192a83e"
+        "099a3fa362652812d01a9ed94aa9230987d44d92f7d652dbbc5e49e6c1ed54c7"
       ],
       "source": "templates/ja/prompts/memory/weekly_consolidation_instruction.md",
-      "source_sha256": "fe7f2591a52ffebcfdf162a13a5310f4494244b52121531f93fd0b2a215737d1",
+      "source_sha256": "f18ad12288513720a9b7f6b7945c41a899b871808c35ef727e43f6caf8d388b1",
       "statuses": [
-        "translated",
         "translated",
         "translated"
       ],
@@ -18333,11 +18071,11 @@
       "translator_version": "2"
     },
     "templates/zh/reference/00_index.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "912fdf7928cf7a10404559a5cda9fdb438792a70da26ff891984ba632a4903db",
+        "71cd75358dba7dac29f6c6522315b20125fa5d1d3fa359411671fb9fe641e096",
         "533e7894eb4fd4cafcabf5ae07afcb9a056daa0ddd5fe02951ac6a2d885a377b",
         "2cf6c28da94481e35134edeaf8644bdbb4e8a95284e8a827bdd36b6c4b626d8e",
         "b615a69ad2594b25ad85098da6aad4b180f3787e848dff5d6c3e982ab922dcd8",
@@ -18349,7 +18087,7 @@
         "ad2631f1e705144f6a68aa55f56b842546719238ea041edee4b9baa7bb864810"
       ],
       "source": "templates/ja/reference/00_index.md",
-      "source_sha256": "44fadc577ab93b98302e5aaa9bceaea1033832406a15fcea98733d9c9a4a7da3",
+      "source_sha256": "55a9929435551e29643a1a07b8415b6ce17cd93fd33bbe19b48a99c5f93d317f",
       "statuses": [
         "translated",
         "translated",
@@ -18365,9 +18103,9 @@
       "translator_version": "2"
     },
     "templates/zh/reference/anatomy/anima-anatomy.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "e3976d99acb09a6f4bb78ec2b2f8014690ff2d9bba1e16dfba67dd31ee5d96b4",
         "6a038e6d84159270f8ad070329784f08feb13a6da7e49890f23f6bf0797369af",
@@ -18392,16 +18130,16 @@
         "711172a1c589b88e45701b5405ee5ef081656d09b634ede3f4a55d76deea1679",
         "16500fc9fb1a10a09042343d7ef5ff115830ae0252a9912fb5188cb2167dc409",
         "63197aafe66097ff9981bb847ba66bb68d9dd4c4ee9a577312ad71c51ee24be6",
-        "59a9e18b96a5452d29db8542285d81b69afde7c4268e532640b316564df46897",
+        "18b58972577e0d7f736d2191fef627bb9bdba815e6b975b238f0ac3bb2b5974b",
         "b71d8a0ecdabebed2cd4417b8735558853eb271416acb3e4f44e6ab310d2c554",
-        "ef8a8561811b4b5c614381f55e4c9d900fce3d8e9529faf249b287322d8e6bab",
+        "8729781772237d949b7d3d12613bf78f94cdbb1ffaec5bbbfd34ac5784e4f2e5",
         "8a41798e9bc026a7210098ea5f45f7adddb84610c3d057176f59431f6f426b3a",
         "edfc912498d2cf7a6cae2f13131677f9194e00909322f91d98793445fdfa8342",
-        "71d84acb36bbea3ca0558fae9339a1c056c26a8b06c541088ee192aa42baa8b9",
+        "1483bfcfea117164d1c66bbedb8ec4998063318c0768c4f38ad196a7e696220e",
         "2af4bb4246b7eff57f640af9cc5e5d22a8e5b004c385cf085b5b93ecb3e72d62"
       ],
       "source": "templates/ja/reference/anatomy/anima-anatomy.md",
-      "source_sha256": "1825a65ec657a2aa6077a332a2e098938baea9ede045540d721e8451fef123b4",
+      "source_sha256": "c510a08b32afe437aa2db07f27787e542fccd2c6bd51377dcbc084df06ac62df",
       "statuses": [
         "translated",
         "translated",
@@ -18453,35 +18191,31 @@
       "translator_version": "2"
     },
     "templates/zh/reference/anatomy/memory-system.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "54f9cf92cd11f949d626a9aac4b01877dc15bbfd59ee036a5f365fe57146c7c8",
         "c1ab0a26d16005467e90115878d7aeded03cc8c1f925c8c05dc5117d80cefb10",
         "0fe15cbe4f40e2fc313a1de0faa08fac2a537741ac559fc0e41ef71d907b335f",
-        "7021a8e8b977cd152df8ab0998d93ee0f1c894dbde034f5ad28318fe582a7bf0",
+        "8fa768ce074df6e26280060161f80464dbfc7d13ad78f899b8c2d103acbcbe2b",
         "e9538740f9b48a1f8fb6e18fb8090cb674aef28c78ce25a27f4209aa05b755a7",
-        "956182f835cb8748a75c2af3211d600e41c7b7e461f1d061cb9f3d00074c0325",
-        "3e5e177ea676a11dc6b4fb268b170948f10c76de487639520e66e85ba2bd7280",
+        "f30a0670a4f19fb03cb6d8091983cd3c4f266930647087762bf031c33551459d",
+        "ff7c3a3b0d37e49a542bdf2f1c53f204418e5a069b08d103140f98505b4ab02d",
         "b3aff3604e4442892f286b1db562075ae78232548a363b977da659d94261ab5d",
-        "cf9af757d0aaedcccd4318590459299bedcada9c695f5f99c34a208adb219371",
-        "148a8b0580ea5fcb90169e532e0cfef07c08a0fb0f00e0271a99990e374249f2",
+        "c6f7a7143aa75d7a1ba82f54d908d7f34cc3015a6657fdfc05c4d381c5410d0d",
+        "49f663b7fec34a9be183d2407132bbc66c2041486778c97a3c62be3302914f50",
         "6c81b1969124e0620621463d2544223d0a938797ee48ec3044bcd3a47879cadb",
-        "5372bca13a9c77062970b219f2f2aee0d340b79fc3da746fb96356daff48e28b",
-        "14d304a40818a8cfce1d684134520a4b8fe91a1c95b5ea518e1ff64a9be50de7",
+        "17624cc7ad932b8d3538c01bf31c032a901adbe9a58046d053bf3d035312287f",
+        "880b894a0b7b7ea1cb333466efa7395d523c5bfc21d17382dc82cabe19c36551",
         "83af87a19ef7488a6681fdadea0c04368f6009d2dbbfd0147b3b3c6182c28102",
         "e33a3bf9228a08a578dfb250fd845b9f218cacbaff4af6bca995bbf7032067e7",
-        "fc6141caf70e832c89c03ffe1733a40cc0e5e816a68596dc30325c41c9cdbb05",
-        "81cc4e7de48988b65ca64221537e5d04bf7b44ea93a774397a2acf161cf89936",
-        "9710cdc1ea317955c0416bcb9eac2164d4948dc7025a30cd7caff553627c2934",
-        "25cffff9665f5b50198684f954ebca126de1c3fb91eb3b1a57d8ce5d0b480be3"
+        "1d464a0defec21839c00f9ecab7f38aea591f3b7d54a4fb537108de60124bfd3",
+        "eddd999c804c594f8bf7a8e91b882ef58b207c3c6d7b69aa0fd9abd43a583f7b"
       ],
       "source": "templates/ja/reference/anatomy/memory-system.md",
-      "source_sha256": "184d7b14425c57ace910eab599f594bea67bd77e40f9fe0e8767a7658c8cab72",
+      "source_sha256": "972c020f050aa1e8ea04be51ef6fc6cd5220d8b0fc29dd7495ae6b95313c8b98",
       "statuses": [
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -18503,14 +18237,14 @@
       "translator_version": "2"
     },
     "templates/zh/reference/anatomy/priming-channels.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "1eb7f536790c0579ca17fd1d338faa6fbf593537bcacc455a25e25c43df5622b"
+        "c1076de58541d790b13c88b7ff10ec7d18ad13443e83393ebc06bb8ede141879"
       ],
       "source": "templates/ja/reference/anatomy/priming-channels.md",
-      "source_sha256": "2aebeab10eb81afc904d6169b6ec912b504bdd838515364769059cbc6a793d1b",
+      "source_sha256": "3ede1090e9c7c83497c93f38181da0dfef7617997d2b32fcb1124a21f2841b19",
       "statuses": [
         "translated"
       ],
@@ -18615,9 +18349,9 @@
       "translator_version": "2"
     },
     "templates/zh/reference/communication/messaging-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "43cf6b80e16e3fa860f2642bdb5911e1ae32424a487cc726714db897f1644a56",
         "7394c0e324fd617c38b43bd86c168ab83d95e8f80446ca40dd3b53a77e49f746",
@@ -18655,7 +18389,7 @@
         "6d229d84156f65fb46705411e304de0acb05b6c2063e38066a966fcdcfc9d368",
         "f4f64fd64bfdeb06247479d01aea6624497cc64705aadb8b2833261bf1e9c582",
         "3ebbf90ccd9839a4a905086f1d2425c6c3b8a63a1df74be4487e6040242c3d17",
-        "c646e88618680fa29d34600f6bf1bd5a4c37529804fe67341574cd5f435cbf2d",
+        "b6543e53d9b4bb622c9e6b30f33c95b84a016eec4e73fc43279fb94876686a57",
         "382a76003429a8f734b64dc10b17ba03607ba2e8a9370e9a6e3e7f39e090b358",
         "7c7580be893b16c28ceeb3063151ecb9e4e4f1ab32b6e75f7b21a14f9aeb5491",
         "d6a4cff6907c055c755f0ea9f74689562bdc9f1d4c3072e6a7eb23b14924fc7d",
@@ -18664,12 +18398,12 @@
         "f5ac29ffe1da3abc648afbb1da62cfa4202bc8d67c7e059e066c6cbce5eedd49",
         "0a95787225f795e882ab9d66114c317e73587c4336b423f86d0d8b52f16dd3a2",
         "a2f9dab93fadd5acdaad4d3f1ecccc6c7596004525c82e4df31f8e487c5b11aa",
-        "0ce94d791e664de9703313f047879d4b66bb1324f4aa49a2826ff0ea5ad7c35d",
+        "a7454db70788606f1f2f14466243cb7b6616251fc57594307fc2943d4d36ecb3",
         "8f73c7af505a135a99759abe4f893b1497141258c718fa193282ff9c5398cf55",
         "63c47277897fa009a3c2b9e1183fa4d91d5babc6bef8d3a51afdf687bb41d551"
       ],
       "source": "templates/ja/reference/communication/messaging-guide.md",
-      "source_sha256": "9327aaa37abf9a15256803f7febe9f903c8ffeff564b1aea06a108bd770c547b",
+      "source_sha256": "a5d6e06f0ae0aface13072629bc247c371131d2707b5b8dd386bb4437e60a029",
       "statuses": [
         "translated",
         "translated",
@@ -18823,39 +18557,15 @@
       "translator_version": "2"
     },
     "templates/zh/reference/internals/common-knowledge-access-paths.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
-        "ee025db9a509e116734491638800cc730578b321d6c05a7d52e9ed45525239db",
-        "83612c9713376914d671d33f51eb0f25ed93d6ddbddae28c960da98a07fcb295",
-        "3192ab5f16b7de142b334b754a5b9f174d34b679cc787cf82a8f26f7ea096bdf",
-        "157e3491f02aa7e2d570fa13de3c39866b7202e9f1101889eff08cf4c330dfdd",
-        "0d04ea85ad9b9d4a405f30d7f0ca645c3065b10762b1777e0b25d161aab47220",
-        "6fcdadf39d0e751b03b424994a9caedb615c4ca2ac41c06d23cf2d9e0695df60",
-        "9b7f8007dd5f9e345c67a8e6532e67305b10a9c5b62386ba936029892f5aae6a",
-        "7bc55694e41e3f40cdd57571404d3e05ca2f095e197287ea2b86d9c449307cbe",
-        "0af79d1740c3d80e31ad9ead2cc7bb33f820fdee1871f3a9ac248602c9a76f9f",
-        "41e82d76d61b5c60eae30108506d1ac18aaabc15eaf3e47321f8efe0303aaf26",
-        "405529ffe280d25994ea1cc6204b4ae8cd65351ab3fe84c08293b94f937a8e8e",
-        "55ef900f0b6602aa83e5f94375d3979be378d5cc77b66141b09131f247890099",
-        "1d875df56293e4bddfb107a7d63a6eeb35cfc9c3d7ca7f8d346f4007883f06cb"
+        "052d1fbc9694f6002db6b4d65d1374e3e4032db11d062afbd8eb863b31011cde"
       ],
       "source": "templates/ja/reference/internals/common-knowledge-access-paths.md",
-      "source_sha256": "828b4ae092699893ae6b50ef16b1e360d592e6f5fcc8e31d2ef1d5506b6a825f",
+      "source_sha256": "d90912199c733aff7807ef644e64c8e71f72f86247219449a59ec8cdbbada0fa",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated"
       ],
       "translator_version": "2"
@@ -18887,9 +18597,9 @@
       "translator_version": "2"
     },
     "templates/zh/reference/operations/heartbeat-cron-guide.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "f5a4639d817cc88c767c97af1b7c8ebb6676faffa23f8f06b74f79e1b87ad543",
         "54795a358f15f9e2f4daeefd69e604be437e1503bf2f282c87b6b4eec56b9f3f",
@@ -18901,10 +18611,10 @@
         "119f962cf28697cd2fbf86637e80adc10cb648b3bc6f999f834fbcc458a10099",
         "cc889e5c8d632d175597b0928f3658e0b5fb8ea847da20e05603c7e7e8c31db7",
         "209dc7110ace1a4e0f339351583b2981521afb82713d3afee275a4558698618a",
-        "53904fbba39b9a206b86243edbb57a8cf15093ca80d091d8abe86ce022d0e13e",
+        "e801a5f3cef2e0bcdc39d119efa04df8f4d55dbf09c653adab1cc79826aad7a1",
         "63c2260d4d66c0726220edb4a6cf30b0f28e4f2c22751d517adf00b7e75c4401",
         "7ec4cbc11cfacbd9177c1086f22347729061b086c1eab708ec9599eaa6a76d09",
-        "ca1e57058d455ed21f0ea6c031475d95b6b11ddd1fe74ac149262836e1d4eaf9",
+        "c246682238fca14fc0c5937c860c1aaa1d959daed4cfe918ad9c105231c25a9d",
         "ee62c9d910181704744430b30964a0465629f42b8eac216768bc816a4437038f",
         "d6088370d1c2086af240e192c31191281c070f2b8bb9e6a14c45984941eb3d08",
         "1949c33ccf256d11cc52fbc3ce323a8a0c183f8468cf32f6f2f8fe6c71c1d0d1",
@@ -18939,7 +18649,7 @@
         "e9aed51af0216bfa8a8e97366efb2408eb56fea12d65c269669b1f039a334ec6"
       ],
       "source": "templates/ja/reference/operations/heartbeat-cron-guide.md",
-      "source_sha256": "2581e0106d7ed91ad69fdc575ee4a7d88ef043dd5a3609671efb3912e1b54d3e",
+      "source_sha256": "81daf5672c8c5cc791dcb7bae12283197b1b431dfe71a25a1d90ac824f8fea0c",
       "statuses": [
         "translated",
         "translated",
@@ -18991,16 +18701,16 @@
       "translator_version": "2"
     },
     "templates/zh/reference/operations/memory-writing-guide.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "53a55818ff65197b30c6a3896b8a2b076d7b9d7f54a63e273e9568a876896f9b",
-        "011a4994756de4e50a450685be163806b9af682a14ed713ec13c8ab8fdecdd10",
+        "332b1cd2d48a3c1f0513073ad54f30891158e699d28ad9ac5babb913be9c5f81",
         "1821851e6abf86ca79b0d563f353bec4fc9b50dbea44a54a5267bac9bd978eef"
       ],
       "source": "templates/ja/reference/operations/memory-writing-guide.md",
-      "source_sha256": "cd9aa3dd2622cfe5976de1227b6de746a7be519ac0cc5bd349e1a31f70e3baaf",
+      "source_sha256": "72de89c719716d36a6fd25a9f7f151964b1efe8b1704f0e87aef5934643ec5ad",
       "statuses": [
         "translated",
         "translated",
@@ -19149,19 +18859,19 @@
       "translator_version": "2"
     },
     "templates/zh/reference/operations/project-setup.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "8360bb8dbd2cd323bc0f7594ffd91eb618ddf98e3356399377b75ef3d7aec0d8",
         "f00a5831614a155f38a1d1f68ef10e587d4019915d1e43b059c5281be3f5779c",
         "1ab4adc8757ee03eb1eb9a44fbea40513e92b4ec93a240cca7f4ca5f8ec6b524",
         "7de18473ba7055556b0b282e59e98b77062318634aed60c7329a619e98511a77",
-        "37c3b31021b10fb0f2a560e7bc7d6b27d9ca4e34ad3114fb590297f45ccffd36",
+        "9737dbf7a265d1c6409e0e763d1c6621f6b8c58d2e0b1cf62fa2c36b150a5974",
         "e1a13ff112e7103081f705a7a41773b05295d8e255216cdef0a2492938f28723",
-        "88994f0b4e49906c425312ebb1b123297bb4b4894604d4321d9c74897fdc0b69",
-        "1feb3e5774492b3ee3badc65e34474a1423236128f070eac289902f19b697fe7",
-        "c4335d0796065f2d7911dde5f8a7ebf2c32a7f5e9187f50b81b1e765128a2547",
+        "24b19759cbc0c2323fdaf903c01988e62395cd96737c81a3759898330ca70cff",
+        "42cbf79bd8def0df1f1cff86b82bba313f88d13da2c7eebbea1d9a8756b4289c",
+        "ce36efc2084e96f2cfef8224fd910daa786510bf771b23ccfb47c4c3c6d1c9ee",
         "0b8e85acfda1f2d13e274bdd61ac5311323db015f735f5802aac3552030d2dd7",
         "d1dba1acf38bc133658d8ee8ec7c7cbcb6938472dbbbbea1bd8c1332d35faa8d",
         "d7f6e5855d0458220ac8e98013a77e877dfd810906ceef10e4c34080807ad04b",
@@ -19190,7 +18900,7 @@
         "c3d413e07dc04b9b8b72e66ef2efe359f236f8d08ad9eedc6d863b1f2c0f800a"
       ],
       "source": "templates/ja/reference/operations/project-setup.md",
-      "source_sha256": "d3e1c3dd319e715d6d152497fab42300ccad48133417c6dd3a0fb219045187c6",
+      "source_sha256": "d19770eaf97e583c42ed2b1e3674b2d2b3d87dd5b57b51461d0879623b8c5fa8",
       "statuses": [
         "translated",
         "translated",
@@ -19259,32 +18969,32 @@
       "translator_version": "2"
     },
     "templates/zh/reference/operations/tool-usage-overview.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "74c21f90db8ea2ce1fadeddac5071937a3580d519402ec9aa7d5e6c7c1023a4e",
         "6306add4eeb9cb4e5ebc1cca066153cc2b0f480fe1f161366cb3ca931ee9821a",
         "d89e3451539ce1d1245967db35b11a37652d79b10195e309fc4bc1ecd57bb0c4",
-        "708ec46d905d361496a32d6f2dacd5b1174bbe8f75d8bddbb7fbf2926b579524",
-        "1a72cfb1935ed038098e0654b709e9fc595c33e75a2cbe38f01ae44ccb3ba5be",
+        "8a76eea66f1b740ff6df1d9e7f75b08ee8e48c1595ba340f3536370593341f79",
+        "7af68850cd217d311ed22e98ed9e61ef2c9452e7bc8ce854158dde5d95e0a9e2",
         "ae61385617bc837be5420b0314c21da4b98b2614f7b9a1a041d15005dac0e4f8",
         "221233ee041a70f76b1f4286b6566eabdf913d92329fefef87c93dc1d053e90f",
         "54344d133475fa6be38d59ed89d44253eaf4021a19793b28dd3ae5db4835c342",
         "2a152e44d1f911cdfc73b37c02c74edb897079134cad03371d3995ee00a60ecd",
         "43567ce80e95c99e4992fb53439c9f1187b772c9f5ec38e2ecf6991cc880ae30",
-        "32d656f1bb62c7677673dba88b50361b5e2c47259b13b235c441d1adb712c323",
+        "4a89122c986b652b1206c983636e2b3c13424202cee3f8c90edd81c3b8af622c",
         "6cb521c154ddf41be61590aba8402f7b571e18c7c68a34a7d6bab75ea5a66a4b",
         "4f8768a17473e4d50190a93e5276894f019357022d71d5bc41d5e95fff0f7578",
-        "6649a4d0f8f441895f84a6ba63f0dfe2aa8b846c3fb7f224e4955089f2122874",
+        "d42fb75f9792556749b3720b7e027479ff6d6dcc6568334b5f99fe85d65a0e8c",
         "0e755e33764a3d77f7ab7296108b17aa361996c67a891501f06917a8336f7046",
         "9fc295a560c0cc2221a5bc8f79f211bb37c0259931019f630a21a41f3c4e78e5",
         "c05b74b54a3f667ef03383653d040bffdaba2a3e7d3442cba161450ea7fb4dc3",
         "a5c89308ca3353afd4a9464cf31a9bcb58900b6363386983e39a5a324067ea2c",
-        "02b1504dd7dbc5fbcecd4b7dc955624b292603f76e846a5229d80588e768da64"
+        "a49694fe5666d196c99a1d58648f34faa37b3ccb0c7e6bf3f35bd859f31859fd"
       ],
       "source": "templates/ja/reference/operations/tool-usage-overview.md",
-      "source_sha256": "823896c7895e036a4c55bf08d938658ac0465daf93b94d39381c2c405d250540",
+      "source_sha256": "bf5cb641ea39a455d690060ef54f731273a8107ea45423a4276adf57cd05f691",
       "statuses": [
         "translated",
         "translated",
@@ -19499,25 +19209,21 @@
       "translator_version": "2"
     },
     "templates/zh/reference/troubleshooting/common-issues.md": {
-      "engine": "offline",
-      "generated": "2026-12-14",
-      "model": "offline",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "4bdc4edc5263d5c3796c8be96d2534ce8c3e3681b7b721d5ac7f7da6684515f3",
         "827674e588de548d628235a013350b346b1cf6552dfe015cc960dc19bf717338",
         "1008ecc77311c570bc3906d1da8df73e3aa9d374fa6afeea6bf4b7b160121113",
         "c95573796e98b8b4023a535ed4f898b3e0cd2bd68345290100dd940c9b796b51",
-        "3f01e56e2f4951dd158cffd8d1e5d2c844eef242e297d963f8bd4c4d6690615c",
+        "eb458ea189fc6b39a0d9f096d504a37f05d76322fef904b00e16e38f639057ab",
         "87b8e13ea3d18759aa447dea2e270427437f75b332ecdea7b3a346ae176f172b",
         "1d40aece67d55405642f3db5afce776494858e0390c5a55e54ce17249521dd95",
         "25c374fce7b8facf3a9264a700bbc0a19fa81c9de13fac618233941cf94ea476",
         "0246915612fe5924431de3c732dcf3336ddedd82a6ae61791866180818f17c66",
-        "501993a4927b91de496e920bfe448fa82d45d690ab37047877d3c74675369216",
-        "d8dd24bd741cc527d8485ab4e2c52afc6aba18b4dcfc9c8eb9376f86153f6cdc",
-        "0f9d5d552b0a68bcd0808966adf8f94398b232f6b1e2e1976a0cb25ac05fa0ee",
-        "07540e7a82cc4520ce24685da65a2e0f425babd51630b0c6a2d90e9c8d54dc7a",
-        "12ef73fbca04386ceda93c349525c44cf35aa241f8098b05a7270473f3c00cb5",
-        "d747f00ea531de795b5905ed1fc9aaea752b7374e470908a2768592bb3c73f73",
+        "239a80ab20039e46624e7c4189db1a0bbdc37f6a99a36df28329df1e976f19bc",
+        "4e1454ff217365d417eb1b172e5cd2733489c4a196509d3e0d45539b7e259af7",
         "9d52936c5af19e239c5d4f136bf91d3d6101621aaa257400fbfdb144653f76fe",
         "13da2294b28356c3dc7f9539488bf1b88156f56ad66869bfd4dd39497263a03f",
         "e6328200015b50a407cd1203422f65aa2ff9e37a670925fb6aee303b639ad14f",
@@ -19525,7 +19231,7 @@
         "b88fef9b35157293cfbf1edfaf68cdb82f651da617203384944f01d639241156",
         "b5954dfde14823ddedaa202a6f0aee3dfd0f82709bfc83eed84cee8cb88ced75",
         "a364efec0bdb2627797c09b8f553dc9042c81bb9dc8f9af093e82c79f864de32",
-        "3a5427719aba78adb5988836d1c0c6a8bc4004aa2819540b9838ae1c4d64e596",
+        "e5a021fb87cd69e4110fbc46740b12d76b0be07e4d616bf336e66029690df2bc",
         "90bee78dd3b36e1827120ab4898436c3a758a578e3a2be7b308c6dc6df22367e",
         "1152db9ac89fda5e79b7374735f08021577fd41a037a7b67fd04c3f3c6fd55b4",
         "118b82ba99a269ff7c093937868d4fc7cb170ce7b9c02a41e6cd51df94383510",
@@ -19540,23 +19246,17 @@
         "25716169104522f1dab7d3a06c691b49c2795bd82d9ea061991984a1add9927d",
         "4da74495d835a36781c3d37979f61b06f424542d7fc6d442ccb69f9ef972bf46",
         "57541b25f1f1702f95d1eb7efafc8e2ce5b3fc51670d6fabc7d13156cee29750",
-        "647a5704600d1381f704c5ad02f6fc5f8215dd6b9bcaa1bf8678104c96b9b792",
-        "7ccfcb7dad4a69be2f50dea0f36956434e5a1dcfe2aa82e3f1a263365bc15631",
+        "e34befb1ae6e94b10c4cc9f36835b5556286b0700c3d7191e3c54216e962e3c5",
+        "9584328127bfbeb74b398568c36452f33a28aaf9c7f3218311cec14367fb23df",
         "3c76da7617415e6c715dfe3987377aaf19c388de84b60f867bea71426dd85279",
-        "9c77411b14283129c73b30f31ed07e847adc1a0814155ffbba8665e5539bb788",
+        "ae192c5bea77d71a61eb2c15eed3a1d90b6e801e53e5540f639c8cd40b6b5291",
         "e9779334dd8b2c0bfb1e56656a64212e45d0e299a85534f666697e3256f30c80",
         "0dadab6759114998355cac17fc3608a5acaaa699960816c7808290a43d620371",
-        "b419106f27b9dbc29d59baecb120b2dd23fb2b50002bf3a77a6471528b369a1a",
-        "38b1728dfcd74151887c19c61091d573bb295c81ca24794a0f6417d102e925d8"
+        "b419106f27b9dbc29d59baecb120b2dd23fb2b50002bf3a77a6471528b369a1a"
       ],
       "source": "templates/ja/reference/troubleshooting/common-issues.md",
-      "source_sha256": "667a6ba8201b601de7a3885c6808bae0d2e40b8bac6dbe588b06b44a0c64a5f2",
+      "source_sha256": "936c7f459e4a418673b588d9ecf2348c362b303257b84d19caf68cb452253a5f",
       "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -19601,15 +19301,15 @@
       "translator_version": "2"
     },
     "templates/zh/reference/troubleshooting/escalation-flowchart.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-15",
+      "model": "gpt-6",
       "section_hashes": [
         "9a89358f322de7f0bd8f446150f86920886540683440faea9029b747e3742d6b",
         "ffcd929a00a7fd0bb6946e9b493260eb0a567bc5c6ef49a8b694bbbe9b09454b",
         "7ec398a9017856fa9bd6d4a1426cabbf8d466ce9f050d35ecf30fa66584af6dd",
         "5a36e1c4455c321e6f836640294f8e596856175a20b31e2d9aa379dbef432edd",
-        "c823fe7cd1fb23db886885e276aa9f9a1bd2b48dd1471b70c2a4b42f4dcfab62",
+        "5e83c69cdd4d41706999b0bd48ff59158777777b6dffe90f6a3567b26e367ec3",
         "34cc536095765470c64e5540f68d6e406770ed7e782775df265379cc076afa42",
         "b4c15f75d75f8af992816e17acd205b6b234cd39619c25e95f89a3a571fd1efb",
         "af0e600dab4b49b163c599d06c1ca234a926a64cd5ec850af9c9f397db61c4ec",
@@ -19625,7 +19325,7 @@
         "bae83e754618d2557f72f68b56da2a28a63146dbeb3cdaf3f80f3e50c6916555"
       ],
       "source": "templates/ja/reference/troubleshooting/escalation-flowchart.md",
-      "source_sha256": "b5e40897b79bbed82dbb86579361c36b31d69486983ef5c39102da51f55f8a6a",
+      "source_sha256": "4764063fd3a7953a6c6114e7c416bd63cef0e92825bf35492c2fe2a6b967034a",
       "statuses": [
         "translated",
         "translated",

@@ -58,6 +58,16 @@ def apply_activity_schedule(
     from core.anima.settings_store import update_config
 
     current_time = now_hhmm or now_local().strftime("%H:%M")
+    if activity_level is _UNSET and activity_schedule is _UNSET:
+        # Read the cached configuration before entering the mutation path.
+        # Changes are re-evaluated under the settings lock below.
+        from core.config import load_config
+
+        current = load_config()
+        effective = resolve_scheduled_level(current.activity_schedule, current_time)
+        if effective is None or effective == current.activity_level:
+            return ActivityScheduleUpdate(current, False, False)
+
     level_changed = False
     schedule_changed = False
 

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/concepts/decisions.md -->
-<!-- i18n: source-sha256=544694d8c67d4fb2071df2b5dc9a6624f290d26f3e7cd1f5523a9da5d4a2e972 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=c89b098f823aaf9bc45ebaa533e90b1d52e1613efb3b3e1889cb7e3e61868d95 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > Confirmed commit: d6bad2fc4
 
@@ -20,7 +20,7 @@ sequenceDiagram
     T->>M: Sender and open work
     M-->>T: Context
     opt Evidence needed
-        T->>M: search_memory
+        T->>M: Glob / Grep
         M-->>T: Matches
         T->>M: read_memory_file
     end
@@ -44,7 +44,7 @@ flowchart LR
     Review --> Files
 ```
 
-The session summary also provides the next handoff. Read the underlying record for conditions omitted from the summary. An index can be rebuilt, but losing a record loses the evidence. This is why summaries, index maintenance and edits to knowledge have separate roles.
+Session summaries help with handoff. Reopen the original records to recover missing conditions. Because losing those records would remove the evidence, summarization and editing the knowledge files are separate operations.
 
 ## Evaluating autonomy
 

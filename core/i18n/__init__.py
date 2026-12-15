@@ -91,11 +91,11 @@ _STRINGS.update(
         "mcp.tool_not_exposed.skill_curation": {
             "ja": (
                 "ツール '{tool}' はスキル整理用のため、この実行では公開されていません。"
-                "heartbeat / consolidation 実行中は利用できます。"
+                "consolidation 実行中は利用できます。"
             ),
             "en": (
                 "Tool '{tool}' is a skill-management tool and is not exposed in this run. "
-                "It is available during heartbeat / consolidation runs."
+                "It is available during consolidation runs."
             ),
         },
     }

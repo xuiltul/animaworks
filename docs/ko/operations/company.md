@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/operations/company.md -->
-<!-- i18n: source-sha256=2327b7793a54d6271a2504245e4bb7059a9dd22cee520d3789b3fb4b120e5ece generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=598c96915889ac905e823f851f79af57370da270d0a2af54348aaa9b37d5a464 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > 확인된 커밋: 581e20f1
 
@@ -55,4 +55,4 @@ open channel의 회사 범위는 채널 메타데이터의 `company`에서 관�
 
 ## 운영상 확인
 
-소속 변경은 `status.json`을 정본으로 하여 반영된다. 회사 공유 자산이나 검색 색인을 변경한 경우에는 소속처와 참조 범위를 확인하고, 필요에 따라 공유 색인을 업데이트한다. 공통 영역에는 회사 고유 정보, 개인 정보, 자격 증명을 두지 않는다.
+소속은 `status.json`을 기준으로 한다. 회사 자산 변경 후 소속과 접근 범위를 확인한다. 공통 영역에는 회사별 정보, 개인정보, 인증 정보를 두지 않는다.

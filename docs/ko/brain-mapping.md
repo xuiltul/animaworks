@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/brain-mapping.md -->
-<!-- i18n: source-sha256=a73c31a76f0d39e87684d8fe7d2b9c18bfd386ea5ab696246997beb2d08f6d55 generated=2026-12-14 engine=offline model=offline translator=2 -->
+<!-- i18n: source-sha256=dfb2c97bd657532ef905feaada1e05f3fcf8c0785d52200dbba888a6002a90b3 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > 확인된 커밋: 193a5e72
 
@@ -33,7 +33,7 @@ AnimaWorks는 정신과 임상에서 관찰되는 기억·주의·실행 기능�
 
 ### 통합과 망각
 
-수면 중의 기억 통합이나 시냅스 항상성 연구(Tononi & Cirelli, 2003)는 유지와 선택 모두가 기억 기능에 관여함을 보여준다. AnimaWorks에서도 기록을 장기 보관할 뿐만 아니라, 이용 상황이나 내용을 재검토하는 기회를 마련한다. 현재의 처리는 [기억의 통합과 망각](memory/consolidation.md)을 참조한다.
+수면 중 기억 통합과 시냅스 항상성 연구(Tononi & Cirelli, 2003)는 보존과 선택의 역할을 보여준다. AnimaWorks에서도 기록과 사용 현황을 검토할 수 있다. [기억 검토](memory/consolidation.md)를 참조한다.
 
 ### 불완전한 개체의 협력
 

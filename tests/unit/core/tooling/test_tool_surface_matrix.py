@@ -117,7 +117,7 @@ def _expected_mcp(
     if kind == "consolidation":
         names = set(MCP_CONSOLIDATION)
     elif kind == "heartbeat":
-        names = set(MCP_FULL_WITH_SUBMIT) | {"heartbeat_done"}
+        names = set(MCP_SCOPED) | {"submit_tasks", "heartbeat_done"}
     else:
         names = set(MCP_SCOPED)
         if kind == "message":
@@ -143,7 +143,7 @@ def _expected_builder(
     if kind == "consolidation":
         names = set(BUILDER_CONSOLIDATION)
     elif kind == "heartbeat":
-        names = set(BUILDER_FULL)
+        names = set(_BUILDER_BASE)
         names.update({"submit_tasks", "heartbeat_done"})
     else:
         names = set(_BUILDER_BASE)

@@ -1,11 +1,11 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/index.md -->
-<!-- i18n: source-sha256=db62f17a5ed0da63b2ccab8704b3ef30f058edbaa0424b20505115d71c829fc7 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=02bf486dc725f4d648b4120387802ed1719169decf927a37d32a00ae296057a4 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > 확인한 커밋: d6bad2fc4
 
 # 기억 시스템
 
-AnimaWorks의 기억은 필요한 것만 런타임 컨텍스트로 꺼내는 파일 기반 아카이브이다. Anima는 기억을 읽고 쓰며, 기록의 통합이나 정리를 판단한다. 프레임워크는 검색용 인덱스나 후보를 준비하지만, 오래된 기록을 일률적인 기계 규칙으로 이동·삭제하는 설계는 아니다. 자동 인덱스의 역할은 [의도적 회상과 검색](retrieval.md)을 참조한다.
+AnimaWorks는 파일에 기억을 보관한다. Anima는 필요한 자료를 문맥에 넣고 기록, 통합, 정리 방법을 판단한다.
 
 ## 인간의 기억 모델과의 대응
 
@@ -17,7 +17,7 @@ AnimaWorks의 기억은 필요한 것만 런타임 컨텍스트로 꺼내는 파
 | 절차 기억 | `procedures/`, `skills/` | 작업 진행 방식이나 재사용 가능한 절차를 유지한다. |
 | 구조화된 사실 | `facts/` | 기존 사실을 검색할 수 있다. 새 사실을 자동 추출하지 않는다. |
 
-장기 기억의 원본은 파일이며, 검색용 벡터 인덱스나 BM25 인덱스는 재생성 가능한 파생 데이터이다. 자동 회상과 명시적 검색의 구분은 [자동 회상](priming.md)과 [검색](retrieval.md)을 참조한다.
+[실행 시 문맥](priming.md)과 [파일 검색](retrieval.md)에서 정보 접근 방법을 확인한다.
 
 ## 기억 디렉터리
 
@@ -39,8 +39,8 @@ Anima별 기억 영역은 `~/.animaworks/animas/{name}/` 아래에 있다.
 
 `knowledge/`과 `procedures/`의 Markdown에는 YAML frontmatter를 붙일 수 있다. `core/memory/frontmatter.py`는 공통의 읽기·쓰기, 복구, 기본값 보완을 담당한다. 키를 일률적으로 필수로 하는 닫힌 스키마가 아니라, 내용이나 용도에 따른 메타데이터이다.
 
-`knowledge/`에서는 `created_at`, `updated_at`, `confidence`, `source_episodes`, `auto_consolidated`, `version`가 작성·유지 시에 사용된다. `success_count`, `failure_count`은 `confidence`와 함께 보고된 유용성을 추적하고, `valid_from`·`valid_until`는 사실의 유효 기간, `description`는 검색 결과의 요약에 사용할 수 있다. `always_prime: true`는 인덱스 메타데이터이며 본문 자동 삽입을 보장하지 않는다. 의미와 적용 범위는 [자동 회상](priming.md)을 참조한다.
+`knowledge/`에서는 `created_at`, `updated_at`, `confidence`, `source_episodes`, `auto_consolidated`, `version`으로 기록을 관리한다. 보고로 `success_count`, `failure_count`, 신뢰도를 갱신한다. `valid_from`과 `valid_until`은 유효 기간이고 `description`은 요약이다. [실행 시 문맥](priming.md)을 참조한다.
 
 `procedures/`에서는 `description`, `confidence`, `success_count`, `failure_count`, `version`, `created_at`, `updated_at`가 절차의 설명과 이용 결과 추적에 사용된다. `auto_distilled`는 자동 증류로 만들어진 절차를 나타내고, `protected`은 보호 지정이다. `core/memory/skill_metadata.py`은 절차의 메타데이터를 skill catalog와 공통 형식으로 다룬다. `description`이 없는 경우에는 문서의 `## 概要`에서 보완할 수 있다. 스킬 문서의 메타데이터 읽기는 `core/skills/loader.py`이 담당한다.
 
-설정 항목의 목록과 기본값은 [설정 참조](../reference/config.md)를 참조한다. 매일의 통합과 절차의 이용 추적은 [통합과 망각](consolidation.md)에 기재한다.
+기본값은 [설정](../reference/config.md), 기록 정리와 절차 사용 추적은 [기억 검토](consolidation.md)를 참조한다.

@@ -151,7 +151,6 @@ class SchedulerManager:
             self._setup_heartbeat()
             self._setup_cron_tasks()
             self._setup_activity_schedule()
-            self._setup_background_review_drain()
             self._recover_interrupted_crons()
             self.scheduler.start()
             if not self._accepting_work:
@@ -251,37 +250,14 @@ class SchedulerManager:
 
     # ── Activity Schedule ─────────────────────────────────────
 
-    def _setup_background_review_drain(self) -> None:
-        """Drain review requests recorded by disposable task runners."""
-        if not self.scheduler:
-            return
-        self.scheduler.add_job(
-            self._background_review_tick,
-            CronTrigger(minute="*/5"),
-            id=f"{self._anima_name}_background_review_drain",
-            name=f"{self._anima_name} background review drain",
-            replace_existing=True,
-            misfire_grace_time=120,
-            max_instances=1,
-        )
-
-    async def _background_review_tick(self) -> None:
-        from core.memory.maintenance.background_review import (
-            has_pending_background_review,
-            request_background_review,
-        )
-
-        if has_pending_background_review(self._anima_dir):
-            request_background_review(self._anima_dir, "")
-
     def _setup_activity_schedule(self) -> None:
-        """Register a 1-minute safety poll for root-owned activity settings."""
+        """Reconcile activity settings every 15 minutes in case root IPC was missed."""
         if not self.scheduler:
             return
         app_config = load_config()
         self.scheduler.add_job(
             self._activity_schedule_tick,
-            CronTrigger(minute="*"),
+            CronTrigger(minute="*/15", jitter=30),
             id=f"{self._anima_name}_activity_schedule",
             name=f"{self._anima_name} activity-level sync",
             replace_existing=True,
@@ -1034,7 +1010,6 @@ class SchedulerManager:
         self._setup_heartbeat()
         self._setup_cron_tasks()
         self._setup_activity_schedule()
-        self._setup_background_review_drain()
         self._record_schedule_mtimes()
 
         new_jobs = [j.id for j in self.scheduler.get_jobs()]

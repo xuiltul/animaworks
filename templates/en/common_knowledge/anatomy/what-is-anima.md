@@ -79,7 +79,7 @@ Chat and Heartbeat (as well as background processes like cron / TaskExec) run un
 ### 4. Growth
 
 Memories accumulate through daily activities:
-- Daily integration episodes only new activity chunks while preserving original evidence.
+- Record important decisions and context during work and keep the underlying evidence.
 - Changes to knowledge and procedures are made through explicit work or confirmed configuration. Automatic changes are disabled by default.
 - Memory storage and search when needed remain. Weekly and monthly automatic organization and automatic skill learning are disabled by default.
 

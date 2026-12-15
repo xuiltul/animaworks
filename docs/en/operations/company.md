@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/operations/company.md -->
-<!-- i18n: source-sha256=2327b7793a54d6271a2504245e4bb7059a9dd22cee520d3789b3fb4b120e5ece generated=2026-10-31 engine=luna model=gpt-6-luna-2026-09-22 translator=2 -->
+<!-- i18n: source-sha256=598c96915889ac905e823f851f79af57370da270d0a2af54348aaa9b37d5a464 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 > Verified commit: 581e20f1
 
@@ -55,4 +55,4 @@ Confirm that you are logged in to the corresponding GitHub CLI account. Do not d
 
 ## Operational Checks
 
-Membership changes are reflected using `status.json` as the source of truth. If company shared assets or search indexes are modified, verify the membership and reference scope, and update the shared index as needed. Do not place company-specific information, personal information, or credentials in the common area.
+Membership follows `status.json`. Check membership and access scope after changing company assets. Keep company-specific material, personal information and credentials out of common areas.

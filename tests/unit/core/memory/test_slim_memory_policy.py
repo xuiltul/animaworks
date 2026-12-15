@@ -31,9 +31,9 @@ def test_priming_config_has_no_automatic_recall_settings():
 
 def test_defaults_keep_storage_without_nightly_rewriters():
     config = ConsolidationConfig()
-    assert config.daily_enabled
+    assert not hasattr(config, "daily_enabled")
     assert not hasattr(config, "knowledge_mutation_enabled")
-    assert not config.weekly_enabled
+    assert not hasattr(config, "weekly_enabled")
     for removed in (
         "knowledge_self_correction_enabled",
         "weekly_distillation_enabled",

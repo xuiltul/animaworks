@@ -37,7 +37,9 @@ async def test_root_cron_applies_level_once_and_notifies_all_running_animas(tmp_
         for handle in handles.values():
             handle.send_request.assert_awaited_once_with("reschedule_heartbeat", {}, timeout=10.0)
 
-        await SchedulerMixin._apply_activity_schedule_tick(supervisor)
+        with patch("core.anima.settings_store.update_config") as mutation:
+            await SchedulerMixin._apply_activity_schedule_tick(supervisor)
+            mutation.assert_not_called()
 
     for handle in handles.values():
         handle.send_request.assert_awaited_once()

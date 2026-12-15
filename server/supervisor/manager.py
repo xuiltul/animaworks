@@ -167,7 +167,6 @@ class ProcessSupervisor(HealthMixin, ReconcileMixin, SchedulerMixin):
         self._restart_worker_tasks: dict[str, asyncio.Task[None]] = {}
         self._starting: set[str] = set()
         self._bootstrapping: set[str] = set()
-        self._consolidating: set[str] = set()  # animas currently running daily/weekly consolidation
         self._recently_stopped: dict[str, float] = {}  # anima_name → monotonic timestamp
         self._starting_since: dict[str, float] = {}
         self._restart_ctl: RestartController | None = None
@@ -297,7 +296,6 @@ class ProcessSupervisor(HealthMixin, ReconcileMixin, SchedulerMixin):
         # Start zombie reaper (safety net for orphaned child processes)
         self._zombie_reaper_task = asyncio.create_task(self._zombie_reaper_loop())
 
-        # Start system scheduler (daily/weekly consolidation)
         self._start_system_scheduler()
 
         logger.info("All processes started")

@@ -63,18 +63,13 @@ class _SchedulerMixinHost(Protocol):
     _apply_activity_schedule_tick: Any
     _broadcast_event: Any
     _catchup_missed_jobs: Any
-    _consolidating: Any
     _get_data_dir: Any
     _get_housekeeping_lock: Any
     _housekeeping_lock_obj: Any
-    _iter_consolidation_targets: Any
-    _resolve_consolidation_ipc_timeout: Any
+    _iter_enabled_animas: Any
     _run_activity_log_rotation: Any
-    _run_daily_consolidation: Any
     _run_housekeeping: Any
     _run_housekeeping_impl: Any
-    _run_project_archive_consolidations: Any
-    _run_weekly_integration: Any
     _scheduler_running: Any
     _setup_system_crons: Any
     animas_dir: Any

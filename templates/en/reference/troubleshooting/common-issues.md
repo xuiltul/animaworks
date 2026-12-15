@@ -368,7 +368,7 @@ There are two main layers.
 | light | **≥ 16_000 and < 32_000**  Basic context only |
 | minimal | **< 16_000**  Basic context only |
 
-Human chats load the sender profile. Chat, inbox, heartbeat and cron runs receive pending tasks. Recent outbound messages help prevent duplicate contacts. Pending human notifications are handled separately.
+Human chats include the sender profile. Inbox and Heartbeat include recent outbound messages. Human notifications go to chat and Heartbeat. Heartbeat includes the task queue. Use list_tasks elsewhere as needed.
 
 **2. Contraction of the system prompt itself** — `core/agent/priming.py` `_fit_prompt_to_context_window`: When the estimated tokens of system + user plus the tool schema overhead exceed **approximately 80% of the context window**, `build_system_prompt` is rebuilt by gradually reducing the **system budget from 75% → 50% → 25%**. At the **stage at or below 25%**, the **Priming block and the human notification block are emptied** before applying. If it still does not fit, the system prompt is **hard-truncated at the byte level**.
 

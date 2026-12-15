@@ -1,18 +1,10 @@
-"""Tests for ACTION-RULE attachment in the PostToolUse SDK hook."""
+"""PostToolUse hook behavior without retrieval."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
-
-@dataclass
-class FakeRule:
-    doc_id: str
-    content: str
-    score: float = 0.95
 
 
 @pytest.fixture
@@ -24,50 +16,7 @@ def anima_dir(tmp_path: Path) -> Path:
 
 
 class TestPostToolUseActionAttachment:
-    """PostToolUse attaches relevant ACTION-RULE bodies via additionalContext."""
-
-    @pytest.mark.asyncio
-    async def test_mcp_tool_rule_attached_only_handler_side(self, anima_dir, monkeypatch):
-        """MCP aw tools attach ACTION-RULE bodies handler-side, so PostToolUse
-        must NOT add them again (single attachment)."""
-        from core.execution.engines.claude._sdk_hooks import _build_post_tool_hook
-        from core.tooling.policy import action_gate
-
-        monkeypatch.setattr(
-            action_gate,
-            "_search_action_rules",
-            lambda *args, **kwargs: [
-                FakeRule(
-                    "mei/knowledge/send-rule.md#0",
-                    "## [ACTION-RULE] Send check\ntrigger_tools: send_message\n---\nConfirm first.",
-                    0.95,
-                )
-            ],
-        )
-
-        hook = _build_post_tool_hook(anima_dir)
-        result = await hook(
-            {"hook_event_name": "PostToolUse", "tool_name": "mcp__aw__send_message", "tool_input": {"content": "hi"}},
-            "t1",
-            {"signal": None},
-        )
-
-        assert result == {}
-
-    @pytest.mark.asyncio
-    async def test_action_tool_with_no_rules_returns_empty(self, anima_dir, monkeypatch):
-        from core.execution.engines.claude._sdk_hooks import _build_post_tool_hook
-        from core.tooling.policy import action_gate
-
-        monkeypatch.setattr(action_gate, "_search_action_rules", lambda *args, **kwargs: [])
-        hook = _build_post_tool_hook(anima_dir)
-
-        result = await hook(
-            {"hook_event_name": "PostToolUse", "tool_name": "mcp__aw__send_message", "tool_input": {"content": "hi"}},
-            "t1",
-            {"signal": None},
-        )
-        assert result == {}
+    """Ordinary tools do not inject context. Writes still update metadata."""
 
     @pytest.mark.asyncio
     async def test_non_action_tool_returns_empty(self, anima_dir):
@@ -76,24 +25,6 @@ class TestPostToolUseActionAttachment:
         hook = _build_post_tool_hook(anima_dir)
         result = await hook(
             {"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_input": {"file_path": "/tmp/x"}},
-            "t1",
-            {"signal": None},
-        )
-        assert result == {}
-
-    @pytest.mark.asyncio
-    async def test_search_error_fails_open_to_empty(self, anima_dir, monkeypatch):
-        from core.execution.engines.claude._sdk_hooks import _build_post_tool_hook
-        from core.tooling.policy import action_gate
-
-        def raise_search(*args, **kwargs):
-            raise RuntimeError("boom")
-
-        monkeypatch.setattr(action_gate, "_search_action_rules", raise_search)
-        hook = _build_post_tool_hook(anima_dir)
-
-        result = await hook(
-            {"hook_event_name": "PostToolUse", "tool_name": "mcp__aw__send_message", "tool_input": {"content": "hi"}},
             "t1",
             {"signal": None},
         )

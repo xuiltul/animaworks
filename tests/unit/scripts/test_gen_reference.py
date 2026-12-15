@@ -43,9 +43,10 @@ def test_api_extraction_includes_setup_websocket_and_auth_classes():
     assert "/api/setup/environment" in body
     assert "| WS | `/ws` |" in body
     assert gen_reference._auth_classification("POST", "/api/auth/login") == "不要（除外一覧）"
-    assert gen_reference._auth_classification("POST", "/api/internal/embed") == "内部"
-    assert "/api/internal/vector/query" in body
-    assert "| POST | `/api/internal/vector/query` | 内部 |" in body
+    assert gen_reference._auth_classification("POST", "/api/internal/anima/create") == "内部"
+    assert "/api/internal/vector/query" not in body
+    assert "/api/internal/embed" not in body
+    assert "| POST | `/api/internal/anima/create` | 内部 |" in body
 
 
 def test_config_omits_retired_priming_profile_and_has_localized_sections():

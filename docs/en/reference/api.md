@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/api.md -->
-<!-- i18n: source-sha256=9705e0f357b841ace75c4ac597a60b41a3f94350b0b4f5d1739f4b69531e0ea6 generated=2026-12-14 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=c223aa65ce118d7ef27dfbf50cf8c5c717e6e3eff35696b21d4c49980c62404a generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
 
 # API Reference
 
@@ -176,7 +176,6 @@ Generated from FastAPI’s OpenAPI definitions, WebSocket, and handwritten route
 | GET | `/api/internal/company/boundary` | Internal | Resolve company membership on the host for sandboxed handlers. | `server/routes/internal.py:internal_company_boundary` |
 | POST | `/api/internal/company/split` | Internal | Run a CLI company split on root when it mutates status/settings. | `server/routes/internal.py:internal_company_split` |
 | POST | `/api/internal/delegate-task` | Internal | Persist a delegated task outside sandbox EROFS constraints. | `server/routes/internal.py:internal_delegate_task` |
-| POST | `/api/internal/embed` | Internal | Centralized embedding inference for child processes. | `server/routes/internal.py:internal_embed` |
 | POST | `/api/internal/interaction/create` | Internal | — | `server/routes/internal.py:internal_interaction_create` |
 | POST | `/api/internal/interaction/message-ts` | Internal | — | `server/routes/internal.py:internal_interaction_message_ts` |
 | POST | `/api/internal/message-sent` | Internal | Notify the server that a message was sent via CLI. | `server/routes/internal.py:internal_message_sent` |
@@ -184,24 +183,12 @@ Generated from FastAPI’s OpenAPI definitions, WebSocket, and handwritten route
 | POST | `/api/internal/notify-web` | Internal | Push a call_human notification into connected Web UI clients. | `server/routes/internal.py:internal_notify_web` |
 | POST | `/api/internal/phone/alert` | Internal | Start an urgent phone alert for the configured Anima. | `server/routes/internal.py:internal_phone_alert` |
 | POST | `/api/internal/post-channel` | Internal | Post to a shared channel through the centralized Board writer. | `server/routes/internal.py:internal_post_channel` |
-| POST | `/api/internal/rerank` | Internal | Centralized cross-encoder reranking for child processes. | `server/routes/internal.py:internal_rerank` |
 | POST | `/api/internal/send-message` | Internal | Persist a DM outside sandbox EROFS constraints. | `server/routes/internal.py:internal_send_message` |
 | POST | `/api/internal/settings/anima-icon-template` | Internal | Persist icon-template defaults on behalf of an authenticated worker. | `server/routes/internal.py:internal_persist_anima_icon_template` |
 | POST | `/api/internal/submit-tasks` | Internal | Publish a complete batch on the host; no sandbox DB grant is needed. | `server/routes/internal.py:internal_submit_tasks` |
 | POST | `/api/internal/task-board-action` | Internal | Run a lease-guarded task board write for a sandboxed anima CLI. | `server/routes/internal.py:internal_task_board_action` |
 | GET | `/api/internal/tasks` | Internal | Read a task snapshot for workers without direct database access. | `server/routes/internal.py:internal_tasks` |
 | POST | `/api/internal/update-task` | Internal | Persist a task update outside sandbox EROFS constraints. | `server/routes/internal.py:internal_update_task` |
-| POST | `/api/internal/vector/count` | Internal | — | `server/routes/internal.py:vector_count` |
-| POST | `/api/internal/vector/create-collection` | Internal | — | `server/routes/internal.py:vector_create_collection` |
-| POST | `/api/internal/vector/delete-collection` | Internal | — | `server/routes/internal.py:vector_delete_collection` |
-| POST | `/api/internal/vector/delete-documents` | Internal | — | `server/routes/internal.py:vector_delete_documents` |
-| POST | `/api/internal/vector/get-all` | Internal | — | `server/routes/internal.py:vector_get_all` |
-| POST | `/api/internal/vector/get-by-ids` | Internal | — | `server/routes/internal.py:vector_get_by_ids` |
-| POST | `/api/internal/vector/get-by-metadata` | Internal | — | `server/routes/internal.py:vector_get_by_metadata` |
-| POST | `/api/internal/vector/list-collections` | Internal | — | `server/routes/internal.py:vector_list_collections` |
-| POST | `/api/internal/vector/query` | Internal | Run vector search for internal services. | `server/routes/internal.py:vector_query` |
-| POST | `/api/internal/vector/update-metadata` | Internal | — | `server/routes/internal.py:vector_update_metadata` |
-| POST | `/api/internal/vector/upsert` | Internal | — | `server/routes/internal.py:vector_upsert` |
 | POST | `/api/internal/voice/meeting-board` | Internal | Put Markdown on the board the calling Anima's meeting sees through screen sharing ("" takes it down). | `server/routes/internal.py:internal_meeting_board` |
 | POST | `/api/internal/voice/meeting-chat` | Internal | Write in the chat of the meeting the calling Anima attends (through its meeting bridge page). | `server/routes/internal.py:internal_meeting_chat` |
 | POST | `/api/internal/voice/meeting-leave` | Internal | Leave the meeting the calling Anima attends, once its voice has finished (through its bridge page). | `server/routes/internal.py:internal_meeting_leave` |

@@ -164,12 +164,7 @@ def is_full_tool_trigger(trigger: str | None) -> bool:
     normalized = (trigger or "").strip()
     if not normalized:
         return True
-    return (
-        normalized == "heartbeat"
-        or normalized.startswith("heartbeat:")
-        or normalized == "consolidation"
-        or normalized.startswith("consolidation:")
-    )
+    return normalized == "consolidation" or normalized.startswith("consolidation:")
 
 
 def is_consolidation_trigger(trigger: str | None) -> bool:

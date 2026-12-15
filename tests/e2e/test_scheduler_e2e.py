@@ -189,20 +189,11 @@ class TestProcessSupervisorSystemCronE2E:
 
         assert sup.is_scheduler_running() is True
         jobs = sup.scheduler.get_jobs()
-        # Root-owned activity schedule polling was added in 72e47cf4.
-        # daily + weekly + indexing + activity schedule + activity log + housekeeping + workspace sweep
-        # + weekly initiative evaluation
-        assert len(jobs) == 8
+        assert sup.scheduler.get_job("system_activity_schedule") is not None
         assert sup.scheduler.get_job("system_initiative_evaluation") is not None
-
-        # Check job details
-        daily = sup.scheduler.get_job("system_daily_consolidation")
-        assert daily is not None
-        assert "Daily" in daily.name
-
-        weekly = sup.scheduler.get_job("system_weekly_integration")
-        assert weekly is not None
-        assert "Weekly" in weekly.name
+        assert sup.scheduler.get_job("system_daily_consolidation") is None
+        assert sup.scheduler.get_job("system_weekly_integration") is None
+        assert "claude_auto_update" not in {job.id for job in jobs}
 
         housekeeping = sup.scheduler.get_job("system_housekeeping")
         assert housekeeping is not None
@@ -213,8 +204,7 @@ class TestProcessSupervisorSystemCronE2E:
         assert "Workspace Sweep" in workspace_sweep.name
 
         indexing = sup.scheduler.get_job("system_daily_indexing")
-        assert indexing is not None
-        assert "Indexing" in indexing.name
+        assert indexing is None
 
         activity_schedule = sup.scheduler.get_job("system_activity_schedule")
         assert activity_schedule is not None

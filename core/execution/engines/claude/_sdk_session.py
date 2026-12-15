@@ -498,7 +498,7 @@ def _cleanup_tool_outputs(anima_dir: Path) -> None:
         logger.debug("Cleaned up tool output directory: %s", tool_output_dir)
 
 
-# ── Idle compaction ───────────────────────────────────────────
+# ── Session compaction ───────────────────────────────────────────
 
 
 async def compact_sdk_session(
@@ -522,7 +522,7 @@ async def compact_sdk_session(
         return False
 
     logger.info(
-        "Starting idle compaction (session=%s, type=%s, thread=%s)",
+        "Starting manual compaction (session=%s, type=%s, thread=%s)",
         session_id,
         session_type,
         thread_id,
@@ -549,7 +549,7 @@ async def compact_sdk_session(
                     if hasattr(message, "session_id") and message.session_id:
                         await _save_session_id_async(anima_dir, message.session_id, session_type, thread_id)
                         logger.info(
-                            "Idle compaction completed (session=%s, type=%s, thread=%s)",
+                            "Session compaction completed (session=%s, type=%s, thread=%s)",
                             message.session_id,
                             session_type,
                             thread_id,
@@ -558,7 +558,7 @@ async def compact_sdk_session(
 
         if not found_session_id:
             logger.warning(
-                "Idle compaction did not receive session_id for %s/%s/%s",
+                "Session compaction did not receive session_id for %s/%s/%s",
                 anima_dir.name,
                 session_type,
                 thread_id,
@@ -569,7 +569,7 @@ async def compact_sdk_session(
         return False
     except TimeoutError:
         logger.warning(
-            "Idle compaction timed out for %s/%s/%s; session preserved for next resume",
+            "Session compaction timed out for %s/%s/%s; session preserved for next resume",
             anima_dir.name,
             session_type,
             thread_id,
@@ -577,7 +577,7 @@ async def compact_sdk_session(
         return False
     except Exception:
         logger.error(
-            "Idle compaction failed for %s/%s/%s; session preserved for next resume",
+            "Session compaction failed for %s/%s/%s; session preserved for next resume",
             anima_dir.name,
             session_type,
             thread_id,
