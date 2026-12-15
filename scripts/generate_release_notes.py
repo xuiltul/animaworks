@@ -19,6 +19,7 @@ Usage:
     # プレビュー（stdout のみ、ファイル書き出しなし）
     python scripts/generate_release_notes.py --version 0.5.2 --dry-run
 """
+
 from __future__ import annotations
 
 import argparse
@@ -38,6 +39,7 @@ LLM_MODEL = "composer-2"
 
 # ── Stage 1: Mechanical extraction ──────────────────────
 
+
 def find_work_logs(since: str | None = None) -> list[Path]:
     """Find work log files, optionally filtering by date."""
     logs = sorted(RECORDS_DIR.glob("*_work-log.md"))
@@ -55,7 +57,9 @@ def get_tag_date(tag: str) -> str | None:
     try:
         result = subprocess.run(
             ["git", "-C", str(ROOT), "log", "-1", "--format=%aI", tag],
-            capture_output=True, text=True, check=True,
+            capture_output=True,
+            text=True,
+            check=True,
         )
         return result.stdout.strip()[:10]
     except subprocess.CalledProcessError:
@@ -115,7 +119,7 @@ PROMPT_EN = """\
 You are a release notes writer for an open-source project called {repo_name}.
 
 {repo_name} is a framework that treats AI agents as autonomous digital personas (called "Anima"). \
-Each Anima has its own identity, memory (RAG-based), and decision-making, running autonomously via \
+Each Anima has its own identity, memory (file-based), and decision-making, running autonomously via \
 heartbeat cycles and cron schedules.
 
 Below are daily development work log summaries covering the changes in this release (v{version}).
@@ -160,7 +164,7 @@ PROMPT_JA = """\
 あなたはオープンソースプロジェクト「{repo_name}」のリリースノートライターです。
 
 {repo_name}はAIエージェントを自律的なデジタルペルソナ（"Anima"）として扱うフレームワークです。\
-各Animaは固有のアイデンティティ・RAGベースの記憶・判断基準を持ち、ハートビートやcronで自律行動します。
+各Animaは固有のアイデンティティ・ファイルベースの記憶・判断基準を持ち、ハートビートやcronで自律行動します。
 
 以下はこのリリース（v{version}）に含まれる日次開発作業ログの要約です。
 
@@ -227,10 +231,14 @@ def _call_llm(prompt: str, label: str) -> str:
 def generate_release_notes(stage1_text: str, version: str) -> str:
     """Generate EN + JA release notes in parallel, return combined markdown."""
     prompt_en = PROMPT_EN.format(
-        repo_name=REPO_NAME, version=version, stage1_text=stage1_text,
+        repo_name=REPO_NAME,
+        version=version,
+        stage1_text=stage1_text,
     )
     prompt_ja = PROMPT_JA.format(
-        repo_name=REPO_NAME, version=version, stage1_text=stage1_text,
+        repo_name=REPO_NAME,
+        version=version,
+        stage1_text=stage1_text,
     )
 
     print("Stage 2: Generating EN + JA release notes in parallel...")
@@ -257,6 +265,7 @@ def generate_release_notes(stage1_text: str, version: str) -> str:
 
 
 # ── Main ────────────────────────────────────────────────
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(

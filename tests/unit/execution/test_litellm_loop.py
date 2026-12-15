@@ -69,7 +69,6 @@ def memory(anima_dir: Path) -> MagicMock:
 
     m = MagicMock(spec=MemoryManager)
     m.read_permissions.return_value = ""
-    m.search_memory_text.return_value = []
     m.anima_dir = anima_dir
     return m
 
@@ -225,7 +224,7 @@ class TestExecuteSimple:
 
 class TestExecuteWithTools:
     async def test_processes_tool_calls(self, executor):
-        tc = make_tool_call("search_memory", {"query": "test"})
+        tc = make_tool_call("Grep", {"query": "test"})
         resp_with_tool = make_litellm_response(content="", tool_calls=[tc])
         resp_final = make_litellm_response(content="Final answer", tool_calls=None)
 
@@ -236,7 +235,7 @@ class TestExecuteWithTools:
         assert "Final answer" in result.text
 
     async def test_invalid_json_args_handled(self, executor):
-        tc = make_tool_call("search_memory", {"query": "test"})
+        tc = make_tool_call("Grep", {"query": "test"})
         tc.function.arguments = "not valid json {"
         resp_with_tool = make_litellm_response(content="", tool_calls=[tc])
         resp_final = make_litellm_response(content="Done", tool_calls=None)
@@ -250,7 +249,7 @@ class TestExecuteWithTools:
         responses = [
             make_litellm_response(
                 content="",
-                tool_calls=[make_tool_call("search_memory", {"query": f"query-{index}"})],
+                tool_calls=[make_tool_call("Grep", {"query": f"query-{index}"})],
             )
             for index in range(201)
         ]
@@ -267,7 +266,7 @@ class TestExecuteWithTools:
 
     async def test_processes_text_tool_call_with_preamble(self, executor):
         resp_with_text_tool = make_litellm_response(
-            content=('了解しました。以下の方法で回答します。\n\n{"name":"search_memory","arguments":{"query":"test"}}'),
+            content=('了解しました。以下の方法で回答します。\n\n{"name":"Grep","arguments":{"query":"test"}}'),
             tool_calls=None,
         )
         resp_final = make_litellm_response(content="Final answer", tool_calls=None)
@@ -345,7 +344,7 @@ class TestPartitionToolCalls:
         from core.execution.engines.litellm._litellm_tools import _partition_tool_calls
 
         tc1 = make_tool_call("read_file", {"path": "/a"}, "call_1")
-        tc2 = make_tool_call("search_memory", {"query": "x"}, "call_2")
+        tc2 = make_tool_call("Grep", {"query": "x"}, "call_2")
         parallel, serial = _partition_tool_calls([tc1, tc2])
         assert len(parallel) == 2
         assert serial == []
@@ -375,7 +374,7 @@ class TestPartitionToolCalls:
 
 class TestExecuteWithInvalidJson:
     async def test_invalid_json_returns_structured_error(self, executor):
-        tc = make_tool_call("search_memory", {"query": "test"})
+        tc = make_tool_call("Grep", {"query": "test"})
         tc.function.arguments = "not valid json {"
         resp_with_tool = make_litellm_response(content="", tool_calls=[tc])
         resp_final = make_litellm_response(content="Done", tool_calls=None)

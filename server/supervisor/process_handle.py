@@ -90,7 +90,6 @@ class ProcessHandle:
         animas_dir: Path,
         shared_dir: Path,
         log_dir: Path | None = None,
-        child_env_urls: dict[str, str] | None = None,
         internal_auth_env: dict[str, str] | None = None,
         startup_ready_timeout: float = 120.0,
     ):
@@ -99,7 +98,6 @@ class ProcessHandle:
         self.animas_dir = animas_dir
         self.shared_dir = shared_dir
         self.log_dir = log_dir
-        self._child_env_urls = child_env_urls or {}
         self._internal_auth_env = internal_auth_env or {}
         self.startup_ready_timeout = startup_ready_timeout
 
@@ -166,7 +164,6 @@ class ProcessHandle:
             )
 
             child_env = os.environ.copy()
-            child_env.update(self._child_env_urls)
             child_env.update(self._internal_auth_env)  # overrides any parent-inherited value
             child_env["ANIMAWORKS_EXPECT_STARTUP_ACK"] = "1"
 
@@ -188,8 +185,6 @@ class ProcessHandle:
             self.ipc_client = IPCClient(self.socket_path)
             await self.ipc_client.connect(timeout=5.0)
 
-            # Wait for Anima to finish initialization (RAG model loading
-            # etc.) by polling the ping endpoint until status is "ok"
             await self._wait_for_ready(timeout=self.startup_ready_timeout)
             await self._send_startup_ack()
 
@@ -249,7 +244,7 @@ class ProcessHandle:
         """Wait for the Anima to finish initialization.
 
         The child process creates the IPC socket immediately, then loads
-        the heavy DigitalAnima (RAG models, etc.).  This method polls
+        the heavy DigitalAnima.  This method polls
         the ``ping`` endpoint until the response reports ``status: "ok"``.
         """
         loop = asyncio.get_running_loop()
@@ -495,7 +490,7 @@ class ProcessHandle:
         """Wait for an in-flight interactive stream to finish before stopping.
 
         Protects a user-facing chat response from being cut off mid-generation
-        by a graceful stop (rolling restart, RAG repair, reconcile). Bounded by
+        by a graceful stop (rolling restart, reconcile). Bounded by
         ``timeout``; if the stream does not finish in time (e.g. a genuinely
         stuck turn) the stop proceeds anyway. Hang recovery uses ``kill()``
         directly and never reaches this path.
@@ -572,7 +567,7 @@ class ProcessHandle:
             timeout: Total timeout in seconds for graceful shutdown
             drain_streams: When True (default), wait for an in-flight
                 user-facing chat stream to finish before stopping so a rolling
-                restart / RAG repair / reconcile does not cut a response off
+                restart / reconcile does not cut a response off
                 mid-generation. Hang recovery uses ``kill()`` directly and
                 never reaches this path.
             drain_background: When True (default), wait for TaskExec background

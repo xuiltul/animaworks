@@ -1066,15 +1066,6 @@ def cmd_anima_rename(args: argparse.Namespace) -> None:
         if status_updated:
             print(f"  Updated status.json for {status_updated} anima(s) with supervisor reference")
 
-        # ── RAG: cleanup old collections ──
-        repair_queued = _cleanup_rag_collections(new_dir, old_name)
-        if repair_queued:
-            from core.i18n import t
-
-            print(f"  {t('rag.cli_rename_repair_queued')}")
-        else:
-            print("  Cleared RAG index (will re-index on next startup)")
-
     except OSError as e:
         if rollback_needed and new_dir.exists() and not old_dir.exists():
             try:
@@ -1086,13 +1077,6 @@ def cmd_anima_rename(args: argparse.Namespace) -> None:
         sys.exit(1)
 
     print(f"Anima renamed successfully: {old_name} → {new_name}")
-
-
-def _cleanup_rag_collections(anima_dir: Path, old_name: str) -> bool:
-    """Backward-compatible wrapper for the shared root/CLI helper."""
-    from core.anima.admin import cleanup_rag_collections
-
-    return cleanup_rag_collections(anima_dir, old_name, source="cli")
 
 
 def cmd_anima_list(args: argparse.Namespace) -> None:

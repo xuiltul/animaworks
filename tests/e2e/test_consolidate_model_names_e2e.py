@@ -15,7 +15,6 @@ and correctly fall back to ``get_consolidation_llm_kwargs()["model"]`` or
 Modified files under test:
   - core/memory/maintenance/consolidation.py
   - core/memory/contradiction.py
-  - core/memory/maintenance/forgetting.py
   - core/prompt/context.py
   - core/lifecycle.py
   - server/supervisor/manager.py
@@ -110,7 +109,6 @@ class TestNoHardcodedModelDefaults:
     MODIFIED_FILES = [
         "core/lifecycle.py",
         "core/memory/maintenance/consolidation.py",
-        "core/memory/maintenance/forgetting.py",
         "core/prompt/context.py",
         "server/supervisor/manager.py",
     ]

@@ -44,7 +44,7 @@ def test_bound_context_is_written_loaded_and_returned_by_api(tmp_path: Path) -> 
         )
     )
 
-    written = activity.log("tool_use", tool="search_memory")
+    written = activity.log("tool_use", tool="read_memory_file")
     loaded = activity.recent(days=1)
 
     assert written.ctx == "task:task-42"
@@ -79,7 +79,7 @@ def test_tool_handler_session_bind_propagates_context_to_activity_logger(tmp_pat
     )
 
     handler.bind_runtime_session(ctx)
-    handler._log_tool_activity("search_memory", {"query": "synthetic"})
+    handler._log_tool_activity("read_memory_file", {"query": "synthetic"})
 
     entry = ActivityLogger(tmp_path / "alice").recent(days=1)[0]
     assert entry.type == "tool_use"
@@ -90,7 +90,7 @@ def test_context_is_preserved_in_grouped_and_semantic_views() -> None:
     entry = ActivityEntry(
         ts="2026-07-13T10:00:00+09:00",
         type="tool_use",
-        tool="search_memory",
+        tool="read_memory_file",
         ctx="task:parallel-1",
     )
     entry._anima_name = "alice"

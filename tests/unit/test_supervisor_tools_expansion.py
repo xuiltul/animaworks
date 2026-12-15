@@ -350,7 +350,7 @@ class TestCheckPermissions:
         result = handler.handle("check_permissions", {})
         parsed = json.loads(result)
         assert "internal_tools" in parsed
-        assert "search_memory" in parsed["internal_tools"]
+        assert "read_memory_file" in parsed["internal_tools"]
         assert "check_permissions" in parsed["internal_tools"]
 
     def test_returns_file_access(self, tmp_path):

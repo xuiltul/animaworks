@@ -254,7 +254,6 @@ class TestManagerEpisodeFsync:
 
     def test_append_episode_calls_fsync(self, memory_manager):
         """append_episode() should call os.fsync after writing."""
-        memory_manager._rag.index_file = MagicMock()
         with patch("core.memory.manager.os.fsync") as mock_fsync:
             memory_manager.append_episode("## 10:00 — Test Episode\n\nSome content.")
 

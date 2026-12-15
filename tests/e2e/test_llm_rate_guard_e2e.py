@@ -64,7 +64,6 @@ def _make_executor(anima_dir: Path):
 
     memory = MagicMock(spec=MemoryManager)
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     memory.anima_dir = anima_dir
 
     model_config = ModelConfig(

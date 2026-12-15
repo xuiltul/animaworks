@@ -12,7 +12,6 @@ and bugfix: pending procedures persistence + streaming retry BuildResult extract
 """
 
 from pathlib import Path
-from unittest.mock import patch
 
 from core.memory.conversation.memory import (
     _ERROR_PATTERN,
@@ -158,16 +157,13 @@ class TestDoubleCountPrevention:
             )
 
             handler = ToolHandler(anima_dir, memory)
-            # This test checks persisted session metadata, not RAG access
-            # tracking. Do not load an embedding model from a unit test.
-            with patch.object(handler, "_record_memory_file_used"):
-                handler.handle(
-                    "report_procedure_outcome",
-                    {
-                        "path": "procedures/deploy.md",
-                        "success": True,
-                    },
-                )
+            handler.handle(
+                "report_procedure_outcome",
+                {
+                    "path": "procedures/deploy.md",
+                    "success": True,
+                },
+            )
 
             meta = memory.read_procedure_metadata(
                 anima_dir / "procedures" / "deploy.md",

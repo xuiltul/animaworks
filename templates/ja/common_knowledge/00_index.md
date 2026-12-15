@@ -95,7 +95,7 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 |---------|--------|
 | AnimaWorksで何ができるか知りたい | `reference/usecases/usecase-overview.md` |
 
-**上記に該当しない場合** → `search_memory(query="キーワード", scope="common_knowledge")` で検索する
+**上記に該当しない場合** → `Grep(pattern="キーワード", path="common_knowledge/")` で検索する
 
 ---
 
@@ -137,11 +137,11 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 | IDENTITY.md, SOUL.md, AGENTS.md, 人格, プロフィール, 行動指針, 不変, 可変 | `reference/anatomy/anima-anatomy.md` |
 | permissions.json, bootstrap, HEARTBEAT.md, cron.md | `reference/anatomy/anima-anatomy.md` |
 | 記憶, memory, episodes, knowledge, procedures | `reference/anatomy/memory-system.md` |
-| Priming, RAG, Consolidation, Forgetting, 忘却 | `reference/anatomy/memory-system.md` |
+| Priming, Consolidation | `reference/anatomy/memory-system.md` |
 | consolidation, 2-phase, multipass, エラートレース | `reference/anatomy/memory-system.md` |
-| search_memory, write_memory_file, 記憶検索 | `reference/anatomy/memory-system.md` |
-| skills, スキル検索, common_skills, search_memory scope="skills" | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
-| activity_log, BM25, RRF, 直近のログ検索 | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
+| Grep, write_memory_file, 記憶検索 | `reference/anatomy/memory-system.md` |
+| skills, スキル検索, common_skills, skills/ | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
+| activity_log, 直近のログ検索 | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
 | プロンプトインジェクション, trust, untrusted, 境界タグ | `security/prompt-injection-awareness.md` |
 | エラー, 問題, 動かない, 権限, ブロックコマンド | `reference/troubleshooting/common-issues.md` |
 | フローチャート, 判断, 迷い, 緊急, セキュリティ | `reference/troubleshooting/escalation-flowchart.md` |
@@ -155,7 +155,7 @@ Heartbeat / Cron / チーム設計 / 記憶 / コスト最適化の要点が1枚
 
 ```
 # キーワードで検索
-search_memory(query="メッセージ 送信", scope="common_knowledge")
+Grep(pattern="メッセージ|送信", path="common_knowledge/")
 
 # パスを直接指定
 read_memory_file(path="reference/communication/messaging-guide.md")

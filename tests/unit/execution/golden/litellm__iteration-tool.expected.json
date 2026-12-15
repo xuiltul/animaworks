@@ -6,7 +6,7 @@
   "events": [
     {
       "type": "tool_start",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "tool_id": "call_tool_1"
     },
     {
@@ -19,18 +19,18 @@
     {
       "type": "tool_detail",
       "tool_id": "call_tool_1",
-      "tool_name": "search_memory",
-      "detail": "golden tool scenario"
+      "tool_name": "Grep",
+      "detail": "golden tool scenario in ."
     },
     {
       "type": "tool_end",
       "tool_id": "call_tool_1",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "record": {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "call_tool_1",
-        "input_summary": "{'query': 'golden tool scenario'}",
-        "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'golden tool scenario'\n</tool_result>",
+        "input_summary": "{'pattern': 'golden tool scenario'}",
+        "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'golden tool scenario'\n</tool_result>",
         "is_error": false
       }
     },
@@ -51,10 +51,10 @@
       "result_message": null,
       "tool_call_records": [
         {
-          "tool_name": "search_memory",
+          "tool_name": "Grep",
           "tool_id": "call_tool_1",
-          "input_summary": "{'query': 'golden tool scenario'}",
-          "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'golden tool scenario'\n</tool_result>",
+          "input_summary": "{'pattern': 'golden tool scenario'}",
+          "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'golden tool scenario'\n</tool_result>",
           "is_error": false
         }
       ],
@@ -73,21 +73,21 @@
   "activity": [
     {
       "type": "tool_use",
-      "summary": "{'query': 'golden tool scenario'}",
-      "tool": "search_memory",
+      "summary": "{'pattern': 'golden tool scenario'}",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_tool_1"
       }
     },
     {
       "type": "tool_result",
-      "content": "No results for 'golden tool scenario'",
-      "tool": "search_memory",
+      "content": "No matches for pattern 'golden tool scenario'",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_tool_1",
         "result_status": "ok",
         "is_error": false,
-        "result_bytes": 37
+        "result_bytes": 45
       }
     }
   ]

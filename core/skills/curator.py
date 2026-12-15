@@ -15,7 +15,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from core.platform.atomic_io import atomic_write_json
 from core.skills.models import (
     SkillCuratorEvent,
     SkillCuratorEventType,
@@ -280,8 +279,6 @@ class SkillCurator:
             proposal_path=proposal_path,
         )
         self.append_event(event)
-        self._invalidate_rag_cache(skill_name)
-        self._purge_personal_skill_vectors(skill_name)
         return event
 
     def propose_state_change(
@@ -293,7 +290,7 @@ class SkillCurator:
         actor: str = "curator",
         absorbed_into: str | None = None,
     ) -> SkillCuratorEvent:
-        """Record a reviewable proposal without changing access or vector data."""
+        """Record a reviewable proposal without changing access."""
         state = SkillLifecycleState(to_state)
         event = SkillCuratorEvent(
             ts=now_iso(),
@@ -488,38 +485,6 @@ class SkillCurator:
         if proposal is None:
             return None
         return str(proposal.relative_to(self.anima_dir))
-
-    def _invalidate_rag_cache(self, skill_name: str) -> None:
-        meta_path = self.anima_dir / "index_meta.json"
-        if not meta_path.exists():
-            return
-        try:
-            data = json.loads(meta_path.read_text(encoding="utf-8"))
-            for key in (f"skills/{skill_name}/SKILL.md", f"skills/quarantine/{skill_name}/SKILL.md"):
-                data.pop(key, None)
-            atomic_write_json(meta_path, data, indent=2, ensure_ascii=False, trailing_newline=False)
-        except Exception:
-            logger.debug("Failed to invalidate skill index metadata for %s", skill_name, exc_info=True)
-
-    def _purge_personal_skill_vectors(self, skill_name: str) -> None:
-        """Best-effort deletion of already indexed personal skill chunks."""
-        try:
-            from core.memory.rag.vector_registry import get_vector_store
-
-            vector_store = get_vector_store(self.anima_dir.name)
-            if vector_store is None:
-                return
-            collection = f"{self.anima_dir.name}_skills"
-            for source_file in (
-                f"skills/{skill_name}/SKILL.md",
-                f"skills/quarantine/{skill_name}/SKILL.md",
-            ):
-                results = vector_store.get_by_metadata(collection, {"source_file": source_file}, limit=10_000)
-                ids = [result.document.id for result in results]
-                if ids:
-                    vector_store.delete_documents(collection, ids)
-        except Exception:
-            logger.debug("Failed to purge skill vectors for %s", skill_name, exc_info=True)
 
 
 def _parse_time(value: str | None) -> datetime | None:

@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: fb1e1ffcdf58d784a7330b657619e577995e39c036864a98798adc431fba74dd -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: 1903943244f5710c0dbfdd77900b4478fae95babbd419d33a129c329a23958a9 -->
 
 # 設定リファレンス
 
@@ -113,7 +113,6 @@
 |---|---|---|---|
 | `consolidation` | `ConsolidationConfig` | `{ConsolidationConfig}` | 記憶統合の動作とスケジュール。 |
 | `consolidation.daily_enabled` | `bool` | `true` | — |
-| `consolidation.synaptic_downscaling_enabled` | `bool` | `true` | — |
 | `consolidation.curator_auto_apply_enabled` | `bool` | `false` | — |
 | `consolidation.daily_time` | `str` | `"02:00"` | Format: HH:MM |
 | `consolidation.min_episodes_threshold` | `int` | `1` | — |
@@ -131,9 +130,6 @@
 | `consolidation.max_concurrent_animas` | `int` | `3` | Maximum number of Anima daily/weekly consolidations to run concurrently. |
 | `consolidation.weekly_enabled` | `bool` | `false` | — |
 | `consolidation.weekly_time` | `str` | `"sun:03:00"` | Format: day:HH:MM |
-| `consolidation.indexing_enabled` | `bool` | `true` | Daily RAG indexing toggle |
-| `consolidation.indexing_time` | `str` | `"04:00"` | Format: HH:MM |
-| `consolidation.post_processing_cooldown_seconds` | `int` | `30` | — |
 | `consolidation.inactivity_skip_enabled` | `bool` | `true` | — |
 | `consolidation.inactivity_days` | `int` | `7` | — |
 | `consolidation.episode_summary_input_profile` | `Literal['full', 'compact']` | `"compact"` | — |
@@ -194,58 +190,6 @@
 | `background_review.max_input_bytes` | `int` | `61440` | — |
 | `background_review.max_writes` | `int` | `3` | — |
 | `background_review.peer_profile_max_chars` | `int` | `1500` | — |
-
-### `rag`
-
-| キー | 型 | 既定値 | 説明 |
-|---|---|---|---|
-| `rag` | `RAGConfig` | `{RAGConfig}` | 検索拡張生成と記憶検索の設定。 |
-| `rag.enabled` | `bool` | `true` | — |
-| `rag.embedding_model` | `str` | `"intfloat/multilingual-e5-small"` | — |
-| `rag.embedding_e5_prefix_enabled` | `bool` | `false` | When enabled, prefix query embeddings with embedding_query_prefix and indexed document embeddings with embedding_document_prefix. This is intended for E5-family ablations and requires re-indexing for document-prefix changes to take effect. |
-| `rag.embedding_query_prefix` | `str` | `"query: "` | — |
-| `rag.embedding_document_prefix` | `str` | `"passage: "` | — |
-| `rag.embedding_max_seq_length` | `int` | `2048` | Cap on the embedding model's max sequence length (tokens). Long-context models like ruri-v3 default to 8192, which blows up GPU activation memory during bulk encode. 0 = use model default. |
-| `rag.use_gpu` | `bool` | `false` | — |
-| `rag.chroma_native_threads` | `int` | `4` | Upper limit on each of chroma's tokio and rayon thread pools, which otherwise take one thread per CPU in every process that opens a vector store. Takes effect when the process starts. 0 = chroma default. |
-| `rag.min_retrieval_score` | `float` | `0.3` | — |
-| `rag.skill_match_min_score` | `float` | `0.75` | — |
-| `rag.repair_enabled` | `bool` | `true` | — |
-| `rag.repair_error_threshold` | `int` | `2` | — |
-| `rag.repair_window_minutes` | `int` | `5` | — |
-| `rag.repair_cooldown_minutes` | `int` | `60` | — |
-| `rag.repair_max_consecutive_failures` | `int` | `2` | — |
-| `rag.repair_timeout_seconds` | `int` | `1800` | — |
-| `rag.repair_poll_interval_seconds` | `int` | `5` | — |
-| `rag.repair_max_concurrent` | `int` | `1` | — |
-| `rag.upsert_quarantine_failure_threshold` | `int` | `3` | — |
-| `rag.shared_check_ttl_seconds` | `float` | `30.0` | — |
-| `rag.shared_check_backoff_initial_seconds` | `float` | `5.0` | — |
-| `rag.shared_check_backoff_max_seconds` | `float` | `300.0` | — |
-| `rag.rerank_enabled` | `bool` | `true` | — |
-| `rag.rerank_candidate_pool` | `int` | `50` | — |
-| `rag.cross_encoder_model` | `str` | `"cross-encoder/ms-marco-MiniLM-L-12-v2"` | — |
-| `rag.confidence_threshold` | `float` | `0.35` | — |
-| `rag.rrf_confidence_threshold` | `float` | `0.02` | — |
-
-### `gpu`
-
-| キー | 型 | 既定値 | 説明 |
-|---|---|---|---|
-| `gpu` | `GPUConfig` | `{GPUConfig}` | GPU 利用とデバイス選択の設定。 |
-| `gpu.embedding_device` | `Literal['auto', 'cuda', 'mps', 'cpu']` | `"auto"` | — |
-| `gpu.reranker_device` | `Literal['auto', 'cuda', 'mps', 'cpu']` | `"cpu"` | — |
-| `gpu.embedding_batch_size` | `int` | `32` | — |
-| `gpu.embedding_bulk_yield_batches` | `int` | `5` | Maximum consecutive embedding batches bulk work may yield to waiting interactive work. |
-| `gpu.torch_num_threads` | `int` | `4` | torch intra-op CPU threads for embedding and reranking. 0 = torch default (one per core). |
-| `gpu.torch_num_interop_threads` | `int` | `1` | torch inter-op CPU threads for embedding and reranking. 0 = torch default (one per core). |
-
-### `memory`
-
-| キー | 型 | 既定値 | 説明 |
-|---|---|---|---|
-| `memory` | `MemoryConfig` | `{MemoryConfig}` | 記憶保存・検索の共通設定。 |
-| `memory.action_rules_enabled` | `bool` | `false` | Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results. |
 
 ### `skills`
 
@@ -644,7 +588,6 @@
 | `housekeeping.facts_lock_stale_hours` | `int` | `24` | — |
 | `housekeeping.curator_report_retention_days` | `int` | `30` | — |
 | `housekeeping.task_results_retention_days` | `int` | `7` | — |
-| `housekeeping.corrupt_vectordb_keep_generations` | `int` | `2` | — |
 | `housekeeping.tmp_retention_days` | `int` | `14` | — |
 | `housekeeping.backup_retention_days` | `int` | `90` | — |
 | `housekeeping.codex_log_max_size_mb` | `int` | `200` | — |

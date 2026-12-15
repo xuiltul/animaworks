@@ -10,13 +10,11 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +23,6 @@ from core.paths import get_data_dir
 from core.time_utils import now_local, today_local
 
 logger = logging.getLogger("animaworks.cleanup_runtime")
-_CORRUPT_VECTORDB_RE = re.compile(r"^(?:vectordb-corrupt|corrupt-vectordb)[-_](?P<stamp>\d{8}[-_]?\d{6}|\d{14})")
 
 
 @dataclass(frozen=True)
@@ -67,8 +64,6 @@ class CleanupResult:
 
 def collect_cleanup_targets(
     data_dir: Path,
-    *,
-    corrupt_archive_age_days: int = 90,
 ) -> list[CleanupTarget]:
     """Collect explicit bloat residue targets without touching memory content."""
     root = data_dir.resolve()
@@ -79,23 +74,6 @@ def collect_cleanup_targets(
         for path in sorted(animas_dir.rglob("*.bloated.bak")):
             _add_target(targets, path, "bloated activity log backup")
 
-        cutoff = now_local() - timedelta(days=corrupt_archive_age_days)
-        for archive_dir in sorted(animas_dir.glob("*/archive")):
-            if not archive_dir.is_dir():
-                continue
-            for path in sorted(archive_dir.iterdir()):
-                if not path.is_dir():
-                    continue
-                if not (path.name.startswith("vectordb-corrupt-") or path.name.startswith("corrupt-vectordb-")):
-                    continue
-                archive_time = _corrupt_archive_datetime(path)
-                if archive_time is None:
-                    logger.warning("Skipping corrupt vectordb archive with unparsable timestamp: %s", path)
-                    continue
-                if archive_time >= cutoff:
-                    continue
-                _add_target(targets, path, f"corrupt vectordb archive older than {corrupt_archive_age_days}d")
-
     for path in sorted(root.glob("config.json.bak*")):
         _add_target(targets, path, "root config backup")
     for path in sorted(root.glob("*.jsonl")):
@@ -104,10 +82,6 @@ def collect_cleanup_targets(
         path = root / name
         if path.exists():
             _add_target(targets, path, "accidental root artifact")
-
-    root_vectordb = root / "vectordb"
-    if root_vectordb.exists():
-        _add_target(targets, root_vectordb, "abandoned root vectordb")
 
     deduped: dict[Path, CleanupTarget] = {}
     for target in targets:
@@ -120,11 +94,10 @@ def execute_cleanup(
     *,
     execute: bool = False,
     archive_name: str | None = None,
-    corrupt_archive_age_days: int = 90,
 ) -> CleanupResult:
     """Run dry-run or archive+delete cleanup for selected targets."""
     root = data_dir.resolve()
-    targets = collect_cleanup_targets(root, corrupt_archive_age_days=corrupt_archive_age_days)
+    targets = collect_cleanup_targets(root)
     estimated = sum(target.size_bytes for target in targets)
     if not execute or not targets:
         return CleanupResult(
@@ -222,17 +195,6 @@ def _remove_path(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
-def _corrupt_archive_datetime(path: Path) -> datetime | None:
-    match = _CORRUPT_VECTORDB_RE.match(path.name)
-    if not match:
-        return None
-    stamp = match.group("stamp").replace("_", "").replace("-", "")
-    try:
-        return datetime.strptime(stamp, "%Y%m%d%H%M%S").replace(tzinfo=now_local().tzinfo)
-    except ValueError:
-        return None
-
-
 def _path_has_open_files(path: Path) -> bool:
     """Return true when lsof can prove that *path* is open by a process."""
     lsof = shutil.which("lsof")
@@ -289,17 +251,15 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=get_data_dir(), help="Runtime data dir")
     parser.add_argument("--execute", action="store_true", help="Archive selected targets, then delete them")
     parser.add_argument("--archive-name", help="Archive subdirectory name under archive/")
-    parser.add_argument("--corrupt-archive-age-days", type=int, default=90)
     parser.add_argument("--json", action="store_true", dest="json_output", help="Output machine-readable JSON")
     args = parser.parse_args()
 
     data_dir = args.data_dir.expanduser().resolve()
-    targets = collect_cleanup_targets(data_dir, corrupt_archive_age_days=args.corrupt_archive_age_days)
+    targets = collect_cleanup_targets(data_dir)
     result = execute_cleanup(
         data_dir,
         execute=args.execute,
         archive_name=args.archive_name,
-        corrupt_archive_age_days=args.corrupt_archive_age_days,
     )
 
     if args.json_output:

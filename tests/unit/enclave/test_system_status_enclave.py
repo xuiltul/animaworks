@@ -70,7 +70,6 @@ async def test_system_status_contains_enclave_metadata_only(
         "check_gateway_health",
         lambda path: path.endswith("isolated.sock"),
     )
-    monkeypatch.setattr(system_routes, "_gpu_status", lambda: {"embedding_device": "cpu"})
 
     app = _make_app()
     transport = ASGITransport(app=app)

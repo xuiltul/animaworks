@@ -8,10 +8,10 @@
     "text": "Final answer",
     "tool_call_records": [
       {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "call_1",
-        "input_summary": "{'query': 'test'}",
-        "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'test'\n</tool_result>",
+        "input_summary": "{'pattern': 'test'}",
+        "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'test'\n</tool_result>",
         "is_error": false
       }
     ],
@@ -34,21 +34,21 @@
   "activity": [
     {
       "type": "tool_use",
-      "summary": "{'query': 'test'}",
-      "tool": "search_memory",
+      "summary": "{'pattern': 'test'}",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_1"
       }
     },
     {
       "type": "tool_result",
-      "content": "No results for 'test'",
-      "tool": "search_memory",
+      "content": "No matches for pattern 'test'",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_1",
         "result_status": "ok",
         "is_error": false,
-        "result_bytes": 21
+        "result_bytes": 29
       }
     }
   ]

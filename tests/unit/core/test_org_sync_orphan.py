@@ -13,12 +13,7 @@ Covers:
 
 from __future__ import annotations
 
-import logging
-from unittest.mock import MagicMock, patch
-
 import pytest
-
-from core.memory.rag.direct_access import OWNER_CAPABILITY
 
 
 class TestDetectOrphanAnimas:
@@ -344,39 +339,3 @@ class TestCreateFromTemplateRollback:
             )
 
         assert not (animas_dir / "test-fail").exists()
-
-
-class TestChromaVectorStoreMkdirGuard:
-    """Tests for ChromaVectorStore mkdir guard against orphan creation."""
-
-    def test_parent_exists_creates_vectordb(self, tmp_path):
-        """When parent dir exists, vectordb/ is created normally."""
-        import sys
-
-        anima_dir = tmp_path / "animas" / "test-anima"
-        anima_dir.mkdir(parents=True)
-        persist_dir = anima_dir / "vectordb"
-
-        mock_chromadb = MagicMock()
-        with patch.dict(sys.modules, {"chromadb": mock_chromadb}):
-            from core.memory.rag.store import ChromaVectorStore
-
-            ChromaVectorStore(persist_dir=persist_dir, allow_direct=OWNER_CAPABILITY)
-
-        assert persist_dir.exists()
-
-    def test_parent_missing_creates_with_warning(self, tmp_path, caplog):
-        """When parent dir is missing, dir is still created but with a warning."""
-        import sys
-
-        persist_dir = tmp_path / "animas" / "ghost" / "vectordb"
-        assert not persist_dir.parent.exists()
-
-        mock_chromadb = MagicMock()
-        with patch.dict(sys.modules, {"chromadb": mock_chromadb}), caplog.at_level(logging.WARNING):
-            from core.memory.rag.store import ChromaVectorStore
-
-            ChromaVectorStore(persist_dir=persist_dir, allow_direct=OWNER_CAPABILITY)
-
-        assert persist_dir.exists()
-        assert "Parent directory does not exist" in caplog.text

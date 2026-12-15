@@ -211,42 +211,5 @@ class TestRoundTrip:
 # ── Indexer Frontmatter Strip ────────────────────────────────
 
 
-class TestIndexerStripFrontmatter:
-    """Test MemoryIndexer._strip_frontmatter static method."""
-
-    def test_strip_with_frontmatter(self) -> None:
-        """Frontmatter block is removed from content."""
-        from core.memory.rag.indexer import MemoryIndexer
-
-        content = "---\nkey: value\ntags: [a, b]\n---\n\n# Heading\n\nBody."
-        result = MemoryIndexer._strip_frontmatter(content)
-        assert result == "# Heading\n\nBody."
-        assert "---" not in result
-
-    def test_strip_without_frontmatter(self) -> None:
-        """Content without frontmatter is returned unchanged."""
-        from core.memory.rag.indexer import MemoryIndexer
-
-        content = "# Heading\n\nBody text."
-        result = MemoryIndexer._strip_frontmatter(content)
-        assert result == content
-
-    def test_strip_empty_frontmatter(self) -> None:
-        """Empty frontmatter block is stripped."""
-        from core.memory.rag.indexer import MemoryIndexer
-
-        content = "---\n---\n\nBody only."
-        result = MemoryIndexer._strip_frontmatter(content)
-        assert result == "Body only."
-
-    def test_strip_preserves_internal_dashes(self) -> None:
-        """Triple dashes within body are not treated as frontmatter delimiter."""
-        from core.memory.rag.indexer import MemoryIndexer
-
-        content = "No frontmatter here.\n\n---\n\nThis is a horizontal rule."
-        result = MemoryIndexer._strip_frontmatter(content)
-        assert result == content
-
-
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

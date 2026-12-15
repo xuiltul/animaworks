@@ -59,7 +59,6 @@ AnimaWorks의 통합 설정 파일은 `~/.animaworks/config.json`에 배치된�
     "taro": { "supervisor": "aoi", "speciality": null }
   },
   "consolidation": { "daily_enabled": true, "daily_time": "02:00" },
-  "rag": { "enabled": true },
   "priming": { "max_tokens": 2000 },
   "image_gen": {}
 }
@@ -80,7 +79,6 @@ AnimaWorks의 통합 설정 파일은 `~/.animaworks/config.json`에 배치된�
 | `anima_defaults` | 모든 Anima 공통의 기본 설정 |
 | `animas` | Anima의 조직 레이아웃(supervisor, speciality). 모델 설정은 status.json |
 | `consolidation` | 기억 통합(일일/주간)의 설정 |
-| `rag` | RAG(임베딩 벡터 검색)의 설정 |
 | `priming` | 프라이밍(자동 기억 획득)의 토큰 예산 |
 | `image_gen` | 이미지 생성의 스타일 설정 |
 
@@ -148,7 +146,6 @@ AnimaWorks의 통합 설정 파일은 `~/.animaworks/config.json`에 배치된�
 | `consolidation` | 기억 통합 설정 |
 | `helper_models` |  |
 | `background_review` |  |
-| `rag` | RAG (검색 확장 생성) 설정 |
 | `gpu` |  |
 | `memory` |  |
 | `skills` |  |

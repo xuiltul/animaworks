@@ -1,7 +1,7 @@
 # 참조 — 기술 참조 목차
 
 AnimaWorks의 상세 기술 사양 및 관리자용 설정 가이드 목록입니다.
-RAG 검색 대상 외. 필요할 때 `read_memory_file(path="reference/...")`에서 직접 참조하세요.
+`read_memory_file(path="reference/...")`
 
 ## Reference files
 

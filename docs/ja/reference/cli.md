@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py cli -->
-<!-- generator: gen_reference/1  kind: cli  source-sha256: 2600a66b8c5aa2743d8da8e3c8d2f34b0f0e4d8da85afb75899fb266ab8ef712 -->
+<!-- generator: gen_reference/1  kind: cli  source-sha256: d8cf46be19d6ce4d0401bcf972d77ce3dcd8062b35acdcfc66b60f92d84c89db -->
 
 # CLI リファレンス: `animaworks`
 
@@ -642,19 +642,6 @@ Import OpenClaw data
 | --json | flag | false | — | Output JSON instead of Markdown |
 | --target-anima | option | — | — | Target anima for generated drafts |
 
-## `index`
-
-Index memory files into vector database for hybrid search.
-
-`usage: animaworks index [-h] [--anima ANIMA] [--full] [--shared] [--dry-run]`
-
-| 名前 | 種別 | 既定値 | 選択肢 | 説明 |
-|---|---|---|---|---|
-| --anima | option | — | — | Index only this anima's memories (default: all animas) |
-| --full | flag | false | — | Force full re-indexing (delete existing index and rebuild) |
-| --shared | flag | false | — | Index shared collections (common_knowledge + common_skills) into each enabled anima's DB |
-| --dry-run | flag | false | — | Show what would be indexed without actually indexing |
-
 ## `init`
 
 runtime ディレクトリを初期化し、必要に応じて anima を作成します。
@@ -774,33 +761,12 @@ View anima logs
 
 Run a stdio MCP server for an anima
 
-`usage: animaworks mcp [-h] --anima ANIMA [--project PROJECT] [--tools TOOLS]`
+`usage: animaworks mcp [-h] --anima ANIMA [--tools TOOLS]`
 
 | 名前 | 種別 | 既定値 | 選択肢 | 説明 |
 |---|---|---|---|---|
 | --anima | option | — | — | Anima name |
-| --project | option | — | — | Default project archive |
-| --tools | option | "search_memory,read_memory_file,write_memory_file" | — | Comma-separated exposed tools |
-
-## `memory`
-
-記憶を確認・保守します
-
-`usage: animaworks memory [-h] {forgetting-dry-run} ...`
-
-| 名前 | 種別 | 既定値 | 選択肢 | 説明 |
-|---|---|---|---|---|
-| — | — | — | — | — |
-
-## `memory forgetting-dry-run`
-
-更新せずに低活性化と完全忘却の対象件数を表示します
-
-`usage: animaworks memory forgetting-dry-run [-h] --anima ANIMA`
-
-| 名前 | 種別 | 既定値 | 選択肢 | 説明 |
-|---|---|---|---|---|
-| --anima | option | — | — | 確認するAnima名 |
+| --tools | option | "read_memory_file,write_memory_file" | — | Comma-separated exposed tools |
 
 ## `migrate`
 
@@ -975,16 +941,6 @@ Stop all running profiles
 |---|---|---|---|---|
 | --force | flag | false | — | Force stop (SIGKILL after timeout) |
 
-## `rag-repair-status`
-
-Show RAG repair state for all animas
-
-`usage: animaworks rag-repair-status [-h] [--json]`
-
-| 名前 | 種別 | 既定値 | 選択肢 | 説明 |
-|---|---|---|---|---|
-| --json | flag | false | — | Print structured JSON |
-
 ## `remake-assets`
 
 Regenerate character assets using Vibe Transfer to match the art style of a reference anima. Supports selective step execution and automatic backup.
@@ -1010,26 +966,6 @@ Regenerate character assets using Vibe Transfer to match the art style of a refe
 | --image-style | option | — | anime, realistic | Image style (default: from config.json image_gen.image_style) |
 | --no-backup | flag | false | — | Skip automatic backup of existing assets |
 | --dry-run | flag | false | — | Show what would be done without making API calls |
-
-## `repair-rag`
-
-Rebuild RAG through the active phase3 vector owner.
-
-`usage: animaworks repair-rag [-h]
-                             [--anima ANIMA | --all | --suspect-only | --list-suspects]
-                             [--full] [--shared]
-                             [--window-minutes WINDOW_MINUTES]`
-
-| 名前 | 種別 | 既定値 | 選択肢 | 説明 |
-|---|---|---|---|---|
-| --anima | option | — | — | Anima name to repair |
-| --all | flag | false | — | Repair all enabled animas |
-| --suspect-only | flag | false | — | Repair animas with recent RAG corruption evidence |
-| --list-suspects | flag | false | — | List suspected corrupt RAG DBs without repairing |
-| --full | flag | false | — | Required confirmation for destructive quarantine and full rebuild |
-| --shared | flag | false | — | Accepted for compatibility; phase3 always rebuilds shared collections too |
-| --window-minutes | option | — | — | Lookback window for --suspect-only/--list-suspects (default: repair config window) |
-| --reason | option | "manual_repair_rag_cli" | — | ==SUPPRESS== |
 
 ## `reset`
 

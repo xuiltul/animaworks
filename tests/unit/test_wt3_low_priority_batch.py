@@ -99,63 +99,6 @@ class TestProcessHandleStreamingLock:
 # ══════════════════════════════════════════════════════════════════════
 
 
-class TestForgettingThresholds:
-    """Fix N5: Complete forgetting uses relaxed thresholds."""
-
-    def test_forgetting_days_threshold_is_90(self):
-        """FORGETTING_LOW_ACTIVATION_DAYS should be 90."""
-        from core.memory.maintenance.forgetting import FORGETTING_LOW_ACTIVATION_DAYS
-
-        assert FORGETTING_LOW_ACTIVATION_DAYS == 90
-
-    def test_forgetting_max_access_count_is_2(self):
-        """FORGETTING_MAX_ACCESS_COUNT should be 2 (relaxed from previous stricter value)."""
-        from core.memory.maintenance.forgetting import FORGETTING_MAX_ACCESS_COUNT
-
-        assert FORGETTING_MAX_ACCESS_COUNT == 2
-
-    def test_complete_forgetting_uses_relaxed_thresholds(self):
-        """Chunks with access_count=1 should be eligible for deletion.
-
-        The relaxed threshold (FORGETTING_MAX_ACCESS_COUNT=2) means
-        access_count <= 2 qualifies for deletion. A chunk with
-        access_count=1 that has been in low activation for >90 days
-        should be eligible.
-        """
-        from core.memory.maintenance.forgetting import (
-            FORGETTING_LOW_ACTIVATION_DAYS,
-            FORGETTING_MAX_ACCESS_COUNT,
-        )
-
-        # Simulate a chunk that has been in low activation for 100 days
-        # with access_count=1
-        days_low = 100
-        access_count = 1
-
-        eligible = days_low > FORGETTING_LOW_ACTIVATION_DAYS and access_count <= FORGETTING_MAX_ACCESS_COUNT
-        assert eligible is True, (
-            f"Chunk with access_count={access_count} and days_low={days_low} "
-            f"should be eligible for deletion (threshold: days>{FORGETTING_LOW_ACTIVATION_DAYS}, "
-            f"access<={FORGETTING_MAX_ACCESS_COUNT})"
-        )
-
-    def test_access_count_3_not_eligible(self):
-        """Chunks with access_count=3 should NOT be eligible (above threshold)."""
-        from core.memory.maintenance.forgetting import (
-            FORGETTING_LOW_ACTIVATION_DAYS,
-            FORGETTING_MAX_ACCESS_COUNT,
-        )
-
-        days_low = 100
-        access_count = 3
-
-        eligible = days_low > FORGETTING_LOW_ACTIVATION_DAYS and access_count <= FORGETTING_MAX_ACCESS_COUNT
-        assert eligible is False, (
-            f"Chunk with access_count={access_count} should NOT be eligible "
-            f"(threshold: access<={FORGETTING_MAX_ACCESS_COUNT})"
-        )
-
-
 # ══════════════════════════════════════════════════════════════════════
 # Fix N7: Streaming Journal Open Protection
 # ══════════════════════════════════════════════════════════════════════

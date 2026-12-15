@@ -42,18 +42,18 @@ def _mk_manager(tmp_path: Path, *, mode: str | None = None) -> tuple[SchedulerMa
 
 
 @pytest.mark.parametrize("mode", [None, "legacy", "phase2", "phase3"])
-def test_scheduler_always_builds_supervisor_with_root_memory(tmp_path: Path, mode: str | None) -> None:
+def test_scheduler_builds_supervisor_without_root_memory(tmp_path: Path, mode: str | None) -> None:
     manager, _ = _mk_manager(tmp_path, mode=mode)
     assert manager._task_runner_supervisor is not None
     assert isinstance(manager._task_runner_supervisor, TaskRunnerSupervisor)
-    assert manager._task_runner_supervisor._memory_service is not None
+    assert not hasattr(manager._task_runner_supervisor, "_memory_service")
 
 
 @pytest.mark.parametrize("mode", [None, "legacy"])
 def test_scheduler_without_process_model_or_legacy_still_supervisor(tmp_path: Path, mode: str | None) -> None:
     manager, _ = _mk_manager(tmp_path, mode=mode)
     assert manager._task_runner_supervisor is not None
-    assert manager._task_runner_supervisor._memory_service is not None
+    assert not hasattr(manager._task_runner_supervisor, "_memory_service")
 
 
 @pytest.mark.asyncio

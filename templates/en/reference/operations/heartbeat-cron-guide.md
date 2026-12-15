@@ -151,7 +151,6 @@ For full-profile models (when `harness_profile` in models.json is absent or `ful
 - **Cleanup `cleanup_old_tasks(max_age_hours=24)`**: `status` deletes JSON where `completed_at` in `completed` / `failed` is **older than the time specified by the argument (default 24 hours)**. In addition, files that remain in `running` and have passed **more than 48 hours** since `created_at` are deleted as crash orphans. The return value is the number deleted.
 - **Retention time**: The completed task retention time for `cleanup_old_tasks` is specified by the argument `max_age_hours` (default 24 hours). There is no corresponding `config.json` configuration key.
 
-- **Other server scheduled jobs**: Separately from the per-Anima `cron.md`, the lifecycle registers system Crons such as memory maintenance and RAG (e.g., daily consolidation at 02:00, daily indexing at 04:00). Times are based on the configured timezone.
 
 ### Hot Reload of Heartbeat Configuration
 

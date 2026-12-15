@@ -49,12 +49,6 @@ STATUS_JSON_FIELD_MAP: dict[str, str] = {
 STATUS_JSON_NULLABLE_FIELDS = frozenset({"supervisor", "speciality", "token_budget_monthly"})
 
 
-def is_root_memory_owner(anima_dir: Path) -> bool:
-    """Always return True for phase3-fixed; retained only until RAG legacy branches are removed in R07."""
-    del anima_dir
-    return True
-
-
 def _load_status_json(anima_dir: Path) -> dict[str, Any]:
     """Load ModelConfig-relevant fields from anima's status.json.
 
@@ -156,5 +150,4 @@ def resolve_anima_config(
 __all__ = [
     "_load_status_json",
     "resolve_anima_config",
-    "is_root_memory_owner",
 ]

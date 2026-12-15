@@ -363,39 +363,6 @@ class TestCmdAnimaRename:
 
     @patch("core.paths.get_data_dir")
     @patch("core.paths.get_animas_dir")
-    def test_rag_index_meta_cleared(
-        self,
-        mock_animas_dir,
-        mock_data_dir,
-        tmp_path: Path,
-    ) -> None:
-        """RAG index_meta.json is cleared after rename."""
-        from cli.commands.anima_mgmt import cmd_anima_rename
-
-        data_dir = _setup_data_dir(tmp_path)
-        _create_anima(data_dir, "sakura")
-        _create_config(data_dir, {"sakura": {}})
-        (data_dir / "animas" / "sakura" / "index_meta.json").write_text(
-            '{"old": "data"}\n',
-            encoding="utf-8",
-        )
-        (data_dir / "animas" / "sakura" / "shared_index_meta.json").write_text(
-            '{"shared_company_name": "old-company"}\n',
-            encoding="utf-8",
-        )
-
-        mock_data_dir.return_value = data_dir
-        mock_animas_dir.return_value = data_dir / "animas"
-
-        cmd_anima_rename(self._make_args("sakura", "hinata"))
-
-        meta = (data_dir / "animas" / "hinata" / "index_meta.json").read_text(encoding="utf-8")
-        assert json.loads(meta) == {}
-        shared_meta = (data_dir / "animas" / "hinata" / "shared_index_meta.json").read_text(encoding="utf-8")
-        assert json.loads(shared_meta) == {}
-
-    @patch("core.paths.get_data_dir")
-    @patch("core.paths.get_animas_dir")
     def test_stale_socket_cleaned(
         self,
         mock_animas_dir,

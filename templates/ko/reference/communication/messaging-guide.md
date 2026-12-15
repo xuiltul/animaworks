@@ -313,7 +313,7 @@ Slack 메시지가 Inbox에 기록되면 파일 변경 알림으로 Inbox 처리
 - 인간에게는 `external_messaging.user_aliases` 에 별칭과 `slack_user_id` / `chatwork_room_id` 를 설정하고, `preferred_channel` 를 확인한다
 - 알려진 Slack 사용자 ID를 알면 `slack:USERID` 또는 ID 단독(`U` 뒤에 영숫자 **8자 이상**)을 `to` 로 한다. **짧은 ID**(예: `U12345`)는 Slack 형식으로 인정되지 않아 수신처 불명으로 취급될 수 있다
 - 도구가 "채팅에서는 직접 답변", "call_human을 사용하라" 등의 힌트만 반환한 경우, 위의 "`send_message` 도구가 수신처 해결에 실패했을 때"를 참조하고, `config.json` 의 `external_messaging` 와 세션 종류를 확인한다
-- 불명확한 경우 `search_memory(query="メンバー", scope="knowledge")` 등으로 조직 정보를 확인한다
+- 불명확한 경우 `Grep(pattern="メンバー", path="knowledge/")` 등으로 조직 정보를 확인한다
 
 ### 스레드 단절
 

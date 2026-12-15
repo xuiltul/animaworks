@@ -6,7 +6,7 @@
   "events": [
     {
       "type": "tool_start",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "tool_id": "call_error_1"
     },
     {
@@ -19,17 +19,17 @@
     {
       "type": "tool_detail",
       "tool_id": "call_error_1",
-      "tool_name": "search_memory",
-      "detail": "golden tool error"
+      "tool_name": "Grep",
+      "detail": "golden tool error in ."
     },
     {
       "type": "tool_end",
       "tool_id": "call_error_1",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "record": {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "call_error_1",
-        "input_summary": "{'query': 'golden tool error'}",
+        "input_summary": "{'pattern': 'golden tool error'}",
         "result_summary": "{\"status\": \"error\", \"error_type\": \"ExecutionError\", \"message\": \"simulated tool failure\"}",
         "is_error": false
       }
@@ -51,9 +51,9 @@
       "result_message": null,
       "tool_call_records": [
         {
-          "tool_name": "search_memory",
+          "tool_name": "Grep",
           "tool_id": "call_error_1",
-          "input_summary": "{'query': 'golden tool error'}",
+          "input_summary": "{'pattern': 'golden tool error'}",
           "result_summary": "{\"status\": \"error\", \"error_type\": \"ExecutionError\", \"message\": \"simulated tool failure\"}",
           "is_error": false
         }

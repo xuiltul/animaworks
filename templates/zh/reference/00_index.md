@@ -1,7 +1,7 @@
 # 参考 — 技术参考目录
 
 AnimaWorks 的详细技术规格与面向管理员的配置指南列表。
-不在 RAG 搜索范围内。需要时通过 `read_memory_file(path="reference/...")` 直接查阅。
+`read_memory_file(path="reference/...")`
 
 ## Reference files
 

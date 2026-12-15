@@ -260,9 +260,9 @@ async def test_activity_logger_falls_back_to_file_when_sink_raises(
 async def test_health_loop_does_not_poll_event_files(tmp_path: Path) -> None:
     supervisor = _make_supervisor(tmp_path)
     supervisor._poll_anima_events = AsyncMock()
-    supervisor._poll_requested_rag_repairs = AsyncMock(side_effect=lambda: setattr(supervisor, "_shutdown", True))
 
-    await supervisor._health_check_loop()
+    with patch("asyncio.sleep", side_effect=asyncio.CancelledError):
+        await supervisor._health_check_loop()
 
     supervisor._poll_anima_events.assert_not_awaited()
 

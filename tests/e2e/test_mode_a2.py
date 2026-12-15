@@ -36,8 +36,8 @@ class TestModeA2Mock:
         assert result.action == "responded"
         assert "Hello from A2 mode." in result.summary
 
-    async def test_search_memory_tool_call(self, make_agent_core):
-        """A2: LLM calls search_memory, then responds with final text."""
+    async def test_read_memory_file_tool_call(self, make_agent_core):
+        """A2: LLM calls read_memory_file, then responds with final text."""
         agent = make_agent_core(
             name="a2-search",
             model="openai/gpt-4o",
@@ -46,9 +46,9 @@ class TestModeA2Mock:
         # Write a knowledge file so search has results
         (agent.anima_dir / "knowledge" / "facts.md").write_text("The answer to everything is 42.\n", encoding="utf-8")
 
-        # First call: tool_call to search_memory
+        # First call: tool_call to read_memory_file
         tc = make_tool_call(
-            "search_memory",
+            "read_memory_file",
             {"query": "answer", "scope": "knowledge"},
             call_id="call_search",
         )
@@ -269,8 +269,8 @@ class TestModeA2AzureLive:
         assert result.action == "responded"
 
     @pytest.mark.flaky(reruns=2)
-    async def test_live_azure_search_memory(self, make_agent_core):
-        """Live A2 + GPT-4.1: LLM autonomously calls search_memory tool."""
+    async def test_live_azure_read_memory_file(self, make_agent_core):
+        """Live A2 + GPT-4.1: LLM autonomously calls read_memory_file tool."""
         import os
 
         agent = make_agent_core(
@@ -288,7 +288,7 @@ class TestModeA2AzureLive:
         )
 
         result = await agent.run_cycle(
-            "What is the project codename? Use search_memory with query='codename' and scope='knowledge' to find it."
+            "What is the project codename? Use read_memory_file with query='codename' and scope='knowledge' to find it."
         )
 
         assert result.action == "responded"

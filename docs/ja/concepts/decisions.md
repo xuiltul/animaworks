@@ -17,7 +17,7 @@ sequenceDiagram
     T->>M: Sender and open work
     M-->>T: Context
     opt Evidence needed
-        T->>M: search_memory
+        T->>M: Glob / Grep
         M-->>T: Matches
         T->>M: read_memory_file
     end
@@ -41,7 +41,7 @@ flowchart LR
     Review --> Files
 ```
 
-会話終了時の要約は次回への引き継ぎにも使う。要約から抜けた条件は、元の記録を読んで取り戻す。索引は再構築できるが、記録そのものを失うと根拠も失われる。日々の要約、索引保守、知識本文の修正を分けて扱う理由である。
+会話終了時の要約は次回への引き継ぎにも使う。要約から抜けた条件は、元の記録を読んで取り戻す。記録そのものを失うと根拠も失われる。日々の要約と知識本文の修正を分けて扱う理由である。
 
 ## 自律性をどう評価するか
 

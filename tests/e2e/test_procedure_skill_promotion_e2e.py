@@ -114,7 +114,6 @@ def test_tool_handler_promotes_and_approves_procedure(tmp_path: Path) -> None:
 
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     handler = ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
     mock_auth = MagicMock()
@@ -139,7 +138,11 @@ def test_tool_handler_promotes_and_approves_procedure(tmp_path: Path) -> None:
 
         rejected_text = handler.handle(
             "promote_procedure_to_skill",
-            {"action": "approve", "skill_name": "incident-summary", "approval_callback_id": draft["approval_callback_id"]},
+            {
+                "action": "approve",
+                "skill_name": "incident-summary",
+                "approval_callback_id": draft["approval_callback_id"],
+            },
         )
         assert json.loads(rejected_text)["error_type"] == "ApprovalRequired"
 

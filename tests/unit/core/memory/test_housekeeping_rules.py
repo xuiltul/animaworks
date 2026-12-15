@@ -94,10 +94,6 @@ def _populate_cleanup_case(root: Path, *, now: datetime) -> list[Path]:
     _write_file(root, "animas/alice/facts/recent.lock", b"")
     _write_file(root, "animas/alice/facts/nonempty.lock", b"locked", age_days=2)
 
-    # Keep the newest timestamped corrupt vector DB generations.
-    for stamp in ("20260101-010101", "20260201-010101", "20260301-010101"):
-        _write_file(root, f"animas/alice/archive/vectordb-corrupt-{stamp}/data.bin", stamp.encode())
-
     # Size/copytruncate rotations, including existing numbered generations.
     _write_file(root, "logs/server-daemon.log", b"D" * (1024 * 1024 + 1))
     _write_file(root, "logs/server-daemon.log.1", b"daemon gen 1")
@@ -314,7 +310,6 @@ async def test_housekeeping_matches_pre_refactor_file_and_rotation_results(
         facts_lock_stale_hours=24,
         curator_report_retention_days=30,
         task_results_retention_days=7,
-        corrupt_vectordb_keep_generations=2,
         tmp_retention_days=14,
         backup_retention_days=90,
         codex_log_max_size_mb=1,

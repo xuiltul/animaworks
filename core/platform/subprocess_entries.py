@@ -11,7 +11,6 @@ class SubprocessEntry(StrEnum):
     MCP_SERVER = "core.mcp.server"
     SUPERVISOR_RUNNER = "core.runtime.runner"
     TASK_RUNNER = "core.runtime.task_runner"
-    RAG_REPAIR_REBUILD = "core.memory.rag.repair.rebuild"
     CODEX_COMMAND_HOOK = "cli.codex_command_hook"
 
 

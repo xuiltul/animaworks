@@ -6,8 +6,7 @@
 #   sh install.sh prepare          create the group, the user and the directories
 #   sh install.sh code <bundle> [uv.lock]
 #                                  clone the code as {{user}} from a git bundle,
-#                                  build the virtualenv and fetch the embedding
-#                                  model (needs the internet, so run it before
+#                                  build the virtualenv (needs the internet, so run it before
 #                                  `daemons` loads the egress rules)
 #   (as {{user}}: write {{data_dir}}/config.json and auth.json,
 #    create the animas and put secrets in {{secrets_dir}})
@@ -86,9 +85,7 @@ code_step() {
   # Mode A animas find animaworks-tool on PATH, which has no virtualenv in it.
   as_user /bin/mkdir -p {{home}}/.local/bin
   as_user /bin/ln -sf {{code_dir}}/.venv/bin/animaworks-tool {{home}}/.local/bin/animaworks-tool
-  # The instance runs with HF_HUB_OFFLINE=1, so the model must be cached now.
-  as_user /usr/bin/env ANIMAWORKS_DATA_DIR={{data_dir}} {{code_dir}}/.venv/bin/python -c \
-    'from core.memory.rag.embedding import get_embedding_model; get_embedding_model()'
+
 }
 
 daemons_step() {

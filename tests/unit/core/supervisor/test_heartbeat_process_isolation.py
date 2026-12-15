@@ -29,10 +29,10 @@ def _manager(tmp_path: Path) -> tuple[SchedulerManager, MagicMock]:
 
 
 @pytest.mark.asyncio
-async def test_root_memory_service_is_always_provided(tmp_path: Path) -> None:
+async def test_root_does_not_start_a_memory_service(tmp_path: Path) -> None:
     manager, _ = _manager(tmp_path)
     assert manager._task_runner_supervisor is not None
-    assert manager._task_runner_supervisor._memory_service is not None
+    assert not hasattr(manager._task_runner_supervisor, "_memory_service")
     await manager.shutdown_task_runners()
 
 

@@ -4,8 +4,8 @@
 
 | 기록 위치 | 사용 장면 | 생성·업데이트 규칙 |
 |--------|----------|------------------|
-| `knowledge/` | 사실·선호·방침·판단·교훈·실패 기록 | 먼저 `search_memory(scope="knowledge")`로 기존 내용을 확인하고, 유사한 것이 있으면 업데이트한다 |
-| `procedures/` | 반복적으로 사용하는 작업 절차  `search_memory(scope="procedures")` → `read_memory_file` |
+| `knowledge/` | 사실·선호·방침·판단·교훈·실패 기록 | 먼저 `Glob(pattern="knowledge/**/*.md")`로 기존 내용을 확인하고, 유사한 것이 있으면 업데이트한다 |
+| `procedures/` | 반복적으로 사용하는 작업 절차  `Glob(pattern="procedures/**/*.md")` → `read_memory_file` |
 | `skills/{name}/SKILL.md` | 재사용 가능한 능력, 도구 워크플로, 템플릿이 포함된 플레이북, 메타 절차 | `create_skill`로 생성한다 |
 | `HEARTBEAT.md` | 정기적인 순회·확인 | 기존 파일을 읽고, 보호 섹션을 남긴 채 체크리스트를 업데이트한다 |
 | `cron.md` | 고정 시각·고정 주기의 실행 | 기존 파일을 읽고, 유효한 cron 작업으로 추가한다 |

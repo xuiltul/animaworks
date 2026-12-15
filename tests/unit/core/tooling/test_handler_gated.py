@@ -27,7 +27,6 @@ def anima_dir(tmp_path: Path) -> Path:
 def memory(anima_dir: Path) -> MagicMock:
     m = MagicMock()
     m.read_permissions.return_value = ""
-    m.search_memory_text.return_value = []
     return m
 
 
@@ -58,9 +57,12 @@ class TestGatedActionBlocked:
 
     def test_gmail_send_blocked_without_permission(self, handler_with_gmail: ToolHandler, anima_dir: Path) -> None:
         """gmail_send is gated; without gmail_send in allow, should be denied."""
-        _write_permissions(anima_dir, {
-            "external_tools": {"allow_all": True},
-        })
+        _write_permissions(
+            anima_dir,
+            {
+                "external_tools": {"allow_all": True},
+            },
+        )
 
         result = handler_with_gmail.handle(
             "use_tool",
@@ -83,9 +85,12 @@ class TestGatedActionBlocked:
         self, handler_with_gmail: ToolHandler, anima_dir: Path
     ) -> None:
         """allow_all: true does not auto-allow gated actions."""
-        _write_permissions(anima_dir, {
-            "external_tools": {"allow_all": True},
-        })
+        _write_permissions(
+            anima_dir,
+            {
+                "external_tools": {"allow_all": True},
+            },
+        )
 
         result = handler_with_gmail.handle(
             "use_tool",
@@ -108,9 +113,12 @@ class TestGatedActionAllowed:
 
     def test_gmail_send_allowed_with_explicit_permit(self, handler_with_gmail: ToolHandler, anima_dir: Path) -> None:
         """gmail_send in allow list explicitly permits the gated action."""
-        _write_permissions(anima_dir, {
-            "external_tools": {"allow_all": True, "allow": ["gmail_send"]},
-        })
+        _write_permissions(
+            anima_dir,
+            {
+                "external_tools": {"allow_all": True, "allow": ["gmail_send"]},
+            },
+        )
 
         with patch("core.tooling.handler.ExternalToolDispatcher._call_module") as call_mod:
             call_mod.return_value = '{"success": true}'
@@ -131,13 +139,14 @@ class TestGatedActionAllowed:
             call_mod.assert_called_once()
             assert "success" in result or "true" in result
 
-    def test_non_gated_action_allowed_with_tool_permit(
-        self, handler_with_gmail: ToolHandler, anima_dir: Path
-    ) -> None:
+    def test_non_gated_action_allowed_with_tool_permit(self, handler_with_gmail: ToolHandler, anima_dir: Path) -> None:
         """gmail_unread is not gated; gmail being allowed is sufficient."""
-        _write_permissions(anima_dir, {
-            "external_tools": {"allow_all": True},
-        })
+        _write_permissions(
+            anima_dir,
+            {
+                "external_tools": {"allow_all": True},
+            },
+        )
 
         with patch("core.tooling.handler.ExternalToolDispatcher._call_module") as call_mod:
             call_mod.return_value = "[]"

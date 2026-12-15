@@ -36,8 +36,6 @@ def _make_handler(tmp_path: Path):
 
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
-    memory._get_indexer.return_value = None
 
     handler = ToolHandler(
         anima_dir=anima_dir,
@@ -178,7 +176,7 @@ class TestMinTrustSeenLiteLLMTools:
 
     @pytest.mark.asyncio
     async def test_execute_tool_call_stays_trusted(self, tmp_path):
-        """Calling search_memory should keep min_trust_seen at 2 (trusted)."""
+        """Calling read_memory_file should keep min_trust_seen at 2 (trusted)."""
         from core.execution.engines.litellm._litellm_tools import ToolProcessingMixin, _ToolCallShim
 
         mixin = ToolProcessingMixin()
@@ -187,7 +185,7 @@ class TestMinTrustSeenLiteLLMTools:
 
         tc = _ToolCallShim(
             id="tc2",
-            function=_ToolCallShim._Function(name="search_memory", arguments="{}"),
+            function=_ToolCallShim._Function(name="read_memory_file", arguments="{}"),
         )
         handler.handle = MagicMock(return_value="no results")
 
@@ -224,7 +222,7 @@ class TestMinTrustSeenLiteLLMTools:
 
         tc_trusted = _ToolCallShim(
             id="tc-a",
-            function=_ToolCallShim._Function(name="search_memory", arguments="{}"),
+            function=_ToolCallShim._Function(name="read_memory_file", arguments="{}"),
         )
         await mixin._execute_tool_call(tc_trusted, {})
         assert handler._min_trust_seen == 2
@@ -239,7 +237,7 @@ class TestMinTrustSeenLiteLLMTools:
         # Subsequent trusted call should NOT raise the minimum back
         tc_trusted2 = _ToolCallShim(
             id="tc-c",
-            function=_ToolCallShim._Function(name="search_memory", arguments="{}"),
+            function=_ToolCallShim._Function(name="read_memory_file", arguments="{}"),
         )
         await mixin._execute_tool_call(tc_trusted2, {})
         assert handler._min_trust_seen == 0
@@ -253,7 +251,7 @@ class TestMinTrustSeenSDKHook:
         from core.trust import resolve_tool_trust
 
         assert resolve_tool_trust("WebSearch") == "untrusted"
-        assert resolve_tool_trust("mcp__aw__search_memory") == "trusted"
+        assert resolve_tool_trust("mcp__aw__read_memory_file") == "trusted"
         assert resolve_tool_trust("Read") == "medium"
 
     @pytest.mark.asyncio

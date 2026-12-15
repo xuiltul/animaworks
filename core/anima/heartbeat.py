@@ -390,15 +390,10 @@ class HeartbeatMixin:
             overflow = state[: len(state) - len(trimmed)]
             episode_path = self.memory.append_episode(
                 f"## current_state.md overflow archived\n\n{overflow}",
-                _defer_index=True,
             )
             if episode_path is None:
                 return
             self.memory.update_state(trimmed)
-        try:
-            self.memory._index_episode_file(episode_path)
-        except Exception:
-            logger.warning("[%s] Failed to index archived current_state overflow", self.name, exc_info=True)
         logger.info(
             "[%s] current_state.md hard-trimmed: %d → %d chars",
             self.name,

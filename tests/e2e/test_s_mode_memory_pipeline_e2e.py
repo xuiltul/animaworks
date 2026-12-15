@@ -5,13 +5,9 @@
 
 Verifies the complete pipelines:
 1. S mode conversation -> compression -> compressed_summary
-2. compressed_summary -> RAG index -> vector/keyword search
-3. activity_log entries -> consolidation engine -> prompt template
-4. B mode regression (conversation still works)
+2. activity_log entries -> consolidation engine -> prompt template
+3. B mode regression (conversation still works)
 
-These tests exercise multiple components together to ensure the
-three fixes (conversation save, RAG conversation_summary indexing,
-activity_log consolidation input) integrate correctly.
 """
 
 from __future__ import annotations
@@ -24,7 +20,6 @@ import pytest
 from core.activity.logger import ActivityLogger
 from core.memory.conversation.memory import ConversationMemory, ConversationTurn
 from core.memory.maintenance.consolidation import ConsolidationEngine
-from core.memory.rag.direct_access import OWNER_CAPABILITY
 from core.schemas import ModelConfig
 from tests.helpers.mocks import (
     make_litellm_response,
@@ -165,172 +160,6 @@ class TestSModeConversationToCompressionPipeline:
         state = fresh.load()
         assert "統合" in state.compressed_summary, "Summary should reflect merged content"
         assert state.compressed_turn_count > 10, "Turn count should include both old and new compressed turns"
-
-
-# ── Test 2: compressed_summary -> RAG index -> search ──────────────
-
-
-class TestCompressedSummaryToRAGSearchPipeline:
-    """Full pipeline: compressed_summary -> RAG index ->
-    vector/keyword search finds it.
-    """
-
-    def test_compressed_summary_keyword_search(self, tmp_path, monkeypatch):
-        """Keyword search via RAGMemorySearch finds text in compressed_summary.
-
-        Pipeline:
-        1. Create conversation.json with compressed_summary
-        2. Use RAGMemorySearch.search_memory_text with keyword
-        3. Verify matching lines are returned from conversation_summary
-        """
-        # Clear HTTP delegation env vars so tests use local ChromaDB
-        monkeypatch.delenv("ANIMAWORKS_VECTOR_URL", raising=False)
-        monkeypatch.delenv("ANIMAWORKS_EMBED_URL", raising=False)
-
-        # Set up isolated data directory
-        data_dir = tmp_path / ".animaworks"
-        data_dir.mkdir()
-        (data_dir / "models").mkdir()
-        (data_dir / "shared" / "users").mkdir(parents=True)
-        (data_dir / "common_skills").mkdir()
-        (data_dir / "common_knowledge").mkdir()
-        monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(data_dir))
-
-        # Create anima directory with conversation.json
-        anima_dir = data_dir / "animas" / "test-rag-summary"
-        anima_dir.mkdir(parents=True)
-        for sub in ("knowledge", "episodes", "procedures", "skills", "state"):
-            (anima_dir / sub).mkdir()
-
-        # Write conversation.json with a realistic compressed_summary
-        conv_data = {
-            "anima_name": "test-rag-summary",
-            "turns": [],
-            "compressed_summary": (
-                "### Slack連携設定\n\n"
-                "ユーザーがSlack連携の設定方法を質問。返信不要の場合は省略可能と説明。\n\n"
-                "### デプロイ手順\n\n"
-                "AWS環境へのデプロイ手順を議論。terraformの設定を確認した。"
-            ),
-            "compressed_turn_count": 15,
-            "last_finalized_turn_index": 0,
-        }
-        (anima_dir / "state" / "conversation.json").write_text(
-            json.dumps(conv_data, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-
-        rag_search = RAGMemorySearch(
-            anima_dir=anima_dir,
-            common_knowledge_dir=data_dir / "common_knowledge",
-            common_skills_dir=data_dir / "common_skills",
-        )
-
-        # Search for known text in compressed_summary
-        results = rag_search.search_memory_text(
-            "返信不要",
-            scope="all",
-            knowledge_dir=anima_dir / "knowledge",
-            episodes_dir=anima_dir / "episodes",
-            procedures_dir=anima_dir / "procedures",
-            common_knowledge_dir=data_dir / "common_knowledge",
-        )
-
-        # Verify keyword search found matching content
-        summary_results = [r for r in results if r["memory_type"] == "conversation_summary"]
-        assert len(summary_results) > 0, "Keyword search should find '返信不要' in conversation_summary"
-        assert any("返信不要" in r["content"] for r in summary_results), "Matched lines should contain the search term"
-
-    def test_compressed_summary_rag_vector_indexing(self, tmp_path, monkeypatch):
-        """RAG vector indexing includes conversation_summary collection.
-
-        Pipeline:
-        1. Create conversation.json with compressed_summary
-        2. Use MemoryIndexer.index_conversation_summary
-        3. Verify chunks are created in {prefix}_conversation_summary collection
-        """
-        pytest.importorskip(
-            "chromadb",
-            reason="ChromaDB not installed",
-        )
-        pytest.importorskip(
-            "sentence_transformers",
-            reason="sentence-transformers not installed",
-        )
-
-        # Clear HTTP delegation env vars so MemoryIndexer uses local model
-        monkeypatch.delenv("ANIMAWORKS_VECTOR_URL", raising=False)
-        monkeypatch.delenv("ANIMAWORKS_EMBED_URL", raising=False)
-
-        # Set up isolated data directory
-        data_dir = tmp_path / ".animaworks"
-        data_dir.mkdir()
-        (data_dir / "models").mkdir()
-        monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(data_dir))
-
-        anima_dir = data_dir / "animas" / "test-rag-vec"
-        anima_dir.mkdir(parents=True)
-        for sub in ("knowledge", "episodes", "procedures", "skills", "state", "vectordb"):
-            (anima_dir / sub).mkdir()
-
-        # Write conversation.json with compressed_summary
-        conv_data = {
-            "anima_name": "test-rag-vec",
-            "turns": [],
-            "compressed_summary": (
-                "### プロジェクト管理\n\n"
-                "Jiraチケットの管理方法について議論。スプリントプランニングの"
-                "ベストプラクティスを共有した。\n\n"
-                "### コードレビュー\n\n"
-                "プルリクエストのレビュー基準を確認。テストカバレッジ80%以上を"
-                "目標として設定した。"
-            ),
-            "compressed_turn_count": 20,
-            "last_finalized_turn_index": 0,
-        }
-        state_dir = anima_dir / "state"
-        (state_dir / "conversation.json").write_text(
-            json.dumps(conv_data, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-
-        from core.memory.rag.indexer import MemoryIndexer
-        from core.memory.rag.store import ChromaVectorStore
-
-        vector_store = ChromaVectorStore(persist_dir=anima_dir / "vectordb", allow_direct=OWNER_CAPABILITY)
-        indexer = MemoryIndexer(vector_store, "test-rag-vec", anima_dir)
-
-        # Index the conversation summary
-        indexed_count = indexer.index_conversation_summary(
-            state_dir,
-            "test-rag-vec",
-        )
-
-        assert indexed_count > 0, "index_conversation_summary should index at least one chunk"
-
-        # Verify the collection exists and contains documents
-        collection_name = "test-rag-vec_conversation_summary"
-        from core.memory.rag.embedding import generate_embeddings
-
-        query_embedding = generate_embeddings(
-            ["プロジェクト管理 Jira スプリント"],
-            purpose="query",
-            priority="interactive",
-        )[0]
-        results = vector_store.query(
-            collection_name,
-            query_embedding,
-            top_k=5,
-        )
-
-        assert len(results) > 0, "Vector search should find documents in conversation_summary collection"
-        # Verify metadata
-        for sr in results:
-            assert sr.document.metadata.get("memory_type") == "conversation_summary"
-            assert sr.document.metadata.get("source") == "conversation_gist"
-            assert sr.document.metadata.get("source_file") == "state/conversation.json"
 
 
 # ── Test 3: activity_log -> consolidation prompt ───────────────────

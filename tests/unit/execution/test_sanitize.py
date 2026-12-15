@@ -33,7 +33,7 @@ from core.trust import (
 
 def test_wrap_tool_result_trusted() -> None:
     """Known trusted tool wraps with trust="trusted"."""
-    result = wrap_tool_result("search_memory", "found 3 matches")
+    result = wrap_tool_result("read_memory_file", "found 3 matches")
     assert 'trust="trusted"' in result
     assert "found 3 matches" in result
 
@@ -61,13 +61,13 @@ def test_wrap_tool_result_unknown_tool() -> None:
 
 def test_wrap_tool_result_empty_string() -> None:
     """Empty string returns empty string unchanged."""
-    result = wrap_tool_result("search_memory", "")
+    result = wrap_tool_result("read_memory_file", "")
     assert result == ""
 
 
 def test_wrap_tool_result_none_returns_none() -> None:
     """None input returns None (falsy check)."""
-    result = wrap_tool_result("search_memory", None)  # type: ignore[arg-type]
+    result = wrap_tool_result("read_memory_file", None)  # type: ignore[arg-type]
     assert result is None
 
 
@@ -91,8 +91,8 @@ def test_wrap_tool_result_multiline_content() -> None:
 
 def test_wrap_tool_result_format() -> None:
     """Verify exact format with newlines."""
-    result = wrap_tool_result("search_memory", "x")
-    expected = '<tool_result tool="search_memory" trust="trusted">\nx\n</tool_result>'
+    result = wrap_tool_result("read_memory_file", "x")
+    expected = '<tool_result tool="read_memory_file" trust="trusted">\nx\n</tool_result>'
     assert result == expected
 
 
@@ -182,7 +182,7 @@ def test_trust_levels_medium_tools() -> None:
 def test_trust_levels_trusted_tools() -> None:
     """Memory tools are "trusted"."""
     trusted_tools = [
-        "search_memory",
+        "read_memory_file",
         "read_memory_file",
         "write_memory_file",
         "archive_memory_file",
@@ -320,12 +320,12 @@ class TestWrapToolResultWithOrigin:
 
     def test_legacy_call_unchanged(self) -> None:
         """Calling without origin preserves exact legacy format."""
-        result = wrap_tool_result("search_memory", "x")
-        expected = '<tool_result tool="search_memory" trust="trusted">\nx\n</tool_result>'
+        result = wrap_tool_result("read_memory_file", "x")
+        expected = '<tool_result tool="read_memory_file" trust="trusted">\nx\n</tool_result>'
         assert result == expected
 
     def test_origin_overrides_tool_trust(self) -> None:
-        result = wrap_tool_result("search_memory", "data", origin="external_web")
+        result = wrap_tool_result("read_memory_file", "data", origin="external_web")
         assert 'trust="untrusted"' in result
         assert 'origin="external_web"' in result
 
@@ -356,10 +356,10 @@ class TestWrapToolResultWithOrigin:
         assert chain_attr_count == MAX_ORIGIN_CHAIN_LENGTH
 
     def test_empty_result_with_origin_returns_empty(self) -> None:
-        assert wrap_tool_result("search_memory", "", origin="system") == ""
+        assert wrap_tool_result("read_memory_file", "", origin="system") == ""
 
     def test_none_result_with_origin_returns_none(self) -> None:
-        assert wrap_tool_result("search_memory", None, origin="system") is None  # type: ignore[arg-type]
+        assert wrap_tool_result("read_memory_file", None, origin="system") is None  # type: ignore[arg-type]
 
     def test_origin_system_gives_trusted(self) -> None:
         result = wrap_tool_result("web_search", "data", origin="system")

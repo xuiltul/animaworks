@@ -38,15 +38,15 @@ Attempt to resolve the problem on your own using the following steps. If the pro
 
 1. **Search your memory**
    ```
-   search_memory(query="問題に関連するキーワード", scope="all")
+   Grep(pattern="問題に関連するキーワード")
    ```
    - Check whether you have experienced the same problem before
    - Check whether the procedure manual (procedures/） contains a way to handle it
-   - **If you want to recall something you just did** (recent tool results, email content, search results, etc.), try `scope="activity_log"`. Even with `scope="all"`, activity_log is merged via BM25 with RRF, but explicitly narrowing to activity_log tends to reduce noise
+   - `activity_log/` → `Grep` / `rg`
 
 2. **Search shared knowledge**
    ```
-   search_memory(query="問題に関連するキーワード", scope="common_knowledge")
+   Grep(pattern="問題に関連するキーワード", path="common_knowledge/")
    ```
    - Check whether `troubleshooting/common-issues.md` contains a relevant problem
 

@@ -22,7 +22,7 @@ from typing import Any
 import psutil
 
 from core.i18n import t
-from core.platform.env import ANIMAWORKS_ENV_PREFIX, CHROMA_THREAD_ENV_VARS, env_items_with_prefix
+from core.platform.env import ANIMAWORKS_ENV_PREFIX, env_items_with_prefix
 from core.platform.process import process_group_exists, signal_tree, snapshot_descendants, subprocess_session_kwargs
 from core.platform.subprocess_entries import SubprocessEntry, module_args
 from core.runtime.ipc_v2 import (
@@ -35,7 +35,6 @@ from core.runtime.ipc_v2 import (
     ipc_v2_error,
     read_ipc_v2_envelope,
 )
-from core.runtime.memory_service import MemoryService, MemoryServiceUnavailable
 from core.runtime.state_writer import LocalStateWriter, get_state_writer
 from core.runtime.transport import cleanup_ipc_endpoint, start_ipc_server
 from core.schemas import CronTask
@@ -147,7 +146,6 @@ class TaskRunnerSupervisor:
         chat_max_concurrency: int = 1,
         runner_liveness_timeout_sec: float = 900.0,
         busy_status_owner: Any | None = None,
-        memory_service: MemoryService | None = None,
     ) -> None:
         self.anima_name = anima_name
         self.anima_dir = anima_dir
@@ -155,7 +153,6 @@ class TaskRunnerSupervisor:
         self.root_epoch = str(uuid.uuid4())
         self.socket_path = shared_dir.parent / "run" / "sockets" / f"{anima_name}.task-v2.sock"
         self._server: asyncio.Server | None = None
-        self._memory_service = memory_service
         self._state_writer = get_state_writer(anima_dir)
         self._start_lock = asyncio.Lock()
         self._jobs: dict[str, TaskRunnerJob] = {}
@@ -226,7 +223,7 @@ class TaskRunnerSupervisor:
         return self._jobs
 
     async def start(self) -> None:
-        """Start the Anima main IPC endpoint and its optional memory service."""
+        """Start the Anima main IPC endpoint."""
         await self._ensure_started()
 
     async def _ensure_started(self) -> None:
@@ -234,8 +231,6 @@ class TaskRunnerSupervisor:
             return
         async with self._start_lock:
             if self._server is None:
-                if self._memory_service is not None:
-                    await self._memory_service.start()
                 self._server, endpoint = await start_ipc_server(
                     self.socket_path,
                     self._handle_connection,
@@ -244,18 +239,13 @@ class TaskRunnerSupervisor:
                 logger.info("Task runner IPC v2 endpoint started on %s", endpoint.describe())
 
     @staticmethod
-    def _required_url_environment() -> dict[str, str]:
-        """Copy model-service URLs explicitly, failing closed when absent."""
+    def _url_environment() -> dict[str, str]:
+        """Pass through configured service URLs."""
         values = {
             name: value.strip()
             for name, value in env_items_with_prefix(ANIMAWORKS_ENV_PREFIX, suffix="_URL").items()
             if value.strip()
         }
-        if "ANIMAWORKS_EMBED_URL" not in values:
-            raise TaskRunnerError("required task runner URL is missing: ANIMAWORKS_EMBED_URL")
-        for name in ("ANIMAWORKS_VECTOR_URL", "ANIMAWORKS_RERANK_URL"):
-            if name not in values:
-                raise TaskRunnerError(f"required task runner URL is missing: {name}")
         return values
 
     def _build_child_environment(
@@ -265,20 +255,11 @@ class TaskRunnerSupervisor:
         attempt: int,
         display_lane: str,
     ) -> dict[str, str]:
-        """Produce the task runner child's environment.
-
-        Phase3 children reach the vector store owner over HTTP via
-        ``ANIMAWORKS_VECTOR_URL`` (propagated through ``url_env``); only the
-        the Anima main itself uses its in-process owner transport.
-        """
+        """Produce the task runner child's environment."""
         env = os.environ.copy()
         for name in tuple(env):
             if name.startswith(ANIMAWORKS_ENV_PREFIX) and name.endswith("_URL"):
                 env.pop(name)
-        # These bound this process's chroma.  Task runners reach the vector store
-        # over HTTP, and the tools they run should keep their own defaults.
-        for name in CHROMA_THREAD_ENV_VARS:
-            env.pop(name, None)
         env.update(url_env)
         env.update(
             {
@@ -296,11 +277,7 @@ class TaskRunnerSupervisor:
 
     def build_cron_command_environment(self) -> dict[str, str]:
         """Build the per-Anima environment formerly inherited from a cron runner."""
-        url_env = {
-            name: value.strip()
-            for name, value in env_items_with_prefix(ANIMAWORKS_ENV_PREFIX, suffix="_URL").items()
-            if value.strip()
-        }
+        url_env = self._url_environment()
         return self._build_child_environment(url_env, attempt=1, display_lane="background")
 
     async def run_cron(self, task: CronTask) -> dict[str, Any]:
@@ -673,7 +650,7 @@ class TaskRunnerSupervisor:
         if not self._accepting:
             raise TaskRunnerError("task runner supervisor is shutting down")
         await self._ensure_started()
-        url_env = self._required_url_environment()
+        url_env = self._url_environment()
 
         if attempt < 1:
             raise TaskRunnerError("attempt must be >= 1")
@@ -1390,18 +1367,6 @@ class TaskRunnerSupervisor:
                 writer.close()
                 await writer.wait_closed()
 
-    async def handle_memory(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
-        """Serve Anima-main-local and IPC callers through the same memory queue."""
-        if self._memory_service is None:
-            raise MemoryServiceUnavailable("Anima main memory service is disabled")
-        return await self._memory_service.handle(method, params)
-
-    async def repair_memory(self, *, include_shared: bool) -> dict[str, Any]:
-        """Run phase3 repair inside the Anima-main-owned memory service."""
-        if self._memory_service is None:
-            raise MemoryServiceUnavailable("Anima main memory service is disabled")
-        return await self._memory_service.repair(include_shared=include_shared)
-
     async def close(self) -> None:
         """Stop accepting jobs, grace active runners, then reap process groups."""
         self._accepting = False
@@ -1452,8 +1417,6 @@ class TaskRunnerSupervisor:
             self._server.close()
             await self._server.wait_closed()
             self._server = None
-        if self._memory_service is not None:
-            await self._memory_service.close()
         cleanup_ipc_endpoint(self.socket_path)
         await self._recover_task_journals()
 

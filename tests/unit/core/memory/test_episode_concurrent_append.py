@@ -18,7 +18,7 @@ def _append_episode_rows(anima_dir: str, process_id: int, barrier) -> None:
     barrier.wait(timeout=20)
     for index in range(_ROWS_PER_PROCESS):
         marker = f"process-{process_id}-episode-{index}"
-        result = manager.append_episode(f"{marker} {'x' * 1_000}", _defer_index=True)
+        result = manager.append_episode(f"{marker} {'x' * 1_000}")
         assert result is not None
 
 

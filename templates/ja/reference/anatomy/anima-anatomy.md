@@ -292,8 +292,8 @@ TaskExec の受理済み結果要約は `{task_id}/{attempt_token}.md`（最大2
 |------------|------|------|
 | `episodes/` | エピソード記憶 | いつ何をしたかの日次ログ |
 | `knowledge/` | 意味記憶 | 学んだ知識・ノウハウ・パターン |
-| `procedures/` | 手続き記憶 | 手順書（忘却耐性あり） |
-| `skills/` | スキル | 個人スキル（忘却耐性あり） |
+| `procedures/` | 手続き記憶 | 手順書 |
+| `skills/` | スキル | 個人スキル |
 | `shortterm/` | 短期記憶 | セッション間の文脈継続用 |
 
 ---
@@ -304,7 +304,7 @@ TaskExec の受理済み結果要約は `{task_id}/{attempt_token}.md`（最大2
 
 全行動の時系列記録（`{date}.jsonl`）。メッセージ送受信、ツール使用、Heartbeat、エラー等を自動記録。
 Priming が直近の活動をシステムプロンプトに注入するソースとして使用する。
-明示的に検索するには `search_memory(query="...", scope="activity_log")`（BM25。`scope="all"` ではベクトル結果と RRF 統合）。
+Grep(pattern="…", path="activity_log/")
 
 ### transcripts/ — 会話記録
 

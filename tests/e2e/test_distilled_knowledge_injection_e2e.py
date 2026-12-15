@@ -92,45 +92,6 @@ class TestDKPromptInjectionRemovalE2E:
         assert "Step-by-step deploy guide." not in prompt
         assert "memory_guide anima_dir=" in prompt
 
-    def test_procedures_keyword_and_vector_search_scope(
-        self,
-        data_dir: Path,
-        make_anima: object,
-    ) -> None:
-        """search_memory_text with scope='procedures' finds keyword matches."""
-        anima_dir = make_anima("test-search")
-        procedures_dir = anima_dir / "procedures"
-
-        _write_file_with_frontmatter(
-            procedures_dir,
-            "deploy-guide",
-            "Run terraform apply to deploy the infrastructure.",
-            0.8,
-            description="Terraform deploy",
-        )
-        _write_file_with_frontmatter(
-            procedures_dir,
-            "monitoring-setup",
-            "Configure Prometheus and Grafana for monitoring.",
-            0.7,
-            description="Prometheus monitoring",
-        )
-
-        mm = MemoryManager(anima_dir)
-
-        results = mm.search_memory_text("terraform", scope="procedures")
-        assert len(results) > 0
-        filenames = [r["source_file"] for r in results]
-        assert any("deploy-guide" in f for f in filenames)
-
-        results2 = mm.search_memory_text("Prometheus", scope="procedures")
-        assert len(results2) > 0
-
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-
-        types = RAGMemorySearch._resolve_search_types("procedures")
-        assert types == ["procedures"]
-
     def test_knowledge_metadata_still_readable(
         self,
         data_dir: Path,

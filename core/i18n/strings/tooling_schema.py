@@ -370,14 +370,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": (
             "部下Animaが稼働しているか確認する唯一の正しいツール。"
             "部下の存在確認・生死確認・稼働確認・パス確認はすべてこのツールを使う。"
-            "dir / find / search_memory / ReadMemoryFile など他ツールで部下を探してはいけない。"
+            "dir / find / ReadMemoryFile など他ツールで部下を探してはいけない。"
             "nameを省略すると全部下を一括ping。指定すると単一Animaのみ確認。"
             "プロセス状態・最終アクティビティ時刻・経過時間を返す。"
         ),
         "en": (
             "The ONLY correct tool to verify whether a subordinate Anima is running. "
             "Use this for all subordinate existence checks, liveness checks, and status checks. "
-            "Do NOT use dir, find, search_memory, or ReadMemoryFile to look for subordinates. "
+            "Do NOT use dir, find, or ReadMemoryFile to look for subordinates. "
             "Omit name to ping all subordinates; specify a name to check one Anima. "
             "Returns process status, last activity time, and elapsed time."
         ),

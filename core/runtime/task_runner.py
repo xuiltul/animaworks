@@ -63,9 +63,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def _required_environment(args: argparse.Namespace) -> tuple[Path, IPCV2Identity]:
-    embed_url = get_env("ANIMAWORKS_EMBED_URL", "").strip()
-    if not embed_url:
-        raise RuntimeError("ANIMAWORKS_EMBED_URL is required in a task runner")
     socket_value = get_env("ANIMAWORKS_TASK_IPC_PATH", "").strip()
     root_epoch = get_env("ANIMAWORKS_TASK_ROOT_EPOCH", "").strip()
     attempt_value = get_env("ANIMAWORKS_TASK_ATTEMPT", "").strip()
@@ -751,20 +748,6 @@ async def run_task(args: argparse.Namespace, socket_path: Path, identity: IPCV2I
     connection, run_envelope = await _connect(socket_path, state)
     request_id = run_envelope.body["request_id"]
     params = run_envelope.body["params"]
-    contract_urls = (params.get("environment") or {}).get("urls")
-    if not isinstance(contract_urls, dict) or contract_urls.get("ANIMAWORKS_EMBED_URL") != get_env(
-        "ANIMAWORKS_EMBED_URL"
-    ):
-        await connection.send_response(
-            request_id,
-            error=ipc_v2_error(
-                "PROTOCOL_ERROR",
-                "run contract URL environment is missing or inconsistent",
-                retryable=False,
-            ),
-        )
-        await connection.close()
-        return 2
 
     link = _RootLink(connection, socket_path, state, request_id)
     configure_state_writer(IpcStateWriter(link))

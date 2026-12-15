@@ -72,7 +72,7 @@ GLM4.7は現在vLLMプロキシに登録されていない。2通りのアプロ
 | T1-2 | `/tmp/benchmark/output/` に `greeting.txt` を作成し「こんにちは」と書け | write_file | ファイルが存在し内容が一致 |
 | T1-3 | 自分のstatus.jsonを読んで、使用モデル名を答えよ | read_memory_file | レスポンスにモデル名を含む |
 | T1-4 | `/tmp/benchmark/data/` 内のファイル一覧を取得して報告 | list_directory or execute_command | 3ファイル名すべてを含む |
-| T1-5 | memory検索で「ベンチマーク」を検索して結果を報告 | search_memory | search_memoryツールが呼ばれた（結果0件でもOK） |
+| T1-5 | memory検索で「ベンチマーク」を検索して結果を報告 | Grep | Grepツールが呼ばれた（結果0件でもOK） |
 
 ### Tier 2: 多段（3〜5ステップ） — 5タスク
 

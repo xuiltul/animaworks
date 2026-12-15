@@ -357,7 +357,7 @@ class TestBuildSystemPrompt:
             prompt = result.system_prompt
             assert "スキルと手順書" not in prompt
             assert "skills/coding/SKILL.md: Write code" not in prompt
-            # Common skills are found with search_memory, not listed.
+            # Common skills are found with read_memory_file, not listed.
             assert "common_skills/deploy/SKILL.md" not in prompt
             assert "<available_skills>" not in prompt
 

@@ -10,7 +10,6 @@ Tests the full integration of:
 1. Knowledge failure tracking (success_count/failure_count lifecycle)
 2. Channel D stub (priming returns no matched skills; catalog lives in system prompt)
 
-Requires ChromaDB and sentence-transformers.
 """
 
 from pathlib import Path
@@ -18,18 +17,6 @@ from unittest.mock import MagicMock
 
 import pytest
 import yaml
-
-from core.memory.rag.direct_access import OWNER_CAPABILITY
-
-chromadb = pytest.importorskip(
-    "chromadb",
-    reason="ChromaDB not installed. Install with: pip install 'animaworks[rag]'",
-)
-sentence_transformers = pytest.importorskip(
-    "sentence_transformers",
-    reason="sentence-transformers not installed. Install with: pip install 'animaworks[rag]'",
-)
-
 
 # ── Fixtures ────────────────────────────────────────────────────
 
@@ -59,7 +46,6 @@ def anima_dir(tmp_path, monkeypatch):
         "skills",
         "procedures",
         "state",
-        "vectordb",
         "shortterm",
         "activity_log",
         "archive",
@@ -93,13 +79,10 @@ def _write_skill(base_dir: Path, name: str, description: str, body: str) -> Path
 # ── Test 1: Knowledge File Lifecycle ────────────────────────────
 
 
-def test_knowledge_lifecycle_report_and_protection(anima_dir):
-    """Full lifecycle: create → report success → verify protection from forgetting."""
+def test_knowledge_lifecycle_report(anima_dir):
+    """Full lifecycle: create → report success."""
     from core.activity.logger import ActivityLogger
-    from core.memory.maintenance.forgetting import ForgettingEngine
     from core.memory.manager import MemoryManager
-    from core.memory.rag.indexer import MemoryIndexer
-    from core.memory.rag.store import ChromaVectorStore
     from core.tooling.handler import ToolHandler
 
     # Step 1: Create knowledge with tracking metadata
@@ -142,31 +125,10 @@ def test_knowledge_lifecycle_report_and_protection(anima_dir):
     assert meta["confidence"] == 1.0
     assert meta["last_used"] != ""
 
-    # Step 4: Index and verify ChromaDB metadata
-    store = ChromaVectorStore(persist_dir=anima_dir / "vectordb", allow_direct=OWNER_CAPABILITY)
-    indexer = MemoryIndexer(store, "test_anima", anima_dir)
-    total = indexer.index_directory(anima_dir / "knowledge", "knowledge").chunks_indexed
-    assert total > 0
-
-    coll = store.client.get_collection(name="test_anima_knowledge")
-    all_data = coll.get(include=["metadatas"])
-    for m in all_data["metadatas"]:
-        if "policy" in m.get("source_file", ""):
-            assert m.get("success_count") == 2
-
-    # Step 5: Verify forgetting protection
-    engine = ForgettingEngine(anima_dir, "test_anima")
-    assert engine._is_protected_knowledge({"success_count": 2}) is True
-    assert engine._is_protected({"memory_type": "knowledge", "success_count": 2}) is True
-
-
-# ── Test 3: Backward Compatibility ─────────────────────────────
-
 
 def test_backward_compatibility_legacy_knowledge(anima_dir):
     """Knowledge files without new metadata fields should work without errors."""
     from core.activity.logger import ActivityLogger
-    from core.memory.maintenance.forgetting import ForgettingEngine
     from core.memory.manager import MemoryManager
     from core.tooling.handler import ToolHandler
 
@@ -213,8 +175,3 @@ def test_backward_compatibility_legacy_knowledge(anima_dir):
     meta_after = mm.read_knowledge_metadata(anima_dir / "knowledge" / "legacy_partial.md")
     assert meta_after["success_count"] == 1
     assert meta_after["confidence"] == 1.0
-
-    # Forgetting protection with defaults
-    engine = ForgettingEngine(anima_dir, "test_anima")
-    assert engine._is_protected_knowledge({}) is False
-    assert engine._is_protected_knowledge({"success_count": 0}) is False

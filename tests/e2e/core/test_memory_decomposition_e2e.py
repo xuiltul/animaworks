@@ -18,7 +18,6 @@ from core.memory.frontmatter import FrontmatterService
 from core.memory.maintenance.cron_logger import CronLogger
 from core.memory.maintenance.resolution_tracker import ResolutionTracker
 from core.memory.manager import MemoryManager
-from core.memory.retrieval.rag_search import RAGMemorySearch
 from core.memory.skill_metadata import SkillMetadataService
 
 # ── New module direct imports ────────────────────────────
@@ -38,9 +37,6 @@ class TestNewModuleImports:
 
     def test_skill_metadata_service_importable(self) -> None:
         assert SkillMetadataService is not None
-
-    def test_rag_memory_search_importable(self) -> None:
-        assert RAGMemorySearch is not None
 
     def test_frontmatter_service_importable(self) -> None:
         assert FrontmatterService is not None
@@ -124,46 +120,6 @@ class TestFacadeDelegation:
         meta = mm.read_procedure_metadata(Path("proc.md"))
         assert meta["description"] == "test proc"
 
-    def test_search_memory_text_scope(self, mm: MemoryManager) -> None:
-        """search_memory_text respects scope parameter (keyword fallback)."""
-        # Force keyword fallback so the test works without a ChromaDB collection.
-        mm._rag._indexer = None
-        mm._rag._indexer_initialized = True
-        (mm.knowledge_dir / "k.md").write_text("knowledge content\n")
-        (mm.episodes_dir / "e.md").write_text("episode content\n")
-        results = mm.search_memory_text("content", scope="knowledge")
-        files = [r["source_file"] for r in results]
-        assert any("k.md" in f for f in files)
-        assert all("e.md" not in f for f in files)
-
-
-# ── Backward-compatible RAG proxies ──────────────────────
-
-
-class TestRAGProxies:
-    """Tests that backward-compatible RAG attribute proxies work."""
-
-    @pytest.fixture
-    def mm(self, tmp_path: Path) -> MemoryManager:
-        anima_dir = tmp_path / "animas" / "test-anima"
-        anima_dir.mkdir(parents=True)
-        return MemoryManager(anima_dir)
-
-    def test_indexer_proxy(self, mm: MemoryManager) -> None:
-        """_indexer property delegates to RAGMemorySearch."""
-        assert mm._indexer is None  # Not initialized yet
-
-    def test_indexer_initialized_proxy(self, mm: MemoryManager) -> None:
-        """_indexer_initialized defaults to False."""
-        assert mm._indexer_initialized is False
-
-    def test_get_indexer_proxy(self, mm: MemoryManager) -> None:
-        """_get_indexer() delegates to RAGMemorySearch."""
-        # Will try to initialize (may fail due to deps), but shouldn't crash
-        result = mm._get_indexer()
-        # Either None (deps missing) or an indexer object
-        assert result is None or result is not None
-
 
 # ── __new__ bypass compatibility ─────────────────────────
 
@@ -180,8 +136,6 @@ class TestNewBypassCompat:
         mm = MemoryManager.__new__(MemoryManager)
         mm.anima_dir = anima_dir
         mm.episodes_dir = episodes_dir
-        mm._indexer = None
-        mm._indexer_initialized = True
 
         mm.append_episode("Test entry")
         # Verify it was written

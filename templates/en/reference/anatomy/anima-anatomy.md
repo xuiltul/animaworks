@@ -292,8 +292,8 @@ See `anatomy/memory-system.md` for details about the memory system.
 |------------|------|------|
 | `episodes/` | Episodic memory | Daily logs of what you did and when |
 | `knowledge/` | Semantic memory | Knowledge, know-how, and patterns learned |
-| `procedures/` | Procedural memory | Procedures (resistant to forgetting) |
-| `skills/` | Skills | Personal skills (resistant to forgetting) |
+| `procedures/` | Procedural memory | Procedures |
+| `skills/` | Skills | Personal skills |
 | `shortterm/` | Short-term memory | For maintaining context between sessions |
 
 ---
@@ -304,7 +304,7 @@ See `anatomy/memory-system.md` for details about the memory system.
 
 A chronological record of all actions (`{date}.jsonl`). Automatically records message sending and receiving, tool usage, Heartbeat, errors, and more.
 Used by Priming as a source for injecting recent activity into the system prompt.
-To search explicitly, use `search_memory(query="...", scope="activity_log")` (BM25. In `scope="all"`, vector results are combined using RRF).
+Grep(pattern="…", path="activity_log/")
 
 ### transcripts/ — Conversation Logs
 

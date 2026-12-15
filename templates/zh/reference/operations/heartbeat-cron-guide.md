@@ -151,7 +151,6 @@ full 配置的模型（models.json 的 `harness_profile` 不存在或为 `full`�
 - **清理 `cleanup_old_tasks(max_age_hours=24)`**：`status` 在 `completed` / `failed` 中删除 `completed_at` **比参数指定的时间（默认 24 小时）更旧** 的 JSON。此外，仍为 `running` 且从 `created_at` 起经过 **超过 48 小时** 的文件会作为崩溃孤儿删除。返回值为删除件数。
 - **保留时间**：`cleanup_old_tasks` 的完成任务保留时间由参数 `max_age_hours`（默认 24 小时）指定。没有对应的 `config.json` 配置键。
 
-- **其他服务器定时任务**：除按 Anima 的 `cron.md` 之外，生命周期会注册内存维护、RAG 等系统 Cron（例：每日整合 02:00、每日索引 04:00）。时刻以配置时区为基准。
 
 ### 心跳配置的热重载
 

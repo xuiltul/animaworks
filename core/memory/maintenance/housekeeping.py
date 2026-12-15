@@ -88,7 +88,6 @@ _HOUSEKEEPING_RULES = (
     _rule("facts_locks", "*/facts/*.lock", "facts_locks", "facts_lock_stale_hours"),
     _rule("curator_reports", "*/state/skill_curator/report-*.json", "delete_old_files", "curator_report_retention_days", age_mode="filename", filename_prefix="report-", error_label="curator report", success_log="Curator report cleanup: deleted %d files"),
     _rule("task_results", "*/state/task_results/*.md", "delete_old_files", "task_results_retention_days", error_label="task result", success_log="Task results cleanup: deleted %d files"),
-    _rule("corrupt_vectordb_archives", "*/archive/{vectordb-corrupt,corrupt-vectordb}-*", "corrupt_vectordb_archives", "corrupt_vectordb_keep_generations"),
     _rule("runtime_tmp", "*", "runtime_tmp", "tmp_retention_days", root="data", path="tmp"),
     _rule("backup_dirs", "*/*_backup_*", "backup_dirs", "backup_retention_days"),
     _rule("codex_execution_logs", "*/.codex_home/logs_2.sqlite[-wal|-shm]", "codex_execution_logs", "codex_log_max_size_mb"),
@@ -1044,16 +1043,6 @@ def _prune_archive_versions(animas_dir: Path, keep_per_file: int) -> dict[str, A
     return {"deleted_files": deleted_files, "kept_files": kept_files}
 
 
-_CORRUPT_VECTORDB_RE = re.compile(r"^(?:vectordb-corrupt|corrupt-vectordb)[-_](?P<stamp>\d{8}[-_]?\d{6}|\d{14})")
-
-
-def _corrupt_archive_sort_key(path: Path) -> tuple[str, str]:
-    match = _CORRUPT_VECTORDB_RE.match(path.name)
-    if match:
-        return (match.group("stamp").replace("_", "").replace("-", ""), path.name)
-    return ("", path.name)
-
-
 def _path_size(path: Path) -> int:
     if path.is_symlink() or not path.exists():
         return 0
@@ -1067,43 +1056,6 @@ def _remove_path(path: Path) -> None:
         shutil.rmtree(path)
     else:
         path.unlink(missing_ok=True)
-
-
-def _cleanup_corrupt_vectordb_archives(
-    animas_dir: Path,
-    keep_generations: int,
-) -> dict[str, Any]:
-    """Keep only the newest corrupt vectordb archives per Anima."""
-    if not animas_dir.exists():
-        return {"skipped": True}
-
-    deleted_dirs = 0
-    freed_bytes = 0
-    per_anima: dict[str, int] = {}
-
-    for anima_dir in sorted(p for p in animas_dir.iterdir() if p.is_dir()):
-        archive_dir = anima_dir / "archive"
-        if not archive_dir.is_dir():
-            continue
-        archives = [
-            p
-            for p in archive_dir.iterdir()
-            if p.is_dir() and (p.name.startswith("vectordb-corrupt-") or p.name.startswith("corrupt-vectordb-"))
-        ]
-        archives.sort(key=_corrupt_archive_sort_key, reverse=True)
-        for archive in archives[max(keep_generations, 0) :]:
-            try:
-                size = _path_size(archive)
-                _remove_path(archive)
-                deleted_dirs += 1
-                freed_bytes += size
-                per_anima[anima_dir.name] = per_anima.get(anima_dir.name, 0) + 1
-            except OSError:
-                logger.warning("Failed to delete corrupt vectordb archive: %s", archive, exc_info=True)
-
-    if deleted_dirs:
-        logger.info("Corrupt vectordb archive cleanup: deleted=%d freed=%d bytes", deleted_dirs, freed_bytes)
-    return {"deleted_dirs": deleted_dirs, "freed_bytes": freed_bytes, "per_anima": per_anima}
 
 
 def _cleanup_runtime_tmp(tmp_dir: Path, retention_days: int) -> dict[str, Any]:
@@ -1935,7 +1887,6 @@ _HOUSEKEEPING_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {
     "frontend_logs": _cleanup_frontend_logs,
     "shortterm": _cleanup_shortterm,
     "facts_locks": _cleanup_facts_locks,
-    "corrupt_vectordb_archives": _cleanup_corrupt_vectordb_archives,
     "runtime_tmp": _cleanup_runtime_tmp,
     "backup_dirs": _cleanup_backup_dirs,
     "codex_execution_logs": _cleanup_codex_execution_logs,

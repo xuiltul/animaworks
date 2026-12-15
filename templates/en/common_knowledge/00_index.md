@@ -94,7 +94,7 @@ After reading, follow the table of contents below for details on each topic.
 |---------|--------|
 | I want to know what can be done with AnimaWorks | `reference/usecases/usecase-overview.md` |
 
-**If not covered above** → Search using `search_memory(query="キーワード", scope="common_knowledge")`
+**If not covered above** → Search using `Grep(pattern="キーワード", path="common_knowledge/")`
 
 ---
 
@@ -136,11 +136,11 @@ After reading, follow the table of contents below for details on each topic.
 | IDENTITY.md, SOUL.md, AGENTS.md, personality, profile, behavioral guidelines, immutable, mutable | `reference/anatomy/anima-anatomy.md` |
 | permissions.json, bootstrap, HEARTBEAT.md, cron.md | `reference/anatomy/anima-anatomy.md` |
 | memory, memory, episodes, knowledge, procedures | `reference/anatomy/memory-system.md` |
-| Priming, RAG, Consolidation, Forgetting, forgetting | `reference/anatomy/memory-system.md` |
+| Priming, Consolidation | `reference/anatomy/memory-system.md` |
 | consolidation, 2-phase, multipass, error trace | `reference/anatomy/memory-system.md` |
-| search_memory, write_memory_file, memory search | `reference/anatomy/memory-system.md` |
-| skills, skill search, common_skills, search_memory scope="skills" | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
-| activity_log, BM25, RRF, recent log search | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
+| Grep, write_memory_file, memory search | `reference/anatomy/memory-system.md` |
+| skills, skill search, common_skills, skills/ | `reference/anatomy/memory-system.md`, `reference/operations/tool-usage-overview.md` |
+| activity_log, recent log search | `reference/anatomy/memory-system.md`, `reference/troubleshooting/common-issues.md` |
 | prompt injection, trust, untrusted, boundary tag | `security/prompt-injection-awareness.md` |
 | error, problem, not working, permission, block command | `reference/troubleshooting/common-issues.md` |
 | flowchart, judgment, confusion, emergency, security | `reference/troubleshooting/escalation-flowchart.md` |
@@ -154,7 +154,7 @@ After reading, follow the table of contents below for details on each topic.
 
 ```
 # キーワードで検索
-search_memory(query="メッセージ 送信", scope="common_knowledge")
+Grep(pattern="メッセージ|送信", path="common_knowledge/")
 
 # パスを直接指定
 read_memory_file(path="reference/communication/messaging-guide.md")

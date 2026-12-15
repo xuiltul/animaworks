@@ -92,8 +92,6 @@ def test_workspace_sweep_job_registration(enabled: bool, monkeypatch: pytest.Mon
             daily_time="05:00",
             weekly_enabled=False,
             weekly_time="sun:05:00",
-            indexing_enabled=False,
-            indexing_time="05:00",
         ),
         activity_log=ActivityLogConfig(rotation_enabled=False),
         housekeeping=HousekeepingConfig(enabled=False, workspace_sweep_enabled=enabled),

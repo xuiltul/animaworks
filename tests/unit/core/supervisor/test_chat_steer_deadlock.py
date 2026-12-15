@@ -100,13 +100,7 @@ def _chat_contract(identity: IPCV2Identity) -> IPCV2Envelope:
             "params": {
                 "kind": "message",
                 "payload": {"message": "first", "stream": True, "thread_id": "default"},
-                "environment": {
-                    "urls": {
-                        "ANIMAWORKS_EMBED_URL": "http://embed.test",
-                        "ANIMAWORKS_VECTOR_URL": "http://vector.test",
-                        "ANIMAWORKS_RERANK_URL": "http://rerank.test",
-                    }
-                },
+                "environment": {"urls": {}},
             },
         },
     )
@@ -125,9 +119,6 @@ async def test_inject_message_completes_while_control_loop_keeps_receiving(
         display_lane="chat",
     )
     args = argparse.Namespace(anima="sakura", lane="chat", job=identity.job_id)
-    monkeypatch.setenv("ANIMAWORKS_EMBED_URL", "http://embed.test")
-    monkeypatch.setenv("ANIMAWORKS_VECTOR_URL", "http://vector.test")
-    monkeypatch.setenv("ANIMAWORKS_RERANK_URL", "http://rerank.test")
 
     connection = _LoopConnection(identity)
     anima = _InjectingAnima()

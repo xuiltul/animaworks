@@ -52,16 +52,6 @@ from tests.helpers.filesystem import (
 # main.py calls load_dotenv() for CLI usage; tests need it here.
 load_dotenv()
 
-# ── Optional dependency detection ────────────────────────
-
-# Check if ChromaDB is available
-try:
-    import chromadb  # noqa: F401
-
-    CHROMADB_AVAILABLE = True
-except ImportError:
-    CHROMADB_AVAILABLE = False
-
 
 @pytest.fixture
 def fake_openai_codex_sdk(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -134,16 +124,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 # ── Fixtures ──────────────────────────────────────────────
-
-
-@pytest.fixture(autouse=True)
-def _reset_rag_endpoints():
-    """Reset cached environment endpoint snapshots between tests."""
-    from core.memory.rag.endpoints import configure_endpoints
-
-    configure_endpoints(None)
-    yield
-    configure_endpoints(None)
 
 
 @pytest.fixture(autouse=True)
@@ -265,11 +245,6 @@ def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     # Redirect all path resolution to the temp directory
     monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(d))
-
-    # Clear HTTP delegation env vars so tests use local ChromaDB / models
-    monkeypatch.delenv("ANIMAWORKS_VECTOR_URL", raising=False)
-    monkeypatch.delenv("ANIMAWORKS_EMBED_URL", raising=False)
-    monkeypatch.delenv("ANIMAWORKS_RERANK_URL", raising=False)
 
     # Invalidate caches to pick up the new data dir
     invalidate_cache()

@@ -76,7 +76,6 @@ def _write_company(data_dir: Path, name: str, display_name: str) -> None:
 def _make_handler(data_dir: Path, anima_name: str = "alice") -> ToolHandler:
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     messenger = Messenger(data_dir / "shared", anima_name)
     handler = ToolHandler(
         anima_dir=data_dir / "animas" / anima_name,

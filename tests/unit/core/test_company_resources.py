@@ -7,8 +7,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from core.config.file_access_policy import resolve_memory_source_path
-from core.memory.rag.retriever import MemoryRetriever
-from core.memory.retrieval.rag_search import RAGMemorySearch
 from core.org.company_resources import company_resource_pointer, get_company_resources
 from core.skills.index import SkillIndex
 from core.tooling.handler import ToolHandler
@@ -224,19 +222,3 @@ def test_symlinked_company_resource_root_is_not_granted(tmp_path: Path) -> None:
     result = handler.handle("read_file", {"path": str(company / "skills" / "SKILL.md")})
     assert "PermissionDenied" in result
     assert "outside body" not in result
-
-
-def test_vector_sources_resolve_and_filter_to_current_company(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "animas" / "alice"
-    _assign(anima_dir, "alpha")
-    own_skill = _skill(tmp_path / "companies" / "alpha" / "skills", "own")
-    _skill(tmp_path / "companies" / "beta" / "skills", "other")
-    indexer = MagicMock()
-    indexer.anima_dir = anima_dir
-    retriever = MemoryRetriever(MagicMock(), indexer, anima_dir / "knowledge")
-    rag = RAGMemorySearch(anima_dir, tmp_path / "common_knowledge", tmp_path / "common_skills")
-
-    assert retriever._resolve_skill_source_file("companies/alpha/skills/own/SKILL.md") == own_skill
-    assert retriever._resolve_skill_source_file("companies/beta/skills/other/SKILL.md") is None
-    assert rag._company_source_is_visible("companies/alpha/knowledge/guide.md")
-    assert not rag._company_source_is_visible("companies/beta/knowledge/secret.md")

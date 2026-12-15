@@ -3,7 +3,7 @@ from __future__ import annotations
 import multiprocessing
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -66,7 +66,6 @@ def test_state_file_lock_serializes_processes(anima_dir: Path) -> None:
 
 def test_state_read_modify_write_paths_acquire_state_lock(anima_dir: Path) -> None:
     memory = MemoryManager(anima_dir)
-    memory._rag.index_file = MagicMock()
     memory.update_state("x" * 200)
     owner = SimpleNamespace(
         name="state-lock-test",

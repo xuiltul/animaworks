@@ -72,7 +72,7 @@ def _memory_files(anima_dir: Path) -> list[Path]:
 
 
 def read_memory_snippets(anima_dir: Path, query: str, *, max_chars: int = 1800, page: int = 0) -> str:
-    """Read recent or keyword-matched memory snippets without using the RAG DB.
+    """Read recent or keyword-matched memory snippets.
 
     ``page`` (empty query only) walks backwards through the latest episode and
     rotates the knowledge picks, so repeated "what happened lately" reads do not
@@ -124,7 +124,6 @@ def read_memory_snippets(anima_dir: Path, query: str, *, max_chars: int = 1800, 
             result = "\n\n".join(sections) or _MEMORY_TEXT_JA[2]
             return result[:max_chars]
 
-        # ponytail: keyword match only; switch to MemoryManager.search_memory_text if recall quality falls short
         terms = clean_query.casefold().split()
         matches: list[tuple[int, Path, str, int]] = []
         for path in _memory_files(anima_dir):

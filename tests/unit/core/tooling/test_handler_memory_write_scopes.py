@@ -18,15 +18,13 @@ from core.tooling.handler_memory import MemoryToolsMixin
 
 
 class _WriteHandler(MemoryToolsMixin):
-    """Minimal host for the memory writer, with observable index operations."""
+    """Minimal host for the memory writer, with file permission checks."""
 
     def __init__(self, anima_dir: Path) -> None:
         self._anima_dir = anima_dir
         self._anima_name = "test-anima"
         self._superuser = True
         self._memory = MagicMock()
-        self.indexer = MagicMock()
-        self._memory._get_indexer.return_value = self.indexer
         self._memory.write_procedure_with_meta.side_effect = self._write_procedure
         self._activity = MagicMock()
         self._subordinate_management_files: list[Path] = []
@@ -37,7 +35,6 @@ class _WriteHandler(MemoryToolsMixin):
         self._read_paths: set[str] = set()
         self.permission_error: str | None = None
         self.allow_tool_creation = True
-        self._update_longterm_bm25_source = MagicMock()
 
     def _write_procedure(self, path: Path, content: str, metadata: dict) -> None:
         FrontmatterService(
@@ -70,22 +67,22 @@ def writer(tmp_path: Path) -> _WriteHandler:
 
 
 @pytest.mark.parametrize(
-    ("scope", "requested_path", "written_path", "frontmatter", "index_type", "updates_bm25"),
+    ("scope", "requested_path", "written_path", "frontmatter"),
     [
-        ("knowledge", "knowledge/operations.md", "knowledge/operations.md", "knowledge", "knowledge", True),
-        ("procedures", "procedures/deploy.md", "procedures/deploy.md", "procedure", "procedures", True),
-        ("episodes", "episodes/2026-09-30.md", "episodes/2026-09-30.md", None, None, True),
-        ("facts", "facts/contact.md", "facts/contact.md", None, None, False),
-        ("state", "state/current_task.md", "state/current_state.md", None, None, False),
-        ("skills", "skills/guide.md", "skills/guide.md", None, "skills", True),
-        ("tools", "tools/readme.md", "tools/readme.md", None, None, False),
-        ("common_knowledge", "common_knowledge/shared.md", "common_knowledge/shared.md", None, None, False),
-        ("common_skills", "common_skills/guide.md", "common_skills/guide.md", None, None, False),
-        ("shortterm", "shortterm/session.md", "shortterm/session.md", None, None, False),
-        ("root", "HEARTBEAT.md", "HEARTBEAT.md", None, None, False),
+        ("knowledge", "knowledge/operations.md", "knowledge/operations.md", "knowledge"),
+        ("procedures", "procedures/deploy.md", "procedures/deploy.md", "procedure"),
+        ("episodes", "episodes/2026-09-30.md", "episodes/2026-09-30.md", None),
+        ("facts", "facts/contact.md", "facts/contact.md", None),
+        ("state", "state/current_task.md", "state/current_state.md", None),
+        ("skills", "skills/guide.md", "skills/guide.md", None),
+        ("tools", "tools/readme.md", "tools/readme.md", None),
+        ("common_knowledge", "common_knowledge/shared.md", "common_knowledge/shared.md", None),
+        ("common_skills", "common_skills/guide.md", "common_skills/guide.md", None),
+        ("shortterm", "shortterm/session.md", "shortterm/session.md", None),
+        ("root", "HEARTBEAT.md", "HEARTBEAT.md", None),
     ],
 )
-def test_each_memory_scope_writes_to_its_destination_and_updates_expected_indexes(
+def test_each_memory_scope_writes_to_its_destination(
     writer: _WriteHandler,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -93,8 +90,6 @@ def test_each_memory_scope_writes_to_its_destination_and_updates_expected_indexe
     requested_path: str,
     written_path: str,
     frontmatter: str | None,
-    index_type: str | None,
-    updates_bm25: bool,
 ) -> None:
     shared_knowledge = tmp_path / "shared" / "common_knowledge"
     shared_skills = tmp_path / "shared" / "common_skills"
@@ -134,24 +129,6 @@ def test_each_memory_scope_writes_to_its_destination_and_updates_expected_indexe
         assert "Keep the existing operational behavior." in body
     else:
         assert saved == content
-
-    if index_type is None:
-        writer._memory._get_indexer.assert_not_called()
-        writer.indexer.index_file.assert_not_called()
-    elif index_type == "knowledge":
-        writer.indexer.index_file.assert_called_once_with(
-            target,
-            memory_type="knowledge",
-            force=True,
-            origin=None,
-        )
-    else:
-        writer.indexer.index_file.assert_called_once_with(target, memory_type=index_type, force=True)
-
-    if updates_bm25:
-        writer._update_longterm_bm25_source.assert_called_once_with(written_path)
-    else:
-        writer._update_longterm_bm25_source.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -204,7 +181,6 @@ def test_shared_channel_memory_write_redirects_to_board_cli(
     assert result["error_type"] == "PermissionDenied"
     assert "animaworks-tool board post general -" in result["message"]
     assert not hasattr(writer, "posted_channel_args")
-    writer._memory._get_indexer.assert_not_called()
 
 
 @pytest.mark.parametrize("prefix", ["common_knowledge", "common_skills"])
@@ -234,7 +210,6 @@ def test_file_permission_denial_prevents_memory_write(writer: _WriteHandler) -> 
 
     assert result == writer.permission_error
     assert not (writer._anima_dir / "facts" / "secret.md").exists()
-    writer._memory._get_indexer.assert_not_called()
 
 
 def test_protected_path_and_path_traversal_are_rejected(writer: _WriteHandler) -> None:
@@ -291,12 +266,6 @@ def test_knowledge_append_preserves_body_and_downgrades_origin(writer: _WriteHan
     assert metadata["origin"] == "external_web"
     assert "Trusted body" in body
     assert "Untrusted append" in body
-    writer.indexer.index_file.assert_called_once_with(
-        path,
-        memory_type="knowledge",
-        force=True,
-        origin="external_web",
-    )
 
 
 def test_existing_episode_is_archived_before_overwrite(writer: _WriteHandler) -> None:

@@ -10,7 +10,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 readme = "README.md"
-keywords = ["ai", "agent", "autonomous", "organization", "memory", "rag"]
+keywords = ["ai", "agent", "autonomous", "organization", "memory"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -30,8 +30,6 @@ dependencies = [
     "pydantic-settings>=2.0",
     "httpx>=0.27.0",
     "python-dotenv>=1.0",
-    "chromadb>=1.0.0",  # Known issue: fails on Python 3.14 due to pydantic.v1 compat (chroma-core/chroma#5996)
-    "sentence-transformers>=2.2.0",
     "numpy>=1.24.0",
     "Pillow>=10.0.0",
     "structlog>=24.1.0",
@@ -45,7 +43,6 @@ dependencies = [
     "python-dateutil>=2.8",
     "tzlocal>=5.0",
     "psutil>=5.9.0",
-    "rank-bm25>=0.2",
     # mcp 2.x (pulled transitively via claude-agent-sdk) removed Server.list_tools
     # and breaks core/mcp integration + test_mcp_server; pin until migrated.
     # [tool.uv].constraint-dependencies is uv-only; this direct dep also constrains pip.
@@ -70,12 +67,11 @@ tui = ["textual>=0.80", "websockets>=12.0"]
 gmail = ["google-api-python-client>=2.0", "google-auth-oauthlib>=1.0", "google-auth-httplib2>=0.2"]
 transcribe = ["faster-whisper>=1.0"]
 aws = ["boto3>=1.34"]
-rag = ["networkx>=3.0"]
 # Local Stable Diffusion image generation (also needs a CUDA-enabled torch).
 image-local = ["diffusers>=0.35.1"]
 # Always use `uv sync --all-extras` (or --frozen --all-extras); a narrow sync strips codex/claude packages and breaks Mode C/S fleets.
 codex = ["openai-codex>=0.1.0b3,<0.2", "openai-codex-cli-bin==0.137.0a4"]
-all-tools = ["animaworks[claude,communication,gmail,transcribe,aws,rag,zoom,tui]"]
+all-tools = ["animaworks[claude,communication,gmail,transcribe,aws,zoom,tui]"]
 # Built-in enclave egress masker uses fugashi + ipadic (MeCab IPADIC) for NER.
 # Real-data SQL sources need pymysql (read-only MySQL), boto3 (SSM tunnel), and
 # cryptography for Laravel-encrypted database columns.

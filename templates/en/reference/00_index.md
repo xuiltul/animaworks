@@ -1,7 +1,7 @@
 # Reference — Technical Reference Index
 
 A list of AnimaWorks detailed technical specifications and administrator configuration guides.
-Not included in RAG search. Refer directly via `read_memory_file(path="reference/...")` when needed.
+`read_memory_file(path="reference/...")`
 
 ## Reference files
 

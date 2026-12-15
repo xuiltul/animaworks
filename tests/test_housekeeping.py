@@ -41,7 +41,6 @@ class TestHousekeepingConfig:
         assert cfg.facts_lock_stale_hours == 24
         assert cfg.curator_report_retention_days == 30
         assert cfg.task_results_retention_days == 7
-        assert cfg.corrupt_vectordb_keep_generations == 2
         assert cfg.tmp_retention_days == 14
         assert cfg.backup_retention_days == 90
         assert cfg.codex_log_max_size_mb == 200
@@ -71,7 +70,6 @@ class TestHousekeepingConfig:
             shortterm_thread_gc_days=45,
             facts_lock_stale_hours=12,
             curator_report_retention_days=21,
-            corrupt_vectordb_keep_generations=4,
             tmp_retention_days=21,
             backup_retention_days=120,
             codex_log_max_size_mb=128,
@@ -92,7 +90,6 @@ class TestHousekeepingConfig:
         assert cfg.shortterm_thread_gc_days == 45
         assert cfg.facts_lock_stale_hours == 12
         assert cfg.curator_report_retention_days == 21
-        assert cfg.corrupt_vectordb_keep_generations == 4
         assert cfg.tmp_retention_days == 21
         assert cfg.backup_retention_days == 120
         assert cfg.codex_log_max_size_mb == 128
@@ -910,7 +907,6 @@ class TestRunHousekeeping:
         assert "frontend_logs" in results
         assert results["task_results"]["deleted_files"] == 1
         assert old_pf.exists()
-        assert "corrupt_vectordb_archives" in results
         assert "runtime_tmp" in results
         assert "backup_dirs" in results
         assert "codex_execution_logs" in results
@@ -1117,32 +1113,6 @@ class TestCleanupTaskResults:
 
 class TestRuntimeBloatRetention:
     """Tests for recurring runtime bloat retention helpers."""
-
-    def test_keeps_latest_two_corrupt_vectordb_archives(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_corrupt_vectordb_archives
-
-        archive = tmp_path / "sakura" / "archive"
-        archive.mkdir(parents=True)
-        names = [
-            "vectordb-corrupt-20260101-010101",
-            "vectordb-corrupt-20260201-010101",
-            "vectordb-corrupt-20260301-010101",
-            "vectordb-corrupt-20260401-010101",
-            "corrupt-vectordb-20260501010101",
-        ]
-        for name in names:
-            path = archive / name
-            path.mkdir()
-            (path / "data.bin").write_text(name)
-
-        result = _cleanup_corrupt_vectordb_archives(tmp_path, keep_generations=2)
-
-        assert result["deleted_dirs"] == 3
-        assert not (archive / "vectordb-corrupt-20260101-010101").exists()
-        assert not (archive / "vectordb-corrupt-20260201-010101").exists()
-        assert not (archive / "vectordb-corrupt-20260301-010101").exists()
-        assert (archive / "vectordb-corrupt-20260401-010101").exists()
-        assert (archive / "corrupt-vectordb-20260501010101").exists()
 
     def test_runtime_tmp_deletes_old_top_level_entries(self, tmp_path: Path):
         from core.memory.maintenance.housekeeping import _cleanup_runtime_tmp

@@ -26,7 +26,6 @@ def _make_handler(tmp_path: Path) -> ToolHandler:
 
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
 
     handler = ToolHandler(
         anima_dir=anima_dir,
@@ -42,9 +41,9 @@ class TestToolHandlerTopLevelCatch:
         from core.exceptions import ToolExecutionError
 
         handler = _make_handler(tmp_path)
-        handler._dispatch["search_memory"] = MagicMock(side_effect=RuntimeError("boom"))
-        with pytest.raises(ToolExecutionError, match="search_memory.*boom"):
-            handler.handle("search_memory", {"query": "test"})
+        handler._dispatch["read_memory_file"] = MagicMock(side_effect=RuntimeError("boom"))
+        with pytest.raises(ToolExecutionError, match="read_memory_file.*boom"):
+            handler.handle("read_memory_file", {"query": "test"})
 
 
 class TestToolHandlerSendError:

@@ -6,7 +6,7 @@
   "events": [
     {
       "type": "tool_start",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "tool_id": "call_limit_1"
     },
     {
@@ -19,24 +19,24 @@
     {
       "type": "tool_detail",
       "tool_id": "call_limit_1",
-      "tool_name": "search_memory",
-      "detail": "repeat"
+      "tool_name": "Grep",
+      "detail": "repeat in ."
     },
     {
       "type": "tool_end",
       "tool_id": "call_limit_1",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "record": {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "call_limit_1",
-        "input_summary": "{'query': 'repeat'}",
-        "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+        "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+        "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
         "is_error": false
       }
     },
     {
       "type": "tool_start",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "tool_id": "call_limit_2"
     },
     {
@@ -49,24 +49,24 @@
     {
       "type": "tool_detail",
       "tool_id": "call_limit_2",
-      "tool_name": "search_memory",
-      "detail": "repeat"
+      "tool_name": "Grep",
+      "detail": "repeat in ."
     },
     {
       "type": "tool_end",
       "tool_id": "call_limit_2",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "record": {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "call_limit_2",
-        "input_summary": "{'query': 'repeat'}",
-        "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+        "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+        "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
         "is_error": false
       }
     },
     {
       "type": "tool_start",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "tool_id": "call_limit_3"
     },
     {
@@ -79,24 +79,24 @@
     {
       "type": "tool_detail",
       "tool_id": "call_limit_3",
-      "tool_name": "search_memory",
-      "detail": "repeat"
+      "tool_name": "Grep",
+      "detail": "repeat in ."
     },
     {
       "type": "tool_end",
       "tool_id": "call_limit_3",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "record": {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "call_limit_3",
-        "input_summary": "{'query': 'repeat'}",
-        "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+        "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+        "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
         "is_error": false
       }
     },
     {
       "type": "tool_start",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "tool_id": "call_limit_4"
     },
     {
@@ -109,18 +109,18 @@
     {
       "type": "tool_detail",
       "tool_id": "call_limit_4",
-      "tool_name": "search_memory",
-      "detail": "repeat"
+      "tool_name": "Grep",
+      "detail": "repeat in ."
     },
     {
       "type": "tool_end",
       "tool_id": "call_limit_4",
-      "tool_name": "search_memory",
+      "tool_name": "Grep",
       "record": {
-        "tool_name": "search_memory",
+        "tool_name": "Grep",
         "tool_id": "call_limit_4",
-        "input_summary": "{'query': 'repeat'}",
-        "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+        "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+        "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
         "is_error": false
       }
     },
@@ -148,31 +148,31 @@
       "result_message": null,
       "tool_call_records": [
         {
-          "tool_name": "search_memory",
+          "tool_name": "Grep",
           "tool_id": "call_limit_1",
-          "input_summary": "{'query': 'repeat'}",
-          "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+          "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+          "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
           "is_error": false
         },
         {
-          "tool_name": "search_memory",
+          "tool_name": "Grep",
           "tool_id": "call_limit_2",
-          "input_summary": "{'query': 'repeat'}",
-          "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+          "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+          "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
           "is_error": false
         },
         {
-          "tool_name": "search_memory",
+          "tool_name": "Grep",
           "tool_id": "call_limit_3",
-          "input_summary": "{'query': 'repeat'}",
-          "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+          "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+          "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
           "is_error": false
         },
         {
-          "tool_name": "search_memory",
+          "tool_name": "Grep",
           "tool_id": "call_limit_4",
-          "input_summary": "{'query': 'repeat'}",
-          "result_summary": "<tool_result tool=\"search_memory\" trust=\"trusted\">\nNo results for 'repeat'\n</tool_result>",
+          "input_summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+          "result_summary": "<tool_result tool=\"Grep\" trust=\"medium\">\nNo matches for pattern 'repeat'\n</tool_result>",
           "is_error": false
         }
       ],
@@ -191,40 +191,40 @@
   "activity": [
     {
       "type": "tool_use",
-      "summary": "{'query': 'repeat'}",
-      "tool": "search_memory",
+      "summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_1"
       }
     },
     {
       "type": "tool_result",
-      "content": "No results for 'repeat'",
-      "tool": "search_memory",
+      "content": "No matches for pattern 'repeat'",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_1",
         "result_status": "ok",
         "is_error": false,
-        "result_bytes": 23
+        "result_bytes": 31
       }
     },
     {
       "type": "tool_use",
-      "summary": "{'query': 'repeat'}",
-      "tool": "search_memory",
+      "summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_2"
       }
     },
     {
       "type": "tool_result",
-      "content": "No results for 'repeat'",
-      "tool": "search_memory",
+      "content": "No matches for pattern 'repeat'",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_2",
         "result_status": "ok",
         "is_error": false,
-        "result_bytes": 23
+        "result_bytes": 31
       }
     },
     {
@@ -237,46 +237,46 @@
         "iteration": 2,
         "count": 3,
         "tools": [
-          "search_memory"
+          "Grep"
         ]
       }
     },
     {
       "type": "tool_use",
-      "summary": "{'query': 'repeat'}",
-      "tool": "search_memory",
+      "summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_3"
       }
     },
     {
       "type": "tool_result",
-      "content": "No results for 'repeat'",
-      "tool": "search_memory",
+      "content": "No matches for pattern 'repeat'",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_3",
         "result_status": "ok",
         "is_error": false,
-        "result_bytes": 23
+        "result_bytes": 31
       }
     },
     {
       "type": "tool_use",
-      "summary": "{'query': 'repeat'}",
-      "tool": "search_memory",
+      "summary": "{'pattern': 'repeat', 'glob': '*.md'}",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_4"
       }
     },
     {
       "type": "tool_result",
-      "content": "No results for 'repeat'",
-      "tool": "search_memory",
+      "content": "No matches for pattern 'repeat'",
+      "tool": "Grep",
       "meta": {
         "tool_use_id": "call_limit_4",
         "result_status": "ok",
         "is_error": false,
-        "result_bytes": 23
+        "result_bytes": 31
       }
     },
     {
@@ -289,7 +289,7 @@
         "iteration": 4,
         "count": 5,
         "tools": [
-          "search_memory"
+          "Grep"
         ]
       }
     }

@@ -98,7 +98,6 @@ class TestHandlerSkillsOutcome:
     def test_skill_success_recorded_by_real_handler(self, anima_dir: Path):
         memory = MagicMock()
         memory.read_permissions.return_value = ""
-        memory.search_memory_text.return_value = []
         handler = ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
         result = handler.handle(
@@ -127,7 +126,6 @@ class TestCreateSkillUsageEvent:
         (anima_dir / "state").mkdir(parents=True)
         memory = MagicMock()
         memory.read_permissions.return_value = ""
-        memory.search_memory_text.return_value = []
         handler = ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
         result = handler.handle(
@@ -153,7 +151,6 @@ class TestCreateSkillUsageEvent:
         (anima_dir / "state").mkdir(parents=True)
         memory = MagicMock()
         memory.read_permissions.return_value = ""
-        memory.search_memory_text.return_value = []
         handler = ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
         handler.handle(
@@ -174,7 +171,6 @@ class TestCreateSkillUsageEvent:
         (anima_dir / "state").mkdir(parents=True)
         memory = MagicMock()
         memory.read_permissions.return_value = ""
-        memory.search_memory_text.return_value = []
         handler = ToolHandler(anima_dir=anima_dir, memory=memory, messenger=None, tool_registry=[])
 
         result = handler.handle(

@@ -17,7 +17,6 @@ from core.time_utils import now_local
 class _FakeMemory:
     def __init__(self, knowledge_dir: Path) -> None:
         self.knowledge_dir = knowledge_dir
-        self.indexed: list[Path] = []
         self.peers: dict[str, str] = {}
 
     def list_knowledge_files(self) -> list[str]:
@@ -36,9 +35,6 @@ class _FakeMemory:
     def write_knowledge_with_meta(self, path: Path, content: str, metadata: dict) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-
-    def index_knowledge_file(self, path: Path, *, origin: str = "") -> None:
-        self.indexed.append(path)
 
     def write_peer_profile(self, name: str, content: str, *, max_chars: int = 1500) -> Path:
         self.peers[name] = content[:max_chars]
@@ -109,7 +105,6 @@ def test_apply_operations_filters_and_caps_writes(tmp_path: Path) -> None:
     assert "Existing note" in content
     assert "Keep the confirmed checklist." in content
     assert "## " in content
-    assert memory.indexed == [note]
     assert len(memory.peers["Alice"]) == 1500
     assert not (tmp_path / "outside.md").exists()
 

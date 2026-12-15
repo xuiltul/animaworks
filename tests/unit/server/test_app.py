@@ -167,7 +167,6 @@ class TestLifespan:
 
         mock_scheduler = MagicMock()
         mock_scheduler_cls.return_value = mock_scheduler
-        mock_supervisor.send_request.return_value = {"collections": []}
 
         async def fake_startup_animas(app, *, suppress_errors=True):
             await app.state.supervisor.start_all(app.state.anima_names)
@@ -177,9 +176,7 @@ class TestLifespan:
             patch("core.org.org_sync.sync_org_structure"),
             patch("core.org.org_sync.detect_orphan_animas"),
             patch("server.app._reconcile_assets_at_startup", new_callable=AsyncMock),
-            # The warmup loads embedding models from the network; it is not under test here.
             patch("server.app._run_model_warmup", new_callable=AsyncMock),
-            patch("server.app._prepare_child_env_urls"),
             patch("server.app._startup_animas_background", new=fake_startup_animas),
             patch("core.config.global_permissions.GlobalPermissionsCache.get") as mock_gp,
             patch("core.config.helper_models.validate_helper_model_credentials") as validate_helper_credentials,
@@ -191,18 +188,6 @@ class TestLifespan:
                 validate_helper_credentials.assert_called_once_with(mock_app.state.animas_dir)
                 scheduled_ids = {call.kwargs.get("id") for call in mock_scheduler.add_job.call_args_list}
                 assert "asset_reconciliation" not in scheduled_ids
-
-                from core.memory.rag.vector_client import VectorClient
-                from core.memory.rag.vector_registry import get_vector_store
-
-                store = get_vector_store("alice")
-                assert isinstance(store, VectorClient)
-                assert await asyncio.to_thread(store.list_collections) == []
-                mock_supervisor.send_request.assert_awaited_once_with(
-                    "alice",
-                    "memory",
-                    {"method": "memory.list_collections", "params": {}},
-                )
 
         mock_supervisor.shutdown_all.assert_awaited_once()
 

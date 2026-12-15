@@ -152,7 +152,6 @@ def is_registered_human_sender(source: str, sender_id: str | None) -> bool:
 # ── Tool trust levels ─────────────────────────────────────────
 
 TOOL_TRUST_LEVELS: dict[str, str] = {
-    "search_memory": "trusted",
     "read_memory_file": "trusted",
     "write_memory_file": "trusted",
     "archive_memory_file": "trusted",

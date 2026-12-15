@@ -13,9 +13,9 @@ def _tool_names(tools: list[dict]) -> set[str]:
 class TestCompactToolFilter:
     """Verify compact mode returns exactly the expected 10-tool subset."""
 
-    def test_compact_returns_11_tools(self):
+    def test_compact_returns_nine_tools(self):
         tools = build_unified_tool_list(compact=True, include_create_skill=False)
-        assert len(tools) == 10
+        assert len(tools) == 9
 
     def test_compact_tool_names_match(self):
         tools = build_unified_tool_list(compact=True, include_create_skill=False)
@@ -33,7 +33,6 @@ class TestCompactToolFilter:
             "Bash",
             "Grep",
             "Glob",
-            "search_memory",
             "read_memory_file",
             "write_memory_file",
             "send_message",
@@ -86,4 +85,4 @@ class TestCompactToolFilter:
         names = _tool_names(tools)
         assert "delegate_task" not in names
         assert "ping_subordinate" not in names
-        assert len(names) == 10
+        assert len(names) == 9

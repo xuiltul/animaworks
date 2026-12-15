@@ -13,7 +13,7 @@
 
 | trust | 의미 | 예 |
 |-------|------|-----|
-| `trusted` | 내부 데이터. 안전하게 사용해도 됨 | search_memory、read_memory_file（스킬 본문 로드 포함）、write_memory_file、archive_memory_file、submit_tasks、update_task、send_message、create_anima、disable_subordinate、enable_subordinate、set_subordinate_model、restart_subordinate、call_human、recent_outbound |
+| `trusted` | 내부 데이터. 안전하게 사용해도 됨 | read_memory_file（스킬 본문 로드 포함）、write_memory_file、archive_memory_file、submit_tasks、update_task、send_message、create_anima、disable_subordinate、enable_subordinate、set_subordinate_model、restart_subordinate、call_human、recent_outbound |
 | `medium` | 파일 내용 및 콘텐츠 조작. 대체로 신뢰할 수 있지만 주의가 필요함 | Read、Grep、Write、Edit、Bash. Mode S의 Read/Write/Edit/Bash/Grep/Glob도 medium. related_knowledge、episodes、sender_profile、pending_tasks |
 | `medium` | Mode D（Cursor Agent）의 내장 도구 | cursor-agent의 Read/Write/Edit/Bash/Grep/Glob 등. 파일・명령어 조작은 S와 마찬가지로 **medium**（지침대로 실행하기 전에 타당성을 확인） |
 | `medium` | Mode G（Gemini CLI）의 내장 도구 | gemini CLI의 Read/Write/Edit/Bash/Grep/Glob 등. 위와 동일하게 **medium** |

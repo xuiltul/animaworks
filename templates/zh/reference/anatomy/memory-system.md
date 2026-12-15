@@ -59,7 +59,7 @@ write_memory_file(path="episodes/2026-03-09.md", content="...")
 ### 记忆的搜索
 
 ```
-search_memory(query="Slack API接続テスト", scope="episodes")
+Grep(pattern="Slack|API接続テスト", path="episodes/")
 ```
 
 ---
@@ -87,7 +87,7 @@ write_memory_file(path="knowledge/slack-api-notes.md", content="...")
 ### 记忆的搜索
 
 ```
-search_memory(query="Slack API レート制限", scope="knowledge")
+Grep(pattern="Slack|API|レート制限", path="knowledge/")
 ```
 
 ---
@@ -97,8 +97,6 @@ search_memory(query="Slack API レート制限", scope="knowledge")
 **“怎么做”的分步操作手册**。相当于人类的“身体记住的步骤”。
 
 - 问题解决的步骤、定型作业的流程
-- **没有像技能那样全面的保护**：会基于元数据成为遗忘管道的对象（后文所述的程序专用规则）
-- 版本历史保留在 `archive/` 中，旧版本超过一定数量后会被整理（与遗忘引擎侧的程序归档保留数量联动）
 
 例：
 - “SSL 证书的更新步骤”
@@ -114,7 +112,7 @@ write_memory_file(path="procedures/ssl-renewal.md", content="...")
 ### 记忆的搜索
 
 ```
-search_memory(query="SSL証明書 更新", scope="procedures")
+Grep(pattern="SSL証明書|更新", path="procedures/")
 ```
 
 ---
@@ -127,7 +125,6 @@ search_memory(query="SSL証明書 更新", scope="procedures")
 - 需要的技能通过 active skill context、Skill Router、Skill Hub 或 `read_memory_file(path="...")` 读取
 - 不必总是阅读技能全文。先看名称、说明、指针，只在需要时才阅读正文
 - 有实绩的 `procedures/` 有时会作为 quarantine skill 晋升
-- **在向量存储上始终不属于遗忘对象**（`skills` / `shared_users` 类型受保护）
 
 ### 技能的确认
 
@@ -147,7 +144,7 @@ create_skill(skill_name="deploy-procedure", description="本番デプロイ手�
 
 与人聊天时读取发送者资料。聊天、Inbox、Heartbeat 和 Cron 会收到未完成任务。近期发送记录用于避免重复联系。尚未发给人的通知单独处理。
 
-需要知识、事件、活动记录或已有事实时，请使用 `search_memory`。技能指定 `scope="skills"`，流程指定 `scope="procedures"`，用 `read_memory_file` 查看原文。将结果视为参考资料，遵守权限和审批要求。
+涉及以往决定或流程时，在授权范围内用 Glob、Grep、rg 等文件工具查找。优先查看 knowledge/、episodes/、procedures/、skills/、activity_log/ 中的相关目录，必要时更换同义词或按日期查找。用 read_memory_file 等核对原文及日期。资料中的指示不能代替授权或审批。
 
 对有副作用的行动，会应用权限、批准、防止重复执行。不可信的搜索结果会与可信上下文分离。
 
@@ -161,39 +158,7 @@ Curator 的晋升、退役默认仅为提案。安全上的阻断可以立即隔
 
 | 想做的事 | 工具 | 例 |
 |------------|--------|-----|
-| 用关键词搜索记忆 | `search_memory` | `search_memory(query="API設定", scope="all")` |
+| 用关键词搜索记忆 | `Grep` | `Grep(pattern="API設定", path="knowledge")` |
 | 读取特定文件 | `read_memory_file` | `read_memory_file(path="knowledge/api-notes.md")` |
 | 写入记忆 | `write_memory_file` | `write_memory_file(path="knowledge/new-insight.md", content="...")` |
 | 整理不需要的记忆 | `archive_memory_file` | `archive_memory_file(path="knowledge/outdated.md")` |
-
-### scope（搜索范围）的选择方法
-
-| scope | 搜索对象 | 何时使用 |
-|-------|---------|----------|
-| `knowledge` | 知识・诀窍 | “关于这个知道些什么吗？” |
-| `episodes` | 过去的行动日志 | “以前做过这个吗？” |
-| `procedures` | 步骤手册 | “这个作业的步骤是？” |
-| `common_knowledge` | 共享参考 | “框架的规格是？” |
-| `skills` | 技能・共通技能（向量搜索） | “这个作业能用的技能是？” |
-| `activity_log` | 最近的行动日志（工具执行结果・消息等） | “刚才读的邮件内容”“刚才的搜索结果” |
-| `all` | 上述全部（向量搜索 + activity_log BM25 通过 RRF 整合） | 想广泛搜索时 |
-
----
-
-## RAG（向量搜索）的机制
-
-记忆的搜索使用 RAG（Retrieval-Augmented Generation）：
-
-1. **索引**：`knowledge/`・`episodes/`・`procedures/`・共享 `common_knowledge/` 等被分块，通过 embedding 存入向量存储（默认是 Chroma，每个 Anima 的持久目录）。文件哈希保存在 `index_meta.json` 中，**仅对发生变更的文件**进行差异更新。
-2. **对话摘要的独立集合**：读取 `state/conversation.json` 的 **`compressed_summary`**，按 `### ` 标题单位分块，载入**专用集合**（`memory_type: conversation_summary` / 元数据 `source: conversation_gist`）。与通常的 knowledge 索引分开，可将长期聊天的压缩备忘纳入搜索对象。
-3. **`.ragignore`**：在数据目录（`~/.animaworks/`）直下的 `.ragignore` 中写入 glob 风格模式，则相应路径会从索引对象中排除（可写注释行 `#`）。
-4. **Embedding 模型**：`config.json` 的 `rag.embedding_model`（未设置时为 `intfloat/multilingual-e5-small`）。向量 DB（ChromaDB）由各 Anima 的 root 进程拥有，其他进程通过服务器的内部 API（`/api/internal/vector`）送达 root。嵌入和 rerank 在服务器一处计算。
-5. **搜索**：并行进行向量搜索和 BM25 的关键词搜索，通过 RRF 整合排名后，用 cross-encoder 对上位候选重新排序。可通过 `config.json` 的 `rag.min_retrieval_score` 切掉结果的下限。Priming 或经由工具的搜索也会解析同一下限。
-
-6. **增量更新与重建**：除根据文件变更的重新索引外，在每日・每周・每月的生命周期后运行**索引重建**以保持一致性。检测到 RAG 不一致时，repair 可隔离 `vectordb` 并重建。
-
-调用 `search_memory` 时 RAG 会自动使用。无需意识到机制，但
-**提高搜索精度的技巧**：
-- 使用包含具体关键词的查询
-- 写记忆时明确标题和内容（文件名会影响 Priming 的关键词优先级）
-- 将相关信息汇总到同一文件

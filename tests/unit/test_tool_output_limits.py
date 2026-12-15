@@ -26,7 +26,6 @@ def _make_handler(tmp_path: Path) -> ToolHandler:
 
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
 
     return ToolHandler(
         anima_dir=anima_dir,
@@ -130,9 +129,7 @@ class TestListDirectoryMaxEntries:
         lines = [
             ln
             for ln in result.splitlines()
-            if ln.strip()
-            and ln != "(empty directory)"
-            and not ln.strip().startswith("(truncated at")
+            if ln.strip() and ln != "(empty directory)" and not ln.strip().startswith("(truncated at")
         ]
         assert len(lines) == _GLOB_MAX_ENTRIES
         assert "truncated at 500 entries" in result

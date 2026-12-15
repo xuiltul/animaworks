@@ -83,13 +83,7 @@ def _chat_contract(identity: IPCV2Identity) -> IPCV2Envelope:
             "params": {
                 "kind": "message",
                 "payload": {"message": "first", "stream": True, "thread_id": "default"},
-                "environment": {
-                    "urls": {
-                        "ANIMAWORKS_EMBED_URL": "http://embed.test",
-                        "ANIMAWORKS_VECTOR_URL": "http://vector.test",
-                        "ANIMAWORKS_RERANK_URL": "http://rerank.test",
-                    }
-                },
+                "environment": {"urls": {}},
             },
         },
     )
@@ -115,12 +109,6 @@ def _inject_frame(identity: IPCV2Identity, injection_id: str, message: str, **ex
 
 def _event_frame(identity: IPCV2Identity, event: str, data: dict[str, Any]) -> IPCV2Envelope:
     return IPCV2Envelope(kind="event", identity=identity, seq=3, body={"event": event, "data": data})
-
-
-def _set_runner_urls(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANIMAWORKS_EMBED_URL", "http://embed.test")
-    monkeypatch.setenv("ANIMAWORKS_VECTOR_URL", "http://vector.test")
-    monkeypatch.setenv("ANIMAWORKS_RERANK_URL", "http://rerank.test")
 
 
 class _BlockingAnima:
@@ -152,7 +140,6 @@ async def test_interrupt_event_is_handled_while_injection_is_in_flight(
 ) -> None:
     identity = _identity("chat-stream-interrupt")
     args = argparse.Namespace(anima="sakura", lane="chat", job=identity.job_id)
-    _set_runner_urls(monkeypatch)
     connection = _LoopConnection(identity)
     anima = _BlockingAnima()
     connection.frames.put_nowait(_inject_frame(identity, "inject-1", "steer"))
@@ -205,7 +192,6 @@ async def test_expired_injection_skips_persistence_and_reports_expired(
 ) -> None:
     identity = _identity("chat-stream-expiry")
     args = argparse.Namespace(anima="sakura", lane="chat", job=identity.job_id)
-    _set_runner_urls(monkeypatch)
     connection = _LoopConnection(identity)
     anima = _CountingAnima()
     connection.frames.put_nowait(_inject_frame(identity, "inject-expired", "late", expires_at=time.time() - 1.0))

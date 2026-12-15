@@ -34,6 +34,7 @@ def _load_cursor_chat_id(anima_dir: Path, session_type: str, thread_id: str = "d
     record = _CURSOR_SESSION_IDS.load(anima_dir, session_type, thread_id)
     return (record.session_id, record.turn_count) if record is not None else (None, 0)
 
+
 # ── Fixtures ─────────────────────────────────────────────────
 
 
@@ -413,7 +414,7 @@ class TestExecute:
                 "type": "tool_call",
                 "subtype": "completed",
                 "tool_call": {
-                    "function": {"name": "mcp__aw__search_memory", "arguments": '{"query": "test"}'},
+                    "function": {"name": "mcp__aw__read_memory_file", "arguments": '{"query": "test"}'},
                     "id": "tc_2",
                 },
             },
@@ -441,7 +442,7 @@ class TestExecute:
 
         assert len(result.tool_call_records) == 2
         assert result.tool_call_records[0].tool_name == "Read"
-        assert result.tool_call_records[1].tool_name == "search_memory"
+        assert result.tool_call_records[1].tool_name == "read_memory_file"
 
     @pytest.mark.asyncio
     async def test_auth_error_detected(self, executor):

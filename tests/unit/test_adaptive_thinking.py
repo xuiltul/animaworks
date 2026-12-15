@@ -400,7 +400,6 @@ class TestLiteLLMAdaptiveThinking:
 
         m = MagicMock(spec=MemoryManager)
         m.read_permissions.return_value = ""
-        m.search_memory_text.return_value = []
         m.anima_dir = anima_dir
         return m
 

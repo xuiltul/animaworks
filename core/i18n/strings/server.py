@@ -86,19 +86,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "ko": "시작 준비",
     },
     "startup.phase.preflight": {
-        "ja": "RAG preflight",
-        "en": "RAG preflight",
-        "ko": "RAG preflight",
-    },
-    "startup.phase.repairing": {
-        "ja": "RAG repair",
-        "en": "RAG repair",
-        "ko": "RAG repair",
-    },
-    "startup.phase.indexing": {
-        "ja": "インデックス作成",
-        "en": "Indexing",
-        "ko": "인덱싱",
+        "ja": "SDK preflight",
+        "en": "SDK preflight",
+        "ko": "SDK preflight",
     },
     "startup.phase.spawning_animas": {
         "ja": "Anima 起動",

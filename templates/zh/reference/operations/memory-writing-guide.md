@@ -4,8 +4,8 @@
 
 | 记录位置 | 使用场景 | 创建・更新规则 |
 |--------|----------|------------------|
-| `knowledge/` | 事实・偏好・方针・判断・教训・失败记录 | 先用 `search_memory(scope="knowledge")` 确认已有内容，若有类似则更新 |
-| `procedures/` | 重复使用的工作步骤  `search_memory(scope="procedures")` → `read_memory_file` |
+| `knowledge/` | 事实・偏好・方针・判断・教训・失败记录 | 先用 `Glob(pattern="knowledge/**/*.md")` 确认已有内容，若有类似则更新 |
+| `procedures/` | 重复使用的工作步骤  `Glob(pattern="procedures/**/*.md")` → `read_memory_file` |
 | `skills/{name}/SKILL.md` | 可复用的能力、工具工作流、带模板的操作手册、元步骤 | 用 `create_skill` 创建 |
 | `HEARTBEAT.md` | 定期巡回・确认 | 读取已有文件，保留保护区块并更新检查清单 |
 | `cron.md` | 固定时刻・固定周期的执行 | 读取已有文件，作为有效的cron任务添加 |

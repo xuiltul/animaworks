@@ -9,7 +9,6 @@ import json
 import logging
 import re
 from pathlib import Path
-from time import perf_counter
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -21,25 +20,10 @@ from server.events import emit, emit_notification
 
 logger = logging.getLogger("animaworks.routes.internal")
 
-# Owner-unavailable 503s tell vector clients how long to wait before their single retry.
-_ROOT_RETRY_AFTER_MS = 250
 
 _native_executor = concurrent.futures.ThreadPoolExecutor(
     max_workers=4,
     thread_name_prefix="native-ops",
-)
-# Embed and rerank requests wait on these, never on _native_executor, so task
-# operations cannot queue behind inference.  Models run on the threads in
-# core.infra.inference; these only hold a request until its result arrives.
-# Bulk requests have their own pool because a free thread is what lets an
-# interactive request reach the priority logic in core.memory.rag.embedding.
-_interactive_inference_executor = concurrent.futures.ThreadPoolExecutor(
-    max_workers=8,
-    thread_name_prefix="inference-interactive",
-)
-_bulk_inference_executor = concurrent.futures.ThreadPoolExecutor(
-    max_workers=2,
-    thread_name_prefix="inference-bulk",
 )
 
 
@@ -59,75 +43,6 @@ class PhoneAlertRequest(BaseModel):
     anima: str
     subject: str
     body: str
-
-
-class EmbedRequest(BaseModel):
-    texts: list[str]
-    purpose: Literal["document", "query"] = "document"
-    priority: Literal["interactive", "bulk"] = "interactive"
-
-
-class RerankRequest(BaseModel):
-    query: str
-    documents: list[str]
-    top_k: int | None = None
-
-
-class VectorQueryRequest(BaseModel):
-    anima_name: str
-    collection: str
-    embedding: list[float]
-    top_k: int = 10
-    filter_metadata: dict[str, str | int | float] | None = None
-
-
-class VectorUpsertRequest(BaseModel):
-    anima_name: str
-    collection: str
-    documents: list[dict[str, Any]]
-
-
-class VectorUpdateMetadataRequest(BaseModel):
-    anima_name: str
-    collection: str
-    ids: list[str]
-    # Same shape as upsert metadata: the store serialises list values such as
-    # fact ``entities``, so rejecting them here 422'd every fact refresh.
-    metadatas: list[dict[str, Any]]
-
-
-class VectorDeleteDocumentsRequest(BaseModel):
-    anima_name: str
-    collection: str
-    ids: list[str]
-
-
-class VectorGetByMetadataRequest(BaseModel):
-    anima_name: str
-    collection: str
-    where: dict[str, str | int | float] = {}
-    limit: int = 20
-
-
-class VectorGetAllRequest(BaseModel):
-    anima_name: str
-    collection: str
-    limit: int = 100_000
-
-
-class VectorGetByIdsRequest(BaseModel):
-    anima_name: str
-    collection: str
-    ids: list[str]
-
-
-class VectorCollectionRequest(BaseModel):
-    anima_name: str
-    collection: str
-
-
-class VectorListCollectionsRequest(BaseModel):
-    anima_name: str
 
 
 class NotificationMappingRequest(BaseModel):
@@ -478,8 +393,6 @@ def create_internal_router() -> APIRouter:
             content={"detail": "Message not found"},
         )
 
-    # ── Embedding inference endpoint ────────────────────────────
-
     @internal.post("/internal/voice/meeting-chat")
     async def internal_meeting_chat(body: MeetingChatRequest, request: Request):
         """Write in the chat of the meeting the calling Anima attends (through its meeting bridge page)."""
@@ -535,195 +448,6 @@ def create_internal_router() -> APIRouter:
 
         result = await leave_meeting(anima)
         return JSONResponse(status_code=200 if result.get("leaving") else 409, content=result)
-
-    @internal.post("/internal/embed")
-    async def internal_embed(body: EmbedRequest):
-        """Centralized embedding inference for child processes.
-
-        Child processes call this endpoint via HTTP instead of loading
-        the SentenceTransformer model on their own GPU, reducing total
-        VRAM usage from ~22 GB to ~800 MB.
-        """
-        if len(body.texts) > 1000:
-            return JSONResponse(
-                status_code=400,
-                content={"detail": "Max 1000 texts per request"},
-            )
-        if not body.texts:
-            return {"embeddings": []}
-
-        from functools import partial
-
-        from core.memory.rag.embedding import thread_safe_encode
-
-        loop = asyncio.get_running_loop()
-        embeddings = await loop.run_in_executor(
-            _bulk_inference_executor if body.priority == "bulk" else _interactive_inference_executor,
-            partial(thread_safe_encode, body.texts, purpose=body.purpose, priority=body.priority),
-        )
-        return {"embeddings": embeddings}
-
-    # ── Cross-encoder rerank endpoint ─────────────────────────────
-
-    @internal.post("/internal/rerank")
-    async def internal_rerank(body: RerankRequest):
-        """Centralized cross-encoder reranking for child processes.
-
-        Child processes call this endpoint via HTTP instead of loading
-        the CrossEncoder model on their own, eliminating per-MCP-subprocess
-        model loads (~130 MB each).
-        """
-        if len(body.documents) > 1000:
-            return JSONResponse(
-                status_code=400,
-                content={"detail": "Max 1000 documents per request"},
-            )
-        if not body.documents:
-            return {"scores": []}
-
-        from functools import partial
-
-        from core.config import load_config
-        from core.memory.retrieval.reranker import get_reranker
-
-        started = perf_counter()
-        init_started = perf_counter()
-        model_name = load_config().rag.cross_encoder_model
-        reranker = get_reranker(model_name) if model_name else get_reranker()
-        init_elapsed = perf_counter() - init_started
-        loop = asyncio.get_running_loop()
-        score_started = perf_counter()
-        scores = await loop.run_in_executor(
-            _interactive_inference_executor,
-            partial(reranker.score_sync, body.query, body.documents),
-        )
-        logger.info(
-            "Internal rerank complete: query_chars=%d documents=%d elapsed=%.3fs init=%.3fs score=%.3fs",
-            len(body.query),
-            len(body.documents),
-            perf_counter() - started,
-            init_elapsed,
-            perf_counter() - score_started,
-        )
-        if scores is None:
-            # Explicit failure — never collapse to empty success (caller must
-            # treat as unavailable and keep original order).
-            return JSONResponse(
-                status_code=503,
-                content={"detail": "Reranker unavailable"},
-            )
-
-        if body.top_k is not None and body.top_k >= 0:
-            # Optional ranked view; primary contract remains full scores array.
-            indexed = sorted(
-                enumerate(scores),
-                key=lambda pair: pair[1],
-                reverse=True,
-            )[: body.top_k]
-            return {
-                "scores": scores,
-                "results": [{"index": i, "score": s} for i, s in indexed],
-            }
-        return {"scores": scores}
-
-    # ── Vector store endpoints (ChromaDB process separation) ───────
-
-    def _body_payload(body: BaseModel) -> dict[str, Any]:
-        if hasattr(body, "model_dump"):
-            return body.model_dump()
-        return body.dict()
-
-    async def _forward_to_root(request: Request, path: str, body: BaseModel) -> dict[str, Any] | JSONResponse:
-        from core.anima.factory import validate_anima_name
-        from core.i18n import t
-        from core.memory.rag.vector_ops import UnsupportedVectorPath, to_owner_interaction
-
-        anima_name = getattr(body, "anima_name", "")
-        caller = getattr(request.state, "internal_caller", None)
-        if isinstance(anima_name, str) and anima_name:
-            denied = ensure_self(caller, anima_name, path=request.url.path)
-            if denied is not None:
-                return denied
-        if not isinstance(anima_name, str) or validate_anima_name(anima_name) is not None:
-            return JSONResponse(status_code=422, content={"detail": t("rag.invalid_anima_name")})
-
-        try:
-            method, params = to_owner_interaction(path, _body_payload(body))
-        except UnsupportedVectorPath:
-            return JSONResponse(status_code=409, content={"detail": t("rag.unsupported_vector_path")})
-
-        supervisor = getattr(request.app.state, "supervisor", None)
-        if supervisor is None:
-            return JSONResponse(
-                status_code=503,
-                content={"detail": t("rag.root_unavailable"), "retry_after_ms": _ROOT_RETRY_AFTER_MS},
-                headers={"Retry-After": "1"},
-            )
-        try:
-            result = await supervisor.send_request(
-                anima_name,
-                "memory",
-                {"method": method, "params": params},
-                timeout=120.0,
-            )
-        except Exception:
-            logger.warning("Root memory proxy unavailable: anima=%s method=%s", anima_name, method, exc_info=True)
-            return JSONResponse(
-                status_code=503,
-                content={"detail": t("rag.root_unavailable"), "retry_after_ms": _ROOT_RETRY_AFTER_MS},
-                headers={"Retry-After": "1"},
-            )
-        if not isinstance(result, dict) or result.get("ok") is False:
-            return JSONResponse(
-                status_code=503,
-                content={"detail": t("rag.root_operation_failed"), "retry_after_ms": _ROOT_RETRY_AFTER_MS},
-                headers={"Retry-After": "1"},
-            )
-        return result
-
-    @internal.post("/internal/vector/query")
-    async def vector_query(body: VectorQueryRequest, request: Request):
-        return await _forward_to_root(request, "/query", body)
-
-    @internal.post("/internal/vector/upsert")
-    async def vector_upsert(body: VectorUpsertRequest, request: Request):
-        return await _forward_to_root(request, "/upsert", body)
-
-    @internal.post("/internal/vector/update-metadata")
-    async def vector_update_metadata(body: VectorUpdateMetadataRequest, request: Request):
-        return await _forward_to_root(request, "/update-metadata", body)
-
-    @internal.post("/internal/vector/delete-documents")
-    async def vector_delete_documents(body: VectorDeleteDocumentsRequest, request: Request):
-        return await _forward_to_root(request, "/delete-documents", body)
-
-    @internal.post("/internal/vector/get-by-metadata")
-    async def vector_get_by_metadata(body: VectorGetByMetadataRequest, request: Request):
-        return await _forward_to_root(request, "/get-by-metadata", body)
-
-    @internal.post("/internal/vector/get-all")
-    async def vector_get_all(body: VectorGetAllRequest, request: Request):
-        return await _forward_to_root(request, "/get-all", body)
-
-    @internal.post("/internal/vector/count")
-    async def vector_count(body: VectorCollectionRequest, request: Request):
-        return await _forward_to_root(request, "/count", body)
-
-    @internal.post("/internal/vector/get-by-ids")
-    async def vector_get_by_ids(body: VectorGetByIdsRequest, request: Request):
-        return await _forward_to_root(request, "/get-by-ids", body)
-
-    @internal.post("/internal/vector/create-collection")
-    async def vector_create_collection(body: VectorCollectionRequest, request: Request):
-        return await _forward_to_root(request, "/create-collection", body)
-
-    @internal.post("/internal/vector/delete-collection")
-    async def vector_delete_collection(body: VectorCollectionRequest, request: Request):
-        return await _forward_to_root(request, "/delete-collection", body)
-
-    @internal.post("/internal/vector/list-collections")
-    async def vector_list_collections(body: VectorListCollectionsRequest, request: Request):
-        return await _forward_to_root(request, "/list-collections", body)
 
     # ── Notification / interaction persistence for sandboxed CLIs ──
     #

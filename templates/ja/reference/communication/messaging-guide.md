@@ -313,7 +313,7 @@ Slack メッセージが Inbox に書き込まれると、ファイル変更通�
 - 人間へは `external_messaging.user_aliases` にエイリアスと `slack_user_id` / `chatwork_room_id` を設定し、`preferred_channel` を確認する
 - 既知の Slack ユーザー ID が分かる場合は `slack:USERID` または ID 単体（`U` の後に英数字 **8 文字以上**）を `to` にする。**短い ID**（例: `U12345`）は Slack 形式として認められず、宛先不明扱いになりうる
 - ツールが「チャットでは直接返答」「call_human を使え」などのヒントだけ返した場合は、上記「`send_message` ツールが宛先解決に失敗したとき」を参照し、`config.json` の `external_messaging` とセッション種別を確認する
-- 不明な場合は `search_memory(query="メンバー", scope="knowledge")` 等で組織情報を確認する
+- 不明な場合は `Grep(pattern="メンバー", path="knowledge/")` 等で組織情報を確認する
 
 ### スレッドの断絶
 

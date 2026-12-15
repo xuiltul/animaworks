@@ -11,7 +11,6 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-import networkx as nx
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from core.anima.workspace_files import IDENTITY_FILE
@@ -25,7 +24,6 @@ from server.supervisor.process_handle import ProcessState
 logger = logging.getLogger("animaworks.routes.memory")
 
 _WIKILINK_PATTERN = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
-_GRAPH_VISIBLE_MEMORY_TYPES = frozenset({"knowledge", "procedures"})
 
 
 def _make_memory_node_id(rel_key: str, memory_type: str) -> str:
@@ -33,17 +31,6 @@ def _make_memory_node_id(rel_key: str, memory_type: str) -> str:
     if memory_type == "knowledge":
         return rel_key
     return f"{memory_type}:{rel_key}"
-
-
-def _resolve_link_target(graph: nx.DiGraph, target: str) -> str | None:
-    """Resolve an explicit wikilink to a node in the UI memory graph."""
-    target_stem = target.replace(".md", "")
-    if target_stem in graph:
-        return target_stem
-    for node_id, attrs in graph.nodes(data=True):
-        if attrs.get("stem") == target_stem:
-            return str(node_id)
-    return None
 
 
 def _running_anima_supervisor(request: Request, name: str) -> Any | None:
@@ -59,74 +46,6 @@ def _running_anima_supervisor(request: Request, name: str) -> Any | None:
     if getattr(handle, "state", None) != ProcessState.RUNNING:
         raise HTTPException(status_code=503, detail=f"Anima is shutting down: {name}")
     return supervisor
-
-
-def _build_explicit_graph(memory: MemoryManager) -> nx.DiGraph:
-    """Build a lightweight knowledge/procedure graph without embeddings."""
-    graph = nx.DiGraph()
-    sources = {
-        "knowledge": memory.knowledge_dir,
-        "procedures": memory.procedures_dir,
-    }
-
-    for memory_type, source_dir in sources.items():
-        if not source_dir.is_dir():
-            continue
-        for path in sorted(source_dir.rglob("*.md")):
-            rel_key = str(path.relative_to(source_dir).with_suffix(""))
-            graph.add_node(
-                _make_memory_node_id(rel_key, memory_type),
-                node_type="memory_file",
-                path=str(path),
-                memory_type=memory_type,
-                stem=path.stem,
-                rel_key=rel_key,
-            )
-
-    for node_id, attrs in list(graph.nodes(data=True)):
-        path = Path(attrs["path"])
-        try:
-            content = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            logger.warning("Failed to scan wikilinks in %s: %s", path, exc)
-            continue
-        for match in _WIKILINK_PATTERN.findall(content):
-            target = _resolve_link_target(graph, match.strip())
-            if target is not None and target != node_id:
-                graph.add_edge(
-                    node_id,
-                    target,
-                    link_type="explicit",
-                    similarity=1.0,
-                )
-    return graph
-
-
-def _node_file_path(anima_dir: Path, node_id: str, attrs: dict[str, Any]) -> Path | None:
-    """Resolve a graph node's memory file without leaving its Anima directory."""
-    memory_type = str(attrs.get("memory_type", "knowledge"))
-    rel_key = attrs.get("rel_key")
-    if not isinstance(rel_key, str) or not rel_key:
-        prefix = f"{memory_type}:"
-        rel_key = node_id[len(prefix) :] if node_id.startswith(prefix) else node_id
-
-    try:
-        candidate = (anima_dir / memory_type / f"{rel_key}.md").resolve()
-        candidate.relative_to(anima_dir.resolve())
-    except (OSError, ValueError):
-        candidate = None
-    if candidate is not None and candidate.is_file():
-        return candidate
-
-    raw_path = attrs.get("path")
-    if not isinstance(raw_path, str):
-        return None
-    try:
-        resolved_path = Path(raw_path).resolve()
-        resolved_path.relative_to(anima_dir.resolve())
-    except (OSError, ValueError):
-        return None
-    return resolved_path if resolved_path.is_file() else None
 
 
 def _frontmatter_fields(path: Path) -> dict[str, Any]:
@@ -154,50 +73,39 @@ def _frontmatter_fields(path: Path) -> dict[str, Any]:
     }
 
 
-def _graph_response(anima_dir: Path, graph: nx.DiGraph, *, partial: bool) -> dict[str, Any]:
-    """Convert an explicit-link graph into the public API shape."""
-    nodes: list[dict[str, Any]] = []
-    included_node_ids: set[str] = set()
-    for raw_node_id, attrs in graph.nodes(data=True):
-        node_id = str(raw_node_id)
-        if attrs.get("node_type", "memory_file") != "memory_file":
-            continue
-        path = _node_file_path(anima_dir, node_id, attrs)
-        if path is None:
-            continue
-        memory_type = str(attrs.get("memory_type", "knowledge"))
-        if memory_type not in _GRAPH_VISIBLE_MEMORY_TYPES:
-            continue
-        nodes.append(
-            {
-                "id": node_id,
-                "memory_type": memory_type,
-                "stem": str(attrs.get("stem") or path.stem),
-                **_frontmatter_fields(path),
-            }
-        )
-        included_node_ids.add(node_id)
+def _build_explicit_graph(anima_dir: Path) -> dict[str, Any]:
+    """Map Markdown wikilinks to visible files, preferring exact IDs to stems."""
+    root = anima_dir.resolve()
+    nodes: dict[str, dict[str, Any]] = {}
+    stems: dict[str, str] = {}
+    links: dict[str, list[str]] = {}
+    for memory_type in ("knowledge", "procedures"):
+        source_dir = root / memory_type
+        for path in sorted(source_dir.rglob("*.md")):
+            try:
+                if not path.resolve().is_relative_to(root) or not path.is_file():
+                    continue
+                content = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError, RuntimeError) as exc:
+                logger.warning("Failed to scan wikilinks in %s: %s", path, exc)
+                continue
+            rel_key = str(path.relative_to(source_dir).with_suffix(""))
+            node_id = _make_memory_node_id(rel_key, memory_type)
+            nodes[node_id] = {"id": node_id, "memory_type": memory_type, "stem": path.stem, **_frontmatter_fields(path)}
+            stems.setdefault(path.stem, node_id)
+            links[node_id] = _WIKILINK_PATTERN.findall(content)
 
-    explicit_edges: list[dict[str, Any]] = []
-    for raw_source, raw_target, _attrs in graph.edges(data=True):
-        source = str(raw_source)
-        target = str(raw_target)
-        if source not in included_node_ids or target not in included_node_ids:
-            continue
-        explicit_edges.append(
-            {
-                "source": source,
-                "target": target,
-                "link_type": "explicit",
-                "similarity": 1.0,
-            }
-        )
-    return {
-        "nodes": nodes,
-        "edges": explicit_edges,
-        "partial": partial,
-        "edges_capped": False,
-    }
+    edges = []
+    for source, matches in links.items():
+        seen: set[str] = set()
+        for match in matches:
+            key = match.strip().removesuffix(".md")
+            target = key if key in nodes else stems.get(key)
+            if target is None or target == source or target in seen:
+                continue
+            seen.add(target)
+            edges.append({"source": source, "target": target, "link_type": "explicit", "similarity": 1.0})
+    return {"nodes": list(nodes.values()), "edges": edges, "partial": True, "edges_capped": False}
 
 
 def create_memory_router() -> APIRouter:
@@ -420,9 +328,7 @@ def create_memory_router() -> APIRouter:
         if not anima_dir.exists():
             raise HTTPException(status_code=404, detail=f"Anima not found: {name}")
 
-        memory = MemoryManager(anima_dir, read_only=True)
-        graph = _build_explicit_graph(memory)
-        return _graph_response(anima_dir, graph, partial=True)
+        return _build_explicit_graph(anima_dir)
 
     @router.get("/animas/{name}/memory/connections")
     async def memory_connections(

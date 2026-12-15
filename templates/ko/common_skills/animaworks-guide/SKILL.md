@@ -1,7 +1,7 @@
 ---
 name: animaworks-guide
 description: >-
-  animaworks 명령어의 완전한 참조. 서버 조작·Anima 관리·모델·작업·설정·RAG·자산·외부 도구의 CLI 형식을 정리한다.
+  animaworks 명령어의 완전한 참조. 서버 조작·Anima 관리·모델·작업·설정·자산·외부 도구의 CLI 형식을 정리한다.
   Use when: 서브커맨드 형식 확인, 서버 시작 종료, Anima 생성·모델 변경·작업 추가·로그·설정·인덱스 조작이 필요할 때.
 ---
 
@@ -294,25 +294,6 @@ animaworks task update --task-id {ID} --status done --summary "完了サマリ�
 
 ---
 
-## RAG 인덱스 관리
-
-의존: RAG 스택 미설치 시 `pip install 'animaworks[rag]'`이 필요(CLI가 오류를 표시하고 종료).
-
-```bash
-animaworks index                         # 全Anima: knowledge/episodes/procedures/skills + state/conversation.json の要約
-                                         # + common_knowledge/common_skills（有効Animaごと）+ shared/users
-animaworks index --anima {名前}          # 当該Animaのみ（共有コレクション・shared/users はスキップ）
-animaworks index --anima {名前} --shared # 当該Animaのメモリに加え common_knowledge/common_skills も更新
-animaworks index --full                  # コレクション削除からの全再構築（埋め込みモデル変更・L2→cosine 移行時は必須）
-animaworks index --dry-run               # 確認のみ
-```
-
-- **conversation_summary**: `state/conversation.json`의 `compressed_summary`을 인덱스 대상에 포함(해당 파일이 있는 경우).
-- **L2 거리의 기존 컬렉션**: 서버 비가동으로 로컬 Chroma에 직접 접근하는 경우, `--full` 없이는 cosine 이행 경고가 나올 수 있음(메시지에 따라 `--full`를 실행).
-- **서버 실행 중**: `server.pid` 감지 시, CLI는 `ANIMAWORKS_VECTOR_URL` / `ANIMAWORKS_EMBED_URL`을 설정하여 HTTP 경유로 인덱스·임베딩을 수행하고, Chroma의 동시 접근 경합을 피한다.
-- **임베딩 모델**: `index_meta.json`의 기록과 설정이 다른 경우, `--full` 없이는 오류로 종료한다.
-
----
 
 ## 런타임 이행(migrate)
 
@@ -403,7 +384,7 @@ submit의 상세 → `common_knowledge/operations/background-tasks.md`
 
 ```bash
 animaworks-tool internal archive-memory {相対パス} [--reason "理由"]  # knowledge/ procedures/ state/overflow_inbox/ のみ。episodes/ は対象外
-# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査と索引更新は archive_memory_file ツールが行う
+# --reason の既定値は "archived via CLI"。パス権限・保護ファイル検査は archive_memory_file ツールが行う
 animaworks-tool internal check-permissions {ツール名} [アクション]
 # ※ permissions.json（external_tools の allow/deny と gated action）で判定。判定できないときは不許可として返る
 animaworks-tool internal create-skill {名前} [--content ...] [--location personal|common]  # 省略時は標準入力

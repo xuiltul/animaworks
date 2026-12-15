@@ -67,7 +67,7 @@ class TestEligibility:
     def test_is_not_eligible(self, manager: BackgroundTaskManager):
         """Tools not in the eligible set return False."""
         assert manager.is_eligible("send_message") is False
-        assert manager.is_eligible("search_memory") is False
+        assert manager.is_eligible("read_memory_file") is False
         assert manager.is_eligible("nonexistent_tool") is False
         assert manager.is_eligible("image_generation") is False
 

@@ -6,7 +6,6 @@ from __future__ import annotations
 #
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
-import asyncio
 import json
 import logging
 from dataclasses import dataclass
@@ -187,39 +186,3 @@ def evaluate_daily_consolidation_gate(
         pending_backfill_days=pending_backfill_days,
         summary_input_entries=summary_input_entries,
     )
-
-
-def resolve_post_processing_cooldown_seconds(consolidation_cfg: Any) -> float:
-    """Return configured cooldown between daily post-processing runs."""
-    default = ConsolidationConfig().post_processing_cooldown_seconds
-    value = (
-        getattr(consolidation_cfg, "post_processing_cooldown_seconds", default)
-        if consolidation_cfg is not None
-        else default
-    )
-    if not isinstance(value, int | float):
-        return float(default)
-    return float(max(0, value))
-
-
-async def run_daily_consolidation_post_processing(
-    anima_name: str,
-    anima_dir: Path,
-    *,
-    consolidation_cfg: Any,
-    model: str,
-) -> None:
-    """Run framework-side daily consolidation post-processing."""
-    if getattr(consolidation_cfg, "synaptic_downscaling_enabled", False) is True:
-        try:
-            from core.memory.maintenance.forgetting import ForgettingEngine
-
-            forgetter = ForgettingEngine(anima_dir, anima_name)
-            # The ForgettingEngine uses synchronous vector operations which must run
-            # on a worker thread: inside the server process the vector store is
-            # bridged to the owner event loop, so calling it directly on the
-            # root loop raises (and silently scans 0 chunks).
-            downscaling_result = await asyncio.to_thread(forgetter.synaptic_downscaling)
-            logger.info("Synaptic downscaling for %s: %s", anima_name, downscaling_result)
-        except Exception:
-            logger.exception("Synaptic downscaling failed for anima=%s", anima_name)

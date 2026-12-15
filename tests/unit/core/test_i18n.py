@@ -208,19 +208,19 @@ class TestBuilderTemplateParse:
 class TestToolDescriptionLocale:
     def test_get_default_description_ja(self):
         """get_default_description returns Japanese for ja locale."""
-        result = load_prompt("tool_descriptions/search_memory", locale="ja")
-        assert "長期記憶" in result or "キーワード検索" in result
+        result = load_prompt("tool_descriptions/Grep", locale="ja")
+        assert "正規表現" in result
 
     def test_get_default_description_en(self):
         """get_default_description returns English for en locale."""
-        result = load_prompt("tool_descriptions/search_memory", locale="en")
-        assert "long-term memory" in result or "keyword" in result.lower()
+        result = load_prompt("tool_descriptions/Grep", locale="en")
+        assert "regex" in result.lower()
 
     def test_get_default_description_fallback(self):
         """get_default_description falls back from unknown locale to en."""
-        result = load_prompt("tool_descriptions/search_memory", locale="fr")
+        result = load_prompt("tool_descriptions/Grep", locale="fr")
         assert len(result) > 0
-        assert "long-term memory" in result or "keyword" in result.lower()
+        assert "regex" in result.lower()
 
     def test_get_default_guide_ja(self):
         """get_default_guide returns Japanese for ja locale."""

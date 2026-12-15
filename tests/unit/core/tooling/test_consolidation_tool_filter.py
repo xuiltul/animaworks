@@ -59,7 +59,7 @@ class TestConsolidationToolFilter:
             trigger="consolidation:daily",
         )
         names = _tool_names(tools)
-        assert "search_memory" in names
+        assert "read_memory_file" in names
         assert "read_memory_file" in names
         assert "write_memory_file" in names
         assert "report_procedure_outcome" in names

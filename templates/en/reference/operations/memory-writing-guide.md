@@ -4,8 +4,8 @@
 
 | Record location | When to use | Creation/update rules |
 |--------|----------|------------------|
-| `knowledge/` | Facts, preferences, policies, decisions, lessons learned, failure records | First check for existing entries with `search_memory(scope="knowledge")`, and update if a similar one exists |
-| `procedures/` | Work procedures used repeatedly  `search_memory(scope="procedures")` → `read_memory_file` |
+| `knowledge/` | Facts, preferences, policies, decisions, lessons learned, failure records | First check for existing entries with `Glob(pattern="knowledge/**/*.md")`, and update if a similar one exists |
+| `procedures/` | Work procedures used repeatedly  `Glob(pattern="procedures/**/*.md")` → `read_memory_file` |
 | `skills/{name}/SKILL.md` | Reusable capabilities, tool workflows, playbooks with templates, meta-procedures | Create with `create_skill` |
 | `HEARTBEAT.md` | Regular patrols/checks | Read the existing file, preserve protected sections, and update the checklist |
 | `cron.md` | Execution at fixed times/fixed intervals | Read the existing file and add as a valid cron task |

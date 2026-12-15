@@ -1,4 +1,4 @@
-"""Unit tests for DK cleanup and procedures RAG search behavior."""
+"""Unit tests for DK cleanup."""
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
@@ -59,17 +59,10 @@ def data_dir(tmp_path, monkeypatch):
     )
 
     monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(d))
-    monkeypatch.delenv("ANIMAWORKS_VECTOR_URL", raising=False)
-    monkeypatch.delenv("ANIMAWORKS_EMBED_URL", raising=False)
-
-    from tests.helpers.rag import reset_rag_state as _reset_for_testing
-
-    _reset_for_testing()
 
     invalidate_cache()
     _prompt_cache.clear()
     yield d
-    _reset_for_testing()
     invalidate_cache()
     _prompt_cache.clear()
 
@@ -96,60 +89,3 @@ class TestPrimingSignature:
 
         params = inspect.signature(PrimingEngine.prime_memories).parameters
         assert "overflow_files" not in params
-
-
-class TestRAGProceduresSearch:
-    """Tests for procedures vector search enablement."""
-
-    def test_resolve_search_types_knowledge(self):
-        """scope=knowledge returns knowledge only."""
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-
-        assert RAGMemorySearch._resolve_search_types("knowledge") == ["knowledge"]
-
-    def test_resolve_search_types_procedures(self):
-        """scope=procedures returns procedures only."""
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-
-        assert RAGMemorySearch._resolve_search_types("procedures") == ["procedures"]
-
-    def test_resolve_search_types_all(self):
-        """scope=all returns both knowledge and procedures."""
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-
-        types = RAGMemorySearch._resolve_search_types("all")
-        assert "knowledge" in types
-        assert "procedures" in types
-
-    def test_resolve_search_types_common_knowledge(self):
-        """scope=common_knowledge returns knowledge."""
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-
-        assert RAGMemorySearch._resolve_search_types("common_knowledge") == ["knowledge"]
-
-    def test_procedures_keyword_search(self, anima_dir, data_dir):
-        """Procedures are included in keyword search."""
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-        from core.paths import get_common_knowledge_dir, get_common_skills_dir
-
-        _write_procedure(anima_dir, "deploy", "Run deploy command here", 0.7)
-
-        rag = RAGMemorySearch(
-            anima_dir,
-            get_common_knowledge_dir(),
-            get_common_skills_dir(),
-        )
-        rag._indexer_initialized = True
-        rag._indexer = None
-
-        results = rag.search_memory_text(
-            "deploy",
-            scope="procedures",
-            knowledge_dir=anima_dir / "knowledge",
-            episodes_dir=anima_dir / "episodes",
-            procedures_dir=anima_dir / "procedures",
-            common_knowledge_dir=get_common_knowledge_dir(),
-        )
-
-        assert len(results) > 0
-        assert any("deploy" in r["content"].lower() for r in results)

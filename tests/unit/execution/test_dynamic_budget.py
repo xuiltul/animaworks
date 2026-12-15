@@ -48,9 +48,6 @@ class TestReferenceContext:
     def test_edit_file_base_budget(self):
         assert tool_result_save_budget("edit_file", _REF) == 500
 
-    def test_search_memory_base_budget(self):
-        assert tool_result_save_budget("search_memory", _REF) == 1500
-
     def test_read_file_base_budget(self):
         assert tool_result_save_budget("read_file", _REF) == 4000
 
@@ -237,10 +234,21 @@ class TestFloorEnforcement:
     def test_input_budget_floor_with_zero_context(self):
         assert tool_input_save_budget(0) == 200
 
-    @pytest.mark.parametrize("tool_name", [
-        "Read", "Grep", "Glob", "Bash", "web_search", "x_search",
-        "write_file", "edit_file", "search_memory", "read_file",
-    ])
+    @pytest.mark.parametrize(
+        "tool_name",
+        [
+            "Read",
+            "Grep",
+            "Glob",
+            "Bash",
+            "web_search",
+            "x_search",
+            "write_file",
+            "edit_file",
+            "read_memory_file",
+            "read_file",
+        ],
+    )
     def test_all_known_tools_respect_floor(self, tool_name: str):
         """Every known tool produces at least _BUDGET_FLOOR with a tiny context."""
         budget = tool_result_save_budget(tool_name, 1)

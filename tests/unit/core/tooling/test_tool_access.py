@@ -455,7 +455,6 @@ class TestSlackReplyGrantGate:
         handler = ToolHandler(anima_dir=cli_anima, memory=MagicMock(), tool_registry=["slack"])
         with (
             patch("core.integrations.slack.dispatch", return_value="posted") as slack_dispatch,
-            patch.object(handler, "_attach_action_rules", side_effect=lambda _name, _args, result: result),
         ):
             result = handler._handle_use_tool(
                 {

@@ -365,15 +365,6 @@ async def test_background_pool_limit_caps_concurrent_children(tmp_path: Path) ->
 
     with (
         patch.object(supervisor, "_spawn_and_await", new=AsyncMock(side_effect=_slow_spawn_and_await)),
-        patch.object(
-            TaskRunnerSupervisor,
-            "_required_url_environment",
-            return_value={
-                "ANIMAWORKS_EMBED_URL": "http://embed.test",
-                "ANIMAWORKS_VECTOR_URL": "http://vector.test",
-                "ANIMAWORKS_RERANK_URL": "http://rerank.test",
-            },
-        ),
     ):
         first = asyncio.create_task(supervisor.run_background(kind="command", payload={"tool_name": "a"}))
         await started.wait()

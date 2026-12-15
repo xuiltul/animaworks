@@ -58,7 +58,6 @@ def memory(anima_dir: Path) -> MagicMock:
 
     m = MagicMock(spec=MemoryManager)
     m.read_permissions.return_value = "## 外部ツール\n- chatwork: OK\n- slack: OK\n## ファイル操作\n## コマンド実行\n"
-    m.search_memory_text.return_value = []
     m.anima_dir = anima_dir
     return m
 
@@ -185,11 +184,11 @@ class TestJsonParseErrorE2E:
 
     async def test_invalid_json_continues_loop(self, executor):
         """Invalid JSON args → structured error → LLM retries → success."""
-        tc_bad = make_tool_call("search_memory", {"query": "test"}, "call_001")
+        tc_bad = make_tool_call("read_memory_file", {"query": "test"}, "call_001")
         tc_bad.function.arguments = "{invalid json"
         resp1 = make_litellm_response(content="", tool_calls=[tc_bad])
 
-        tc_good = make_tool_call("search_memory", {"query": "test"}, "call_002")
+        tc_good = make_tool_call("read_memory_file", {"query": "test"}, "call_002")
         resp2 = make_litellm_response(content="", tool_calls=[tc_good])
         resp3 = make_litellm_response(content="Found it", tool_calls=None)
 
@@ -229,7 +228,7 @@ class TestBaseToolCount:
     def test_base_tool_count(self, executor):
         """Base tools include CC, AW essentials, skill authoring, and curator APIs."""
         tools = executor._build_base_tools()
-        assert len(tools) == 27
+        assert len(tools) == 26
         names = {t["function"]["name"] for t in tools}
         # CC built-in tools (8)
         assert "Read" in names
@@ -241,7 +240,6 @@ class TestBaseToolCount:
         assert "WebSearch" in names
         assert "WebFetch" in names
         # AW-essential: memory + messaging
-        assert "search_memory" in names
         assert "read_memory_file" in names
         assert "write_memory_file" in names
         assert "report_procedure_outcome" in names

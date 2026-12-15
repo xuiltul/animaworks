@@ -14,15 +14,15 @@ import shutil
 import sqlite3
 import time
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 from core.anima.factory import validate_anima_name
-from core.platform.atomic_io import atomic_write_text
 from core.memory.facts.store import FactRecord, append_fact_records, iter_fact_records
+from core.platform.atomic_io import atomic_write_text
 from core.platform.locks import acquire_file_lock, release_file_lock
 from core.time_utils import now_iso, now_local
 
@@ -119,15 +119,10 @@ class AnimaMergeService:
         self.state_dir = self.data_dir / "state"
         self.journal_path = self.state_dir / f"merge_journal_{source}_{target}.json"
         self.lock_path = self.state_dir / "anima_merge.lock"
-        self._target_access: ExitStack | None = None
-        self._target_access_value: Any | None = None
 
     def run(self, *, execute: bool = False, resume: bool = False) -> MergeResult:
         """Generate a manifest, or execute the complete merge through tombstone."""
-        try:
-            return self._run(execute=execute, resume=resume)
-        finally:
-            self._close_target_access()
+        return self._run(execute=execute, resume=resume)
 
     def _run(self, *, execute: bool = False, resume: bool = False) -> MergeResult:
         if resume and not execute:
@@ -272,9 +267,6 @@ class AnimaMergeService:
             consolidation = anima_dir / "state" / ".consolidation_mode"
             if consolidation.exists():
                 dangerous.append(f"{prefix}/state/.consolidation_mode")
-            repair_state = anima_dir / "state" / "rag_repair.json"
-            if repair_state.is_file() and self._repair_in_progress(repair_state):
-                dangerous.append(f"{prefix}/state/rag_repair.json (in progress)")
             processing = anima_dir / "state" / "pending" / "processing"
             if processing.is_dir():
                 for path in _files(processing):
@@ -286,31 +278,6 @@ class AnimaMergeService:
                 "Preflight found in-progress state; resolve it or rerun with --force:\n- " + "\n- ".join(dangerous)
             )
         return dangerous
-
-    @staticmethod
-    def _repair_in_progress(path: Path) -> bool:
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return True
-        if not isinstance(data, dict):
-            return True
-        status = str(data.get("status", data.get("phase", ""))).strip().lower()
-        if not status:
-            return True
-        # Repair states use: healthy(初期値)/requested/active/cooldown/disabled/
-        # locked/repairing/success/failed。cooldownは再試行待ち(DB不健全の可能性)なのでブロック対象。
-        return status not in {
-            "idle",
-            "done",
-            "completed",
-            "failed",
-            "cancelled",
-            "canceled",
-            "healthy",
-            "success",
-            "disabled",
-        }
 
     @staticmethod
     def _streaming_journals(anima_dir: Path) -> list[Path]:
@@ -385,7 +352,7 @@ class AnimaMergeService:
         return {
             "target": self.target,
             "estimated_inputs": categories,
-            "substeps": ["vectordb", "entities", "bm25"],
+            "substeps": ["entities"],
         }
 
     @staticmethod
@@ -1022,9 +989,7 @@ class AnimaMergeService:
 
     def rebuild_indexes(self, journal: MergeJournal) -> dict[str, Any]:
         """Rebuild target-derived indexes with resumable journal substeps."""
-        self._run_rebuild_substep(journal, "vectordb", self._rebuild_vectordb)
         self._run_rebuild_substep(journal, "entities", self._rebuild_entities)
-        self._run_rebuild_substep(journal, "bm25", self._rebuild_bm25)
 
         substeps = journal.data.get("phases", {}).get(MergePhase.REBUILD_INDEXES.value, {}).get("substeps", {})
         return {
@@ -1054,61 +1019,12 @@ class AnimaMergeService:
         journal.complete_substep(phase, name, artifacts)
         return artifacts
 
-    def _target_vector_access(self) -> Any:
-        if self._target_access_value is not None:
-            return self._target_access_value
-        from core.memory.rag.cli_access import open_vector_access
-        from core.memory.rag.owner_lock import VectorOwnerBusy
-
-        stack = ExitStack()
-        try:
-            access = stack.enter_context(open_vector_access(self.target, self.target_dir, purpose="merge"))
-        except VectorOwnerBusy as exc:
-            raise AnimaMergeError(f"Target vector owner is busy after merge quiesce: {exc}") from exc
-        if access.mode != "owner":
-            stack.close()
-            raise AnimaMergeError("Target anima remained owned by a running root after merge quiesce")
-        self._target_access = stack
-        self._target_access_value = access
-        return access
-
-    def _close_target_access(self) -> None:
-        stack, self._target_access = self._target_access, None
-        self._target_access_value = None
-        if stack is not None:
-            stack.close()
-
-    def _rebuild_vectordb(self) -> dict[str, Any]:
-        result = self._target_vector_access().repair(include_shared=True)
-        if not result.get("ok", result.get("status") in {"success", "healthy"}):
-            raise AnimaMergeError(f"Vector DB rebuild failed for target '{self.target}': {result}")
-        archive = result.get("archive_path")
-        return {
-            "chunks_indexed": result.get("chunks_indexed", 0),
-            "archived_vectordb": archive,
-        }
-
-    def _target_vector_components(self) -> tuple[Any, Any]:
-        from core.memory.rag import MemoryIndexer
-
-        vector_store = self._target_vector_access().store
-        return vector_store, MemoryIndexer(vector_store, self.target, self.target_dir)
-
     def _rebuild_entities(self) -> dict[str, Any]:
-        from core.memory.facts.entity_index import rebuild_entity_registry, sync_entity_collection
+        from core.memory.facts.entity_index import rebuild_entity_registry
 
         registry = rebuild_entity_registry(self.target_dir)
-        vector_store, _indexer = self._target_vector_components()
-        if not sync_entity_collection(self.target_dir, registry=registry, vector_store=vector_store):
-            raise AnimaMergeError(f"Failed to rebuild entity collection for target '{self.target}'")
         entities = registry.get("entities", {})
         return {"entities": len(entities) if isinstance(entities, dict) else 0}
-
-    def _rebuild_bm25(self) -> dict[str, Any]:
-        from core.memory.retrieval.bm25 import rebuild_longterm_bm25_index
-
-        result = rebuild_longterm_bm25_index(self.target_dir)
-        return {"documents": result.documents, "path": str(result.path)}
 
     # ── VERIFY and TOMBSTONE ──────────────────────────────────
 
@@ -1147,16 +1063,22 @@ class AnimaMergeService:
                 matched = self._verify_entity_probe(query, expected_entity)
                 hits = int(matched)
             else:
-                hits_found = self._search_memory_probe(query, str(probe["scope"]))
-                matched = self._probe_results_match(hits_found, probe)
-                hits = len(hits_found)
-                method = "search"
-                if not matched:
-                    # semantic top-kは類似コンテンツ飽和で偽陰性になる。索引メンバーシップを直接照合。
-                    matched = self._probe_index_contains(str(probe["scope"]), str(probe["target"]))
-                    if matched:
-                        method = "index_lookup"
-                probe["method"] = method
+                from .verification import probe_query
+
+                if probe["category"] == "facts":
+                    matched = any(
+                        record.fact_id == probe["expected_fact_id"] and probe_query(record.text) == query
+                        for record in iter_fact_records(self.target_dir, include_expired=True)
+                    )
+                else:
+                    target = (self.target_dir / probe["target"]).resolve()
+                    matched = (
+                        target.is_relative_to(self.target_dir.resolve())
+                        and target.is_file()
+                        and probe_query(self._read_probe_text(target)) == query
+                    )
+                hits = int(matched)
+                probe["method"] = "source_file"
             status = "passed" if matched else "failed"
             result = {**probe, "status": status, "hits": hits}
             results.append(result)
@@ -1199,9 +1121,8 @@ class AnimaMergeService:
                     for source, target in sorted(file_mapping.items())
                     if str(source).startswith(f"{category}/")
                     and source not in deduplicated
-                    # indexerは*.mdのみ索引する(facts/skillsを除く)。非mdはprobe不能
                     and str(source).lower().endswith(".md")
-                    # 隠しディレクトリ配下(.archive等)は索引対象外
+                    # 隠しディレクトリ配下(.archive等)は検証対象外
                     and not any(part.startswith(".") for part in Path(str(source)).parts)
                 ][:3]
                 for source, target in selected:
@@ -1293,34 +1214,6 @@ class AnimaMergeService:
         except OSError:
             return ""
 
-    def _search_memory_probe(self, query: str, scope: str) -> list[dict[str, Any]]:
-        from core.memory.retrieval.rag_search import RAGMemorySearch
-
-        search = RAGMemorySearch(
-            self.target_dir,
-            self.data_dir / "common_knowledge",
-            self.data_dir / "common_skills",
-        )
-        return search.search_memory_text(
-            query,
-            scope=scope,
-            knowledge_dir=self.target_dir / "knowledge",
-            episodes_dir=self.target_dir / "episodes",
-            procedures_dir=self.target_dir / "procedures",
-            common_knowledge_dir=self.data_dir / "common_knowledge",
-            result_limit=20,
-        )
-
-    def _probe_index_contains(self, scope: str, target_rel: str) -> bool:
-        if scope not in {"knowledge", "episodes", "procedures", "skills"}:
-            return False
-        try:
-            store = self._target_vector_access().store
-            results = store.get_by_metadata(f"{self.target}_{scope}", {"source_file": target_rel}, limit=1)
-        except Exception:
-            return False
-        return bool(results)
-
     def _verify_entity_probe(self, query: str, expected: str) -> bool:
         # 検証目的は「sourceのエンティティがtargetのregistryへ移行済みか」。
         # query側の抽出器はタイムスタンプ等の低品質エンティティ名を認識しないため、
@@ -1335,20 +1228,7 @@ class AnimaMergeService:
             return True
         return any(normalize_entity_key(key) == expected for key in entities)
 
-    @staticmethod
-    def _probe_results_match(results: list[dict[str, Any]], probe: dict[str, Any]) -> bool:
-        expected_fact = probe.get("expected_fact_id")
-        expected_path = str(probe.get("target", ""))
-        for result in results:
-            if expected_fact and result.get("fact_id") == expected_fact:
-                return True
-            source_file = str(result.get("source_file", ""))
-            if expected_path and (source_file == expected_path or source_file.endswith(f"/{expected_path}")):
-                return True
-        return False
-
     def _smoke_check_target(self) -> dict[str, Any]:
-        self._close_target_access()
         if not self._server_running():
             return {
                 "status": "skipped_offline",

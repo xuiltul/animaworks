@@ -280,21 +280,6 @@ async def _zoom_gateway_status(request: Request) -> dict:
         return {"status": "unavailable", "active_meetings": 0}
 
 
-def _gpu_status() -> dict[str, object]:
-    try:
-        from core.infra.gpu import get_gpu_status
-
-        return get_gpu_status()
-    except Exception:
-        logger.warning("Failed to collect GPU status", exc_info=True)
-        return {
-            "embedding_device": "cpu",
-            "degraded": False,
-            "last_error": None,
-            "detected_at": None,
-        }
-
-
 async def _collect_enclave_status() -> tuple[dict[str, object], dict[str, dict[str, bool]]]:
     """Return enclave health and today's aggregate audit counts, without bodies."""
     from core.config import load_config
@@ -397,7 +382,6 @@ def create_system_router() -> APIRouter:
             "scheduler_running": supervisor.is_scheduler_running(),
             "slack_socket_mode": "running" if slack_socket_ok else ("failed" if slack_enabled else "disabled"),
             "zoom_gateway": await _zoom_gateway_status(request),
-            "gpu": _gpu_status(),
             "enclave": enclave_status,
             "enclaves": enclaves_status,
         }

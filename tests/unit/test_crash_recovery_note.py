@@ -105,7 +105,7 @@ class TestRecoverStreamingJournalRecoveryNote:
         recovery = _FakeRecovery(
             trigger="heartbeat",
             recovered_text="partial output" * 10,
-            tool_calls=[{"tool": "search_memory"}],
+            tool_calls=[{"tool": "read_memory_file"}],
             last_event_at="2026-03-05T11:05:00+09:00",
         )
 
@@ -325,7 +325,7 @@ class TestCrashRecoveryE2EFlow:
             trigger="heartbeat",
             recovered_text="This was being generated when the process was killed by OOM.",
             tool_calls=[
-                {"tool": "search_memory", "args": {}},
+                {"tool": "read_memory_file", "args": {}},
                 {"tool": "read_file", "args": {"path": "/test"}},
             ],
             started_at="2026-03-05T10:30:00+09:00",

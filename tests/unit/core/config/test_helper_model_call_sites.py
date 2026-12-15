@@ -116,14 +116,11 @@ async def test_project_and_weekly_consolidation_resolve_distinct_roles(tmp_path:
             side_effect=[project_helper, weekly_helper],
         ) as resolver,
         patch("core.anima.lifecycle.load_prompt", return_value="prompt"),
-        patch("core.memory.maintenance.forgetting.ForgettingEngine") as forgetter,
         patch("core.memory.maintenance.hygiene.scan_memory_hygiene", return_value={}),
     ):
-        forgetter.return_value.list_forgetting_candidates.return_value = []
         await LifecycleMixin._run_daily_consolidation(owner, engine)
         project_engine = MagicMock()
         project_engine.project = None
-        project_engine._find_merge_candidates.return_value = []
         project_engine._find_conflicting_fact_candidates.return_value = []
         await LifecycleMixin._run_weekly_consolidation(owner, project_engine)
 

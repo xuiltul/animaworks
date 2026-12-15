@@ -77,7 +77,6 @@ def memory(anima_dir: Path) -> MagicMock:
 
     m = MagicMock(spec=MemoryManager)
     m.read_permissions.return_value = ""
-    m.search_memory_text.return_value = []
     m.anima_dir = anima_dir
     return m
 
@@ -115,7 +114,7 @@ def _messages_of_call(mock: AsyncMock, index: int) -> list[dict]:
 class TestInLoopRetry:
     async def test_transient_429_mid_loop_preserves_work(self, executor):
         """A 429 after a tool call is retried and accumulated work survives."""
-        tc = make_tool_call("search_memory", {"query": "test"})
+        tc = make_tool_call("Grep", {"query": "test"})
         resp_tool = make_litellm_response(content="", tool_calls=[tc])
         resp_final = make_litellm_response(content="Final answer", tool_calls=None)
 
@@ -230,7 +229,7 @@ class TestEmptyResponseRecovery:
 
 class TestRunawayGuard:
     def _identical_tool_resp(self):
-        tc = make_tool_call("search_memory", {"query": "same"})
+        tc = make_tool_call("Grep", {"query": "same"})
         return make_litellm_response(content="", tool_calls=[tc])
 
     async def test_warn_reminder_at_three_consecutive(self, executor):
@@ -240,7 +239,7 @@ class TestRunawayGuard:
         with patch("litellm.acompletion", mock):
             result = await executor.execute("test", system_prompt="sys")
         assert "Done" in result.text
-        warning = msg_tool_loop_warning(tool_names="search_memory", count=3)
+        warning = msg_tool_loop_warning(tool_names="Grep", count=3)
         assert any(warning in str(m.get("content")) for m in _messages_of_call(mock, 3))
 
     async def test_halt_at_five_consecutive_forces_finalization(self, executor):
@@ -274,14 +273,14 @@ class TestRunawayGuard:
     async def test_varied_calls_do_not_trigger_guard(self, executor):
         responses = []
         for i in range(4):
-            tc = make_tool_call("search_memory", {"query": f"q{i}"})
+            tc = make_tool_call("Grep", {"query": f"q{i}"})
             responses.append(make_litellm_response(content="", tool_calls=[tc]))
         responses.append(make_litellm_response(content="Done", tool_calls=None))
         mock = AsyncMock(side_effect=responses)
         with patch("litellm.acompletion", mock):
             result = await executor.execute("test", system_prompt="sys")
         assert "Done" in result.text
-        warning_fragment = msg_tool_loop_warning(tool_names="search_memory", count=3)
+        warning_fragment = msg_tool_loop_warning(tool_names="Grep", count=3)
         for i in range(5):
             assert not any(warning_fragment in str(m.get("content")) for m in _messages_of_call(mock, i))
 
@@ -340,7 +339,7 @@ class TestStreamingRetry:
         from core.exceptions import StreamDisconnectedError
         from core.prompt.context import ContextTracker
 
-        tc = make_tool_call("search_memory", {"query": "x"})
+        tc = make_tool_call("Grep", {"query": "x"})
         resp_tool = make_litellm_response(content="working on it", tool_calls=[tc])
         err = _RateLimitError("too many requests")
         mock = AsyncMock(side_effect=[resp_tool, err, err, err, err])
@@ -365,7 +364,7 @@ class TestStreamingRetry:
         """A later iteration is a fresh request: overflow is rejected before any chunk, so compact and resend."""
         from core.prompt.context import ContextTracker
 
-        tc = make_tool_call("search_memory", {"query": "x"})
+        tc = make_tool_call("Grep", {"query": "x"})
         resp_tool = make_litellm_response(content="working on it", tool_calls=[tc])
         resp_done = make_litellm_response(content="done")
         overflow = RuntimeError("maximum context length exceeded")
@@ -391,7 +390,7 @@ class TestStreamingRetry:
         from core.exceptions import StreamDisconnectedError
         from core.prompt.context import ContextTracker
 
-        tc = make_tool_call("search_memory", {"query": "x"})
+        tc = make_tool_call("Grep", {"query": "x"})
         resp_tool = make_litellm_response(content="working on it", tool_calls=[tc])
         mock = AsyncMock(side_effect=[resp_tool, _RateLimitError("too many requests")])
         compact = AsyncMock(return_value=True)

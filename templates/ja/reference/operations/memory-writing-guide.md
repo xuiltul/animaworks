@@ -4,8 +4,8 @@
 
 | 記録先 | 使う場面 | 作成・更新ルール |
 |--------|----------|------------------|
-| `knowledge/` | 事実・好み・方針・判断・教訓・失敗記録 | 先に `search_memory(scope="knowledge")` で既存確認し、類似があれば更新する |
-| `procedures/` | 繰り返し使う作業手順  `search_memory(scope="procedures")` → `read_memory_file` |
+| `knowledge/` | 事実・好み・方針・判断・教訓・失敗記録 | 先に `Glob(pattern="knowledge/**/*.md")` で既存確認し、類似があれば更新する |
+| `procedures/` | 繰り返し使う作業手順  `Glob(pattern="procedures/**/*.md")` → `read_memory_file` |
 | `skills/{name}/SKILL.md` | 再利用可能な能力、ツールワークフロー、テンプレート付きプレイブック、メタ手順 | `create_skill` で作成する |
 | `HEARTBEAT.md` | 定期的な巡回・確認 | 既存ファイルを読み、保護セクションを残してチェックリストを更新する |
 | `cron.md` | 固定時刻・固定周期の実行 | 既存ファイルを読み、有効なcronタスクとして追加する |

@@ -143,95 +143,6 @@ class LocalLLMConfig(BaseModel):
         return self
 
 
-class RAGConfig(BaseModel):
-    """Configuration for RAG (Retrieval-Augmented Generation) system."""
-
-    enabled: bool = True
-    embedding_model: str = "intfloat/multilingual-e5-small"
-    embedding_e5_prefix_enabled: bool = Field(
-        default=False,
-        description=(
-            "When enabled, prefix query embeddings with embedding_query_prefix "
-            "and indexed document embeddings with embedding_document_prefix. "
-            "This is intended for E5-family ablations and requires re-indexing "
-            "for document-prefix changes to take effect."
-        ),
-    )
-    embedding_query_prefix: str = "query: "
-    embedding_document_prefix: str = "passage: "
-    embedding_max_seq_length: int = Field(
-        default=2048,
-        ge=0,
-        description=(
-            "Cap on the embedding model's max sequence length (tokens). "
-            "Long-context models like ruri-v3 default to 8192, which blows up "
-            "GPU activation memory during bulk encode. 0 = use model default."
-        ),
-    )
-    use_gpu: bool = False
-    chroma_native_threads: int = Field(
-        default=4,
-        ge=0,
-        description=(
-            "Upper limit on each of chroma's tokio and rayon thread pools, which otherwise "
-            "take one thread per CPU in every process that opens a vector store. "
-            "Takes effect when the process starts. 0 = chroma default."
-        ),
-    )
-    min_retrieval_score: float = 0.3
-    skill_match_min_score: float = 0.75
-    repair_enabled: bool = True
-    repair_error_threshold: int = 2
-    repair_window_minutes: int = 5
-    repair_cooldown_minutes: int = 60
-    repair_max_consecutive_failures: int = 2
-    repair_timeout_seconds: int = 1800
-    repair_poll_interval_seconds: int = 5
-    # Root staging rebuilds are CPU/IO-heavy; limit concurrent rebuilds.
-    repair_max_concurrent: int = 1
-    upsert_quarantine_failure_threshold: int = Field(default=3, ge=1)
-    shared_check_ttl_seconds: float = Field(default=30.0, ge=0)
-    shared_check_backoff_initial_seconds: float = Field(default=5.0, ge=0)
-    shared_check_backoff_max_seconds: float = Field(default=300.0, ge=0)
-    rerank_enabled: bool = True
-    rerank_candidate_pool: int = 50
-    cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-12-v2"
-    confidence_threshold: float = 0.35
-    rrf_confidence_threshold: float = 0.02
-
-
-class GPUConfig(BaseModel):
-    """GPU device preferences for local ML components."""
-
-    embedding_device: Literal["auto", "cuda", "mps", "cpu"] = "auto"
-    reranker_device: Literal["auto", "cuda", "mps", "cpu"] = "cpu"
-    embedding_batch_size: int = Field(default=32, ge=1)
-    embedding_bulk_yield_batches: int = Field(
-        default=5,
-        ge=1,
-        description="Maximum consecutive embedding batches bulk work may yield to waiting interactive work.",
-    )
-    torch_num_threads: int = Field(
-        default=4,
-        ge=0,
-        description="torch intra-op CPU threads for embedding and reranking. 0 = torch default (one per core).",
-    )
-    torch_num_interop_threads: int = Field(
-        default=1,
-        ge=0,
-        description="torch inter-op CPU threads for embedding and reranking. 0 = torch default (one per core).",
-    )
-
-
-class MemoryConfig(BaseModel):
-    """Configuration for action-rule lookup."""
-
-    action_rules_enabled: bool = Field(
-        default=False,
-        description="Attach matching knowledge [ACTION-RULE] bodies to side-effect tool results.",
-    )
-
-
 class PromptConfig(BaseModel):
     """Configuration for system prompt building."""
 
@@ -266,7 +177,6 @@ class ConsolidationConfig(BaseModel):
     """Configuration for memory consolidation processes."""
 
     daily_enabled: bool = True
-    synaptic_downscaling_enabled: bool = True
     curator_auto_apply_enabled: bool = False
     daily_time: str = "02:00"  # Format: HH:MM
     min_episodes_threshold: int = 1
@@ -302,9 +212,6 @@ class ConsolidationConfig(BaseModel):
     )
     weekly_enabled: bool = False
     weekly_time: str = "sun:03:00"  # Format: day:HH:MM
-    indexing_enabled: bool = True  # Daily RAG indexing toggle
-    indexing_time: str = "04:00"  # Format: HH:MM
-    post_processing_cooldown_seconds: int = Field(default=30, ge=0)
     inactivity_skip_enabled: bool = True
     inactivity_days: int = Field(default=7, ge=1)
     episode_summary_input_profile: Literal["full", "compact"] = "compact"
@@ -827,7 +734,6 @@ class HousekeepingConfig(BaseModel):
     facts_lock_stale_hours: int = Field(default=24, ge=1)
     curator_report_retention_days: int = Field(default=30, ge=1)
     task_results_retention_days: int = 7
-    corrupt_vectordb_keep_generations: int = Field(default=2, ge=0)
     tmp_retention_days: int = Field(default=14, ge=1)
     backup_retention_days: int = Field(default=90, ge=1)
     codex_log_max_size_mb: int = Field(default=200, ge=1)
@@ -1433,9 +1339,6 @@ class AnimaWorksConfig(BaseModel):
         description="Resolved model, credential, fallbacks, and one-shot policy for each helper role.",
     )
     background_review: BackgroundReviewConfig = BackgroundReviewConfig()
-    rag: RAGConfig = RAGConfig()
-    gpu: GPUConfig = GPUConfig()
-    memory: MemoryConfig = MemoryConfig()
     skills: SkillsConfig = SkillsConfig()
     chatwork_tool: ChatworkToolConfig = ChatworkToolConfig()
     prompt: PromptConfig = PromptConfig()
@@ -1507,7 +1410,6 @@ __all__ = [
     "ExternalTasksConfig",
     "ExternalTasksSourcesConfig",
     "GitHubWebhookConfig",
-    "GPUConfig",
     "HeartbeatConfig",
     "HelperModelFallback",
     "HelperModelRole",
@@ -1526,12 +1428,10 @@ __all__ = [
     "LoggingConfig",
     "MCPConfig",
     "MediaProxyConfig",
-    "MemoryConfig",
     "NotificationChannelConfig",
     "PhoneConfig",
     "PrimingConfig",
     "PromptConfig",
-    "RAGConfig",
     "ServerConfig",
     "SkillPromotionConfig",
     "SkillsConfig",

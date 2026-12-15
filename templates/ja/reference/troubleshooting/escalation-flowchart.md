@@ -38,15 +38,15 @@
 
 1. **記憶を検索する**
    ```
-   search_memory(query="問題に関連するキーワード", scope="all")
+   Grep(pattern="問題に関連するキーワード")
    ```
    - 過去に同じ問題を経験していないか確認する
    - 手順書（procedures/）に対処方法がないか確認する
-   - **さっきやったことを思い出したい**（直近のツール結果・メール本文・検索結果など）なら `scope="activity_log"` を試す。`scope="all"` でも activity_log は BM25 経由で RRF マージされますが、明示的に activity_log に絞るとノイズが減りやすい
+   - `activity_log/` → `Grep` / `rg`
 
 2. **共有知識を検索する**
    ```
-   search_memory(query="問題に関連するキーワード", scope="common_knowledge")
+   Grep(pattern="問題に関連するキーワード", path="common_knowledge/")
    ```
    - `troubleshooting/common-issues.md` に該当する問題がないか確認する
 

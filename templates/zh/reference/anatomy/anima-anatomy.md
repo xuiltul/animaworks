@@ -292,8 +292,8 @@ TaskExec 的已受理结果摘要为 `{task_id}/{attempt_token}.md`（最大2000
 |------------|------|------|
 | `episodes/` | 情节记忆 | 何时做了什么的每日日志 |
 | `knowledge/` | 语义记忆 | 学到的知识・经验・模式 |
-| `procedures/` | 程序性记忆 | 程序书（具有抗遗忘性） |
-| `skills/` | 技能 | 个人技能（具有抗遗忘性） |
+| `procedures/` | 程序性记忆 | 程序书 |
+| `skills/` | 技能 | 个人技能 |
 | `shortterm/` | 短期记忆 | 用于会话间的上下文延续 |
 
 ---
@@ -304,7 +304,7 @@ TaskExec 的已受理结果摘要为 `{task_id}/{attempt_token}.md`（最大2000
 
 所有行动的时间序列记录（`{date}.jsonl`）。自动记录消息收发、工具使用、Heartbeat、错误等。
 Priming 将其作为将最近活动注入系统提示词的来源使用。
-要显式搜索，使用 `search_memory(query="...", scope="activity_log")`（BM25。在 `scope="all"` 中与向量结果进行 RRF 整合）。
+Grep(pattern="…", path="activity_log/")
 
 ### transcripts/ — 对话记录
 

@@ -67,14 +67,6 @@ def test_delegate_task_preserves_self_contained_constraint() -> None:
     assert "self-contained" in en and "list_tasks" in en
 
 
-def test_search_memory_preserves_scope() -> None:
-    """search_memory keeps the memory-category scope keywords."""
-    ja = _desc("ja", "search_memory")
-    en = _desc("en", "search_memory")
-    assert "knowledge" in ja and "activity_log" in ja
-    assert "knowledge" in en and "activity_log" in en
-
-
 def test_submit_tasks_preserves_resume_constraint() -> None:
     """submit_tasks keeps resume=true and delegate_task guidance."""
     ja = _desc("ja", "submit_tasks")

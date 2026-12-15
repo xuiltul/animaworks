@@ -1,1 +1,0 @@
-"""AnimaWorks benchmarks package."""

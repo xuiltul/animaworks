@@ -184,9 +184,7 @@ def test_export_company_collects_transfer_bundle_and_handles_symlinks(tmp_path: 
     assert "vault" in readme.lower()
     assert "Neo4j" not in readme
     assert "group_id" not in readme
-    assert "## Vectordb rebuild" in readme
-    assert f"animaworks index --anima {PRIMARY_MEMBER}" in readme
-    assert f"animaworks index --anima {PRIMARY_HELPER}" in readme
+    assert "animaworks index" not in readme
     assert "systemd" in readme
     assert "external-link.txt" in readme
     assert "other-company-link.md" in readme

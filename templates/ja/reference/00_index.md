@@ -1,7 +1,7 @@
 # Reference — 技術リファレンス目次
 
 AnimaWorks の詳細な技術仕様・管理者向け設定ガイドの一覧。
-RAG 検索対象外。必要なときに `read_memory_file(path="reference/...")` で直接参照すること。
+`read_memory_file(path="reference/...")`
 
 ## Reference files
 

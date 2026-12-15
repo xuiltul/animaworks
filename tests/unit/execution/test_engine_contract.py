@@ -822,7 +822,6 @@ def _litellm_executor(anima_dir: Path, model: str = "openai/gpt-4o"):
     )
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     memory.anima_dir = anima_dir
     tool_handler = ToolHandler(anima_dir=anima_dir, memory=memory, tool_registry=[])
     from core.execution.engines.litellm.executor import LiteLLMExecutor
@@ -964,7 +963,7 @@ def _build_stream_chunks(lines: list[dict]) -> list[list]:
                             FakeDelta(
                                 index=0,
                                 id=tc.get("id", "call_1"),
-                                name=tc.get("name", "search_memory"),
+                                name=tc.get("name", "read_memory_file"),
                                 arguments=tc.get("arguments", "{}"),
                             )
                         ]

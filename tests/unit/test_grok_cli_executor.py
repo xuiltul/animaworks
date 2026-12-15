@@ -341,24 +341,6 @@ class TestDiscoveryAndHelperEnvironment:
         assert env_map["ANIMAWORKS_TRIGGER"] == "cron:daily"
         assert env_map["ANIMAWORKS_SERVER_URL"].startswith("http")
 
-    def test_mcp_env_passes_embed_and_vector_urls(self, executor: GrokCLIExecutor):
-        """MCP server env must include embed/vector/rerank URLs so it delegates
-        over HTTP instead of loading models in-process
-        (2026-07-17 OOM / 2026-08-07 CrossEncoder load storm)."""
-        with patch.dict(
-            os.environ,
-            {
-                "ANIMAWORKS_EMBED_URL": "http://127.0.0.1:18500/api/internal/embed",
-                "ANIMAWORKS_VECTOR_URL": "http://127.0.0.1:18500/api/internal/vector",
-                "ANIMAWORKS_RERANK_URL": "http://127.0.0.1:18500/api/internal/rerank",
-            },
-        ):
-            servers = executor._mcp_servers()
-        env_map = {item["name"]: item["value"] for item in servers[0]["env"]}
-        assert env_map["ANIMAWORKS_EMBED_URL"] == "http://127.0.0.1:18500/api/internal/embed"
-        assert env_map["ANIMAWORKS_VECTOR_URL"] == "http://127.0.0.1:18500/api/internal/vector"
-        assert env_map["ANIMAWORKS_RERANK_URL"] == "http://127.0.0.1:18500/api/internal/rerank"
-
     def test_mcp_env_omits_urls_when_unset(self, executor: GrokCLIExecutor):
         env_copy = os.environ.copy()
         env_copy.pop("ANIMAWORKS_EMBED_URL", None)
@@ -796,7 +778,7 @@ class TestEventConversion:
                         "toolCallId": "tool-1",
                         "title": "fallback-name",
                         "rawInput": {"query": "hello"},
-                        "_meta": {"x.ai/tool": {"name": "mcp__aw__search_memory"}},
+                        "_meta": {"x.ai/tool": {"name": "mcp__aw__read_memory_file"}},
                     }
                 },
             },
@@ -839,7 +821,7 @@ class TestEventConversion:
         assert done["full_text"] == "Hello world"
         assert isinstance(done["result_message"].num_turns, int)
         assert done["result_message"].session_id == "session-new"
-        assert done["tool_call_records"][0]["tool_name"] == "search_memory"
+        assert done["tool_call_records"][0]["tool_name"] == "read_memory_file"
         assert isinstance(done["tool_call_records"][0], dict)
         assert done["usage"] == {
             "input_tokens": 101,

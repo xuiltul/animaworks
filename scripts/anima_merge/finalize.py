@@ -271,37 +271,10 @@ class AnimaMergeFinalizeService:
 
     def _purge_residuals(self, archive_path: Path) -> dict[str, Any]:
         return {
-            "chroma_collections": self._purge_chroma(archive_path),
             "run_paths": self._purge_run_paths(),
             "credentials": self._purge_credentials(),
             "routing_entries_removed": self._purge_routing_maps(),
         }
-
-    def _purge_chroma(self, archive_path: Path) -> list[str]:
-        vectordb = archive_path / "vectordb"
-        if not vectordb.is_dir():
-            return []
-        from core.memory.rag.direct_access import OWNER_CAPABILITY
-        from core.memory.rag.store import create_chroma_vector_store
-
-        store = create_chroma_vector_store(
-            persist_dir=vectordb,
-            anima_name=self.source,
-            allow_direct=OWNER_CAPABILITY,
-        )
-        removed: list[str] = []
-        try:
-            collections = store.list_collections()
-            if collections is None:
-                return removed
-            for name in collections:
-                if name.startswith(f"{self.source}_") and store.delete_collection(name):
-                    removed.append(name)
-        finally:
-            close = getattr(store, "close", None)
-            if callable(close):
-                close()
-        return sorted(removed)
 
     def _purge_run_paths(self) -> list[str]:
         paths = [

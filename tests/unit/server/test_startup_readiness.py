@@ -47,7 +47,7 @@ def _make_app(data_dir: Path):
 async def test_startup_gate_returns_html_for_browser_requests(data_dir: Path):
     app = _make_app(data_dir)
     startup_progress.begin_startup("booting")
-    startup_progress.set_phase("indexing", detail="sora/knowledge/topic.md", done_count=2, total_count=5)
+    startup_progress.set_phase("spawning_animas", detail="sora/knowledge/topic.md", done_count=2, total_count=5)
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -64,7 +64,7 @@ async def test_startup_gate_returns_html_for_browser_requests(data_dir: Path):
 async def test_startup_gate_returns_json_for_api_requests(data_dir: Path):
     app = _make_app(data_dir)
     startup_progress.begin_startup("booting")
-    startup_progress.set_phase("repairing", detail="sora", done_count=1, total_count=3)
+    startup_progress.set_phase("preflight", detail="sora", done_count=1, total_count=3)
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -74,7 +74,7 @@ async def test_startup_gate_returns_json_for_api_requests(data_dir: Path):
     assert resp.headers["retry-after"] == "5"
     data = resp.json()
     assert data["status"] == "starting"
-    assert data["phase"] == "repairing"
+    assert data["phase"] == "preflight"
     assert data["detail"] == "sora"
     assert data["progress"]["done_count"] == 1
     assert data["progress"]["total_count"] == 3
@@ -84,7 +84,7 @@ async def test_startup_gate_returns_json_for_api_requests(data_dir: Path):
 async def test_startup_status_returns_progress_snapshot(data_dir: Path):
     app = _make_app(data_dir)
     startup_progress.begin_startup("booting")
-    startup_progress.set_phase("preflight", detail="checking vector DBs")
+    startup_progress.set_phase("preflight", detail="checking SDKs")
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -94,7 +94,7 @@ async def test_startup_status_returns_progress_snapshot(data_dir: Path):
     data = resp.json()
     assert data["status"] == "starting"
     assert data["phase"] == "preflight"
-    assert data["detail"] == "checking vector DBs"
+    assert data["detail"] == "checking SDKs"
 
 
 @pytest.mark.asyncio
@@ -128,7 +128,7 @@ async def test_startup_gate_allows_normal_routes_after_ready(data_dir: Path):
 
 
 @pytest.mark.asyncio
-async def test_spawning_workers_can_embed_before_public_readiness(data_dir: Path):
+async def test_spawning_workers_can_notify_before_public_readiness(data_dir: Path):
     app = _make_app(data_dir)
     app.state.worker_services_ready = True
     startup_progress.begin_startup("booting")
@@ -137,31 +137,26 @@ async def test_spawning_workers_can_embed_before_public_readiness(data_dir: Path
     transport = ASGITransport(app=app, client=("127.0.0.1", 12345))
     with (
         patch("server.app.load_auth", return_value=_LOCAL_TRUST_AUTH),
-        patch("core.memory.rag.embedding.thread_safe_encode", return_value=[[0.1, 0.2]]) as encode,
     ):
         async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
-            resp = await client.post("/api/internal/embed", json={"texts": ["memory"]})
+            resp = await client.post("/api/internal/message-sent", json={"from_person": "alice", "to_person": "bob"})
             public = await client.get("/api/animas")
 
     assert resp.status_code == 200
-    assert resp.json() == {"embeddings": [[0.1, 0.2]]}
-    encode.assert_called_once_with(["memory"], purpose="document", priority="interactive")
     assert public.status_code == 503
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("phase", ["starting", "preflight", "repairing", "indexing", "spawning_animas", "failed"])
+@pytest.mark.parametrize("phase", ["starting", "preflight", "spawning_animas", "failed"])
 async def test_internal_endpoints_remain_gated_before_worker_startup(data_dir: Path, phase: str):
     app = _make_app(data_dir)
     assert app.state.worker_services_ready is False
     startup_progress.begin_startup("booting")
     startup_progress.set_phase(phase)
     transport = ASGITransport(app=app, client=("127.0.0.1", 12345))
-    with patch("core.memory.rag.embedding.thread_safe_encode") as encode:
-        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
-            resp = await client.post("/api/internal/embed", json={"texts": ["memory"]})
+    async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+        resp = await client.post("/api/internal/message-sent", json={"from_person": "alice", "to_person": "bob"})
     assert resp.status_code == 503
-    encode.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -181,11 +176,11 @@ async def test_spawning_internal_exception_requires_safe_local_request(
     startup_progress.begin_startup("booting")
     startup_progress.set_phase("spawning_animas")
     transport = ASGITransport(app=app, client=(peer, 12345))
-    with patch("core.memory.rag.embedding.thread_safe_encode") as encode:
-        async with AsyncClient(transport=transport, base_url=base_url) as client:
-            resp = await client.post("/api/internal/embed", json={"texts": ["memory"]}, headers=headers)
+    async with AsyncClient(transport=transport, base_url=base_url) as client:
+        resp = await client.post(
+            "/api/internal/message-sent", json={"from_person": "alice", "to_person": "bob"}, headers=headers
+        )
     assert resp.status_code == 503
-    encode.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -198,56 +193,10 @@ async def test_spawning_internal_exception_preserves_authentication(data_dir: Pa
     auth = AuthConfig(auth_mode="password", trust_localhost=False)
     with (
         patch("server.app.load_auth", return_value=auth),
-        patch("core.memory.rag.embedding.thread_safe_encode") as encode,
     ):
         async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
-            resp = await client.post("/api/internal/embed", json={"texts": ["memory"]})
+            resp = await client.post("/api/internal/message-sent", json={"from_person": "alice", "to_person": "bob"})
     assert resp.status_code == 401
-    encode.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_catchup_indexing_cannot_close_ready_worker_services(data_dir: Path):
-    from core.memory.rag.indexer import MemoryIndexer
-    from server.app import _run_startup_initialization
-
-    app = _make_app(data_dir)
-    startup_progress.begin_startup("booting")
-    empty = data_dir / "empty-knowledge"
-    empty.mkdir()
-    # Exercise the real directory-indexing progress updates without opening a
-    # vector DB, loading an embedding model, or accessing runtime memory.
-    indexer = MemoryIndexer.__new__(MemoryIndexer)
-    indexer.collection_prefix = "shared"
-
-    def preflight():
-        assert app.state.worker_services_ready is False
-
-    app.state.startup_preflight_runner = preflight
-
-    async def spawn_and_catchup(_app, **_kwargs):
-        assert app.state.worker_services_ready is True
-        assert startup_progress.snapshot()["phase"] == "spawning_animas"
-        transport = ASGITransport(app=app, client=("127.0.0.1", 12345))
-        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
-            before = await client.post("/api/internal/embed", json={"texts": ["memory"]})
-            await asyncio.to_thread(indexer.index_directory, empty, "knowledge")
-            assert startup_progress.snapshot()["phase"] == "indexing"
-            after = await client.post("/api/internal/embed", json={"texts": ["memory"]})
-            public = await client.get("/api/animas")
-        assert before.status_code == after.status_code == 200
-        assert public.status_code == 503
-
-    with (
-        patch("server.app._startup_animas_background", side_effect=spawn_and_catchup) as spawn,
-        patch("server.app.load_auth", return_value=_LOCAL_TRUST_AUTH),
-        patch("core.memory.rag.embedding.thread_safe_encode", return_value=[[0.1, 0.2]]) as encode,
-    ):
-        await _run_startup_initialization(app)
-    spawn.assert_awaited_once()
-    assert encode.call_count == 2
-    assert startup_progress.snapshot()["phase"] == "ready"
-    assert app.state.worker_services_ready is True
 
 
 @pytest.mark.asyncio
@@ -278,7 +227,7 @@ async def test_post_preflight_failure_revokes_worker_service_readiness(data_dir:
 
     transport = ASGITransport(app=app, client=("127.0.0.1", 12345))
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
-        response = await client.post("/api/internal/embed", json={"texts": ["memory"]})
+        response = await client.post("/api/internal/message-sent", json={"from_person": "alice", "to_person": "bob"})
     assert response.status_code == 503
 
 
@@ -289,11 +238,9 @@ async def test_failed_phase_cannot_use_a_stale_worker_ready_flag(data_dir: Path)
     startup_progress.begin_startup("booting")
     startup_progress.set_phase("failed")
     transport = ASGITransport(app=app, client=("127.0.0.1", 12345))
-    with patch("core.memory.rag.embedding.thread_safe_encode") as encode:
-        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
-            response = await client.post("/api/internal/embed", json={"texts": ["memory"]})
+    async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+        response = await client.post("/api/internal/message-sent", json={"from_person": "alice", "to_person": "bob"})
     assert response.status_code == 503
-    encode.assert_not_called()
 
 
 @pytest.mark.asyncio

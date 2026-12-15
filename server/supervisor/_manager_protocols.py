@@ -16,7 +16,6 @@ class _HealthMixinHost(Protocol):
     _handle_process_hang: Any
     _health_warmup_reason: Any
     _mark_process_error: Any
-    _poll_requested_rag_repairs: Any
     _restart_ctl: Any
     _restart_worker: Any
     _restart_worker_tasks: Any
@@ -72,7 +71,6 @@ class _SchedulerMixinHost(Protocol):
     _resolve_consolidation_ipc_timeout: Any
     _run_activity_log_rotation: Any
     _run_daily_consolidation: Any
-    _run_daily_indexing: Any
     _run_housekeeping: Any
     _run_housekeeping_impl: Any
     _run_project_archive_consolidations: Any

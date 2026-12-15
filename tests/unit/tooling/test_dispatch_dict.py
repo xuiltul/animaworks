@@ -31,7 +31,6 @@ def anima_dir(tmp_path: Path) -> Path:
 def handler(anima_dir: Path) -> ToolHandler:
     memory = MagicMock()
     memory.read_permissions.return_value = ""
-    memory.search_memory_text.return_value = []
     return ToolHandler(
         anima_dir=anima_dir,
         memory=memory,
@@ -50,7 +49,6 @@ EXPECTED_BUILTIN_TOOLS = frozenset(
         "use_tool",
         "heartbeat_done",
         "review_initiative",
-        "search_memory",
         "read_memory_file",
         "write_memory_file",
         "archive_memory_file",
@@ -137,7 +135,7 @@ class TestDispatchDictCompleteness:
 
     def test_dispatch_count(self, handler: ToolHandler):
         """Dispatch dict should have exactly 68 entries (60 + 8 CC aliases)."""
-        assert len(handler._dispatch) == 68
+        assert len(handler._dispatch) == 67
 
     def test_all_dispatch_values_are_callable(self, handler: ToolHandler):
         """Every value in the dispatch dict must be callable."""
@@ -154,9 +152,9 @@ class TestDispatchRouting:
     def test_known_tool_dispatches_via_dict(self, handler: ToolHandler):
         """A known tool name should be routed through the dispatch dict."""
         mock_handler = MagicMock(return_value="mock result")
-        handler._dispatch["search_memory"] = mock_handler
+        handler._dispatch["read_memory_file"] = mock_handler
 
-        result = handler.handle("search_memory", {"query": "test"})
+        result = handler.handle("read_memory_file", {"query": "test"})
 
         mock_handler.assert_called_once_with({"query": "test"})
         assert result == "mock result"
@@ -200,12 +198,12 @@ class TestDispatchRouting:
         """Exceptions from dispatch handlers should raise ToolExecutionError."""
         from core.exceptions import ToolExecutionError
 
-        handler._dispatch["search_memory"] = MagicMock(
+        handler._dispatch["read_memory_file"] = MagicMock(
             side_effect=RuntimeError("handler crashed"),
         )
 
-        with pytest.raises(ToolExecutionError, match="search_memory.*handler crashed"):
-            handler.handle("search_memory", {"query": "test"})
+        with pytest.raises(ToolExecutionError, match="read_memory_file.*handler crashed"):
+            handler.handle("read_memory_file", {"query": "test"})
 
 
 # ── Activity type map ─────────────────────────────────────────

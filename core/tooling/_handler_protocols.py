@@ -101,17 +101,13 @@ class _MemoryToolsHost(Protocol):
     _activity: Any
     _anima_dir: Any
     _anima_name: Any
-    _anima_search_hint: Any
     _check_file_permission: Any
     _check_tool_creation_permission: Any
-    _collection_for_memory_file: Any
     _complete_memory_write: Any
-    _current_anima_name: Any
     _descendant_activity_dirs: Any
     _descendant_state_dirs: Any
     _descendant_state_files: Any
     _format_memory_write_result: Any
-    _format_search_results: Any
     _handle_post_channel: Any
     _handle_read_channel: Any
     _is_flat_personal_skill_path: Any
@@ -119,12 +115,10 @@ class _MemoryToolsHost(Protocol):
     _is_state_file: Any
     _load_permissions_config: Any
     _memory: Any
-    _memory_source_is_denied: Any
     _memory_write_similarity_hint: Any
     _on_schedule_changed: Any
     _read_paths: Any
     _record_memory_file_change: Any
-    _record_memory_file_used: Any
     _record_skill_view_if_applicable: Any
     _reload_schedule_if_needed: Any
     _resolve_external: Any
@@ -134,8 +128,6 @@ class _MemoryToolsHost(Protocol):
     _subordinate_activity_dirs: Any
     _subordinate_management_files: Any
     _superuser: Any
-    _update_longterm_bm25_source: Any
-    _update_memory_write_indexes: Any
     _write_memory_scope: Any
     _write_plain_memory_file: Any
 

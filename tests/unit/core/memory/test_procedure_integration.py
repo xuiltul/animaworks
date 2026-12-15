@@ -7,10 +7,9 @@ from __future__ import annotations
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
 
-"""Integration tests for Phase 3: RAG index update + success/failure tracking."""
+"""Integration tests for Phase 3: success/failure tracking."""
 
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -30,7 +29,7 @@ def anima_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def memory(anima_dir: Path, monkeypatch: pytest.MonkeyPatch):
-    """Create a MemoryManager that skips RAG initialization."""
+    """Create a MemoryManager."""
     monkeypatch.setenv("ANIMAWORKS_DATA_DIR", str(anima_dir.parent.parent))
 
     data_dir = anima_dir.parent.parent
@@ -42,102 +41,6 @@ def memory(anima_dir: Path, monkeypatch: pytest.MonkeyPatch):
     from core.memory.manager import MemoryManager
 
     return MemoryManager(anima_dir)
-
-
-# ── 3-1: RAG index auto-update after write_memory_file ───
-
-
-class TestRAGIndexAutoUpdate:
-    """Test that writing to skills/ or procedures/ triggers RAG re-indexing."""
-
-    def test_skill_write_triggers_index(self, memory, anima_dir: Path) -> None:
-        """Writing a skill file should attempt to index it."""
-        # Set up a mock indexer
-        mock_indexer = MagicMock()
-        mock_indexer.index_file = MagicMock(return_value=1)
-        memory._indexer = mock_indexer
-        memory._indexer_initialized = True
-
-        from core.tooling.handler import ToolHandler
-
-        handler = ToolHandler(anima_dir, memory)
-        result = handler.handle(
-            "write_memory_file",
-            {
-                "path": "skills/test-skill.md",
-                "content": "---\ndescription: test\n---\n\n# Test Skill",
-            },
-        )
-
-        assert "Written to" in result
-        mock_indexer.index_file.assert_called_once()
-        call_args = mock_indexer.index_file.call_args
-        assert call_args[1]["memory_type"] == "skills"
-        assert call_args[1]["force"] is True
-
-    def test_procedure_write_triggers_index(self, memory, anima_dir: Path) -> None:
-        """Writing a procedure file should attempt to index it."""
-        mock_indexer = MagicMock()
-        mock_indexer.index_file = MagicMock(return_value=1)
-        memory._indexer = mock_indexer
-        memory._indexer_initialized = True
-
-        from core.tooling.handler import ToolHandler
-
-        handler = ToolHandler(anima_dir, memory)
-        result = handler.handle(
-            "write_memory_file",
-            {
-                "path": "procedures/deploy.md",
-                "content": "---\ndescription: deploy\n---\n\n# Deploy",
-            },
-        )
-
-        assert "Written to" in result
-        mock_indexer.index_file.assert_called_once()
-        call_args = mock_indexer.index_file.call_args
-        assert call_args[1]["memory_type"] == "procedures"
-
-    def test_knowledge_write_triggers_knowledge_index(self, memory, anima_dir: Path) -> None:
-        """Writing to knowledge/ should trigger knowledge RAG indexing."""
-        mock_indexer = MagicMock()
-        memory._indexer = mock_indexer
-        memory._indexer_initialized = True
-
-        from core.tooling.handler import ToolHandler
-
-        handler = ToolHandler(anima_dir, memory)
-        handler.handle(
-            "write_memory_file",
-            {
-                "path": "knowledge/notes.md",
-                "content": "# Some knowledge",
-            },
-        )
-
-        mock_indexer.index_file.assert_called_once()
-        call_args = mock_indexer.index_file.call_args
-        assert call_args[1]["memory_type"] == "knowledge"
-
-    def test_index_failure_does_not_break_write(self, memory, anima_dir: Path) -> None:
-        """RAG index failure should be logged but not block the write."""
-        mock_indexer = MagicMock()
-        mock_indexer.index_file = MagicMock(side_effect=RuntimeError("index error"))
-        memory._indexer = mock_indexer
-        memory._indexer_initialized = True
-
-        from core.tooling.handler import ToolHandler
-
-        handler = ToolHandler(anima_dir, memory)
-        result = handler.handle(
-            "write_memory_file",
-            {
-                "path": "procedures/failing.md",
-                "content": "---\ndescription: test\n---\n\n# Test",
-            },
-        )
-
-        assert "Written to" in result  # write still succeeds
 
 
 # ── 3-2: report_procedure_outcome tool ───────────────────
@@ -164,7 +67,6 @@ class TestReportProcedureOutcome:
         from core.tooling.handler import ToolHandler
 
         handler = ToolHandler(anima_dir, memory)
-        handler._record_memory_file_used = MagicMock()
         result = handler.handle(
             "report_procedure_outcome",
             {
@@ -185,7 +87,6 @@ class TestReportProcedureOutcome:
         assert meta["failure_count"] == 1
         assert abs(meta["confidence"] - 0.8) < 0.01
         assert meta["last_used"] is not None
-        handler._record_memory_file_used.assert_called_once_with("procedures/deploy.md")
 
     def test_failure_increments_count(self, memory, anima_dir: Path) -> None:
         """Reporting failure should increment failure_count and lower confidence."""

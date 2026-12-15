@@ -292,8 +292,8 @@ TaskExec에서 수락된 결과 요약은 `{task_id}/{attempt_token}.md`입니�
 |------------|------|------|
 | `episodes/` | 에피소드 기억 | 언제 무엇을 했는지 기록한 일일 로그 |
 | `knowledge/` | 의미 기억 | 배운 지식·노하우·패턴 |
-| `procedures/` | 절차 기억 | 절차 문서（망각에 강함） |
-| `skills/` | 스킬 | 개인 스킬（망각에 강함） |
+| `procedures/` | 절차 기억 | 절차 문서 |
+| `skills/` | 스킬 | 개인 스킬 |
 | `shortterm/` | 단기 기억 | 세션 간 문맥을 이어가기 위한 기억 |
 
 ---
@@ -304,7 +304,7 @@ TaskExec에서 수락된 결과 요약은 `{task_id}/{attempt_token}.md`입니�
 
 모든 행동을 시간순으로 기록합니다（`{date}.jsonl`）. 메시지 송수신, 도구 사용, Heartbeat, 오류 등을 자동으로 기록합니다.
 Priming이 최근 활동을 시스템 프롬프트에 주입할 때 사용하는 소스입니다.
-명시적으로 검색하려면 `search_memory(query="...", scope="activity_log")`을 사용합니다（BM25. `scope="all"`에서는 벡터 결과와 RRF 통합）。
+Grep(pattern="…", path="activity_log/")
 
 ### transcripts/ — 대화 기록
 
