@@ -84,6 +84,8 @@ def _resolved_readable_path(path: Path, denied_roots: tuple[Path, ...]) -> Path 
 
 async def channel_e_pending_tasks(
     anima_dir: Path,
+    *,
+    include_queue: bool = True,
 ) -> str:
     """Channel E: Pending task queue summary.
 
@@ -107,16 +109,16 @@ async def channel_e_pending_tasks(
 
     task_store_path = _resolved_readable_path(task_database_path(anima_dir), denied_roots)
 
-    if queue_path is not None and task_store_path is not None:
-        from core.tasks.queue import TaskQueueManager
+    from core.tasks.queue import TaskQueueManager
 
+    manager = TaskQueueManager(anima_dir, read_only=True) if queue_path and task_store_path else None
+    if include_queue and manager is not None:
         try:
-            manager = TaskQueueManager(anima_dir, read_only=True)
 
             def collect_pending() -> tuple[str, dict[str, str]]:
-                pending_tasks = [*manager.get_pending(), *manager.get_delegated_tasks()]
+                pending_tasks = manager.list_tasks()
                 updates = {task.task_id: task.updated_at or task.ts for task in pending_tasks}
-                return manager.format_for_priming(_ITEM_COLLECTION_BUDGET), updates
+                return manager.format_for_priming(_ITEM_COLLECTION_BUDGET, entries=pending_tasks), updates
 
             queue_summary, pending_updates = await asyncio.to_thread(collect_pending)
             task_updates.update(pending_updates)
@@ -154,21 +156,16 @@ async def channel_e_pending_tasks(
                 if (resolved := _resolved_readable_path(candidate, denied_roots)) is not None
             ]
             canonical_ids: dict[Path, str] = {}
-            if queue_path is not None and task_store_path is not None:
-                from core.tasks.queue import TaskQueueManager
-
-                entries = await asyncio.to_thread(
-                    TaskQueueManager(anima_dir, read_only=True).store.read, anima_dir.name, archived=True
+            if manager is not None:
+                refs = await asyncio.to_thread(
+                    manager.store.recent_result_refs, anima_dir.name, since=now - timedelta(hours=24)
                 )
-                for entry in entries.values():
-                    token = entry.meta.get("last_attempt_token")
-                    if entry.status != "done" or not isinstance(token, str):
-                        continue
-                    candidate = results_dir / entry.task_id / f"{token}.md"
+                for task_id, token in refs:
+                    candidate = results_dir / task_id / f"{token}.md"
                     resolved = _resolved_readable_path(candidate, denied_roots)
                     if resolved is not None and resolved.is_relative_to(results_dir.resolve()) and resolved.is_file():
                         readable_result_files.append(resolved)
-                        canonical_ids[resolved] = entry.task_id
+                        canonical_ids[resolved] = task_id
             for rf in sorted(readable_result_files, key=lambda p: p.stat().st_mtime, reverse=True):
                 if _should_show_task_result(rf, now):
                     result_files.append(rf)

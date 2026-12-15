@@ -299,6 +299,23 @@ def test_tasks_can_be_read_by_supervisor_descendants_only(authz_client):
     assert client.get("/api/internal/tasks?anima_name=boss", headers=_headers(auth, "sub")).status_code == 403
 
 
+def test_task_batch_preserves_authorization_and_input_flags(authz_client, tmp_path, monkeypatch):
+    from core.tasks.dispatch import read_selection_via_server
+    from core.tasks.queue import TaskQueueManager
+
+    client, auth, task, _app = authz_client
+    manager = TaskQueueManager(tmp_path / "animas" / "boss")
+    manager.submit({"task_id": "run", "title": "execute", "description": "work"})
+    params = {"anima_name": "boss", "task_ids": [task, "run", "missing"]}
+    assert client.get("/api/internal/tasks", params=params, headers=_headers(auth, "sub")).status_code == 403
+    client.headers.update(_headers(auth, "boss"))
+    monkeypatch.setattr("core.internal_api.host_api", client)
+    entries, executable = read_selection_via_server("boss", params["task_ids"])
+    assert set(entries) == {task, "run"}
+    assert executable == {"run"}
+    assert client.get("/api/internal/tasks", params={**params, "task_ids": ["run"] * 51}).status_code == 422
+
+
 def test_task_board_anima_cannot_claim_human_identity(authz_client):
     client, auth, task_id, _app = authz_client
     response = client.post(

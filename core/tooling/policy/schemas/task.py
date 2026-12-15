@@ -22,16 +22,10 @@ def _waiting_for_schema() -> dict[str, Any]:
             "kind": {
                 "type": "string",
                 "enum": ["task", "time", "message", "external"],
-                "description": _t("schema.update_task.waiting_for_kind"),
             },
-            "ref": {
-                "type": "string",
-                "description": _t("schema.update_task.waiting_for_ref"),
-            },
-            "until": {
-                "type": "string",
-                "description": _t("schema.update_task.waiting_for_until"),
-            },
+            "ref": {"type": "string"},
+            "pr": {"type": "string"},
+            "until": {"type": "string"},
         },
         "required": ["kind"],
     }
@@ -193,7 +187,10 @@ def _task_tools() -> list[dict[str, Any]]:
                 "type": "object",
                 "properties": {
                     "task_id": {"type": "string"},
+                    "task_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 50},
+                    "waiting_ref": {"type": "string"},
                     "updated_after": {"type": "string", "format": "date-time"},
+                    "waiting": {"type": "boolean"},
                     "status": {
                         "type": "string",
                         "enum": ["pending", "in_progress", "done", "cancelled", "delegated"],

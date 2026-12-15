@@ -677,3 +677,64 @@ class TestSharedStateLocking:
         restored = json.loads(state_file.read_text(encoding="utf-8"))
         assert "prs" in restored
         assert restored["prs"]["o/r#1"]["sha"] == "a"
+
+
+async def test_explicit_waiters_receive_one_scoped_signal_without_pr_body(gateway, tmp_path):
+    from core.tasks.queue import TaskQueueManager
+
+    manager, sends, _ = gateway
+
+    def wait(name, tid, ref, company="one"):
+        directory = tmp_path / "animas" / name
+        directory.mkdir(parents=True, exist_ok=True)
+        if company:
+            (directory / "status.json").write_text(json.dumps({"company": company}))
+        queue = TaskQueueManager(directory)
+        queue.submit(
+            {"task_id": tid, "task_type": "llm", "description": "work"},
+            meta={"waiting_for": {"kind": "external", "ref": ref}},
+        )
+        return queue
+
+    wait("rin", "dispatch-task", f"{REPO}#17")
+    queue = wait("dev", "check-1", f"https://github.com/{REPO}/pull/17")
+    from core.tasks.dispatch import publish_tasks
+
+    publish_tasks(
+        queue.anima_dir,
+        [
+            {
+                "task_id": "with-condition",
+                "title": "check",
+                "description": "work",
+                "waiting_for": {"kind": "external", "ref": "CI checks pass", "pr": f"{REPO}#17"},
+            }
+        ],
+    )
+    wait("dev", "check-2", f"CI for {REPO.upper()}#17 before release")
+    wait("other", "wrong-company", f"{REPO}#17", company="two")
+    wait("missing", "unknown-company", f"{REPO}#17", company=None)
+    wait("busy", "ambiguous", "PR #17")
+    wait("busy", "multiple", f"{REPO}#17 and {REPO}#18")
+    wait("busy", "other-host", f"https://other.example/{REPO}#17")
+    wait("busy", "different-number", f"{REPO}#170")
+    wait("busy", "wrong-repo", f"{OTHER_REPO}#17")
+    wait("busy", "resolved", f"{REPO}#17").update_status("resolved", "done")
+    event = _comment_payload(event="issue_comment", body="private excerpt")
+    await manager.handle_event("issue_comment", event)
+    await manager.handle_event("issue_comment", event)
+    assert [s["to"] for s in sends] == ["rin", "dev"]
+    assert "dispatch-task" in sends[0]["content"]
+    assert "private excerpt" not in sends[1]["content"]
+    assert "check-1" in sends[1]["content"] and "check-2" in sends[1]["content"]
+    assert "with-condition" in sends[1]["content"]
+    assert "CI checks pass" not in sends[1]["content"]
+    assert not queue.store.pending("dev")
+
+    wait("dev", "ci", f"{REPO}#18")
+    success = _workflow_payload(conclusion="success", number=18)
+    await manager.handle_event("workflow_run", success)
+    await manager.handle_event("workflow_run", success)
+    assert [s["to"] for s in sends] == ["rin", "dev", "dev"]
+    assert sends[-1]["kind"] == "ci_success"
+    assert not queue.store.pending("dev")

@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 11a47a08f6d402877dc57b157c68b1451cc7a87b95a34a9616eefb0e365593a4 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 2835618e264e58798dd79ece08c5b45cd529a60cea66d50f00a3cd90e390cbed -->
 
 # モジュール一覧
 
@@ -54,7 +54,7 @@
 | `cli.commands.server` | 903 | — |
 | `cli.commands.skills` | 211 | — |
 | `cli.commands.supervisor_cmd` | 91 | — |
-| `cli.commands.task_cmd` | 667 | — |
+| `cli.commands.task_cmd` | 677 | — |
 | `cli.commands.task_store_cmd` | 259 | Operator-only, cohort-scoped task migration and current-state export. |
 | `cli.commands.timeline` | 81 | — |
 | `cli.commands.tmp_cmd` | 173 | — |
@@ -158,13 +158,13 @@ Digital Anima のライフサイクルと実行時オブジェクト。
 | `core.anima.emotion_tag` | 84 | Shared emotion-tag extraction for LLM responses. |
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
-| `core.anima.heartbeat` | 970 | — |
-| `core.anima.heartbeat_inputs` | 522 | — |
+| `core.anima.heartbeat` | 975 | — |
+| `core.anima.heartbeat_inputs` | 579 | — |
 | `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
-| `core.anima.inbox` | 1127 | — |
+| `core.anima.inbox` | 1166 | — |
 | `core.anima.inbox_overflow` | 100 | — |
-| `core.anima.initiatives` | 476 | — |
+| `core.anima.initiatives` | 472 | — |
 | `core.anima.lifecycle` | 1597 | — |
 | `core.anima.messaging` | 1318 | — |
 | `core.anima.response_normalize` | 150 | — |
@@ -421,7 +421,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.execution` | 219 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
 | `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
-| `core.i18n.strings.lifecycle` | 214 | Domain-specific i18n strings. |
+| `core.i18n.strings.lifecycle` | 234 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 428 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
 | `core.i18n.strings.misc` | 539 | Domain-specific i18n strings. |
@@ -432,8 +432,8 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.supervisor` | 140 | Domain-specific i18n strings. |
 | `core.i18n.strings.tmp` | 74 | — |
 | `core.i18n.strings.tooling` | 175 | Domain-specific i18n strings (tool prompts and tooling). |
-| `core.i18n.strings.tooling_schema` | 529 | Domain-specific i18n strings (schema.*). |
-| `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
+| `core.i18n.strings.tooling_schema` | 532 | Domain-specific i18n strings (schema.*). |
+| `core.i18n.strings.tooling_schema_ext` | 244 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
 | `core.i18n.strings.zoom` | 239 | — |
 
@@ -610,7 +610,7 @@ Model Context Protocol サーバーとクライアント。
 | `core.memory.manager` | 693 | — |
 | `core.memory.peer_profiles` | 37 | — |
 | `core.memory.priming.channel_a` | 70 | — |
-| `core.memory.priming.channel_e` | 205 | — |
+| `core.memory.priming.channel_e` | 202 | — |
 | `core.memory.priming.constants` | 13 | — |
 | `core.memory.priming.engine` | 171 | — |
 | `core.memory.priming.format` | 69 | — |
@@ -938,12 +938,12 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tasks.background` | 521 | — |
 | `core.tasks.board.board_actions` | 260 | — |
 | `core.tasks.board.housekeeping` | 188 | — |
-| `core.tasks.board.models` | 39 | Pydantic models for the single TaskBoard view (read straight from TaskStore). |
+| `core.tasks.board.models` | 44 | Pydantic models for the single TaskBoard view (read straight from TaskStore). |
 | `core.tasks.board.notices` | 120 | — |
 | `core.tasks.board.readiness` | 31 | Read-only boundary between legacy task files and canonical execution. |
-| `core.tasks.board.tasks` | 1632 | Durable execution records; the single source of truth for the TaskBoard. |
-| `core.tasks.board.view` | 119 | Single TaskBoard view built directly from the canonical TaskStore. |
-| `core.tasks.dispatch` | 539 | — |
+| `core.tasks.board.tasks` | 1724 | Durable execution records; the single source of truth for the TaskBoard. |
+| `core.tasks.board.view` | 169 | Single TaskBoard view built directly from the canonical TaskStore. |
+| `core.tasks.dispatch` | 565 | — |
 | `core.tasks.external.collector` | 211 | Multi-source external tasks collector with per-source fault isolation. |
 | `core.tasks.external.models` | 47 | Data models for the external tasks snapshot store. |
 | `core.tasks.external.sources.chatwork` | 228 | Chatwork external tasks collector (open my-tasks + unreplied To). |
@@ -951,9 +951,9 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tasks.external.sources.gmail` | 124 | Gmail external tasks collector (unread inbox, last 7 days). |
 | `core.tasks.external.sources.slack` | 184 | Slack external tasks collector (unreplied mentions via message cache). |
 | `core.tasks.external.store` | 51 | Atomic JSON snapshot store for external tasks. |
-| `core.tasks.pending_executor` | 1707 | Execute claimed TaskStore work in background lanes. |
-| `core.tasks.queue` | 516 | — |
-| `core.tasks.waiting` | 90 | — |
+| `core.tasks.pending_executor` | 1714 | Execute claimed TaskStore work in background lanes. |
+| `core.tasks.queue` | 581 | — |
+| `core.tasks.waiting` | 117 | — |
 | `core.tasks.wake` | 70 | Cross-process wake fan-out for the PendingTaskExecutor. |
 
 ## `core.tasks.board`
@@ -996,15 +996,15 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `core.tooling` | 1 | Tooling package; import specific modules to avoid eager handler loading. |
-| `core.tooling._handler_protocols（非公開）` | 230 | Structural host protocols for the compositional mixins. |
+| `core.tooling._handler_protocols（非公開）` | 231 | Structural host protocols for the compositional mixins. |
 | `core.tooling.codex_command_hook` | 31 | Core command-policy decision for Codex's PreToolUse hook. |
 | `core.tooling.dispatch` | 256 | — |
-| `core.tooling.handler` | 895 | — |
+| `core.tooling.handler` | 897 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
-| `core.tooling.handler_comms` | 1048 | — |
+| `core.tooling.handler_comms` | 1050 | — |
 | `core.tooling.handler_create_anima` | 101 | — |
-| `core.tooling.handler_delegation` | 310 | — |
+| `core.tooling.handler_delegation` | 313 | — |
 | `core.tooling.handler_exec` | 374 | — |
 | `core.tooling.handler_files` | 906 | — |
 | `core.tooling.handler_heartbeat` | 197 | — |
@@ -1012,7 +1012,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.handler_org` | 39 | — |
 | `core.tooling.handler_org_dashboard` | 203 | — |
 | `core.tooling.handler_perms` | 448 | — |
-| `core.tooling.handler_skills` | 861 | — |
+| `core.tooling.handler_skills` | 896 | — |
 | `core.tooling.handler_subordinate_control` | 457 | — |
 | `core.tooling.handler_workspace` | 279 | — |
 | `core.tooling.org_helpers` | 158 | — |
@@ -1031,7 +1031,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 280 | — |
+| `core.tooling.policy.schemas.task` | 277 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 102 | — |
 | `core.tooling.policy.surface` | 271 | — |
@@ -1127,7 +1127,7 @@ LLM 利用量とコストの記録・集計。
 | `server.gateways` | 1 | Inbound chat/meeting gateways (Slack, Discord, Zoom, GitHub) run by the server. |
 | `server.gateways.discord_channel_sync` | 278 | — |
 | `server.gateways.discord_gateway` | 753 | — |
-| `server.gateways.github_gateway` | 534 | — |
+| `server.gateways.github_gateway` | 583 | — |
 | `server.gateways.slack_channel_sync` | 515 | — |
 | `server.gateways.slack_interactive` | 239 | — |
 | `server.gateways.slack_socket` | 1269 | — |
@@ -1159,7 +1159,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
 | `server.routes.hub` | 102 | — |
-| `server.routes.internal` | 1676 | — |
+| `server.routes.internal` | 1683 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
 | `server.routes.memory_routes` | 532 | — |
@@ -1169,7 +1169,7 @@ LLM 利用量とコストの記録・集計。
 | `server.routes.setup` | 604 | — |
 | `server.routes.skills` | 132 | — |
 | `server.routes.system` | 1217 | — |
-| `server.routes.taskboard` | 237 | — |
+| `server.routes.taskboard` | 295 | — |
 | `server.routes.timeline` | 249 | — |
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |

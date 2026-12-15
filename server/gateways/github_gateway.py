@@ -4,13 +4,14 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""GitHub webhook gateway: verified PR events become one notification to the dispatcher Anima.
+"""GitHub webhook gateway: verified PR events notify the dispatcher and explicit waiters.
 
 The gateway no longer creates tasks or posts to GitHub itself (2026-09
 teardown). It records PR state, debounces bursts of pushes, excludes our own
 bot/reviewer accounts, and sends exactly one deduplicated report per
 (PR, head SHA, event category) to ``dispatcher_anima``. The dispatcher Anima
-decides who should act and calls ``delegate_task`` itself.
+decides who should act and calls ``delegate_task`` itself. Explicit waiters
+receive only a recheck hint. Successful CI checks go to waiters alone.
 """
 
 import asyncio
@@ -359,7 +360,7 @@ class GitHubWebhookManager:
     async def _handle_workflow_run(self, repo: str, payload: dict[str, Any]) -> None:
         workflow = payload.get("workflow_run") or {}
         conclusion = str(workflow.get("conclusion") or "").upper()
-        if payload.get("action") != "completed" or conclusion not in FAILING_CI_CONCLUSIONS:
+        if payload.get("action") != "completed" or conclusion not in FAILING_CI_CONCLUSIONS | {"SUCCESS"}:
             return
         sha = str(workflow.get("head_sha") or "")
         if not sha:
@@ -383,7 +384,7 @@ class GitHubWebhookManager:
                 repo=repo,
                 number=number,
                 sha=sha,
-                category="ci",
+                category="ci_success" if conclusion == "SUCCESS" else "ci",
                 title="",
                 event_label="workflow_run",
                 author="",
@@ -425,8 +426,16 @@ class GitHubWebhookManager:
         dedupe. *require_sha* guards the debounced push path against a
         superseded head slipping through after cancellation.
         """
+        matches = self._waiting_owners(repo, number)
+        # A successful check matters to explicit waiters only. It does not
+        # establish that the entire PR is green.
+        waiters_only = category == "ci_success"
+        if waiters_only and not matches:
+            return
         with locked_dispatch_state(self._require_state_file()) as state:
             entry = state["prs"].setdefault(key, {"notified": {}})
+            if waiters_only and entry.get("sha") and entry["sha"] != sha:
+                return
             if require_sha is not None and entry.get("sha") != require_sha:
                 return
             effective_sha = sha or str(entry.get("sha") or "")
@@ -439,19 +448,59 @@ class GitHubWebhookManager:
             slot = f"{category}:{item_id}" if item_id else category
             if notified.get(slot) == dedup_sha:
                 return
-            content = self._build_notification(
-                repo=repo,
-                number=number,
-                title=str(entry.get("title") or title or f"PR #{number}"),
-                event_label=event_label,
-                author=author,
-                url=url,
-                body=body,
-                ci_name=ci_name,
-                ci_conclusion=ci_conclusion,
-            )
-            self._send(self._config.dispatcher_anima, content, category, f"{key}:{slot}:{dedup_sha[:12]}")
+            event_key = f"{key}:{slot}:{dedup_sha[:12]}"
+            if not waiters_only:
+                content = self._build_notification(
+                    repo=repo,
+                    number=number,
+                    title=str(entry.get("title") or title or f"PR #{number}"),
+                    event_label=event_label,
+                    author=author,
+                    url=url,
+                    body=body,
+                    ci_name=ci_name,
+                    ci_conclusion=ci_conclusion,
+                )
+                dispatcher = self._config.dispatcher_anima
+                if ids := matches.pop(dispatcher, None):
+                    content += "\n" + t("task_wait.pr_change", pr=key, event=category, ids=json.dumps(ids))
+                self._send(dispatcher, content, category, event_key)
             notified[slot] = dedup_sha
+
+        # Only identity and event type are needed for a recheck. Never relay
+        # PR text or treat a webhook as approval to resume a task.
+        for owner, ids in matches.items():
+            try:
+                hint = t("task_wait.pr_change", pr=key, event=category, ids=json.dumps(ids))
+                self._send(owner, hint, category, event_key)
+            except Exception:
+                logger.warning("Could not notify %s about %s", owner, key, exc_info=True)
+
+    def _waiting_owners(self, repo: str, number: int) -> dict[str, list[str]]:
+        from core.config.anima_registry import read_anima_company_checked
+        from core.tasks.board.tasks import TaskStore
+
+        shared = self._require_shared_dir()
+        animas = shared.parent / "animas"
+        try:
+            store = TaskStore.open(shared / "taskboard.sqlite3", read_only=True)
+            matches = store.matching_waits("external", {f"{repo}#{number}".casefold()})
+            if not matches:
+                return {}
+            membership = read_anima_company_checked(animas / self._config.dispatcher_anima)
+            if not membership[0]:
+                return {}
+            return {
+                name: ids
+                for name, ids in matches.items()
+                if name
+                and Path(name).name == name
+                and name != ".."
+                and read_anima_company_checked(animas / name) == membership
+            }
+        except Exception:
+            logger.warning("Could not look up PR waiters", exc_info=True)
+            return {}
 
     def _build_notification(
         self,

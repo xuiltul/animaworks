@@ -210,6 +210,8 @@ def test_emotion_and_human_notification_guidance_meet_size_limits() -> None:
     assert "neutral" in emotion
     assert len(notification) <= 250
     assert "call_human" in notification
+    assert "send_message" in notification
+    assert "迷ったら連絡する" not in notification and "Unsure? Contact" not in notification
     assert "検証できない" in notification or "unverified" in notification
 
 

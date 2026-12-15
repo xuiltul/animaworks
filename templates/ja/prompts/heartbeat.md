@@ -14,4 +14,5 @@
 
 {steps}
 
-待ちは pending のまま持ち、`waiting_for` に、何がそろえば進むかを書く（タスク・時刻・返事・GitHub で確かめられる条件）。task と time は自動で再開し、返事と GitHub の条件は heartbeat で確かめる。閉じるのは、結論が出たとき（done）と、仕事が要らなくなったとき（cancelled）。
+待ちは pending のまま `waiting_for` に記録する。実行入力のある task・time・job は自動再開。返事は ref に送信結果の thread:メッセージID、PR は pr に owner/repo#番号、ref に待つ条件を記録し、更新内容を確かめて進める。完了は done、不要なら cancelled。
+権限内で進め、詰まったら担当者に send_message(intent="question") で相談する。人にしかできない判断・承認や緊急の報告に call_human を使う

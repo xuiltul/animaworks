@@ -411,6 +411,7 @@ class ToolHandler(
         self._activity.bind_runtime_session(ctx)
         if not same_context:
             self._pending_notifications = []
+            self._task_snapshot = None
             self._read_paths.clear()
             self._session_todos = []
             self._min_trust_seen = 2
@@ -486,6 +487,7 @@ class ToolHandler(
         """Generate a new session ID (call at start of each interaction cycle)."""
         ctx = current_runtime_session()
         self._session_id = ctx.tool_session_id if ctx else uuid.uuid4().hex[:12]
+        self._task_snapshot = None
         self._min_trust_seen = 2
         self._read_paths.clear()
 

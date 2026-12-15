@@ -634,7 +634,7 @@ class PendingTaskExecutor:
                 continue
             if identity_liveness(json.loads(attempt["identity_json"])) != "dead":
                 continue
-            entry = store.read(self._anima_name, archived=True).get(attempt["task_id"])
+            entry = store.get(self._anima_name, attempt["task_id"])
             status = entry.status if entry and entry.status in {"done", "cancelled"} else "pending"
             store.finish(attempt["token"], status=status, stop_kind="owner_exited")
 
@@ -650,7 +650,7 @@ class PendingTaskExecutor:
             if isinstance(reply_to, str) and reply_to and event["reason"] != "wait_satisfied":
                 recipients.add(reply_to)
             try:
-                entry = store.read(self._anima_name, archived=True).get(event["task_id"])
+                entry = store.get(self._anima_name, event["task_id"])
                 if completion and reply_to == self._anima_name:
                     title = str(payload.get("title") or event["task_id"])
                     result = str(entry.meta.get("result_note") or entry.summary) if entry else ""
@@ -757,13 +757,12 @@ class PendingTaskExecutor:
         try:
             with attempt_scope(identity):
                 store.update_attempt_meta(token, {"reported_to": []})
-                entries = store.read(self._anima_name, archived=True)
                 task_desc = {
                     **task_desc,
                     "_completed_results": {
-                        dependency: str(entries[dependency].meta.get("result_note") or entries[dependency].summary)
+                        dependency: str(prerequisite.meta.get("result_note") or prerequisite.summary)
                         for dependency in task_desc.get("depends_on", [])
-                        if dependency in entries
+                        if (prerequisite := store.get(self._anima_name, dependency)) is not None
                     },
                 }
                 execution = asyncio.create_task(self.execute_pending_task(task_desc))
@@ -780,7 +779,7 @@ class PendingTaskExecutor:
             if cancel_watch is not None:
                 cancel_watch.cancel()
                 await asyncio.gather(cancel_watch, return_exceptions=True)
-            entry = store.read(self._anima_name, archived=True).get(task_id)
+            entry = store.get(self._anima_name, task_id)
             status = entry.status if entry and entry.status in {"done", "cancelled", "delegated"} else "pending"
             if entry and stop_kind == "normal":
                 # A caught runner failure/cancellation is newer than the cycle
@@ -927,12 +926,20 @@ class PendingTaskExecutor:
             _SENTINEL_BUDGET_SKIPPED: "budget_skipped",
             _SENTINEL_UNDECLARED: "undeclared",
         }.get(result, "completed")
+        activity_result = result
+        if status == "undeclared":
+            entry = self._get_task_queue_entry(task_id)
+            if entry and entry.status == "pending" and entry.meta.get("waiting_for"):
+                from core.tasks.waiting import waiting_label
+
+                status = "waiting"
+                activity_result = waiting_label(entry.meta["waiting_for"]) or result
         await activity.alog(
             "task_exec_end",
-            content=result[:2000],
-            summary=t("pending_executor.task_exec_end", title=title, result=result[:200]),
+            content=activity_result[:2000],
+            summary=t("pending_executor.task_exec_end", title=title, result=activity_result[:200]),
             ctx=trigger,
-            meta={**task_meta, "status": status, "result": result[:200]},
+            meta={**task_meta, "status": status, "result": activity_result[:200]},
         )
 
         # Company timeline: one record per completed task.  This successful

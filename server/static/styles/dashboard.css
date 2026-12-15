@@ -226,6 +226,51 @@
   padding-bottom: 12px;
 }
 
+.home-work {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  margin-bottom: 1.5rem;
+}
+
+.home-work .card-body {
+  max-height: 20rem;
+  overflow: auto;
+  font-size: 0.85rem;
+  color: var(--aw-color-text-secondary);
+}
+
+.home-work-row {
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0;
+}
+
+.home-work-row + .home-work-row {
+  border-top: 1px solid var(--aw-color-border);
+}
+
+.home-work-row button {
+  display: grid;
+  width: 100%;
+  text-align: start;
+  gap: 0.25rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-work-row strong {
+  color: var(--aw-color-text-primary);
+}
+
+.home-work-row button:hover strong, .home-work-row a {
+  color: var(--aw-color-accent);
+  text-decoration: underline;
+}
+
 .home-chip-row {
   display: flex;
   flex-wrap: wrap;

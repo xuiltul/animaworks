@@ -30,7 +30,7 @@ from core.memory.conversation.streaming_journal import StreamingJournal
 from core.messaging.messenger import InboxItem
 from core.paths import load_prompt
 from core.platform.state_writer import get_state_writer, is_task_runner_process, run_writer_sync
-from core.schemas import CycleResult
+from core.schemas import CycleResult, TaskEntry
 from core.skills.cron_context import SkillContextRejection, SkillContextWarning
 from core.time_utils import ensure_aware, now_iso, now_local
 
@@ -58,15 +58,18 @@ def _heartbeat_config_int(name: str, default: int) -> int:
     return value
 
 
-def _build_stale_task_scoreboard(anima_dir: Path, name: str) -> str | None:
+def _build_stale_task_scoreboard(anima_dir: Path, name: str, tasks: list[TaskEntry] | None = None) -> str | None:
     """Build the oldest-first non-terminal task scoreboard for heartbeat."""
     try:
         from core.tasks.queue import TaskQueueManager
-        from core.tasks.waiting import waiting_label
 
         now = now_local()
-        rows: list[tuple[float, str]] = []
-        for task in TaskQueueManager(anima_dir, read_only=True).get_all_active():
+        rows: list[tuple[bool, float, str]] = []
+        if tasks is None:
+            tasks = TaskQueueManager(anima_dir, read_only=True).get_all_active()
+        for task in tasks:
+            if task.status == "delegated" or task.meta.get("waiting_for"):
+                continue
             try:
                 elapsed_seconds = max(
                     0.0,
@@ -77,19 +80,17 @@ def _build_stale_task_scoreboard(anima_dir: Path, name: str) -> str | None:
             marker = "⚠️ " if elapsed_seconds > 24 * 60 * 60 else ""
             hours = max(0, int(elapsed_seconds // 3600))
             summary = task.summary.replace("\n", " ")[:80]
-            label = waiting_label(task.meta.get("waiting_for"))
+            human = task.source == "human"
             row = f"- {marker}{task.task_id[:12]} | {task.status} | {hours}h | {summary}"
-            if label:
-                row += f" | {label}"
-            rows.append((elapsed_seconds, row))
+            rows.append((human, elapsed_seconds, row + (" 🔴" if human else "")))
 
         if not rows:
             return None
-        rows.sort(key=lambda row: row[0], reverse=True)
+        rows.sort(key=lambda row: (row[0], row[1]), reverse=True)
         overflow = len(rows) - 20
         return load_prompt(
             "fragments/stale_task_scoreboard",
-            tasks="\n".join(row for _, row in rows[:20]),
+            tasks="\n".join(row for _, _, row in rows[:20]),
             overflow=f"\n- {t('heartbeat.stale_task_overflow', count=overflow)}" if overflow > 0 else "",
         )
     except Exception:
@@ -192,6 +193,7 @@ class HeartbeatMixin:
         self: _HeartbeatHost,
         hb_config: str,
         heartbeat_context: dict[str, Any],
+        tasks: list[TaskEntry] | None,
     ) -> str:
         """Render heartbeat.md from the inputs the harness computes."""
         from core.anima.heartbeat_inputs import (
@@ -212,11 +214,7 @@ class HeartbeatMixin:
         previous_tasks = read_digest_state(self.anima_dir).get("tasks")
         if not isinstance(previous_tasks, dict):
             previous_tasks = None
-        try:
-            current_tasks = task_snapshot(self.anima_dir)
-        except Exception:
-            logger.debug("[%s] Failed to snapshot tasks for the digest", self.name, exc_info=True)
-            current_tasks = None
+        current_tasks = task_snapshot(tasks, previous_tasks) if tasks is not None else None
         digest = build_digest(
             self.anima_dir,
             activity,
@@ -484,7 +482,14 @@ class HeartbeatMixin:
         quota. Shared background context and the task scoreboard follow.
         """
         hb_config = self.memory.read_heartbeat_config()
-        parts = [await self._build_heartbeat_main_part(hb_config, heartbeat_context or {})]
+        from core.tasks.queue import TaskQueueManager
+
+        try:
+            tasks = await asyncio.to_thread(TaskQueueManager(self.anima_dir, read_only=True).list_tasks)
+        except Exception:
+            logger.debug("[%s] Failed to snapshot tasks for the digest", self.name, exc_info=True)
+            tasks = None
+        parts = [await self._build_heartbeat_main_part(hb_config, heartbeat_context or {}, tasks)]
 
         hb_cleanup = self._build_heartbeat_md_cleanup_instruction(hb_config)
         if inspect.isawaitable(hb_cleanup):
@@ -503,7 +508,7 @@ class HeartbeatMixin:
             background_parts = await background_parts
         parts.extend(background_parts)
 
-        scoreboard = _build_stale_task_scoreboard(self.anima_dir, self.name)
+        scoreboard = _build_stale_task_scoreboard(self.anima_dir, self.name, tasks or [])
         if scoreboard:
             parts.append(scoreboard)
 

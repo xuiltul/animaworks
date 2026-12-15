@@ -14,4 +14,5 @@
 
 {steps}
 
-等待项保持 pending，在 `waiting_for` 中写明需要哪些条件齐备才能推进（任务、时刻、回复、可通过 GitHub 确认的条件）。task 和 time 会自动恢复，回复和 GitHub 的条件通过 heartbeat 确认。关闭的时机是：得出结论时（done），以及工作不再需要时（cancelled）。
+等待项保持 pending，条件记入 `waiting_for`。有执行输入时 task、time 和 job 会自动恢复。回复填写对方名称或 thread:ID，PR 填写 owner/repo#编号，核实变化后推进。完成用 done，不再需要用 cancelled。
+在权限内推进，受阻时通过 send_message(intent="question") 咨询负责人。仅在需要人类判断、批准或紧急报告时使用 call_human

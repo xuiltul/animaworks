@@ -131,6 +131,34 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "  - スキップ: {items}",
         "en": "  - skipped: {items}",
     },
+    "task_wait.inbox_matches": {
+        "ja": "返信先が一致（タスクID・参照先・要約）{items}。内容を確かめ、条件がそろえば進める。",
+        "en": "Matching replies (task ID, reference, summary) {items}. Check the reply before proceeding.",
+        "ko": "회신 일치(작업 ID, 참조, 요약) {items}. 내용을 확인한 후 진행한다.",
+    },
+    "task_wait.sender_counts": {
+        "ja": "相手名のみ一致（返事待ち件数）{counts}。関連する場合だけ list_tasks(waiting_ref=相手名) で確認。",
+        "en": "Sender only (pending reply counts) {counts}. Use list_tasks(waiting_ref=sender) only if relevant.",
+        "ko": "상대 이름만 일치(회신 대기 건수) {counts}. 관련된 경우만 list_tasks(waiting_ref=상대명)로 확인.",
+    },
+    "task_wait.invalid_pr": {
+        "ja": "external の pr は対象のPRを1つだけ owner/repo#番号 または GitHub のPR URLで指定してください。ref と同じPRを指定します。",
+        "en": "Use one owner/repo#number or GitHub pull request URL for external pr. It must agree with ref.",
+        "ko": "external의 pr에는 ref와 일치하는 owner/repo#번호 또는 GitHub PR URL 하나를 지정하세요.",
+    },
+    "task_wait.invalid_thread": {
+        "ja": "thread: の後に返信先のメッセージIDかスレッドIDを指定してください。",
+        "en": "Provide a message ID or thread ID after thread:.",
+        "ko": "thread: 뒤에 메시지 ID 또는 스레드 ID를 지정하세요.",
+    },
+    "task_wait.pr_change": {
+        "ja": "{pr} に更新（{event}）。待機中の {ids} の条件を確認し、そろえば進める。",
+        "en": "{pr} changed ({event}). Check the conditions for {ids} and proceed if met.",
+    },
+    "heartbeat.digest.follow_up": {
+        "ja": "- 24時間以上変化なし。必要ならこの1件を確認 {id}「{summary}」({wait})",
+        "en": "- Unchanged for 24h or more. Check this item if needed {id} “{summary}” ({wait})",
+    },
     "heartbeat.digest.tasks": {
         "ja": "- タスク: {items}",
         "en": "- Tasks: {items}",
@@ -170,14 +198,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "heartbeat.digest_command.failed": {
         "ja": "- digest_command が失敗した（exit {code}・確かめた時刻 {checked}）: {stderr}",
         "en": "- digest_command failed (exit {code}, checked {checked}): {stderr}",
-    },
-    "heartbeat.initiatives.acceptance": {
-        "ja": "受け入れ: {accepted}/{evaluated}（直近30日の評価）",
-        "en": "Accepted: {accepted}/{evaluated} (evaluations in the last 30 days)",
-    },
-    "heartbeat.initiatives.no_evaluation": {
-        "ja": "受け入れ: まだ評価が無い",
-        "en": "Accepted: no evaluations yet",
     },
     "heartbeat.initiatives.none": {
         "ja": "（open の自発案件は無い）",

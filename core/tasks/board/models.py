@@ -17,6 +17,9 @@ class BoardColumn(StrEnum):
     DONE = "done"
 
 
+Readiness = Literal["ready", "backlog", "automatic", "external", "message", "blocked", "delegated"]
+
+
 class BoardRow(BaseModel):
     """One row in the unified TaskBoard view, derived from the canonical task."""
 
@@ -33,7 +36,9 @@ class BoardRow(BaseModel):
     updated_at: str
     column: BoardColumn
     visibility: Literal["active", "archived"]
-    waiting: bool = False
+    readiness: Readiness | None = None
+    blocked_by: list[str] = Field(default_factory=list)
+    waiting: bool = False  # requester-side delegation alias only
     # For WAITING rows: the Anima that delegated the task and is waiting on it.
     delegated_by: str | None = None
     lease: dict | None = None
