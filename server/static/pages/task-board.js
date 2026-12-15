@@ -1,5 +1,6 @@
 // ── TaskBoard Page (Kanban) ─────────────────
 import { api } from "../modules/api.js";
+import { openAnimaChat } from "../modules/presence-ui.js";
 import { escapeAttr, escapeHtml } from "../modules/state.js";
 import { t } from "/shared/i18n.js";
 import {
@@ -55,6 +56,15 @@ export async function render(container) {
           </select>
         </label>
 
+        <label class="taskboard-field">
+          <span>${t("taskboard.readiness")}</span>
+          <select id="taskboardReadiness">
+            <option value="">${t("taskboard.readiness_all")}</option>
+            ${["ready", "backlog", "automatic", "message", "external", "blocked", "delegated"].map((key) =>
+              `<option value="${key}">${t("taskboard.state_" + key)}</option>`).join("")}
+          </select>
+        </label>
+
         <label class="taskboard-check">
           <input id="taskboardArchived" type="checkbox" />
           <span>${t("taskboard.include_history")}</span>
@@ -98,12 +108,18 @@ function _bindEvents() {
   _container.querySelector("#taskboardRefresh")?.addEventListener("click", () => _loadBoard());
   _container.querySelector("#taskboardAssignee")?.addEventListener("change", () => _loadBoard());
   _container.querySelector("#taskboardArchived")?.addEventListener("change", () => _loadBoard());
+  _container.querySelector("#taskboardReadiness")?.addEventListener("change", () => _loadBoard());
   _container.querySelector("#taskboardSearch")?.addEventListener("input", () => {
     if (_searchTimer) clearTimeout(_searchTimer);
     _searchTimer = setTimeout(() => _loadBoard(), 250);
   });
 
   _container.addEventListener("click", (event) => {
+    const contact = event.target.closest("[data-contact-owner]");
+    if (contact) {
+      openAnimaChat(contact.dataset.contactOwner);
+      return;
+    }
     const tab = event.target.closest("[data-mobile-column]");
     if (tab) {
       _setActiveColumn(tab.dataset.mobileColumn);
@@ -153,7 +169,8 @@ async function _loadBoard({ quiet = false, preserveFeedback = false, token = _re
     const data = await api(`/api/task-board?${_queryParams().toString()}`);
     if (!_container || token !== _renderToken) return;
     _allTasks = data.tasks || [];
-    _tasks = _allTasks;
+    const state = _container.querySelector("#taskboardReadiness")?.value;
+    _tasks = state ? _allTasks.filter((task) => task.readiness === state) : _allTasks;
     _syncAssigneeOptionsFromTasks();
     _ensureActiveColumnHasView();
     _renderBoard();
@@ -252,6 +269,10 @@ function _cardHtml(task) {
   const displayTitle = title || t("taskboard.untitled");
   const expanded = _expandedBodies.has(key);
   const hasBody = Boolean(body);
+  const wait = task.meta?.waiting_for;
+  const owner = task.anima_name || task.assignee || "-";
+  const pr = wait?.pr && !wait.ref?.toLowerCase().includes(wait.pr) ? wait.pr : "";
+  const reason = [pr, wait?.ref, wait?.until, ...(task.blocked_by || [])].filter(Boolean).join(" · ");
   const leaseExpiry = task.lease?.expires_at;
   const leaseDate = leaseExpiry ? new Date(leaseExpiry) : null;
   const leaseRemaining = leaseDate && !Number.isNaN(leaseDate.getTime())
@@ -260,8 +281,10 @@ function _cardHtml(task) {
   return `
     <article class="taskboard-card" data-task-key="${escapeAttr(key)}" data-column="${escapeAttr(column)}">
       <div class="taskboard-card-topline">
-        <span class="taskboard-anima">${escapeHtml((task.waiting && task.delegated_by) || task.anima_name || task.assignee || "-")}</span>
-        <code>${escapeHtml(shortId(task.task_id))}</code>
+        <button type="button" class="taskboard-anima" data-contact-owner="${escapeAttr(owner)}" title="${escapeAttr(t("taskboard.contact", { name: owner }))}">
+          ${escapeHtml(task.delegated_by ? task.delegated_by + " → " + owner : owner)}
+        </button>
+        <code title="${escapeAttr(task.canonical_task_id || task.task_id)}">${escapeHtml(shortId(task.task_id))}</code>
       </div>
       <div class="taskboard-card-title-row">
         <h4 class="taskboard-card-title">${escapeHtml(displayTitle)}</h4>
@@ -274,13 +297,13 @@ function _cardHtml(task) {
       ` : ""}
       <div class="taskboard-meta-row">
         <span class="taskboard-badge taskboard-badge--${statusClassSuffix(task.queue_status)}">
-          ${escapeHtml(queueStatusLabel(task.queue_status))}
+          ${escapeHtml(task.readiness ? t("taskboard.state_" + task.readiness) : queueStatusLabel(task.queue_status))}
         </span>
         ${task.source === "human" ? `<span class="taskboard-badge taskboard-badge--human">${t("taskboard.source_human")}</span>` : ""}
       </div>
+      ${reason ? `<div class="taskboard-condition">${escapeHtml(reason)}</div>` : ""}
       <div class="taskboard-card-facts">
         <span><i data-lucide="clock-3" aria-hidden="true"></i>${ageText(task.updated_at)}</span>
-        ${task.waiting ? `<span class="taskboard-card-fact taskboard-card-fact--waiting">${escapeHtml(t("taskboard.waiting_on", { name: task.anima_name || "-" }))}</span>` : ""}
         ${task.lease ? `<span class="taskboard-card-fact taskboard-card-fact--lease"><i data-lucide="lock-keyhole" aria-hidden="true"></i>${escapeHtml(t("taskboard.lease_by", { holder: task.lease.holder || "-", remaining: leaseRemaining }))}</span>` : ""}
       </div>
       <div class="taskboard-actions">

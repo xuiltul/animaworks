@@ -190,7 +190,7 @@ def test_digest_command_rendering() -> None:
 
 def test_initiatives_rendering_and_acceptance(tmp_path: Path) -> None:
     text, top = render_initiatives(tmp_path)
-    assert "まだ評価が無い" in text and top is None
+    assert text and top is None
 
     ledger = InitiativeLedger(tmp_path)
     first = ledger.open(objective="FAQ を下書きする", evidence="https://example.com/q", trigger="質問が3件")
@@ -201,7 +201,7 @@ def test_initiatives_rendering_and_acceptance(tmp_path: Path) -> None:
 
     text, top = render_initiatives(tmp_path)
     assert top == first.id
-    assert "受け入れ: 1/1" in text
+    assert "受け入れ:" not in text
     assert first.id in text and "FAQ を下書きする" in text
     assert "前の一歩: 質問を集めた" in text and "次の一歩: 下書き" in text
     assert done.id not in text

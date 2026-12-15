@@ -9,11 +9,31 @@ while its canonical task is still active, so a completed delegation cannot leave
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 
-from core.tasks.board.models import BoardColumn, BoardRow
+from core.tasks.board.models import BoardColumn, BoardRow, Readiness
 from core.tasks.board.tasks import TaskStore
 
 _TERMINAL_STATUSES = frozenset({"done", "cancelled"})
+
+
+def _readiness(row: dict[str, Any]) -> Readiness | None:
+    if row.get("waiting") or row.get("status") == "delegated":
+        return "delegated"
+    if row.get("status") != "pending":
+        return None
+    wait = (row.get("meta") or {}).get("waiting_for")
+    if isinstance(wait, dict):
+        if wait.get("kind") == "message":
+            return "message"
+        if row.get("wake_kind"):
+            return "automatic" if row.get("executable") else "blocked"
+        return "external" if wait.get("kind") == "external" else "blocked"
+    if row.get("blocked_by"):
+        return "automatic" if row.get("ready") else "blocked"
+    if not row.get("executable"):
+        return "backlog"
+    return "ready" if row.get("ready") else "blocked"
 
 
 def _status_to_column(status: str, waiting: bool) -> BoardColumn:
@@ -60,6 +80,7 @@ def list_board(
     for row in rows:
         status = row.get("status") or "pending"
         waiting = bool(row.get("waiting"))
+        readiness = _readiness(row)
         board.append(
             BoardRow(
                 anima_name=row["anima"],
@@ -73,7 +94,9 @@ def list_board(
                 relay_chain=list(row.get("relay_chain") or []),
                 meta=dict(row.get("meta") or {}),
                 updated_at=row.get("updated_at") or "",
-                column=_status_to_column(status, waiting),
+                column=_status_to_column(status, readiness not in (None, "ready", "backlog")),
+                readiness=readiness,
+                blocked_by=row.get("blocked_by") or [],
                 visibility="archived" if status in _TERMINAL_STATUSES else "active",
                 waiting=waiting,
                 delegated_by=row.get("alias_viewer") if waiting else None,
@@ -86,7 +109,17 @@ def list_board(
         board = [
             row
             for row in board
-            if needle in (row.summary or "").casefold() or needle in (row.original_instruction or "").casefold()
+            if any(
+                needle in text.casefold()
+                for text in (
+                    row.task_id,
+                    row.canonical_task_id,
+                    row.summary or "",
+                    row.original_instruction or "",
+                    str(row.meta.get("waiting_for") or ""),
+                    *row.blocked_by,
+                )
+            )
         ]
 
     done_rows = [row for row in board if row.column == BoardColumn.DONE]
@@ -104,16 +137,33 @@ def summarize_board(store: TaskStore, anima_names: Iterable[str]) -> dict[str, i
     alias (WAITING) rows whose canonical task is still active (a reference
     count); ``total_active`` is the sum of canonical active rows.
     """
-    summary: dict[str, int] = {"pending": 0, "in_progress": 0, "delegated": 0, "total_active": 0}
-    for name in anima_names:
-        for row in store.board_rows(anima=name, viewer=name):
-            if row.get("waiting"):
+    summary = dict.fromkeys(
+        (
+            "pending",
+            "in_progress",
+            "delegated",
+            "total_active",
+            "ready",
+            "backlog",
+            "automatic",
+            "external",
+            "message",
+            "blocked",
+        ),
+        0,
+    )
+    names = set(anima_names)
+    for row in store.board_rows(all_viewers=True):
+        if row.get("waiting"):
+            if row.get("alias_viewer") in names:
                 summary["delegated"] += 1
-                continue
-            status = row.get("status")
-            if status == "pending":
-                summary["pending"] += 1
-            elif status == "in_progress":
-                summary["in_progress"] += 1
+            continue
+        if row["anima"] not in names:
+            continue
+        if row.get("status") == "pending":
+            summary["pending"] += 1
+            summary[_readiness(row)] += 1
+        elif row.get("status") == "in_progress":
+            summary["in_progress"] += 1
     summary["total_active"] = summary["pending"] + summary["in_progress"]
     return summary

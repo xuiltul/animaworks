@@ -955,7 +955,7 @@ class HeartbeatConfig(BaseModel):
     )
     initiative_evaluation_enabled: bool = Field(
         default=True,
-        description="Run the weekly initiative evaluator (GitHub signals, no-signal -> ignored)",
+        description="Run the weekly initiative evaluator (GitHub signals only)",
     )
     initiative_evaluation_time: str = Field(
         default="thu:06:00",

@@ -122,9 +122,14 @@ class TestChannelEPendingTasks:
         engine = PrimingEngine(temp_anima_dir)
         monkeypatch.setattr(engine, "_collect_recent_outbound", _empty_text)
         monkeypatch.setattr(engine, "_collect_pending_human_notifications", lambda **kwargs: _empty_text())
-        result = await engine.prime_memories(sender_name="test", channel="heartbeat")
-        assert result.pending_tasks != ""
+        result = await engine.prime_memories(sender_name="test", channel="inbox")
         assert "Important task" in result.pending_tasks
+        overflow = temp_anima_dir / "state" / "overflow_inbox"
+        overflow.mkdir()
+        (overflow / "1.md").touch()
+        heartbeat = await engine.prime_memories(sender_name="test", channel="heartbeat")
+        assert "Important task" not in heartbeat.pending_tasks
+        assert "未処理メッセージ" in heartbeat.pending_tasks
 
 
 async def _empty_text(*args, **kwargs) -> str:
@@ -157,8 +162,8 @@ async def test_sender_profile_only_for_human_chat(temp_anima_dir, monkeypatch):
     monkeypatch.setattr(engine, "_collect_pending_human_notifications", lambda **kwargs: _empty_text())
     (temp_anima_dir.parent / "peer").mkdir()
 
-    assert (await engine.prime_memories(sender_name="taka", channel="chat")).sender_profile == "profile"
+    assert (await engine.prime_memories(sender_name="operator", channel="chat")).sender_profile == "profile"
     assert (await engine.prime_memories(sender_name="peer", channel="chat")).sender_profile == ""
-    assert (await engine.prime_memories(sender_name="taka", channel="inbox")).sender_profile == ""
-    assert (await engine.prime_memories(sender_name="taka", channel="heartbeat")).sender_profile == ""
-    assert calls == ["taka"]
+    assert (await engine.prime_memories(sender_name="operator", channel="inbox")).sender_profile == ""
+    assert (await engine.prime_memories(sender_name="operator", channel="heartbeat")).sender_profile == ""
+    assert calls == ["operator"]

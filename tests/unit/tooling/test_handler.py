@@ -367,6 +367,14 @@ class TestHandleRouting:
         assert "Message sent to alice" in result
         assert "alice" in handler_with_messenger.replied_to
 
+    def test_question_returns_a_direct_reply_reference(self, handler_with_messenger, anima_dir):
+        _make_unassigned_anima(anima_dir.parent, "alice")
+        with patch("core.paths.get_animas_dir", return_value=anima_dir.parent):
+            result = handler_with_messenger.handle(
+                "send_message", {"to": "alice", "content": "ok?", "intent": "question"}
+            )
+        assert "waiting_for.ref=thread:msg_001" in result
+
     def test_send_message_delegation_intent_deprecated(
         self,
         handler_with_messenger: ToolHandler,

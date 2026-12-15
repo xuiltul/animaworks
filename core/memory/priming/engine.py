@@ -121,7 +121,9 @@ class PrimingEngine:
         if channel in SENDER_PROFILE_TRIGGERS and self._is_human_sender(sender_name):
             calls.append(("A", self._channel_a_sender_profile(sender_name)))
         if channel in PENDING_TASK_TRIGGERS:
-            calls.append(("E", self._channel_e_pending_tasks()))
+            # Heartbeat already builds its queue and digest from one snapshot.
+            # Keep result and overflow notices on that channel.
+            calls.append(("E", self._channel_e_pending_tasks(include_queue=channel != "heartbeat")))
 
         values = await asyncio.gather(
             *(self._run_priming_channel(name, coro) for name, coro in calls),
@@ -159,10 +161,8 @@ class PrimingEngine:
     async def _channel_a_sender_profile(self, sender_name: str) -> str:
         return await _channel_a.channel_a_sender_profile(self.anima_dir, sender_name)
 
-    async def _channel_e_pending_tasks(self) -> str:
-        return await _channel_e.channel_e_pending_tasks(
-            self.anima_dir,
-        )
+    async def _channel_e_pending_tasks(self, *, include_queue: bool = True) -> str:
+        return await _channel_e.channel_e_pending_tasks(self.anima_dir, include_queue=include_queue)
 
     async def _collect_recent_outbound(self, max_entries: int = 3) -> str:
         return await _outbound.collect_recent_outbound(self.anima_dir, max_entries=max_entries)

@@ -194,6 +194,7 @@ class _SkillsToolsHost(Protocol):
     _scan_created_skill: Any
     _session_id: Any
     _session_origin: Any
+    _task_snapshot: Any
     _trigger: Any
 
 

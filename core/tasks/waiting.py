@@ -16,6 +16,22 @@ WAITING_KINDS = frozenset({"task", "time", "message", "external"})
 _WAKE_KINDS = frozenset({"task", "time"})
 
 
+_PR_REF = re.compile(
+    r"(?<![a-z0-9_./-])(?:https://github\.com/([a-z0-9_.-]+/[a-z0-9_.-]+)/pull/|([a-z0-9_.-]+/[a-z0-9_.-]+)#)([0-9]+)(?![a-z0-9_])",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def _pr_keys(ref: str) -> set[str]:
+    return {f"{url_repo or repo}#{number}".casefold() for url_repo, repo, number in _PR_REF.findall(ref)}
+
+
+def github_wait_key(ref: str) -> str | None:
+    """Accept one unambiguous repository-qualified PR identity, including in legacy wait text."""
+    keys = _pr_keys(ref)
+    return keys.pop() if len(keys) == 1 else None
+
+
 def _iso(value: Any) -> str:
     text = str(value).strip()
     if not text:
@@ -30,9 +46,7 @@ def _iso(value: Any) -> str:
 def normalize_waiting_for(value: Any, status: str | None) -> dict[str, str]:
     """Validate a ``waiting_for`` declaration for a pending task.
 
-    Returns only the canonical keys (``kind``, ``ref`` and, when supplied,
-    ``until``) so the stored shape stays predictable across host and sandbox
-    paths.
+    Keep the condition separate from an optional, routable PR identity.
     """
     if status != "pending":
         raise ValueError("waiting_for is only valid together with status='pending'")
@@ -42,16 +56,27 @@ def normalize_waiting_for(value: Any, status: str | None) -> dict[str, str]:
     if not isinstance(kind, str) or kind not in WAITING_KINDS:
         raise ValueError("waiting_for.kind must be one of task, time, message, external")
     until = value.get("until")
+    pr = value.get("pr")
+    if pr is not None and (kind != "external" or not isinstance(pr, str) or not _PR_REF.fullmatch(pr.strip())):
+        raise ValueError(t("task_wait.invalid_pr"))
     if kind == "time":
         return {"kind": "time", "until": _iso(until)}
-    ref = value.get("ref")
+    ref = value.get("ref", pr)
     if not isinstance(ref, str) or not ref.strip():
         raise ValueError("waiting_for.ref is required")
     ref = ref.strip()
+    if kind == "message" and ref.startswith("thread:") and not re.fullmatch(r"thread:\S+", ref):
+        raise ValueError(t("task_wait.invalid_thread"))
     if kind == "external" and ref.startswith("job:"):
-        if not re.fullmatch(r"job:[a-f0-9]{32}", ref):
+        if pr is not None or not re.fullmatch(r"job:[a-f0-9]{32}", ref):
             raise ValueError("Invalid job ref")
         return {"kind": kind, "ref": ref, "until": _iso(until)}
+    if kind == "external":
+        key = github_wait_key(pr.strip()) if pr is not None else github_wait_key(ref)
+        if key:
+            if pr is not None and _pr_keys(ref) - {key}:
+                raise ValueError(t("task_wait.invalid_pr"))
+            return {"kind": kind, "ref": ref, "pr": key}
     return {"kind": str(kind), "ref": ref}
 
 
@@ -80,6 +105,8 @@ def waiting_target(waiting_for: dict[str, Any]) -> str:
         return t("task_wait.target_time", until=_time_label(waiting_for.get("until")))
     if kind == "message":
         return t("task_wait.target_message", ref=ref)
+    if (pr := waiting_for.get("pr")) and pr != github_wait_key(ref):
+        ref = f"{pr} · {ref}"
     return t("task_wait.target_external", ref=ref)
 
 

@@ -47,7 +47,18 @@ class TestTaskBoardList:
         assert list_response.status_code == 200
         assert list_response.json()["tasks"] == []
         assert summary_response.status_code == 200
-        assert summary_response.json() == {"pending": 0, "in_progress": 0, "delegated": 0, "total_active": 0}
+        assert summary_response.json() == {
+            "pending": 0,
+            "in_progress": 0,
+            "delegated": 0,
+            "total_active": 0,
+            "ready": 0,
+            "backlog": 0,
+            "automatic": 0,
+            "blocked": 0,
+            "external": 0,
+            "message": 0,
+        }
         assert not db_path.exists()
 
     async def test_lists_canonical_tasks_with_filters_and_corrupt_warning(self, tmp_path: Path) -> None:
@@ -156,7 +167,18 @@ class TestTaskBoardSummary:
             resp = await client.get("/api/task-board/summary")
 
         assert resp.status_code == 200
-        assert resp.json() == {"pending": 1, "in_progress": 1, "delegated": 0, "total_active": 2}
+        assert resp.json() == {
+            "pending": 1,
+            "in_progress": 1,
+            "delegated": 0,
+            "total_active": 2,
+            "ready": 0,
+            "backlog": 1,
+            "automatic": 0,
+            "blocked": 0,
+            "external": 0,
+            "message": 0,
+        }
 
 
 class TestTaskBoardCancel:
@@ -266,3 +288,27 @@ def queue_task_notes(app: FastAPI, anima_name: str, task_id: str) -> list:
     if entry is None:
         return []
     return list(entry.meta.get("notes", []))
+
+
+async def test_outcomes_show_done_work_only_and_refresh_after_completion(tmp_path: Path, monkeypatch):
+    from core.anima.initiatives import InitiativeLedger
+    from core.tasks.dispatch import update_task
+
+    app = _make_app(tmp_path, ["alice"], monkeypatch)
+    queue = _queue(app, "alice")
+    ledger = InitiativeLedger(queue.anima_dir)
+    proposal = ledger.open(objective="Improve onboarding")
+    ledger.record_step(proposal.id, step="draft only", state="waiting")
+    queue.add_task(
+        task_id="report", source="human", original_instruction="private instruction", assignee="alice", summary="report"
+    )
+    update_task(queue, "report", "done", result="report published")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        first = await client.get("/api/task-board/outcomes")
+        assert [row["id"] for row in first.json()["items"]] == ["report"]
+        ledger.record_step(proposal.id, step="FAQ published", artifacts=["faq.md"], state="done")
+        latest = await client.get("/api/task-board/outcomes")
+    items = latest.json()["items"]
+    assert items[0]["artifact"] == "faq.md" and items[0]["result"] == "FAQ published"
+    assert items[1]["result"] == "report published"
+    assert "private instruction" not in latest.text and "draft only" not in latest.text

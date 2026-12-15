@@ -266,10 +266,9 @@ class DelegationMixin(OrgHelpersMixin):
 
         from core.tasks.queue import TaskQueueManager
 
-        own_tqm = TaskQueueManager(self._anima_dir)
-        delegated = [
-            task for task in own_tqm._load_all(include_archived=True).values() if task.meta.get("delegated_to")
-        ]
+        own_tqm = TaskQueueManager(self._anima_dir, read_only=True)
+        tasks = own_tqm._load_all(include_archived=status_filter != "active")
+        delegated = [task for task in tasks.values() if task.meta.get("delegated_to")]
 
         if not delegated:
             return t("handler.no_delegated_tasks")
@@ -289,6 +288,10 @@ class DelegationMixin(OrgHelpersMixin):
                 "last_updated": task.updated_at,
             }
 
+            if meta.get("waiting_for"):
+                entry["waiting_for"] = meta["waiting_for"]
+            if meta.get("depends_on"):
+                entry["depends_on"] = meta["depends_on"]
             sub_status = entry["subordinate_status"]
             _terminal = {"done", "cancelled"}
             if status_filter == "active" and sub_status in _terminal:

@@ -59,7 +59,7 @@
 
 .taskboard-toolbar {
   display: grid;
-  grid-template-columns: minmax(150px, 220px) auto max-content minmax(220px, 320px);
+  grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) max-content minmax(150px, 2fr);
   gap: 12px;
   align-items: end;
   padding: 12px;
@@ -346,7 +346,25 @@
   gap: 4px;
 }
 
-.taskboard-card-fact--waiting,
+button.taskboard-anima {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--aw-color-accent);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+button.taskboard-anima:hover {
+  text-decoration: underline;
+}
+
+.taskboard-condition {
+  color: var(--aw-color-text-secondary);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
 .taskboard-card-fact--lease {
   border-radius: 5px;
   background: var(--aw-color-bg-subtle);

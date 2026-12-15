@@ -334,3 +334,32 @@ describe("i18n keys for dashboard redesign", () => {
     assert.deepEqual(homeKeys(ko), homeKeys(ja));
   });
 });
+
+describe("Home work overview", () => {
+  it("never presents waiting or unsubmitted work as ready", async () => {
+    const home = await loadHomeHelpers();
+    const chips = home.attentionSummaryChips({ pending: 441, ready: 0, automatic: 47, message: 102, external: 292 });
+    assert.equal(chips.find(c => c.key === "pending").count, 0);
+    assert.equal(chips.find(c => c.key === "state_automatic").count, 47);
+    assert.equal(chips.find(c => c.key === "state_external").count, 292);
+    assert.equal(chips.find(c => c.key === "state_message").count, 102);
+  });
+
+  it("keeps reply timestamps, escapes work text and links only recognized artifacts", async () => {
+    const home = await loadHomeHelpers();
+    const ts = "2026-12-15T08:00:00+09:00";
+    const question = home.workItemsHtml([{owner: "rin", subject: "<img>", preview: "OK?", ts}], true);
+    assert.match(question, /data-work-owner="rin"/);
+    assert.ok(question.includes('data-notification-ts="' + ts + '"'));
+    assert.ok(!question.includes("<img>"));
+    const items = [
+      {owner: "alice", title: "A", result: "<script>", artifact: "javascript:danger", ts},
+      {owner: "bob", title: "B", artifact: "https://github.com/org/repo/pull/123", ts},
+    ];
+    const html = home.workItemsHtml(items);
+    assert.ok(!html.includes("<script>"));
+    assert.ok(!html.includes('href="javascript'));
+    assert.match(html, /href="https:\/\/github.com\/org\/repo\/pull\/123"/);
+    assert.notEqual(home.workItemsHtml(null), home.workItemsHtml([]));
+  });
+});

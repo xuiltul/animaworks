@@ -15,7 +15,7 @@ receives these inputs as facts and does not re-check them.
   waits, model fallbacks)
 - optional ``digest_command`` output (run by the scheduler in the Anima main)
 - objectives: HEARTBEAT.md minus its active-hours and change-source sections
-- the open initiatives with evaluations and the acceptance rate
+- open initiatives and their evaluations
 - how many self-initiated human notifications remain today
 """
 
@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from core.i18n import t
+from core.schemas import TaskEntry
 from core.time_utils import ensure_aware, now_local
 
 logger = logging.getLogger("animaworks.heartbeat_inputs")
@@ -335,19 +336,47 @@ def _fallback_lines(entries: list[Any]) -> list[str]:
     return [t("heartbeat.digest.fallbacks", items="; ".join(items))]
 
 
-def task_snapshot(anima_dir: Path) -> dict[str, dict[str, str]]:
-    """Return {task_id: {status, summary, waiting}} for every task in the queue."""
-    from core.tasks.queue import TaskQueueManager
-    from core.tasks.waiting import waiting_label
+def task_snapshot(
+    tasks: list[TaskEntry] | Path, previous: dict[str, dict[str, str]] | None = None
+) -> dict[str, dict[str, str]]:
+    """Project the active queue once. Rotate manual follow-ups without polling the entire backlog."""
+    from core.tasks.waiting import is_wakeable, waiting_label
 
+    if isinstance(tasks, Path):
+        from core.tasks.queue import TaskQueueManager
+
+        tasks = TaskQueueManager(tasks, read_only=True).list_tasks()
     snapshot: dict[str, dict[str, str]] = {}
-    for task in TaskQueueManager(anima_dir, read_only=True).list_tasks():
-        meta = task.meta if isinstance(task.meta, dict) else {}
-        snapshot[task.task_id] = {
+    due: list[tuple[datetime, str]] = []
+    now = now_local()
+    for task in tasks:
+        wait = task.meta.get("waiting_for")
+        row = snapshot[task.task_id] = {
             "status": str(task.status),
             "summary": _clip(task.summary, 80),
-            "waiting": _clip(waiting_label(meta.get("waiting_for")) or "", 80),
+            "waiting": _clip(waiting_label(wait) or "", 80),
+            "owner": str(task.meta.get("delegated_to") or task.assignee),
         }
+        if task.status == "delegated":
+            row["delegated_status"] = str(task.meta.get("delegated_status") or "")
+        if task.status != "pending" or not row["waiting"] or is_wakeable(wait):
+            continue
+        before = (previous or {}).get(task.task_id)
+        if not isinstance(before, dict):
+            continue
+        if before.get("waiting") != row["waiting"]:
+            continue
+        if before.get("reminded"):
+            row["reminded"] = before["reminded"]
+        last = _parse_ts(task.updated_at)
+        reminded = _parse_ts(row.get("reminded"))
+        if last and reminded:
+            last = max(last, reminded)
+        if last and now - last >= timedelta(hours=24):
+            due.append((last, task.task_id))
+    if due:
+        _, task_id = min(due)
+        snapshot[task_id]["reminded"] = now.isoformat()
     return snapshot
 
 
@@ -359,36 +388,69 @@ def read_digest_state(anima_dir: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _task_lines(previous: dict[str, dict[str, str]] | None, current: dict[str, dict[str, str]]) -> list[str]:
+def _task_lines(
+    previous: dict[str, dict[str, str]] | None, current: dict[str, dict[str, str]], anima_dir: Path
+) -> list[str]:
     if previous is None:
         return []
+    from core.tasks.queue import TaskQueueManager
+
     changes: list[str] = []
     resolved: list[str] = []
-    for task_id, row in current.items():
-        short = task_id[:12]
-        before = previous.get(task_id)
-        if before is None:
-            changes.append(t("heartbeat.digest.task_new", id=short, status=row["status"], summary=row["summary"]))
-            continue
-        if before.get("status") != row["status"]:
-            changes.append(
-                t(
-                    "heartbeat.digest.task_changed",
-                    id=short,
-                    old=before.get("status", "?"),
-                    new=row["status"],
-                    summary=row["summary"],
+    follow_up: list[str] = []
+    # Absence alone is not proof of completion. Check the canonical status,
+    # including compacted tasks and the requester's delegation aliases.
+    missing = [tid for tid in previous if tid not in current]
+    if missing:
+        manager = TaskQueueManager(anima_dir, read_only=True)
+        for tid in missing[:_MAX_ITEMS]:
+            try:
+                task = manager.get_task_by_id(tid)
+            except Exception:
+                logger.debug("Failed to resolve terminal task %s", tid, exc_info=True)
+                continue
+            if task and task.status in {"done", "cancelled"}:
+                changes.append(
+                    t(
+                        "heartbeat.digest.task_changed",
+                        id=tid,
+                        old=previous[tid].get("status", "?"),
+                        new=task.status,
+                        summary=_clip(task.summary, 80),
+                    )
                 )
-            )
-        if before.get("waiting") and (before.get("status") != row["status"] or not row.get("waiting")):
-            resolved.append(t("heartbeat.digest.wait_item", id=short, summary=row["summary"], wait=before["waiting"]))
-    lines: list[str] = []
+    for task_id, row in current.items():
+        before = previous.get(task_id)
+        status = row.get("delegated_status") or row["status"]
+        summary = row["summary"]
+        if row.get("owner"):
+            summary = f"{row['owner']} · {summary}"
+        if row.get("waiting"):
+            status += f" ({row['waiting']})"
+        if row.get("reminded") and row["reminded"] != (before or {}).get("reminded"):
+            follow_up.append(t("heartbeat.digest.follow_up", id=task_id, summary=summary, wait=row["waiting"]))
+        if before is None:
+            changes.append(t("heartbeat.digest.task_new", id=task_id, status=status, summary=summary))
+            continue
+        if before.get("waiting") and not row.get("waiting"):
+            resolved.append(t("heartbeat.digest.wait_item", id=task_id, summary=summary, wait=before["waiting"]))
+            continue
+        if (
+            before.get("status") != row["status"]
+            or before.get("waiting", "") != row.get("waiting", "")
+            or any(k in before and before[k] != row.get(k) for k in ("owner", "delegated_status", "summary"))
+        ):
+            old = before.get("delegated_status") or before.get("status", "?")
+            if before.get("waiting"):
+                old += f" ({before['waiting']})"
+            changes.append(t("heartbeat.digest.task_changed", id=task_id, old=old, new=status, summary=summary))
+    lines: list[str] = follow_up
+    if resolved:
+        lines.append(t("heartbeat.digest.waits", items=", ".join(resolved[:_MAX_ITEMS])))
     if changes:
         extra = len(changes) - _MAX_ITEMS
         items = changes[:_MAX_ITEMS] + ([t("heartbeat.digest.more", count=extra)] if extra > 0 else [])
         lines.append(t("heartbeat.digest.tasks", items=", ".join(items)))
-    if resolved:
-        lines.append(t("heartbeat.digest.waits", items=", ".join(resolved[:_MAX_ITEMS])))
     return lines
 
 
@@ -412,9 +474,10 @@ def build_digest(
             ["message_received", "human_reply", "model_fallback", "cron_executed"],
         )
         lines: list[str] = []
+        if current_tasks is not None:
+            lines.extend(_task_lines(previous_tasks, current_tasks, anima_dir))
         lines.extend(_message_lines(entries))
         lines.extend(_cron_lines(anima_dir, start, entries))
-        lines.extend(_task_lines(previous_tasks, current_tasks or {}))
         lines.extend(_fallback_lines(entries))
     except Exception:
         logger.debug("Failed to build heartbeat digest for %s", anima_dir, exc_info=True)
@@ -462,18 +525,12 @@ def render_initiatives(anima_dir: Path, *, limit: int = 5) -> tuple[str, str | N
 
         ledger = InitiativeLedger(anima_dir)
         active = ledger.active()
-        accepted, evaluated = ledger.acceptance()
     except Exception:
         logger.debug("Failed to read initiatives for %s", anima_dir, exc_info=True)
         return t("heartbeat.initiatives.none"), None
-    lines = [
-        t("heartbeat.initiatives.acceptance", accepted=accepted, evaluated=evaluated)
-        if evaluated
-        else t("heartbeat.initiatives.no_evaluation")
-    ]
     if not active:
-        lines.append(t("heartbeat.initiatives.none"))
-        return "\n".join(lines), None
+        return t("heartbeat.initiatives.none"), None
+    lines = []
     for record in active[:limit]:
         verdict = (record.evaluation or {}).get("verdict") or t("heartbeat.initiatives.unevaluated")
         lines.append(f"- {record.id} [{record.state}] {_clip(record.objective, 120)}")

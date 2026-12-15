@@ -1,1 +1,1 @@
-Retrieve the list of task queues. Can be filtered by status. Use it before creating tasks (delegate_task / submit_tasks), for reading back after creation, and for checking progress via heartbeat. Find duplicates of the same target by the `[PR #N]` etc. at the start of the summary.
+Reuse known state. Batch missing task_ids or get one full task_id, including closed work. waiting=false skips waits, waiting_ref matches an exact sender or reference, updated_after filters by ISO time.

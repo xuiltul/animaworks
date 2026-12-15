@@ -267,6 +267,9 @@ def test_list_tasks_and_alias_projection_expose_waiting_for(tmp_path, monkeypatc
     requester = TaskQueueManager(requester_dir)
     alias = requester.store.read("requester")["work-alias"]
     assert alias.meta["waiting_for"] == {"kind": "task", "ref": "other"}
+    batch = json.loads(_handler(requester_dir)._handle_list_tasks({"task_ids": ["work-alias", "missing"]}))
+    assert len(batch) == 1 and batch[0]["status"] == "delegated"
+    assert batch[0]["meta"]["delegated_to"] == "owner" and "executable" not in batch[0]
 
     listed = json.loads(_handler(requester_dir)._handle_list_tasks({"detail": False}))
     item = next(entry for entry in listed if entry["task_id"] == "work-alias")
@@ -418,3 +421,276 @@ def test_job_deadline_and_invalid_ref(anima_dir):
     _declare_wait(manager, "waiter", wait)
     assert manager.store.satisfy_due_time_waits("worker", now=now - timedelta(seconds=1)) == 0
     assert manager.store.satisfy_due_time_waits("worker", now=now) == 1
+
+
+def test_readiness_and_dependencies_are_projected_without_alias_double_count(anima_dir):
+    from core.tasks.board.view import list_board, summarize_board
+
+    manager = TaskQueueManager(anima_dir)
+    publish_tasks(
+        anima_dir,
+        [
+            payload("start"),
+            payload("follow", depends_on=["start"]),
+            payload("manual", waiting_for={"kind": "external", "ref": "owner/repo#456"}),
+            payload("reply", waiting_for={"kind": "message", "ref": "rin"}),
+            payload("later", waiting_for={"kind": "task", "ref": "start"}),
+        ],
+    )
+    manager.store.alias("boss", "tracking", "worker", "manual")
+    rows = {row.task_id: row for row in list_board(manager.store, all_viewers=True)}
+    assert rows["tracking"].readiness == "delegated"
+    assert rows["tracking"].delegated_by == "boss"
+    assert rows["manual"].readiness == "external"
+    assert rows["manual"].column == "waiting" and not rows["manual"].waiting
+    assert rows["follow"].blocked_by == ["start"]
+    assert rows["follow"].readiness == rows["later"].readiness == "automatic"
+    assert rows["start"].readiness == "ready"
+    assert rows["reply"].readiness == "message"
+    assert [r.task_id for r in list_board(manager.store, q="owner/repo#456")] == ["manual"]
+    counts = summarize_board(manager.store, ["worker", "boss"])
+    assert counts["total_active"] == counts["pending"] == 5
+    assert counts["delegated"] == counts["ready"] == counts["message"] == counts["external"] == 1
+    assert counts["automatic"] == 2
+    update_task(manager, "start", "done")
+    assert summarize_board(manager.store, ["worker"])["ready"] == 2
+    listed = json.loads(_handler(anima_dir)._handle_list_tasks({"waiting": False}))
+    assert {row["task_id"] for row in listed} == {"later", "follow"}
+
+
+def test_reply_waits_link_only_internal_counterpart_or_thread_without_resuming(anima_dir):
+    from core.anima.inbox import _message_wait_hint
+    from core.schemas import Message
+
+    manager = TaskQueueManager(anima_dir)
+    publish_tasks(
+        anima_dir,
+        [
+            payload("a-reply", waiting_for={"kind": "message", "ref": "rin"}),
+            payload("b-thread", waiting_for={"kind": "message", "ref": "thread:abc"}),
+            payload("c-unrelated", waiting_for={"kind": "message", "ref": "rin or sakura"}),
+        ],
+    )
+    msg = Message(from_person="rin", to_person="worker", content="c-unrelated", reply_to="abc")
+    hint = _message_wait_hint(anima_dir, [msg, msg])
+    assert "a-reply" not in hint and "b-thread" in hint and "thread:abc" in hint
+    assert "c-unrelated" not in hint
+    assert not _message_wait_hint(anima_dir, [msg.model_copy(update={"source": "slack"})])
+    assert not _message_wait_hint(anima_dir, [msg.model_copy(update={"type": "ack"})])
+    assert not manager.store.pending("worker")
+    assert "a-reply" not in manager.format_for_priming()
+
+
+def test_sender_only_waits_stay_collapsed_and_exact_replies_win(anima_dir):
+    from core.anima.inbox import _message_wait_hint
+    from core.schemas import Message
+
+    publish_tasks(
+        anima_dir,
+        [
+            *(payload(f"other-{i}", waiting_for={"kind": "message", "ref": "rin"}) for i in range(12)),
+            payload("root-reply", waiting_for={"kind": "message", "ref": "thread:root"}),
+            payload("direct-reply", waiting_for={"kind": "message", "ref": "thread:direct"}),
+            payload("separate", waiting_for={"kind": "message", "ref": "sora"}),
+        ],
+    )
+    msg = Message(from_person="rin", to_person="worker", content="other-1")
+    for _ in range(2):
+        hint = _message_wait_hint(anima_dir, [msg, msg])
+        assert '"rin": 12' in hint and "other-" not in hint and "root-reply" not in hint
+    exact = msg.model_copy(update={"reply_to": "direct", "thread_id": "root"})
+    mixed = _message_wait_hint(anima_dir, [exact, msg.model_copy(update={"from_person": "sora"})])
+    assert "root-reply" in mixed and "direct-reply" in mixed
+    assert "other-" not in mixed and '"rin":' not in mixed and '"sora": 1' in mixed
+    rows = json.loads(_handler(anima_dir)._handle_list_tasks({"waiting_ref": "rin"}))
+    assert {item["task_id"] for item in rows} == {f"other-{i}" for i in range(12)}
+    update_task(TaskQueueManager(anima_dir), "root-reply", "done")
+    assert "root-reply" not in _message_wait_hint(anima_dir, [exact])
+
+
+def test_list_batch_reuses_fresh_entries_without_hiding_other_writers(anima_dir, monkeypatch):
+    from core.tasks.board.tasks import TaskStore
+
+    publish_tasks(anima_dir, [payload("a"), payload("b"), payload("c")])
+    handler = _handler(anima_dir)
+    handler._session_id = "run-1"
+    calls = []
+    original = TaskStore.read_selection
+
+    def read(store, owner, ids):
+        calls.append(ids)
+        return original(store, owner, ids)
+
+    monkeypatch.setattr(TaskStore, "read_selection", read)
+
+    def query(**args):
+        return json.loads(handler._handle_list_tasks(args))
+
+    rows = query(task_ids=["b", "a", "b"])
+    assert [row["task_id"] for row in rows] == ["b", "a"]
+    assert all(row["executable"] and "original_instruction" not in row for row in rows)
+    assert query(task_id="a")[0]["original_instruction"] == "Do a"
+    assert [row["task_id"] for row in query(task_ids=["a", "c"], detail=True)] == ["a", "c"]
+    assert calls == [["b", "a"], ["c"]]
+    assert len(query()) == 3
+    assert len(query(status="pending", waiting=False)) == 3
+    assert query(task_id="b")[0]["status"] == "pending"
+    assert calls[-1] is None and len(calls) == 3
+    update_task(TaskQueueManager(anima_dir), "b", "done")
+    assert query(task_id="b")[0]["status"] == "done"
+    assert calls[-1] == ["b"]
+    handler._session_id = "new"
+    assert query(task_ids=["b"], status="pending") == []
+    assert len(calls) == 5
+    assert [row["task_id"] for row in query(task_ids=["b", "not-found", "c"], status="done")] == ["b"]
+    for ids in ([], "abc", [None], ["a"] * 51):
+        assert query(task_ids=ids)["error_type"] == "InvalidArguments"
+    assert query(task_id="a", task_ids=["a"])["error_type"] == "InvalidArguments"
+
+
+def test_batch_reads_owned_rows_together_and_rechecks_on_concurrent_commit(anima_dir, monkeypatch):
+    from core.tasks.board.tasks import TaskStore
+
+    publish_tasks(anima_dir, [payload(f"id-{i}") for i in range(10)])
+    manager = TaskQueueManager(anima_dir)
+    reader = TaskQueueManager(anima_dir, read_only=True)
+    seen = reader.list_for_tool(["id-0"], "run", None)
+    update = TaskStore.read_selection
+    recorded = []
+
+    def racing_read(store, owner, ids):
+        if not recorded:
+            update_task(manager, "id-0", "done")
+        recorded.append(ids)
+        return update(store, owner, ids)
+
+    monkeypatch.setattr(TaskStore, "read_selection", racing_read)
+    ids = [f"id-{i}" for i in range(10)]
+    with monkeypatch.context() as patch:
+
+        def no_single_lookup(*args):
+            pytest.fail("Owned rows must use one batch")
+
+        patch.setattr(reader.store, "get", no_single_lookup)
+        after = reader.list_for_tool(ids, "run", seen)
+    assert recorded == [ids[1:], ids]
+    assert after.entries["id-0"].status == "done"
+    with manager.store.transaction() as db:
+        db.execute("UPDATE tasks SET archived=1 WHERE task_id='id-0'")
+    assert "id-0" not in reader.list_for_tool(None, "run", after).entries
+    assert reader.list_for_tool(["id-0"], "run", None).entries["id-0"].status == "done"
+
+
+def test_wait_reference_persists_separately_from_condition(anima_dir):
+    from core.tasks.waiting import normalize_waiting_for, waiting_target
+
+    wait = {"kind": "external", "ref": "release checks", "pr": "https://github.com/Team/Repo/pull/123"}
+    publish_tasks(anima_dir, [payload("release", waiting_for=wait), payload("another")])
+    manager = TaskQueueManager(anima_dir)
+    saved = manager.get_task_by_id("release").meta["waiting_for"]
+    assert saved == {**wait, "pr": "team/repo#123"}
+    assert "team/repo#123" in waiting_target(saved) and "release checks" in waiting_target(saved)
+    assert normalize_waiting_for(saved, "pending") == saved
+    assert normalize_waiting_for({"kind": "external", "ref": "PR #123"}, "pending") == {
+        "kind": "external",
+        "ref": "PR #123",
+    }
+    handler = _handler(anima_dir)
+    updated = json.loads(
+        handler._handle_update_task(
+            {"task_id": "another", "status": "pending", "waiting_for": {"kind": "external", "pr": "team/repo#123"}}
+        )
+    )
+    assert updated["meta"]["waiting_for"]["ref"] == "team/repo#123"
+    assert {r["task_id"] for r in json.loads(handler._handle_list_tasks({"waiting_ref": "team/repo#123"}))} == {
+        "release",
+        "another",
+    }
+    assert not manager.store.pending("worker")
+    for invalid in (
+        {**wait, "ref": "team/repo#12"},
+        {**wait, "pr": "#12"},
+        {**wait, "pr": "https://other.test/Team/Repo/pull/123"},
+        {**wait, "kind": "message"},
+        {**wait, "ref": "job:" + "b" * 32},
+        {"kind": "message", "ref": "thread:"},
+    ):
+        with pytest.raises(ValueError):
+            normalize_waiting_for(invalid, "pending")
+
+
+async def test_wait_changes_and_terminal_status_in_digest(anima_dir):
+    from core.activity.logger import ActivityLogger
+    from core.anima.heartbeat import _build_stale_task_scoreboard
+    from core.anima.heartbeat_inputs import build_digest, task_snapshot
+    from core.time_utils import now_local
+
+    manager = TaskQueueManager(anima_dir)
+    publish_tasks(
+        anima_dir,
+        [
+            payload("waiter", waiting_for={"kind": "message", "ref": "alice"}),
+            payload("clock", waiting_for={"kind": "time", "until": (now_local() + timedelta(days=1)).isoformat()}),
+        ],
+    )
+    first = task_snapshot(manager.list_tasks())
+    assert not _build_stale_task_scoreboard(anima_dir, "worker")
+    _declare_wait(manager, "waiter", {"kind": "message", "ref": "bob"})
+    second = task_snapshot(manager.list_tasks(), first)
+
+    def digest(prev, curr):
+        return build_digest(anima_dir, ActivityLogger(anima_dir), since=None, previous_tasks=prev, current_tasks=curr)
+
+    change = digest(first, second)
+    assert "alice" in change and "bob" in change and "clock" not in change
+    assert "waiter" not in digest(second, second)
+    update_task(manager, "waiter", "cancelled")
+    manager.compact()
+    closed = digest(second, task_snapshot(manager.list_tasks(), second))
+    assert "cancelled" in closed and "waiter" in closed
+    assert "cancelled" not in digest(second, None)
+
+
+def test_manual_follow_up_is_bounded_and_rotates_without_auto_waits(anima_dir):
+    from core.anima.heartbeat_inputs import task_snapshot
+    from core.time_utils import now_local
+
+    manager = TaskQueueManager(anima_dir)
+    publish_tasks(
+        anima_dir,
+        [
+            payload("a", waiting_for={"kind": "message", "ref": "alice"}),
+            payload("b", waiting_for={"kind": "external", "ref": "some condition"}),
+            payload("timer", waiting_for={"kind": "time", "until": (now_local() + timedelta(days=1)).isoformat()}),
+        ],
+    )
+    tasks = manager.list_tasks()
+    for task in tasks:
+        task.updated_at = (now_local() - timedelta(days=2)).isoformat()
+    first = task_snapshot(tasks, task_snapshot(tasks))
+    assert [key for key in first if "reminded" in first[key]] == ["a"]
+    second = task_snapshot(tasks, first)
+    assert "reminded" in second["b"] and "reminded" not in second["timer"]
+    assert second == task_snapshot(tasks, second)
+
+
+async def test_batch_publish_and_priming_avoid_full_history_reads(anima_dir, monkeypatch):
+    from core.memory.priming.channel_e import channel_e_pending_tasks
+    from core.tasks.board.tasks import TaskStore
+
+    reads = []
+    original = TaskStore.read
+
+    def track(self, anima, *, archived=False):
+        reads.append(archived)
+        return original(self, anima, archived=archived)
+
+    monkeypatch.setattr(TaskStore, "read", track)
+    publish_tasks(anima_dir, [payload(f"t{i}") for i in range(5)])
+    manager = TaskQueueManager(anima_dir)
+    _declare_wait(manager, "t2", {"kind": "message", "ref": "alice"})
+    update_task(manager, "t3", "done", result="finished")
+    assert not reads
+    (anima_dir / "state" / "task_results").mkdir(exist_ok=True)
+    assert "t1" in await channel_e_pending_tasks(anima_dir)
+    assert reads == [False]

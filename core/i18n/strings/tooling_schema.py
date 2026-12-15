@@ -97,12 +97,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Notification body. Write simply and concisely in plain conversational language so a human can decide at a glance. Do not paste details (logs, tallies, background) into the body; reference them by file path or URL",
     },
     "schema.call_human.desc": {
-        "ja": (
-            "人間の管理者に連絡します。重要な報告、問題のエスカレーション、判断が必要な事項がある場合に使用してください。チャット画面と外部通知チャネル（Slack等）の両方に届きます。本文はパッと見て判断できるよう話し言葉で簡潔に。"
-        ),
-        "en": (
-            "Contact the human administrator. Use this for important reports, problem escalation, or matters requiring human judgment. Notifications are delivered to both the chat UI and external channels (Slack, etc.). Keep the body short and conversational so a human can decide at a glance."
-        ),
+        "ja": "人の判断・承認、緊急の対応、明示的に求められた報告に使う。チャットと外部通知先に届くので要点を簡潔に。組織内の相談は send_message。",
+        "en": "Use for human decisions, approvals, emergencies or requested reports. Keep it brief. Delivered to chat and external channels. Use send_message for internal questions.",
+        "ko": "사람의 판단이나 승인, 긴급 대응, 요청받은 보고에 사용하세요. 채팅과 외부 알림에 전달되므로 간단히 작성하세요. 내부 문의에는 send_message를 사용하세요.",
     },
     "schema.call_human.priority": {
         "ja": "通知の優先度（デフォルト: normal）",
@@ -318,8 +315,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Status to filter by (omit for all tasks)",
     },
     "schema.list_tasks.desc": {
-        "ja": "稼働中の要約一覧。…は省略。task_id で完了分も含め1件の全文、updated_after で指定日時より後の更新。",
-        "en": "Active summaries. task_id returns one full record including closed work. updated_after filters by ISO time.",
+        "ja": "既知の状態は再利用。task_ids で不足分を一括取得、task_id は1件の全文（完了含む）。waiting=false は待ち除外、waiting_ref は相手名・参照先の完全一致、updated_after は更新時刻で絞る。",
+        "en": "Reuse known state. Batch missing task_ids or get one full task_id, including closed work. waiting=false skips waits, waiting_ref matches an exact sender or reference, updated_after filters by ISO time.",
+        "ko": "기존 상태를 재사용한다. task_ids로 묶어 조회하거나 task_id로 한 건의 전체 내용을 확인한다(완료 포함). waiting=false는 대기 제외, waiting_ref는 상대명 또는 참조와 일치, updated_after는 지정 시각 이후 갱신.",
+    },
+    "schema.list_tasks.invalid_ids": {
+        "ja": "task_ids は1〜50件のIDの配列で指定し、task_id との併用は避けてください。",
+        "en": "Provide 1–50 nonempty strings in task_ids without task_id.",
+        "ko": "task_ids에는 ID 1~50개를 지정하고 task_id와 함께 사용하지 마세요.",
     },
     "schema.list_tasks.detail": {
         "ja": "全件の全文（通常は task_id で絞る）",

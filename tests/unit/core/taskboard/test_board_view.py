@@ -130,7 +130,18 @@ def test_summarize_board_delegation_counts(tmp_path: Path, monkeypatch) -> None:
     _delegate(runtime / "animas" / "worker", task_id="sub1", tracking_id="track1")
 
     summary = summarize_board(store, ["worker", "boss"])
-    assert summary == {"pending": 1, "in_progress": 0, "delegated": 1, "total_active": 1}
+    assert summary == {
+        "pending": 1,
+        "in_progress": 0,
+        "delegated": 1,
+        "total_active": 1,
+        "ready": 1,
+        "backlog": 0,
+        "automatic": 0,
+        "blocked": 0,
+        "external": 0,
+        "message": 0,
+    }
 
 
 def test_history_limit_zero_returns_no_terminal_rows(tmp_path: Path, monkeypatch) -> None:

@@ -386,7 +386,7 @@ Do not leave the task in a "waiting" status.
 - Instructions unclear and cannot be determined
 
 Report to: Requester (send_message)
-Critical blocker (if a delay of 30 minutes or more is expected): Also notify a human via `call_human`
+Act within your authority. Ask the owner via send_message(intent="question") when blocked. Use call_human for decisions or approval requiring a human and for urgent alerts
 
 ### Example of a Blocker Report
 
