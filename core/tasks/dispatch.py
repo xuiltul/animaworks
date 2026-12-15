@@ -252,34 +252,31 @@ def persist_task_update(
     return entry
 
 
+def _read_task_snapshot(params: dict[str, Any]) -> dict[str, Any]:
+    """Use the host's read-only task endpoint for workers without database access."""
+    from core.internal_api import host_api
+
+    response = host_api.get("/api/internal/tasks", params=params, timeout=30.0)
+    response.raise_for_status()
+    return response.json()
+
+
 def read_tasks_via_server(
     anima_name: str, *, include_archived: bool = False, task_id: str | None = None
 ) -> dict[str, TaskEntry]:
     """Read a host-owned snapshot when the worker cannot access the task DB."""
-    params = {"anima_name": anima_name, "include_archived": include_archived}
+    params: dict[str, Any] = {"anima_name": anima_name, "include_archived": include_archived}
     if task_id is not None:
         params["task_id"] = task_id
-    from core.internal_api import host_api
-
-    response = host_api.get(
-        "/api/internal/tasks",
-        params=params,
-        timeout=30.0,
-    )
-    response.raise_for_status()
-    return {item["task_id"]: TaskEntry(**item) for item in response.json()["tasks"]}
+    return {item["task_id"]: TaskEntry(**item) for item in _read_task_snapshot(params)["tasks"]}
 
 
 def read_selection_via_server(anima_name: str, ids: list[str] | None) -> tuple[dict[str, TaskEntry], set[str]]:
     """Fetch rows and input availability in a single host read."""
-    from core.internal_api import host_api
-
     params: dict[str, Any] = {"anima_name": anima_name}
     if ids is not None:
         params["task_ids"] = ids
-    response = host_api.get("/api/internal/tasks", params=params, timeout=30.0)
-    response.raise_for_status()
-    data = response.json()
+    data = _read_task_snapshot(params)
     if ids is not None:
         entries = {key: TaskEntry(**row) for key, row in data["selection"].items()}
     else:
@@ -289,15 +286,7 @@ def read_selection_via_server(anima_name: str, ids: list[str] | None) -> tuple[d
 
 def read_executable_ids_via_server(anima_name: str) -> set[str]:
     """Read execution-input availability without granting shared DB access."""
-    from core.internal_api import host_api
-
-    response = host_api.get(
-        "/api/internal/tasks",
-        params={"anima_name": anima_name},
-        timeout=30.0,
-    )
-    response.raise_for_status()
-    return set(response.json()["input_ids"])
+    return set(_read_task_snapshot({"anima_name": anima_name})["input_ids"])
 
 
 def validate_task_payloads(

@@ -64,7 +64,6 @@ core.paths -> core.config.models
 core.tasks.background -> core.integrations._base
 core.tasks.dispatch -> core.internal_api
 core.tasks.dispatch -> core.internal_api
-core.tasks.dispatch -> core.internal_api
 core.tasks.external.sources.chatwork -> core.integrations._chatwork_cache
 core.tasks.external.sources.chatwork -> core.integrations._chatwork_cache
 core.tasks.external.sources.chatwork -> core.integrations._chatwork_client
