@@ -112,7 +112,7 @@ def _record_board_mention_picks(shared_dir: Any, anima_name: str, items: list[In
 
 def _message_wait_hint(anima_dir: Path, messages: list[Message]) -> str:
     """Attach possible follow-ups to this Inbox run, without clearing or executing a wait."""
-    from core.tasks.board.tasks import TaskStore, task_database_path
+    from core.tasks.board.tasks import open_task_store, task_database_path
 
     threads: dict[str, set[str]] = {}
     for message in messages:
@@ -124,7 +124,7 @@ def _message_wait_hint(anima_dir: Path, messages: list[Message]) -> str:
     if not threads:
         return ""
     try:
-        store = TaskStore.open(task_database_path(anima_dir), read_only=True)
+        store = open_task_store(task_database_path(anima_dir), read_only=True)
         refs = set(threads).union(*threads.values())
         rows = store.wait_candidates("message", refs, anima=anima_dir.name)
         exact = {row["ref"] for row in rows if row["ref"].startswith("thread:")}
