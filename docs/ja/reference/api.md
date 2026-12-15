@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py api -->
-<!-- generator: gen_reference/1  kind: api  source-sha256: 1a75865375bdd943f49849a253d08c8f62dbba5d64dd2e9232bd635ea09331fa -->
+<!-- generator: gen_reference/1  kind: api  source-sha256: 8b181bbbac44eed895058f9da969903ba6c7a50168ea995c938be70cdb03ca50 -->
 
 # API リファレンス
 
@@ -316,6 +316,7 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 | メソッド | パス | 認証区分 | 概要 | 定義位置 |
 |---|---|---|---|---|
 | GET | `/api/task-board` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return the unified TaskBoard view read straight from the canonical TaskStore. | `server/routes/taskboard.py:list_task_board` |
+| GET | `/api/task-board/outcomes` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Recent completed initiatives and task results for Home, without instructions or drafts. | `server/routes/taskboard.py:get_task_outcomes` |
 | GET | `/api/task-board/summary` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return TaskBoard summary counts for dashboard use. | `server/routes/taskboard.py:get_task_board_summary` |
 | POST | `/api/task-board/{anima_name}/{task_id}/cancel` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Explicitly cancel a task, overriding any outstanding lease (human operation). | `server/routes/taskboard.py:cancel_task` |
 

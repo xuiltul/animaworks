@@ -231,7 +231,7 @@ export function createPresenceStore({ now = () => Date.now() } = {}) {
     isVisible(name) { return visible.has(name); },
     visibleSet() { return new Set(visible); },
 
-    requestOpen(name) { pendingOpen = name || null; },
+    requestOpen(name, ts = "") { pendingOpen = ts ? { name, ts } : name || null; },
     takePendingOpen() {
       const v = pendingOpen;
       pendingOpen = null;

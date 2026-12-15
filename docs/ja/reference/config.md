@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: 60e0821035489e59b93bd9c97200c211b4d6191222050f771818a2bab28abe5d -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: fb1e1ffcdf58d784a7330b657619e577995e39c036864a98798adc431fba74dd -->
 
 # 設定リファレンス
 
@@ -562,7 +562,7 @@
 | `heartbeat.full_profile_hard_timeout_seconds` | `int` | `900` | Hard timeout for heartbeat cycles whose effective model has harness_profile=full (e.g. a fallback cycle); 0 = use hard_timeout_seconds |
 | `heartbeat.human_messages_per_day` | `int` | `2` | Self-initiated messages to humans (call_human) per anima per day, shown as remaining |
 | `heartbeat.digest_max_chars` | `int` | `3000` | Size cap of the since-last-heartbeat digest in the heartbeat prompt |
-| `heartbeat.initiative_evaluation_enabled` | `bool` | `true` | Run the weekly initiative evaluator (GitHub signals, no-signal -> ignored) |
+| `heartbeat.initiative_evaluation_enabled` | `bool` | `true` | Run the weekly initiative evaluator (GitHub signals only) |
 | `heartbeat.initiative_evaluation_time` | `str` | `"thu:06:00"` | Weekly initiative evaluation time as dow:HH:MM |
 | `heartbeat.default_model` | `str \| None` | `null` | global background model for heartbeat/cron (None = use main model) |
 | `heartbeat.enable_read_ack` | `bool` | `false` | — |

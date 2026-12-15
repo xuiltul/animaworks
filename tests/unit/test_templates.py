@@ -145,7 +145,12 @@ class TestHeartbeatToolInstructionTemplate:
             )
             assert "submit_tasks" in content
             assert "resume" in content
-            assert "list_tasks(detail=true)" in content
+            assert "list_tasks(task_ids=[…], detail=true)" in content
+            assert "list_tasks(detail=true)" not in content
+            descriptions = TEMPLATES_ROOT / locale / "prompts" / "tool_descriptions"
+            listing = (descriptions / "list_tasks.md").read_text(encoding="utf-8")
+            assert "task_ids" in listing and "waiting_ref" in listing
+            assert "deduplicated" in (descriptions / "delegate_task.md").read_text(encoding="utf-8")
 
 
 class TestSkillCreatorTemplate:

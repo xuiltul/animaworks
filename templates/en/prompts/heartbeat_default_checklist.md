@@ -1,5 +1,4 @@
-- Check the in-progress tasks in current_state.md and the STALE / waiting tasks exceeding 24 hours in list_tasks
+- Check changes and reuse known state. Fetch missing tasks together with list_tasks(task_ids=[…])
 - Check in `animaworks-tool board read` the channels you can read from the prompt's channel list. Post only when there is new information or a request
-- Check whether the necessary external tools are accessible and whether there are any blockers in the in-progress tasks
-- Immediately report blockers such as missing files, insufficient permissions, unmet prerequisites, or unclear instructions to the requester. For serious blockers exceeding 30 minutes, also send call_human
+- If a tool failure or other blocker stops work, report the impact and attempted remedies to the requester
 - Include HEARTBEAT_OK only in responses that confirm all of the above have been resolved

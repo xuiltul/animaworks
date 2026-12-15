@@ -14,4 +14,5 @@
 
 {steps}
 
-대기는 pending인 채로 두고, `waiting_for`에 무엇이 갖춰지면 진행되는지를 적는다 (작업·시각·답장·GitHub에서 확인할 수 있는 조건). task와 time은 자동으로 재개되고, 답장과 GitHub 조건은 heartbeat에서 확인한다. 닫는 것은 결론이 났을 때(done)와 일이 필요 없어졌을 때(cancelled)이다.
+대기는 pending으로 두고 `waiting_for`에 기록한다. 실행 입력이 있는 task·time·job은 자동 재개된다. 회신은 ref에 전송 결과의 thread:메시지ID, PR은 pr에 owner/repo#번호와 ref에 대기 조건을 기록하고 변경을 확인한 뒤 진행한다. 완료는 done, 불필요하면 cancelled.
+권한 내에서 진행하고 막히면 담당자에게 send_message(intent="question")로 문의한다. 사람의 판단이나 승인, 긴급 보고에 call_human을 사용한다

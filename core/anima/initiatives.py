@@ -43,7 +43,6 @@ STATES: tuple[str, ...] = ("open", "waiting", "done", "dropped")
 ACTIVE_STATES = frozenset({"open", "waiting"})
 VERDICTS: tuple[str, ...] = ("accepted", "ignored", "rejected")
 REVIEW_SOURCE = "review"
-IGNORE_AFTER_DAYS = 7
 ACCEPTANCE_WINDOW_DAYS = 30
 _MAX_TEXT = 500
 _MAX_ARTIFACTS = 20
@@ -164,6 +163,9 @@ class InitiativeLedger:
                 continue
             record = records.get(iid)
             if record is None:
+                continue
+            # Leave historical silence-based votes on disk, but never score them.
+            if op == "evaluate" and event.get("source") == "no_signal":
                 continue
             record.updated_at = ts or record.updated_at
             if op == "step":
@@ -415,18 +417,18 @@ def evaluate_initiatives(
     anima_dir: Path,
     *,
     now: datetime | None = None,
+    ignore_after_days: int | None = None,
     github_state: GithubStateLookup | None = gh_issue_state,
-    ignore_after_days: int = IGNORE_AFTER_DAYS,
     max_github_lookups: int = 50,
 ) -> dict[str, int]:
     """Set evaluations from outside signals; a reviewer's verdict always stands.
 
     - GitHub links in artifacts: merged or closed-completed -> accepted,
       closed-not-planned (or a PR closed unmerged) -> rejected.
-    - No evaluation and no activity for *ignore_after_days* -> ignored.
+    - No signal leaves the initiative unevaluated, regardless of age.
+      Legacy callers may still supply now/ignore_after_days. Neither affects grading.
     """
     ledger = InitiativeLedger(anima_dir)
-    now = now or now_local()
     counts = {"accepted": 0, "rejected": 0, "ignored": 0, "unchanged": 0}
     lookups = 0
     for record in ledger.load().values():
@@ -450,12 +452,6 @@ def evaluate_initiatives(
             if verdict is not None and verdict != evaluation.get("verdict"):
                 ledger.evaluate(record.id, verdict=verdict, note="GitHub", source="github")
                 counts[verdict] += 1
-                continue
-        if verdict is None and not evaluation:
-            last = _parse_ts(record.updated_at or record.created_at)
-            if last is not None and now - last >= timedelta(days=ignore_after_days):
-                ledger.evaluate(record.id, verdict="ignored", note="no signal", source="no_signal")
-                counts["ignored"] += 1
                 continue
         counts["unchanged"] += 1
     return counts

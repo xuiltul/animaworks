@@ -125,7 +125,7 @@ See the "Background Model" section in `reference/operations/model-guide.md` for 
 
 - **Crash recovery**: If the previous heartbeat failed, error information is saved in `state/recovery_note.md`. It is injected into the prompt on the next startup, and the file is deleted after recovery.
 - **Changes since last time**: From the activity_log, cron logs, and task status, messages per sender, cron starts/skips/failures, task status changes, resolved waits, human replies, and fallbacks are gathered into the prompt (with an upper size limit).
-- **Self-initiated items**: Self-initiated items registered/recorded in `heartbeat_done` remain in `state/initiatives.jsonl` (up to 10 open). A weekly evaluation (supervisor's `review_initiative`, GitHub status, 7 days of no response) assigns accepted/ignored/rejected, and the acceptance rate appears in the next heartbeat.
+- **Self-initiated items** Items stay in `state/initiatives.jsonl` (up to 10 open). A supervisor’s `review_initiative` and weekly GitHub checks provide evaluations. Silence leaves work unevaluated.
 - **Session time limit** (`config.json`'s `heartbeat`): After `soft_timeout_seconds` (default 300 seconds) elapses, a wrap-up reminder is injected; if `hard_timeout_seconds` is set, the session is forcibly terminated at that number of seconds (default 0 = disabled).
 - **Automatic compaction when idle**: `heartbeat.idle_compaction_minutes` (default 10 minutes) — idle automatic compaction runs after this time has elapsed since the stream ended (a setting on the execution engine side).
 

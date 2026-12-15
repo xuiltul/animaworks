@@ -386,7 +386,7 @@ Slack 메시지가 Inbox에 기록되면 파일 변경 알림으로 Inbox 처리
 - 지시 내용이 불명확하여 판단할 수 없음
 
 보고처: 의뢰자 (send_message)
-중대 블로커(30분 이상의 지연이 예상되는 경우): 인간에게도 `call_human` 로 알림
+권한 내에서 진행하고 막히면 담당자에게 send_message(intent="question")로 문의한다. 사람의 판단이나 승인, 긴급 보고에 call_human을 사용한다
 
 ### 블로커 보고의 예
 

@@ -10,9 +10,9 @@ import logging
 import re
 from pathlib import Path
 from time import perf_counter
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -1373,6 +1373,7 @@ def create_internal_router() -> APIRouter:
         request: Request,
         include_archived: bool = False,
         task_id: str | None = None,
+        task_ids: Annotated[list[str] | None, Query(max_length=50)] = None,
     ):
         """Read a task snapshot for workers without direct database access."""
         denied = ensure_self_or_descendant(
@@ -1392,6 +1393,12 @@ def create_internal_router() -> APIRouter:
 
         def _read():
             store = TaskQueueManager(anima_dir, read_only=True).store
+            if task_ids is not None:
+                entries, executable = store.read_selection(anima_name, task_ids)
+                return {
+                    "selection": {key: entry.model_dump(mode="json") for key, entry in entries.items()},
+                    "input_ids": sorted(executable),
+                }
             if not store.has_database:
                 return {"tasks": [], "input_ids": []}
             with store.reader():

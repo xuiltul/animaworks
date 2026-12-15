@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +75,11 @@ def create_taskboard_router() -> APIRouter:
                 status_code=500,
                 detail={"error": "taskboard_unavailable", "message": "TaskBoard API failed"},
             ) from exc
+
+    @router.get("/task-board/outcomes")
+    async def get_task_outcomes(request: Request) -> dict[str, list[dict[str, str]]]:
+        """Recent completed initiatives and task results for Home, without instructions or drafts."""
+        return {"items": await asyncio.to_thread(_recent_outcomes, _resolve_paths(request))}
 
     @router.post("/task-board/{anima_name}/{task_id}/cancel")
     async def cancel_task(
@@ -182,6 +188,58 @@ def _resolve_paths(request: Request) -> dict[str, Any]:
     else:
         anima_names = list(raw_names)
     return {"animas_dir": animas_dir, "shared_dir": shared_dir, "anima_names": anima_names}
+
+
+@lru_cache(maxsize=128)
+def _initiative_outcomes(anima_dir: Path, _mtime_ns: int, _size: int) -> list[dict[str, str]]:
+    from core.anima.initiatives import InitiativeLedger
+
+    completed = [r for r in InitiativeLedger(anima_dir).load().values() if r.state == "done" and r.closed_at]
+    return [
+        {
+            "owner": anima_dir.name,
+            "id": r.id,
+            "kind": "initiative",
+            "title": r.objective[:160],
+            "result": r.last_step[:200],
+            "artifact": r.artifacts[-1] if r.artifacts else "",
+            "ts": r.closed_at,
+        }
+        for r in sorted(completed, key=lambda r: r.closed_at, reverse=True)[:5]
+    ]
+
+
+def _recent_outcomes(paths: dict[str, Any]) -> list[dict[str, str]]:
+    from core.anima.initiatives import LEDGER_RELATIVE_PATH
+
+    names = set(paths["anima_names"])
+    initiatives = []
+    for name in names:
+        anima_dir = paths["animas_dir"] / name
+        ledger = anima_dir / LEDGER_RELATIVE_PATH
+        try:
+            if not ledger.resolve().is_relative_to(anima_dir.resolve()):
+                continue
+            stat = ledger.stat()
+        except (OSError, RuntimeError):
+            continue
+        initiatives.extend(_initiative_outcomes(anima_dir, stat.st_mtime_ns, stat.st_size))
+    store = _store_for(paths["shared_dir"], read_only=True)
+    tasks = [
+        {
+            "owner": row["anima"],
+            "id": row["task_id"],
+            "kind": "task",
+            "title": str(row.get("summary") or row["task_id"])[:160],
+            "result": str(row["meta"]["result_note"])[:200],
+            "ts": row["updated_at"],
+        }
+        for row in store.history_rows(None, 30)
+        if row["anima"] in names and row.get("status") == "done" and (row.get("meta") or {}).get("result_note")
+    ]
+    # A busy TaskExec should not displace every self-initiated outcome.
+    latest = sorted(initiatives, key=lambda item: item["ts"], reverse=True)[:5]
+    return sorted(latest + tasks[:3], key=lambda item: item["ts"], reverse=True)
 
 
 def _store_for(shared_dir: Path, *, read_only: bool) -> TaskStore:

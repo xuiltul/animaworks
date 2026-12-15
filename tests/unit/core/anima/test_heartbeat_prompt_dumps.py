@@ -230,7 +230,7 @@ async def test_heartbeat_prompt_dump(data_dir, make_anima, name, model, hb_confi
         assert "HEARTBEAT_OK" in prompt
     if name == "sakura":
         assert "kotoha 2通" in prompt and "alex" in prompt
-        assert "受け入れ: 1/1" in prompt
+        assert "受け入れ:" not in prompt
         assert "あと1通" in prompt
     if name == "natsume":
         assert "前回の自分の予約（#9041 の CI が終わる頃）" in prompt

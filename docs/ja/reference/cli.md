@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py cli -->
-<!-- generator: gen_reference/1  kind: cli  source-sha256: 992e2c80dba3ef2990d67f77449a691c5325e07cc07a66e3ce876852dfdd98f0 -->
+<!-- generator: gen_reference/1  kind: cli  source-sha256: 2600a66b8c5aa2743d8da8e3c8d2f34b0f0e4d8da85afb75899fb266ab8ef712 -->
 
 # CLI リファレンス: `animaworks`
 
@@ -1402,11 +1402,14 @@ Mark a task done
 List tasks
 
 `usage: animaworks task list [-h]
-                            [--status {pending,in_progress,delegated,done,cancelled}]`
+                            [--status {pending,in_progress,delegated,done,cancelled}]
+                            [--task-id TASK_IDS] [--waiting-ref WAITING_REF]`
 
 | 名前 | 種別 | 既定値 | 選択肢 | 説明 |
 |---|---|---|---|---|
 | --status | option | — | pending, in_progress, delegated, done, cancelled | — |
+| --task-id | option | — | — | タスクID（submit_tasks で付けたID、または list_tasks に出るID） |
+| --waiting-ref | option | — | — | 待ちの相手名・スレッド参照・PR（完全一致） |
 
 ## `task note`
 
@@ -1461,6 +1464,7 @@ Update task status
                               [--summary SUMMARY]
                               [--waiting-for-kind {task,time,message,external}]
                               [--waiting-for-ref WAITING_FOR_REF]
+                              [--waiting-for-pr WAITING_FOR_PR]
                               [--waiting-for-until WAITING_FOR_UNTIL]
                               [--scope-note SCOPE_NOTE]`
 
@@ -1471,6 +1475,7 @@ Update task status
 | --summary | option | — | — | Updated summary |
 | --waiting-for-kind | option | — | task, time, message, external | What a pending task waits for |
 | --waiting-for-ref | option | — | — | Task ID, person, or free-text wait target |
+| --waiting-for-pr | option | — | — | 追跡するPR（owner/repo#番号 または GitHub のPR URL） |
 | --waiting-for-until | option | — | — | ISO8601 timestamp for kind=time |
 | --scope-note | option | — | — | Append a scope note and notify the requester |
 

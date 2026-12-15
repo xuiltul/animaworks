@@ -270,6 +270,23 @@ def read_tasks_via_server(
     return {item["task_id"]: TaskEntry(**item) for item in response.json()["tasks"]}
 
 
+def read_selection_via_server(anima_name: str, ids: list[str] | None) -> tuple[dict[str, TaskEntry], set[str]]:
+    """Fetch rows and input availability in a single host read."""
+    from core.internal_api import host_api
+
+    params: dict[str, Any] = {"anima_name": anima_name}
+    if ids is not None:
+        params["task_ids"] = ids
+    response = host_api.get("/api/internal/tasks", params=params, timeout=30.0)
+    response.raise_for_status()
+    data = response.json()
+    if ids is not None:
+        entries = {key: TaskEntry(**row) for key, row in data["selection"].items()}
+    else:
+        entries = {row["task_id"]: TaskEntry(**row) for row in data["tasks"]}
+    return entries, set(data["input_ids"])
+
+
 def read_executable_ids_via_server(anima_name: str) -> set[str]:
     """Read execution-input availability without granting shared DB access."""
     from core.internal_api import host_api
@@ -385,7 +402,10 @@ def publish_tasks(
         manager = TaskQueueManager(anima_dir)
         store = manager.store
         with store.transaction():
-            existing = store.read(anima_dir.name, archived=True)
+            # Only dependency and resume checks need to look up prior work.
+            required = {p["task_id"] for p in prepared if p.get("resume")}
+            required.update(dep for p in prepared for dep in p.get("depends_on", []))
+            existing = {tid: task for tid in required if (task := store.get(anima_dir.name, tid))}
             originals = {}
             for payload in prepared:
                 if payload.get("resume") is True:
@@ -403,6 +423,9 @@ def publish_tasks(
                         )
                     validate_task_payloads(anima_dir.name, [original], check_dependencies=False)
                     originals[payload["task_id"]] = original
+                    for dep in original.get("depends_on", []):
+                        if dep not in existing and (task := store.get(anima_dir.name, dep)):
+                            existing[dep] = task
             _validate_task_dependencies(
                 [originals.get(payload["task_id"], payload) for payload in prepared],
                 known_ids=set(existing),
@@ -413,13 +436,16 @@ def publish_tasks(
                 if payload.get("resume") is True:
                     original = originals[payload["task_id"]]
                     store.submit(anima_dir.name, previous, original, resume=True)
-                    entries.append(store.read(anima_dir.name)[payload["task_id"]])
+                    resumed = store.get(anima_dir.name, payload["task_id"])
+                    if resumed is None:
+                        raise KeyError(payload["task_id"])
+                    entries.append(resumed)
                     continue
                 # Store the initial wait in mutable metadata, never in immutable
                 # execution input. A later resume must not re-arm the wait.
                 execution = dict(payload)
                 wait = execution.pop("waiting_for", None)
-                manager.submit(
+                published = manager.submit(
                     execution,
                     source=source,
                     meta={
@@ -432,7 +458,7 @@ def publish_tasks(
                         },
                     },
                 )
-                entries.append(store.read(anima_dir.name, archived=True)[payload["task_id"]])
+                entries.append(published)
             return entries
     except (OSError, sqlite3.OperationalError, TaskPersistenceError) as exc:
         if not host_fallback or not is_task_permission_error(exc):

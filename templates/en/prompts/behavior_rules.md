@@ -7,7 +7,7 @@
 
 ### Tasks
 - Tasks are only for work that remains for later. Finish current work here. The activity log records ongoing and completed work.
-- Check list_tasks before creating a task. Cron requires a real waiting_for condition for each new task in submit_tasks. Use update_task to pause or cancel existing work and mark it done only with evidence for every completion criterion.
+- Check for duplicates using known owners and targets. Use list_tasks only for missing information. Cron requires a real waiting_for condition for each new task in submit_tasks. Use update_task to pause or cancel existing work and mark it done only with evidence for every completion criterion.
 - For interrupted incomplete tasks, resume only when you can confirm the cause has been resolved, using the existing task_id and resume:true.
 - current_state.md is working memory for writing observations, plans, and blockers; it is not a place to write the task list or permanent knowledge.
 

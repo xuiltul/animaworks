@@ -123,6 +123,41 @@ def test_task_add_help_explains_difference_from_backlog_task(capsys) -> None:
     assert "backlog_task" in help_text
 
 
+def test_waiting_pr_and_batch_selection(monkeypatch):
+    parser = argparse.ArgumentParser()
+    register_task_command(parser.add_subparsers())
+    run = Mock()
+    monkeypatch.setattr("cli.commands.task_cmd.run_and_print", run)
+    _cmd_update(
+        parser.parse_args(
+            [
+                "task",
+                "update",
+                "--task-id",
+                "a",
+                "--status",
+                "pending",
+                "--waiting-for-pr",
+                "team/project#12",
+                "--waiting-for-ref",
+                "checks pass",
+            ]
+        )
+    )
+    run.assert_called_once_with(
+        "update_task",
+        {
+            "task_id": "a",
+            "status": "pending",
+            "waiting_for": {"kind": "external", "ref": "checks pass", "pr": "team/project#12"},
+        },
+    )
+    _cmd_list(
+        parser.parse_args(["task", "list", "--task-id", "a", "--task-id", "b", "--waiting-ref", "team/project#12"])
+    )
+    run.assert_called_with("list_tasks", {"detail": True, "task_ids": ["a", "b"], "waiting_ref": "team/project#12"})
+
+
 def test_cli_update_maps_waiting_for_and_scope_note(monkeypatch, capsys) -> None:
     run_tool = Mock(return_value="{}")
     monkeypatch.setattr("cli._anima_tool.run_anima_tool", run_tool)

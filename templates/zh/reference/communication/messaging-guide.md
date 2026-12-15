@@ -386,7 +386,7 @@ animaworks send bob alice "了解しました" --intent report --reply-to 202602
 - 指令内容不明确无法判断
 
 报告对象：委托者（send_message）
-重大阻塞（预计延迟 30 分钟以上时）：也通过 `call_human` 通知人类
+在权限内推进，受阻时通过 send_message(intent="question") 咨询负责人。仅在需要人类判断、批准或紧急报告时使用 call_human
 
 ### 阻塞报告的例子
 

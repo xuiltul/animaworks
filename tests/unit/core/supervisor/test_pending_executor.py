@@ -564,3 +564,23 @@ class TestTaskTimelineActivity:
             text="delivered report",
             label="Write report",
         )
+
+
+async def test_explicit_wait_is_logged_without_completing_the_task(tmp_path):
+    from core.tasks.pending_executor import _SENTINEL_UNDECLARED
+
+    executor = _make_lane_executor(tmp_path)
+    entry = MagicMock(status="pending", meta={"waiting_for": {"kind": "message", "ref": "rin"}})
+    with (
+        patch.object(
+            executor, "_run_llm_task_under_agent_session_context", AsyncMock(return_value=_SENTINEL_UNDECLARED)
+        ),
+        patch.object(executor, "_get_task_queue_entry", return_value=entry),
+        patch("core.activity.logger.ActivityLogger") as activity,
+    ):
+        activity.return_value.alog = AsyncMock()
+        result = await executor._run_llm_task({"task_id": "waiting", "title": "test"})
+    end = activity.return_value.alog.call_args_list[-1]
+    assert end.kwargs["meta"]["status"] == "waiting"
+    assert "rin" in end.kwargs["content"]
+    assert result == _SENTINEL_UNDECLARED
