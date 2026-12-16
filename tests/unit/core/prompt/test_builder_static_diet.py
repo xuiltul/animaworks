@@ -90,16 +90,12 @@ def test_unstructured_identity_is_retained_but_excluded_sections_stay_excluded()
     assert _filter_identity_business_sections(identity, ["外見"]) == ""
 
 
-def test_injection_size_warning_is_only_added_for_consolidation() -> None:
+def test_injection_has_no_maintenance_warning() -> None:
     memory = SimpleNamespace(read_identity=lambda: "", read_injection=lambda: "oversized injection")
     with patch("core.config.load_config", return_value=_prompt_config(threshold=5)):
         ordinary = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, {}))
-        consolidation = _sections_by_id(
-            _build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, {}, is_consolidation=True)
-        )
 
     assert "injection_size_warning" not in ordinary
-    assert "injection_size_warning" in consolidation
 
 
 def test_prompt_warning_uses_actual_trigger_classification(data_dir: Path, tmp_path: Path) -> None:
@@ -113,11 +109,9 @@ def test_prompt_warning_uses_actual_trigger_classification(data_dir: Path, tmp_p
     with patch("core.config.load_config", return_value=_prompt_config(threshold=5)):
         heartbeat = _build_minimal_prompt(memory, data_dir, "heartbeat")
         chat = _build_minimal_prompt(memory, data_dir, "chat")
-        consolidation = _build_minimal_prompt(memory, data_dir, "consolidation:daily")
 
     assert '<section name="injection_size_warning">' not in heartbeat
     assert '<section name="injection_size_warning">' not in chat
-    assert '<section name="injection_size_warning">' in consolidation
 
 
 def test_mode_s_tool_guides_are_compact_and_keep_safety_constraints(data_dir: Path, tmp_path: Path) -> None:

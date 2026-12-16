@@ -34,7 +34,6 @@ import yaml
 
 from core.execution.base import ExecutionResult, TokenUsage, ToolCallRecord, _truncate_for_record
 from core.execution.cli_stream import QueuedCLIExecutor
-from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS
 from core.execution.events import text_delta_event, tool_end_event, tool_start_event
 from core.execution.mcp_env import build_mcp_env
 from core.execution.process_runner import ProcessRunner
@@ -46,7 +45,7 @@ from core.platform.agy import find_agy_binary as _find_agy_binary
 from core.platform.agy import is_agy_cli_available
 from core.platform.subprocess_entries import SubprocessEntry, module_args
 from core.prompt.context import ContextTracker
-from core.schemas import ImageData, ModelConfig
+from core.schemas import ImageData
 
 logger = logging.getLogger("animaworks.execution.agy_cli")
 
@@ -94,13 +93,6 @@ def _resolve_agy_model(model: str) -> str:
     return model[len("agy/") :] if model.startswith("agy/") else model
 
 
-def _format_current_time() -> str:
-    """Return a short time-stamp line prepended to every user prompt."""
-    from core.time_utils import now_local
-
-    return "[" + now_local().strftime("%Y-%m-%d %H:%M %Z") + "]"
-
-
 @dataclass(frozen=True)
 class _TurnOutcome:
     """One agy process result plus the state needed for session handling."""
@@ -124,23 +116,7 @@ class AgyCLIExecutor(QueuedCLIExecutor):
 
     engine_mode = "Y"
     session_engine = "agy"
-
-    @property
-    def supports_streaming(self) -> bool:  # noqa: D102
-        return True
-
-    def __init__(
-        self,
-        model_config: ModelConfig,
-        anima_dir: Path,
-        tool_registry: list[str] | None = None,
-        personal_tools: dict[str, str] | None = None,
-        interrupt_event: asyncio.Event | None = None,
-    ) -> None:
-        super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
-        self._tool_registry = tool_registry or []
-        self._personal_tools = personal_tools or {}
-        self._workspace = anima_dir / ".agy-workspace"
+    workspace_name = ".agy-workspace"
 
     # ── Helpers ─────────────────────────────────────────────────
 
@@ -260,12 +236,7 @@ class AgyCLIExecutor(QueuedCLIExecutor):
 
     def _build_env(self) -> dict[str, str]:
         """Return the child environment, delegating HOME and auth to agy."""
-        env = dict(os.environ)
-        from core.execution.github_identity import resolve_github_token_env
-        from core.execution.workspace_env import update_workspace_env
-
-        update_workspace_env(env, self._anima_dir)
-        env.update(resolve_github_token_env(self._anima_dir))
+        env = self._cli_env()
         api_key = self._model_config.api_key
         # A switched Anima keeps its old credential's env name (e.g.
         # ANTHROPIC_API_KEY); only a Gemini/Google key may become GEMINI_API_KEY.
@@ -425,7 +396,7 @@ class AgyCLIExecutor(QueuedCLIExecutor):
 
         image_paths = self._save_images(images)
         try:
-            prompt_text = _format_current_time() + "\n\n" + prompt
+            prompt_text = self._format_current_time() + "\n\n" + prompt
             if image_paths:
                 references = "\n".join(t("agy_cli.image_attachment", path=path.resolve()) for path in image_paths)
                 prompt_text = f"{prompt_text}\n\n{references}"
@@ -536,7 +507,7 @@ class AgyCLIExecutor(QueuedCLIExecutor):
         tool_records: list[ToolCallRecord] = []
         pending_tools: dict[str, dict[str, Any]] = {}
         proc: asyncio.subprocess.Process | None = None
-        process_runner = ProcessRunner(graceful_timeout=GRACEFUL_KILL_WAIT_SECONDS)
+        process_runner = ProcessRunner()
 
         async def _emit(event: dict[str, Any]) -> None:
             await self._emit(event_sink, event)
@@ -563,11 +534,9 @@ class AgyCLIExecutor(QueuedCLIExecutor):
             )
 
         try:
-            proc = await process_runner.start(
+            proc = await process_runner.start_stream(
                 *cmd,
                 stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
                 env=env,
                 cwd=str(self._workspace),
             )
@@ -673,9 +642,7 @@ class AgyCLIExecutor(QueuedCLIExecutor):
                 return _finish(text=timeout_text, error=True, reason="timeout", failed=True)
 
             await proc.wait()
-            await process_runner.close()
-            stderr_bytes = await process_runner.stderr()
-            stderr_text = stderr_bytes.decode("utf-8", errors="replace")
+            stderr_text = await process_runner.finish_stream()
 
             status = ""
             error_detail = ""
@@ -733,3 +700,5 @@ class AgyCLIExecutor(QueuedCLIExecutor):
             if proc is not None:
                 await process_runner.close()
             agent_path.unlink(missing_ok=True)
+
+    # ── Streaming adapter ───────────────────────────────────────

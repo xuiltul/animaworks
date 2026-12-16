@@ -26,7 +26,6 @@ import asyncio
 import json
 import logging
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
@@ -37,11 +36,8 @@ from mcp.types import TextContent, Tool
 from core.execution.session.session_context import RuntimeSessionContext, runtime_session_scope
 from core.tooling.handler_base import active_session_type
 from core.tooling.policy.surface import (
-    CONSOLIDATION_BLOCKED_TOOL_NAMES,
     MCP_TOOL_NAMES,
-    SKILL_MANAGEMENT_TOOL_NAMES,
     ToolSurfaceContext,
-    is_consolidation_trigger,
     is_full_tool_trigger,
     resolve_tool_surface,
 )
@@ -427,41 +423,9 @@ def _resolve_tool_timeout(name: str) -> float | None:
 
 
 def _tool_not_found_message(name: str) -> str:
-    """Build a localized "not exposed" message for *name*.
-
-    For skill-management tools (only advertised during explicit
-    consolidation) an extra sentence explains when they become available.
-    """
     from core.i18n import t as _t
 
-    if name in SKILL_MANAGEMENT_TOOL_NAMES:
-        return _t("mcp.tool_not_exposed.skill_curation", tool=name)
     return _t("mcp.tool_not_exposed", tool=name)
-
-
-# A consolidation run finishes well within this; an older marker was left by a
-# process killed before its ``finally`` ran and must not hide comms tools forever.
-_CONSOLIDATION_MARKER_MAX_AGE_S = 6 * 3600
-
-
-def _is_consolidation_mode() -> bool:
-    """Check whether this Anima is currently running memory consolidation.
-
-    Reads a flag file written by ``run_consolidation()`` in the main process.
-    Markers older than ``_CONSOLIDATION_MARKER_MAX_AGE_S`` are treated as stale.
-    """
-    anima_dir_value = anima_dir_env() or ""
-    if not anima_dir_value:
-        return False
-    marker = Path(anima_dir_value) / "state" / ".consolidation_mode"
-    try:
-        age = time.time() - marker.stat().st_mtime
-    except OSError:
-        return False
-    if age > _CONSOLIDATION_MARKER_MAX_AGE_S:
-        logger.warning("Ignoring stale consolidation marker %s (age %.0fs)", marker, age)
-        return False
-    return True
 
 
 def _has_notification_channels_for_anima() -> bool:
@@ -489,7 +453,6 @@ def _mcp_surface_context() -> ToolSurfaceContext:
         has_newstaff_skill=_has_newstaff_skill_for_anima(),
         include_notification_tools=_has_notification_channels_for_anima(),
         trigger_scoped_tools=_trigger_scoped_tools_enabled(),
-        consolidation_mode=_is_consolidation_mode(),
         force_submit_tasks=env_flag in {"1", "true", "yes", "on"},
     )
 
@@ -522,24 +485,6 @@ async def call_tool(name: str, arguments: dict[str, Any] | None) -> list[TextCon
     trigger = (get_env("ANIMAWORKS_TRIGGER", "") or "").strip()
     surface_context = _mcp_surface_context()
     visible_names = _current_mcp_tool_names(surface_context, trigger)
-
-    # Defense-in-depth follows the same consolidation policy as list_tools().
-    if name in CONSOLIDATION_BLOCKED_TOOL_NAMES and (
-        surface_context.consolidation_mode or is_consolidation_trigger(trigger)
-    ):
-        return [
-            TextContent(
-                type="text",
-                text=json.dumps(
-                    {
-                        "status": "error",
-                        "error_type": "ToolBlocked",
-                        "message": f"Tool '{name}' is not available during memory consolidation",
-                    },
-                    ensure_ascii=False,
-                ),
-            )
-        ]
 
     if name == "submit_tasks" and name in _EXPOSED_NAMES and name not in visible_names:
         return [

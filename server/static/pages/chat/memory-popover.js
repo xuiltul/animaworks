@@ -1,11 +1,7 @@
 import { basePath } from "../../shared/base-path.js";
 
-const D3_SCRIPT_SELECTOR = "script[data-memory-popover-d3]";
-const MEMORY_TABS = ["graph", "state", "files", "days", "activity", "routine"];
-const KIND_ORDER = ["anima", "person", "service", "place", "topic"];
+const MEMORY_TABS = ["state", "files", "days", "activity", "routine"];
 const INSTANCES = new Set();
-let _d3LoadPromise = null;
-let _instanceId = 0;
 
 export function pickSayLine(markdown) {
   for (const raw of String(markdown ?? "").split(/\r?\n/)) {
@@ -16,21 +12,6 @@ export function pickSayLine(markdown) {
     return chars.length > 60 ? chars.slice(0, 59).join("") + "…" : line;
   }
   return "";
-}
-
-export function bubbleRadius(count, maxCount) {
-  const max = Math.max(1, Number(maxCount) || 1);
-  const value = Math.max(0, Math.min(max, Number(count) || 0));
-  return 10 + 36 * Math.sqrt(value / max);
-}
-
-export function kindColorVar(kind) {
-  const normalized = String(kind || "").toLowerCase();
-  if (normalized === "anima" || normalized === "user") return "--aw-mem-k-anima";
-  if (normalized === "person") return "--aw-mem-k-person";
-  if (normalized === "service") return "--aw-mem-k-service";
-  if (normalized === "place") return "--aw-mem-k-place";
-  return "--aw-mem-k-topic";
 }
 
 export function splitStateSections(markdown) {
@@ -51,20 +32,6 @@ export function splitStateSections(markdown) {
   return sections;
 }
 
-export function graphBounds(nodes, maxCount) {
-  const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
-  for (const node of nodes) {
-    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) continue;
-    const r = node.kind === "center" ? 44 : bubbleRadius(node.count, maxCount);
-    box.left = Math.min(box.left, node.x - r - 40);
-    box.right = Math.max(box.right, node.x + r + 40);
-    box.top = Math.min(box.top, node.y - r - 8);
-    box.bottom = Math.max(box.bottom, node.y + r + 22);
-  }
-  if (!Number.isFinite(box.left)) return { left: -1, right: 1, top: -1, bottom: 1 };
-  return box;
-}
-
 export function tailLeft(anchorRect, popRect) {
   const anchorCenter = Number(anchorRect?.left || 0) + Number(anchorRect?.width || 0) / 2;
   const left = Number(popRect?.left || 0);
@@ -79,10 +46,6 @@ function _count(value) {
 
 function _faceUrl(name) {
   return (basePath || "") + "/api/animas/" + encodeURIComponent(name) + "/assets/face/neutral?size=S";
-}
-
-function _kindGroup(kind) {
-  return kind === "anima" || kind === "user" ? "anima" : KIND_ORDER.includes(kind) ? kind : "topic";
 }
 
 function _date(value) {
@@ -109,37 +72,6 @@ function _fileMetadata(content, fallbackTitle) {
   return { title: heading || String(fallbackTitle || ""), updated: _date(updated), excerpt: _firstMarkdownLine(text) };
 }
 
-function _getD3(doc, win) {
-  if (win?.d3) return Promise.resolve(win.d3);
-  if (_d3LoadPromise) return _d3LoadPromise;
-  _d3LoadPromise = new Promise((resolve, reject) => {
-    const existing = doc.querySelector(D3_SCRIPT_SELECTOR);
-    const script = existing || doc.createElement("script");
-    const onLoad = () => {
-      if (win?.d3) resolve(win.d3);
-      else {
-        script.remove();
-        _d3LoadPromise = null;
-        reject(new Error("D3 unavailable"));
-      }
-    };
-    const onError = () => {
-      script.remove();
-      _d3LoadPromise = null;
-      reject(new Error("D3 unavailable"));
-    };
-    script.addEventListener("load", onLoad, { once: true });
-    script.addEventListener("error", onError, { once: true });
-    if (!existing) {
-      script.src = (basePath || "") + "/vendor/d3.v7.min.js";
-      script.async = true;
-      script.dataset.memoryPopoverD3 = "true";
-      doc.head.appendChild(script);
-    }
-  });
-  return _d3LoadPromise;
-}
-
 function _formatCount(value) {
   return Number(value || 0).toLocaleString();
 }
@@ -149,7 +81,6 @@ export function createMemoryPopover(ctx) {
   const win = ctx.window || globalThis.window || globalThis;
   const { state, deps } = ctx;
   const { api, t, escapeHtml } = deps;
-  const instanceId = ++_instanceId;
   const cache = new Map();
   let root = null;
   let dialog = null;
@@ -157,17 +88,11 @@ export function createMemoryPopover(ctx) {
   let open = false;
   let activeName = null;
   let activeAnchor = null;
-  let activeTab = "graph";
-  let activeDays = "";
-  let activeEntity = null;
-  let activeGraph = null;
-  let simulation = null;
-  let graphFit = null;
+  let activeTab = "state";
   let activityTimer = null;
   let fileObserver = null;
   let listenersBound = false;
   let documentKeyHandler = null;
-  let offKinds = new Set();
 
   function entry(name) {
     if (!cache.has(name)) cache.set(name, { values: new Map(), pending: new Map(), fileContents: new Map() });
@@ -197,12 +122,8 @@ export function createMemoryPopover(ctx) {
     root.className = "aw-memory-overlay";
     root.hidden = true;
     const tabButtons = MEMORY_TABS.map((tab) =>
-      '<button type="button" class="aw-memory-tab" data-memory-tab="' + tab + '" role="tab" aria-selected="' + (tab === "graph" ? "true" : "false") + '">' +
+      '<button type="button" class="aw-memory-tab" data-memory-tab="' + tab + '" role="tab" aria-selected="' + (tab === "state" ? "true" : "false") + '">' +
       html(t("chat.memory.tab." + tab)) + "</button>",
-    ).join("");
-    const kindButtons = KIND_ORDER.map((kind) =>
-      '<button type="button" class="aw-memory-chip" data-memory-kind="' + kind + '" aria-pressed="true">' +
-      '<i></i>' + html(t("chat.memory.kind." + kind)) + "</button>",
     ).join("");
     root.innerHTML = [
       '<div class="aw-memory-scrim" data-memory-action="scrim" aria-hidden="true"></div>',
@@ -211,19 +132,12 @@ export function createMemoryPopover(ctx) {
       '<div class="aw-memory-identity"><span class="aw-memory-face-wrap"><img class="aw-memory-face" alt=""><span class="aw-memory-face-fallback" aria-hidden="true"></span></span>',
       '<div class="aw-memory-title"><div class="aw-memory-title-line"><strong class="aw-memory-name"></strong><span class="aw-memory-role"></span></div><div class="aw-memory-say"></div></div></div>',
       '<div class="aw-memory-stats">',
-      '<div><strong data-memory-stat="facts">—</strong><span>' + html(t("chat.memory.stat.facts")) + '</span></div>',
       '<div><strong data-memory-stat="knowledge">—</strong><span>' + html(t("chat.memory.stat.knowledge")) + '</span></div>',
       '<div><strong data-memory-stat="procedures">—</strong><span>' + html(t("chat.memory.stat.procedures")) + '</span></div>',
       '<div><strong data-memory-stat="episodes">—</strong><span>' + html(t("chat.memory.stat.episodes")) + '</span></div>',
       '</div><button type="button" class="aw-memory-close" data-memory-action="close" aria-label="' + html(t("chat.memory.close")) + '">×</button></header>',
       '<nav class="aw-memory-tabs" role="tablist">' + tabButtons + '</nav>',
       '<div class="aw-memory-content">',
-      '<section class="aw-memory-pane aw-memory-pane-graph" data-memory-pane="graph" role="tabpanel">',
-      '<div class="aw-memory-graph-tools"><div class="aw-memory-kinds">' + kindButtons + '</div>',
-      '<select class="aw-memory-period" aria-label="' + html(t("chat.memory.graph.period")) + '"><option value="">' + html(t("chat.memory.graph.period.all")) + '</option><option value="30">' + html(t("chat.memory.graph.period.30")) + '</option><option value="7">' + html(t("chat.memory.graph.period.7")) + '</option></select>',
-      '<input class="aw-memory-search" type="search" placeholder="' + html(t("chat.memory.graph.search")) + '" aria-label="' + html(t("chat.memory.graph.search")) + '"></div>',
-      '<div class="aw-memory-graph-layout"><div class="aw-memory-stage"><svg class="aw-memory-svg" role="img" aria-label="' + html(t("chat.memory.graph.aria")) + '"></svg><div class="aw-memory-graph-fallback" hidden></div>',
-      '<div class="aw-memory-hint">' + html(t("chat.memory.graph.hint")) + '</div></div><aside class="aw-memory-detail aw-memory-detail-entity" hidden></aside></div></section>',
       '<section class="aw-memory-pane aw-memory-pane-state" data-memory-pane="state" role="tabpanel" hidden><div class="aw-memory-state"></div></section>',
       '<section class="aw-memory-pane aw-memory-pane-files" data-memory-pane="files" role="tabpanel" hidden>',
       '<div class="aw-memory-file-tools"><button type="button" class="aw-memory-chip is-active" data-memory-file-kind="all">' + html(t("chat.memory.files.all")) + '</button><button type="button" class="aw-memory-chip" data-memory-file-kind="knowledge">' + html(t("chat.memory.files.knowledge")) + '</button><button type="button" class="aw-memory-chip" data-memory-file-kind="procedures">' + html(t("chat.memory.files.procedures")) + '</button>',
@@ -254,26 +168,6 @@ export function createMemoryPopover(ctx) {
         switchTab(tabButton.dataset.memoryTab);
         return;
       }
-      const entityButton = target.closest?.("[data-memory-entity]");
-      if (entityButton) {
-        selectEntity(entityButton.dataset.memoryEntity);
-        return;
-      }
-      const relatedButton = target.closest?.("[data-memory-related]");
-      if (relatedButton) {
-        selectEntity(relatedButton.dataset.memoryRelated);
-        return;
-      }
-      const kindButton = target.closest?.("[data-memory-kind]");
-      if (kindButton) {
-        const kind = kindButton.dataset.memoryKind;
-        if (offKinds.has(kind)) offKinds.delete(kind);
-        else offKinds.add(kind);
-        kindButton.classList.toggle("is-off", offKinds.has(kind));
-        kindButton.setAttribute("aria-pressed", offKinds.has(kind) ? "false" : "true");
-        paintGraphFilters();
-        return;
-      }
       const fileButton = target.closest?.("[data-memory-file]");
       if (fileButton) {
         openFile(fileButton.dataset.memoryType, fileButton.dataset.memoryFile, fileButton.dataset.memoryTitle);
@@ -288,7 +182,6 @@ export function createMemoryPopover(ctx) {
         showFileList(target.closest("[data-memory-back]").dataset.memoryBack);
         return;
       }
-      if (target.closest?.('[data-memory-action="ask"]')) askAboutActiveEntity();
       const fileKind = target.closest?.("[data-memory-file-kind]");
       if (fileKind) {
         qa("[data-memory-file-kind]").forEach((button) =>
@@ -297,16 +190,7 @@ export function createMemoryPopover(ctx) {
         applyFileFilters();
       }
     });
-    root.addEventListener("change", (event) => {
-      if (event.target.matches?.(".aw-memory-period")) {
-        activeDays = event.target.value;
-        const data = entry(activeName).values.get(graphKey(activeDays));
-        if (data) renderGraph(activeName, data);
-        void loadGraph(activeName, activeDays, entry(activeName).values.has(graphKey(activeDays)));
-      } else if (event.target.matches?.("[data-memory-file-kind]")) applyFileFilters();
-    });
     root.addEventListener("input", (event) => {
-      if (event.target.matches?.(".aw-memory-search")) paintGraphFilters();
       if (event.target.matches?.(".aw-memory-file-search")) applyFileFilters();
     });
     scrim.addEventListener("click", close);
@@ -315,10 +199,6 @@ export function createMemoryPopover(ctx) {
     };
     doc.addEventListener("keydown", documentKeyHandler);
     win.addEventListener?.("resize", onViewportResize);
-  }
-
-  function graphKey(days) {
-    return "graph:" + (days || "all");
   }
 
   function loadValue(name, key, fetcher, refresh = false) {
@@ -343,7 +223,6 @@ export function createMemoryPopover(ctx) {
 
   function setLoading(tab) {
     const target = {
-      graph: q(".aw-memory-graph-fallback"),
       state: q(".aw-memory-state"),
       files: q(".aw-memory-file-list"),
       days: q(".aw-memory-days"),
@@ -358,7 +237,6 @@ export function createMemoryPopover(ctx) {
 
   function setPaneError(tab, message) {
     const target = {
-      graph: q(".aw-memory-graph-fallback"),
       state: q(".aw-memory-state"),
       files: q(".aw-memory-file-list"),
       days: q(".aw-memory-days"),
@@ -383,7 +261,6 @@ export function createMemoryPopover(ctx) {
     const anima = state.animas?.find((item) => item.name === name) || {};
     const stateData = current.values.get("state");
     const stats = current.values.get("stats");
-    const graph = current.values.get(graphKey(activeDays)) || current.values.get(graphKey(""));
     const role = state.animaSummary?.role || anima.role || "";
     const face = q(".aw-memory-face");
     q(".aw-memory-name").textContent = name;
@@ -402,7 +279,6 @@ export function createMemoryPopover(ctx) {
       };
     }
     const values = {
-      facts: graph?.totals?.facts,
       knowledge: stats ? _count(stats.knowledge) : null,
       procedures: stats ? _count(stats.procedures) : null,
       episodes: stats ? _count(stats.episodes) : null,
@@ -413,44 +289,17 @@ export function createMemoryPopover(ctx) {
     }
   }
 
-  function refreshHeader(name) {
-    const current = entry(name);
-    renderHeader(name);
-    void Promise.all([
-      loadValue(name, "stats", () => api(apiPath(name, "memory/stats")), current.values.has("stats")).catch(() => null),
-      loadValue(name, "state", () => api(apiPath(name, "state")), current.values.has("state")).catch(() => null),
-    ]).then(() => {
-      if (open && activeName === name) renderHeader(name);
-    });
-  }
-
   function switchTab(tab) {
     if (!MEMORY_TABS.includes(tab)) return;
-    stopActivityRefresh();
-    activeTab = tab;
-    qa("[data-memory-tab]").forEach((button) => {
-      const selected = button.dataset.memoryTab === tab;
-      button.classList.toggle("is-active", selected);
-      button.setAttribute("aria-selected", selected ? "true" : "false");
-    });
-    qa("[data-memory-pane]").forEach((pane) => { pane.hidden = pane.dataset.memoryPane !== tab; });
+    switchTabWithoutLoad(tab);
     if (tab === "files") showFileList("files");
     if (tab === "days") showFileList("days");
-    const current = entry(activeName);
-    if (tab === "graph") {
-      activeDays = q(".aw-memory-period")?.value || activeDays || "";
-      const cached = current.values.get(graphKey(activeDays));
-      if (cached) renderGraph(activeName, cached);
-      void loadGraph(activeName, activeDays, false);
-    } else {
-      void loadTab(tab, false);
-    }
-    if (tab === "activity") startActivityRefresh();
+    void loadTab(tab);
   }
 
   function loadTab(tab, refresh = false) {
     const name = activeName;
-    if (!name || tab === "graph") return Promise.resolve(null);
+    if (!name) return Promise.resolve(null);
     const current = entry(name);
     const cached = current.values.get(tab);
     if (cached !== undefined) renderTab(tab, name, cached);
@@ -703,283 +552,6 @@ export function createMemoryPopover(ctx) {
       card(t("chat.memory.routine.cron"), data.cron, t("chat.cron_not_configured")) + "</div>";
   }
 
-  function loadGraph(name, days, refresh = false) {
-    if (!name) return Promise.resolve(null);
-    const key = graphKey(days);
-    const cached = entry(name).values.get(key);
-    if (cached) renderGraph(name, cached);
-    else if (currentFor(name, "graph")) setLoading("graph");
-    const query = days ? "?days=" + encodeURIComponent(days) + "&limit=40" : "?limit=40";
-    return loadValue(name, key, () => api(apiPath(name, "memory/connections") + query), refresh)
-      .then((data) => {
-        if (currentFor(name, "graph") && activeDays === days) {
-          void renderGraph(name, data);
-          renderHeader(name);
-        }
-        return data;
-      }).catch((error) => {
-        if (currentFor(name, "graph")) setPaneError("graph", error?.message || t("chat.memory.graph.load_failed"));
-        return null;
-      });
-  }
-
-  async function renderGraph(name, data) {
-    activeGraph = data;
-    const svgEl = q(".aw-memory-svg");
-    const fallback = q(".aw-memory-graph-fallback");
-    if (!svgEl || !fallback || activeName !== name) return;
-    if (simulation) {
-      simulation.stop();
-      simulation = null;
-    }
-    const nodes = (data.nodes || []).filter((node) => node?.id && node.id !== name).map((node) => ({
-      ...node,
-      label: node.label || node.id,
-      kind: node.kind || "topic",
-      count: Number(node.count) || 0,
-    }));
-    if (!nodes.length) {
-      svgEl.hidden = true;
-      fallback.hidden = false;
-      fallback.innerHTML = '<div class="aw-memory-placeholder">' + html(t("chat.memory.graph.empty")) + "</div>";
-      return;
-    }
-    svgEl.hidden = false;
-    try {
-      const d3 = await _getD3(doc, win);
-      if (!open || activeName !== name || activeTab !== "graph") return;
-      fallback.hidden = true;
-      drawGraph(d3, name, data, nodes, svgEl);
-    } catch {
-      if (!open || activeName !== name || activeTab !== "graph") return;
-      svgEl.hidden = true;
-      fallback.hidden = false;
-      fallback.innerHTML = '<div class="aw-memory-fallback-list">' + nodes.map((node) =>
-        '<button type="button" data-memory-entity="' + html(node.id) + '" data-memory-node-kind="' + _kindGroup(node.kind) + '"><i style="--aw-memory-node:var(' + kindColorVar(node.kind) + ')"></i><span>' + html(node.label) + '</span><small>' + html(_formatCount(node.count)) + "</small></button>",
-      ).join("") + "</div>";
-    }
-  }
-
-  function nodeFace(node, name) {
-    if (node.id === "__aw_center__" || node.id === name) return _faceUrl(name);
-    if (node.kind === "anima") return _faceUrl(node.id);
-    if (node.kind !== "user") return "";
-    const label = doc.getElementById("currentUserLabel");
-    const namedUser = state.users?.find((item) => (item.name || item.username) === node.id);
-    if (label && label.textContent.trim() === node.id) {
-      const image = label.querySelector("img") || label.parentElement?.querySelector("img");
-      if (image?.src) return image.src;
-    }
-    return namedUser?.avatar_url || namedUser?.avatar || "";
-  }
-
-  // Zoom out (never in) so every bubble and its label stays inside the stage, below the toolbar.
-  function fitGraph(svg, nodes, maxCount, fallbackWidth, fallbackHeight) {
-    // The stage narrows when the detail drawer opens, so measure it every time.
-    const size = svg.node()?.getBoundingClientRect?.();
-    const width = size?.width > 0 ? size.width : fallbackWidth;
-    const height = size?.height > 0 ? size.height : fallbackHeight;
-    graphFit = () => fitGraph(svg, nodes, maxCount, fallbackWidth, fallbackHeight);
-    const box = graphBounds(nodes, maxCount);
-    const top = 48;
-    // Keep the anima (fixed at 0,0) in the middle of the stage.
-    const halfW = Math.max(-box.left, box.right);
-    const halfH = Math.max(-box.top, box.bottom);
-    const scale = Math.max(1, (2 * halfW) / width, (2 * halfH) / (height - top));
-    const w = width * scale;
-    const h = (height - top) * scale;
-    svg.attr("viewBox", [-w / 2, -h / 2 - top * scale, w, h + top * scale]);
-  }
-
-  function drawGraph(d3, name, data, entityNodes, svgEl) {
-    const stage = q(".aw-memory-stage");
-    const rect = stage?.getBoundingClientRect() || { width: 560, height: 520 };
-    const width = Math.max(300, rect.width || 560);
-    const height = Math.max(280, rect.height || 520);
-    const center = { id: "__aw_center__", label: name, kind: "center", count: 1, fx: 0, fy: 0 };
-    const nodes = [center, ...entityNodes.map((node) => ({ ...node }))];
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    const links = entityNodes.map((node) => ({ source: center.id, target: node.id, weight: node.count, spoke: true }));
-    for (const link of data.links || []) {
-      if (byId.has(link.source) && byId.has(link.target)) {
-        links.push({ source: link.source, target: link.target, weight: Number(link.weight) || 1, spoke: false });
-      }
-    }
-    const maxCount = Math.max(1, ...entityNodes.map((node) => node.count));
-    const svg = d3.select(svgEl);
-    svg.attr("viewBox", [-width / 2, -height / 2 + 16, width, height]);
-    svg.selectAll("*").remove();
-    const group = svg.append("g");
-    const edgeSelection = group.append("g").selectAll("line").data(links).join("line")
-      .attr("class", "aw-memory-edge")
-      .attr("stroke-width", (link) => link.spoke ? 1 : Math.max(1, Math.sqrt(link.weight) / 2));
-    const nodeSelection = group.append("g").selectAll("g").data(nodes).join("g")
-      .attr("class", (node) => node.kind === "center" ? "aw-memory-node is-center" : "aw-memory-node")
-      .on("mouseenter", (event, node) => hoverNode(node, nodes, links, nodeSelection, edgeSelection))
-      .on("mouseleave", () => hoverNode(null, nodes, links, nodeSelection, edgeSelection))
-      .on("click", (event, node) => { if (node.kind !== "center") selectEntity(node.id); });
-    nodeSelection.each(function (node, index) {
-      const selection = d3.select(this);
-      const radius = node.kind === "center" ? 38 : bubbleRadius(node.count, maxCount);
-      const color = "var(" + kindColorVar(node.kind) + ")";
-      const image = nodeFace(node, name);
-      selection.append("circle").attr("class", "aw-memory-node-bubble").attr("r", radius)
-        .attr("fill", node.kind === "center" ? "var(--aw-color-accent)" : color).attr("fill-opacity", image ? 1 : 0.9);
-      if (image) {
-        const clipId = "aw-memory-clip-" + instanceId + "-" + index;
-        selection.append("clipPath").attr("id", clipId).append("circle").attr("r", radius - 1);
-        selection.append("image").attr("href", image).attr("x", -radius + 1).attr("y", -radius + 1)
-          .attr("width", (radius - 1) * 2).attr("height", (radius - 1) * 2)
-          .attr("clip-path", "url(#" + clipId + ")").style("pointer-events", "none");
-      }
-      if (node.kind === "center") {
-        selection.append("text").attr("class", "aw-memory-node-label is-center").attr("dy", radius + 17).text(node.label);
-      } else {
-        const inside = radius >= 28 && !image;
-        selection.append("text").attr("class", "aw-memory-node-label").attr("dy", inside ? -1 : radius + 13)
-          .text(node.label).classed("is-inside", inside);
-        if (inside) selection.append("text").attr("class", "aw-memory-node-count").attr("dy", 13).text(_formatCount(node.count));
-      }
-    });
-    simulation = d3.forceSimulation(nodes)
-      .force("link", d3.forceLink(links).id((node) => node.id)
-        .distance((link) => link.spoke ? 205 - Math.min(105, link.weight / 14) : 72)
-        .strength((link) => link.spoke ? 0.14 : 0.27))
-      .force("charge", d3.forceManyBody().strength(-70))
-      .force("collide", d3.forceCollide((node) => (node.kind === "center" ? 44 : bubbleRadius(node.count, maxCount)) + 13))
-      .force("x", d3.forceX().strength(0.035)).force("y", d3.forceY().strength(0.055))
-      .on("tick", () => {
-        edgeSelection.attr("x1", (link) => link.source.x).attr("y1", (link) => link.source.y)
-          .attr("x2", (link) => link.target.x).attr("y2", (link) => link.target.y);
-        nodeSelection.attr("transform", (node) => "translate(" + node.x + "," + node.y + ")");
-        paintGraphFilters();
-        fitGraph(svg, nodes, maxCount, width, height);
-      });
-    nodeSelection.call(d3.drag()
-      .on("start", (event, node) => {
-        if (!event.active) simulation.alphaTarget(0.2).restart();
-        node.fx = node.x;
-        node.fy = node.y;
-      })
-      .on("drag", (event, node) => { node.fx = event.x; node.fy = event.y; })
-      .on("end", (event, node) => {
-        if (!event.active) simulation.alphaTarget(0);
-        if (node.kind !== "center") {
-          node.fx = null;
-          node.fy = null;
-        }
-      }));
-    paintGraphFilters();
-    if (activeEntity && byId.has(activeEntity)) nodeSelection.classed("is-selected", (node) => node.id === activeEntity);
-  }
-
-  function hoverNode(node, nodes, links, nodeSelection, edgeSelection) {
-    const focus = node || nodes.find((item) => item.id === activeEntity);
-    if (!focus || focus.kind === "center") {
-      nodeSelection.classed("is-dim", false);
-      edgeSelection.classed("is-hot", false);
-      paintGraphFilters();
-      return;
-    }
-    const neighbors = new Set([focus.id]);
-    for (const link of links) {
-      const source = typeof link.source === "object" ? link.source.id : link.source;
-      const target = typeof link.target === "object" ? link.target.id : link.target;
-      if (source === focus.id) neighbors.add(target);
-      if (target === focus.id) neighbors.add(source);
-    }
-    nodeSelection.classed("is-dim", (item) => !neighbors.has(item.id));
-    edgeSelection.classed("is-hot", (link) => !link.spoke && (link.source.id === focus.id || link.target.id === focus.id));
-  }
-
-  function paintGraphFilters() {
-    const query = q(".aw-memory-search")?.value?.trim().toLocaleLowerCase() || "";
-    const d3 = win?.d3;
-    const svg = q(".aw-memory-svg");
-    if (d3 && svg) {
-      d3.select(svg).selectAll(".aw-memory-node").each(function (node) {
-        const hiddenKind = node.kind !== "center" && offKinds.has(_kindGroup(node.kind));
-        const dimSearch = query && node.kind !== "center" && !String(node.label || node.id).toLocaleLowerCase().includes(query);
-        d3.select(this).style("display", hiddenKind ? "none" : null).style("opacity", dimSearch ? 0.18 : null);
-      });
-      d3.select(svg).selectAll(".aw-memory-edge").style("display", (link) => {
-        const sourceKind = typeof link.source === "object" ? link.source.kind : "topic";
-        const targetKind = typeof link.target === "object" ? link.target.kind : "topic";
-        const sourceHidden = sourceKind !== "center" && offKinds.has(_kindGroup(sourceKind));
-        const targetHidden = targetKind !== "center" && offKinds.has(_kindGroup(targetKind));
-        return sourceHidden || targetHidden ? "none" : null;
-      });
-    }
-    qa(".aw-memory-fallback-list button").forEach((button) => {
-      const kind = button.dataset.memoryNodeKind || "topic";
-      const matches = button.textContent.toLocaleLowerCase().includes(query);
-      button.hidden = offKinds.has(kind) || !matches;
-    });
-  }
-
-  function selectEntity(id) {
-    if (!activeName || !id) return;
-    const node = activeGraph?.nodes?.find((item) => item.id === id) || { id, label: id, kind: "topic", count: 0 };
-    activeEntity = id;
-    const drawer = q(".aw-memory-detail-entity");
-    if (!drawer) return;
-    drawer.hidden = false;
-    q(".aw-memory-graph-layout")?.classList.add("has-detail");
-    win.requestAnimationFrame?.(() => graphFit?.());
-    drawer.innerHTML = '<div class="aw-memory-detail-loading">' + html(t("chat.memory.loading")) + "</div>";
-    if (simulation && q(".aw-memory-svg") && win?.d3) {
-      win.d3.select(q(".aw-memory-svg")).selectAll(".aw-memory-node").classed("is-selected", (item) => item.id === id);
-    }
-    const current = entry(activeName);
-    const key = "entity:" + id;
-    const cached = current.values.get(key);
-    if (cached) renderEntityDetail(node, cached);
-    const name = activeName;
-    void loadValue(name, key, () =>
-      api(apiPath(name, "memory/connections/entity?name=" + encodeURIComponent(id))),
-    false).then((detail) => {
-      if (open && activeName === name && activeEntity === id) renderEntityDetail(node, detail);
-    }).catch((error) => {
-      if (activeEntity === id) drawer.innerHTML = '<div class="aw-memory-placeholder">' + html(error?.message || t("chat.memory.load_failed")) + "</div>";
-    });
-  }
-
-  function renderEntityDetail(node, detail) {
-    const drawer = q(".aw-memory-detail-entity");
-    if (!drawer) return;
-    const kind = detail.kind || node.kind || "topic";
-    const facts = [...(detail.facts || [])].sort((a, b) => String(b.recorded_at || "").localeCompare(String(a.recorded_at || "")));
-    const related = detail.related || [];
-    const files = detail.files || [];
-    const fileType = (file) => file.memory_type === "procedure" || file.memory_type === "procedures" ? "procedures" : "knowledge";
-    const kindLabel = t("chat.memory.kind." + _kindGroup(kind));
-    const image = nodeFace({ ...node, kind }, activeName);
-    const dot = image ? '<img src="' + html(image) + '" alt="">' : '<span>' + html(String(detail.entity || node.label || node.id).slice(0, 1)) + "</span>";
-    drawer.innerHTML = [
-      '<div class="aw-memory-detail-head"><span class="aw-memory-detail-dot" style="--aw-memory-node:var(' + kindColorVar(kind) + ')">' + dot + '</span><div><strong>' + html(detail.entity || node.label || node.id) + '</strong><small>' + html(kindLabel) + " · " + html(t("chat.memory.detail.fact_count", { count: _formatCount(detail.count ?? node.count) })) + (detail.last_seen ? " · " + html(t("chat.memory.detail.last_seen", { date: _date(detail.last_seen) })) : "") + "</small></div></div>",
-      '<section class="aw-memory-detail-section"><h3>' + html(t("chat.memory.detail.facts")) + '</h3><div class="aw-memory-facts">' +
-      (facts.length ? facts.map((fact) => '<article class="aw-memory-fact"><time>' + html(_date(fact.recorded_at)) + '</time><p>' + html(fact.text) + "</p></article>").join("") : '<p class="aw-memory-muted">' + html(t("chat.memory.detail.no_facts")) + "</p>") +
-      "</div></section>",
-      '<section class="aw-memory-detail-section"><h3>' + html(t("chat.memory.detail.related")) + '</h3><div class="aw-memory-related">' +
-      (related.length ? related.map((item) => '<button type="button" class="aw-memory-chip" data-memory-related="' + html(item.id) + '" data-memory-related-kind="' + _kindGroup(item.kind) + '"><i></i>' + html(item.id) + "</button>").join("") : '<span class="aw-memory-muted">' + html(t("chat.memory.detail.no_related")) + "</span>") +
-      "</div></section>",
-      '<section class="aw-memory-detail-section"><h3>' + html(t("chat.memory.detail.files")) + '</h3><div class="aw-memory-related">' +
-      (files.length ? files.map((file) => '<button type="button" class="aw-memory-file-link" data-memory-file="' + html(file.file) + '" data-memory-type="' + fileType(file) + '" data-memory-title="' + html(file.title || file.file) + '"><small>' + html(t("chat.memory.files." + fileType(file))) + "</small>" + html(file.title || file.file) + "</button>").join("") : '<span class="aw-memory-muted">' + html(t("chat.memory.detail.no_files")) + "</span>") +
-      "</div></section>",
-      '<button type="button" class="aw-memory-ask" data-memory-action="ask">' + html(t("chat.memory.detail.ask", { anima: activeName, name: detail.entity || node.label || node.id })) + "</button>",
-    ].join("");
-  }
-
-  function askAboutActiveEntity() {
-    if (!activeEntity) return;
-    const input = ctx.$?.("chatPageInput") || ctx.$root?.("chatPageInput");
-    if (!input) return;
-    const label = activeGraph?.nodes?.find((item) => item.id === activeEntity)?.label || activeEntity;
-    input.value = t("chat.memory.ask_text", { name: label });
-    input.focus();
-    close();
-  }
-
   function startActivityRefresh() {
     stopActivityRefresh();
     activityTimer = win.setInterval?.(() => {
@@ -1060,11 +632,6 @@ export function createMemoryPopover(ctx) {
     ensureShell();
     activeName = name;
     activeAnchor = anchorEl || activeAnchor;
-    activeTab = "graph";
-    activeDays = "";
-    activeEntity = null;
-    activeGraph = null;
-    offKinds = new Set();
     open = true;
     if (fileObserver) {
       fileObserver.disconnect();
@@ -1076,21 +643,12 @@ export function createMemoryPopover(ctx) {
     q(".aw-memory-file-list").hidden = false;
     q(".aw-memory-episode-detail").hidden = true;
     q(".aw-memory-days").hidden = false;
-    q(".aw-memory-detail-entity").hidden = true;
-    q(".aw-memory-graph-layout").classList.remove("has-detail");
-    win.requestAnimationFrame?.(() => graphFit?.());
-    q(".aw-memory-period").value = "";
-    q(".aw-memory-search").value = "";
-    qa("[data-memory-kind]").forEach((button) => {
-      button.classList.remove("is-off");
-      button.setAttribute("aria-pressed", "true");
-    });
     position(activeAnchor);
-    switchTabWithoutLoad("graph");
+    switchTabWithoutLoad("state");
     renderHeader(name);
-    refreshHeader(name);
-    const cached = entry(name).values.has(graphKey(""));
-    void loadGraph(name, "", cached);
+    void loadTab("state", true).then(() => renderHeader(name));
+    void loadValue(name, "stats", () => api(apiPath(name, "memory/stats")), true)
+      .then(() => renderHeader(name)).catch(() => {});
     q(".aw-memory-close")?.focus?.();
   }
 
@@ -1098,10 +656,6 @@ export function createMemoryPopover(ctx) {
     if (!open) return;
     open = false;
     stopActivityRefresh();
-    if (simulation) {
-      simulation.stop();
-      simulation = null;
-    }
     if (fileObserver) {
       fileObserver.disconnect();
       fileObserver = null;

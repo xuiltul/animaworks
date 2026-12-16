@@ -15,7 +15,6 @@ TRIGGER_CASES = (
     ("task:task-42", "scoped", "normal"),
     ("background:manual", "background", "background"),
     ("submit_tasks:manual", "background", "background"),
-    ("consolidation:daily", "consolidation", "consolidation"),
 )
 MCP_MODES = ("S", "C", "D", "G", "X", "Y")
 BUILDER_MODES = ("A", "B")  # B is the legacy alias normalized to the A tool-use path.
@@ -60,13 +59,6 @@ MCP_FULL_WITH_SUBMIT = frozenset(
         "write_memory_file",
     }
 )
-# grant_workspace_access now follows Mode A's stricter consolidation surface.
-MCP_CONSOLIDATION = MCP_FULL_WITH_SUBMIT - {
-    "grant_workspace_access",
-    "send_message",
-    "submit_tasks",
-}
-
 # Scoped triggers now hide curator tools in Mode A as MCP did before unification.
 _BUILDER_SKILL_MANAGEMENT = frozenset(
     {
@@ -102,9 +94,6 @@ _BUILDER_BASE = frozenset(
     }
 )
 BUILDER_FULL = _BUILDER_BASE | _BUILDER_SKILL_MANAGEMENT
-# During consolidation Mode A already withheld workspace, messaging, and
-# delegation tools; the shared resolver applies the same restrictions to MCP.
-BUILDER_CONSOLIDATION = BUILDER_FULL - {"grant_workspace_access", "send_message"}
 
 
 def _expected_mcp(
@@ -114,9 +103,7 @@ def _expected_mcp(
     has_newstaff: bool,
     include_notification_tools: bool,
 ) -> frozenset[str]:
-    if kind == "consolidation":
-        names = set(MCP_CONSOLIDATION)
-    elif kind == "heartbeat":
+    if kind == "heartbeat":
         names = set(MCP_SCOPED) | {"submit_tasks", "heartbeat_done"}
     else:
         names = set(MCP_SCOPED)
@@ -124,7 +111,7 @@ def _expected_mcp(
             names.add("attach_file")
         if kind in ("background", "cron", "inbox"):
             names.add("submit_tasks")
-    if has_subordinates and kind != "consolidation":
+    if has_subordinates:
         names.update({"delegate_task", "review_initiative"})
     if has_newstaff:
         names.add("create_anima")
@@ -140,9 +127,7 @@ def _expected_builder(
     include_notification_tools: bool,
     trigger: str = "",
 ) -> frozenset[str]:
-    if kind == "consolidation":
-        names = set(BUILDER_CONSOLIDATION)
-    elif kind == "heartbeat":
+    if kind == "heartbeat":
         names = set(_BUILDER_BASE)
         names.update({"submit_tasks", "heartbeat_done"})
     else:
@@ -155,7 +140,7 @@ def _expected_builder(
             names.add("submit_tasks")
     if include_notification_tools:
         names.add("call_human")
-    if has_subordinates and kind != "consolidation":
+    if has_subordinates:
         names.update({"delegate_task", "ping_subordinate", "review_initiative"})
     return frozenset(names)
 
@@ -185,7 +170,6 @@ async def test_resolver_and_mcp_tool_surface_table(
     tools, _exposed = mcp._build_mcp_tools()
     monkeypatch.setattr(mcp, "MCP_TOOLS", tools)
     monkeypatch.setattr(mcp, "_trigger_scoped_tools_enabled", lambda: True)
-    monkeypatch.setattr(mcp, "_is_consolidation_mode", lambda: mcp_kind == "consolidation")
 
     for has_subordinates in (False, True):
         for has_newstaff in (False, True):
@@ -201,7 +185,6 @@ async def test_resolver_and_mcp_tool_surface_table(
                     has_subordinates=has_subordinates,
                     has_newstaff_skill=has_newstaff,
                     include_notification_tools=include_notification_tools,
-                    consolidation_mode=mcp_kind == "consolidation",
                 )
                 expected = _expected_mcp(
                     mcp_kind,
@@ -283,19 +266,6 @@ def test_attach_file_is_visible_for_message_replies() -> None:
     assert "attach_file" in resolve_tool_surface(context, "message:user", "S")
     assert "attach_file" in resolve_tool_surface(context, "message:user", "A")
     assert "attach_file" in {tool["name"] for tool in build_unified_tool_list(trigger="message:user")}
-
-
-def test_consolidation_disagreement_is_resolved_by_the_stricter_surface() -> None:
-    from core.tooling.policy.surface import ToolSurfaceContext, resolve_tool_surface
-
-    # Mode A already omitted workspace tools in consolidation, so MCP now hides grant_workspace_access too.
-    context = ToolSurfaceContext(has_subordinates=True, include_notification_tools=True)
-    mcp_names = set(resolve_tool_surface(context, "consolidation:daily", "S"))
-    builder_names = set(resolve_tool_surface(context, "consolidation:daily", "A"))
-    assert "grant_workspace_access" not in mcp_names
-    assert "grant_workspace_access" not in builder_names
-    assert "delegate_task" not in mcp_names
-    assert "delegate_task" not in builder_names
 
 
 def test_mode_specific_schema_names_remain_distinct() -> None:

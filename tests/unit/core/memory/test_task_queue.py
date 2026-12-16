@@ -13,10 +13,9 @@ from unittest.mock import patch
 import pytest
 
 from core.schemas import TaskEntry
-from core.tasks.board.tasks import TaskStore, task_database_path
+from core.tasks.board.tasks import _TERMINAL_STATUSES, TaskStore, task_database_path
 from core.tasks.queue import (
     _ACTIVE_STATUSES,
-    _TERMINAL_STATUSES,
     TaskPersistenceError,
     TaskQueueManager,
     _elapsed_seconds,

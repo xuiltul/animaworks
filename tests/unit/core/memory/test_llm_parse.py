@@ -41,11 +41,6 @@ class TestStripCodeFence:
     def test_no_fence_returns_unchanged(self) -> None:
         assert strip_code_fence("plain text") == "plain text"
 
-    def test_consolidation_sanitizer_json_fence(self) -> None:
-        from core.memory.maintenance.consolidation import ConsolidationEngine
-
-        assert ConsolidationEngine._sanitize_llm_output('```json\n{"a": 1}\n```') == '{"a": 1}'
-
 
 # ── Robust JSON loading (json_repair) ────────────────────────────────
 

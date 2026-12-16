@@ -265,27 +265,38 @@ def test_tunnel_is_reused_within_idle_window(
     assert len(spawned) == 1
 
 
+@pytest.fixture
+def local_port() -> int:
+    for _ in range(50):
+        port = ssm_tunnel._free_port()
+        if port < 65535 and ssm_tunnel._port_bindable(port + 1):
+            return port
+    pytest.fail("Could not find two adjacent free ports")
+
+
 def test_configured_local_port_is_used(
+    local_port: int,
     data_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _setup(data_dir, monkeypatch)
-    config = _tunnel_config(local_port=33061)
+    config = _tunnel_config(local_port=local_port)
 
-    assert ssm_tunnel.ensure_tunnel("main", config, "rds.example", 3306) == 33061
+    assert ssm_tunnel.ensure_tunnel("main", config, "rds.example", 3306) == local_port
 
 
 def test_concurrent_processes_reserve_distinct_ports(
+    local_port: int,
     data_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _setup(data_dir, monkeypatch)
-    config = _tunnel_config(local_port=33061, local_port_count=2)
+    config = _tunnel_config(local_port=local_port, local_port_count=2)
 
     first, first_fd = ssm_tunnel._reserve_port(config)
     second, second_fd = ssm_tunnel._reserve_port(config)
     try:
-        assert {first, second} == {33061, 33062}
+        assert {first, second} == {local_port, local_port + 1}
         with pytest.raises(ssm_tunnel.TunnelError):
             ssm_tunnel._reserve_port(config)
     finally:
@@ -294,23 +305,24 @@ def test_concurrent_processes_reserve_distinct_ports(
 
     port, fd = ssm_tunnel._reserve_port(config)
     ssm_tunnel._release_port(fd)
-    assert port == 33061
+    assert port == local_port
 
 
 def test_stopped_tunnel_releases_its_port(
+    local_port: int,
     data_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _setup(data_dir, monkeypatch)
-    config = _tunnel_config(local_port=33061)
+    config = _tunnel_config(local_port=local_port)
 
-    assert ssm_tunnel.ensure_tunnel("main", config, "rds.example", 3306) == 33061
+    assert ssm_tunnel.ensure_tunnel("main", config, "rds.example", 3306) == local_port
     with pytest.raises(ssm_tunnel.TunnelError):
         ssm_tunnel._reserve_port(config)
     ssm_tunnel.stop_tunnel("main")
     port, fd = ssm_tunnel._reserve_port(config)
     ssm_tunnel._release_port(fd)
-    assert port == 33061
+    assert port == local_port
 
 
 def test_dead_process_is_reestablished(

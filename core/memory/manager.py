@@ -44,7 +44,6 @@ class MemoryManager:
         self.episodes_dir = anima_dir / "episodes"
         self.knowledge_dir = anima_dir / "knowledge"
         self.procedures_dir = anima_dir / "procedures"
-        self.facts_dir = anima_dir / "facts"
         self.skills_dir = anima_dir / "skills"
         self.state_dir = anima_dir / "state"
         if not self.read_only:
@@ -52,7 +51,6 @@ class MemoryManager:
                 self.episodes_dir,
                 self.knowledge_dir,
                 self.procedures_dir,
-                self.facts_dir,
                 self.skills_dir,
                 self.state_dir,
             ):
@@ -140,8 +138,6 @@ class MemoryManager:
             self.knowledge_dir = ad / "knowledge"
         if not hasattr(self, "procedures_dir"):
             self.procedures_dir = ad / "procedures"
-        if not hasattr(self, "facts_dir"):
-            self.facts_dir = ad / "facts"
         if not hasattr(self, "skills_dir"):
             self.skills_dir = ad / "skills"
         self.__cron = CronLogger(ad)

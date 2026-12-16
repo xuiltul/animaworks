@@ -4,24 +4,23 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Append-only JSONL store for legacy atomic facts."""
+"""Preserve legacy JSONL records, including expired entries, during offline Anima merges."""
 
 import contextlib
 import hashlib
 import json
 import logging
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from core.memory.io import atomic_write_text
 from core.platform.locks import locked_path
-from core.time_utils import ensure_aware, now_iso, now_local, today_local
+from core.time_utils import now_iso, today_local
 
-logger = logging.getLogger("animaworks.memory.facts")
+logger = logging.getLogger("animaworks.anima_merge.legacy_facts")
 
 
 def _normalize(value: object) -> str:
@@ -124,9 +123,6 @@ class FactRecord:
                 pass
         return today_local().isoformat()
 
-    def is_active(self, as_of_time: str | datetime | None = None) -> bool:
-        return is_valid_until_active(self.valid_until, as_of_time=as_of_time)
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "fact_id": self.fact_id,
@@ -183,44 +179,6 @@ def fact_file_for_record(anima_dir: Path, record: FactRecord) -> Path:
     return facts_dir(anima_dir) / f"{record.storage_date}.jsonl"
 
 
-@dataclass(frozen=True)
-class FactRecordUpdate:
-    """A fact row updated in a JSONL facts file."""
-
-    path: Path
-    line_no: int
-    record: FactRecord
-
-
-def _parse_timestamp(value: str | datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    if isinstance(value, datetime):
-        return ensure_aware(value)
-    raw = str(value or "").strip()
-    if not raw:
-        return None
-    try:
-        return ensure_aware(datetime.fromisoformat(raw.replace("Z", "+00:00")))
-    except (TypeError, ValueError):
-        return None
-
-
-def is_valid_until_active(valid_until: str, *, as_of_time: str | datetime | None = None) -> bool:
-    """Return whether a ``valid_until`` value is still active at ``as_of_time``."""
-    if not str(valid_until or "").strip():
-        return True
-    until = _parse_timestamp(valid_until)
-    if until is None:
-        return False
-    as_of = _parse_timestamp(as_of_time) or now_local()
-    return until > as_of
-
-
-def is_fact_active(record: FactRecord, *, as_of_time: str | datetime | None = None) -> bool:
-    return record.is_active(as_of_time=as_of_time)
-
-
 def fact_entity_names(record: FactRecord) -> list[str]:
     """Return stable unique entity names carried by a fact record."""
     return _unique_strings([*record.entities, record.source_entity, record.target_entity])
@@ -235,9 +193,6 @@ def _locked_file(path: Path) -> Iterator[None]:
 
 def read_fact_records(
     path: Path,
-    *,
-    include_expired: bool = False,
-    as_of_time: str | datetime | None = None,
 ) -> list[FactRecord]:
     if not path.is_file():
         return []
@@ -257,151 +212,18 @@ def read_fact_records(
         except (json.JSONDecodeError, TypeError, ValueError):
             logger.warning("Skipping invalid fact line %s:%d", path, line_no)
             continue
-        if include_expired or record.is_active(as_of_time=as_of_time):
-            records.append(record)
+        records.append(record)
     return records
 
 
 def iter_fact_records(
     anima_dir: Path,
-    *,
-    include_expired: bool = False,
-    as_of_time: str | datetime | None = None,
 ) -> Iterator[FactRecord]:
     directory = facts_dir(anima_dir)
     if not directory.is_dir():
         return
     for path in sorted(directory.glob("*.jsonl")):
-        yield from read_fact_records(path, include_expired=include_expired, as_of_time=as_of_time)
-
-
-def iter_active_fact_records(
-    anima_dir: Path,
-    *,
-    as_of_time: str | datetime | None = None,
-) -> Iterator[FactRecord]:
-    """Iterate active facts for retrieval/graph consumers."""
-    yield from iter_fact_records(anima_dir, include_expired=False, as_of_time=as_of_time)
-
-
-def rewrite_fact_records(path: Path, records: list[FactRecord]) -> None:
-    with _locked_file(path):
-        unique = _dedup_records(records)
-        _write_fact_records_unlocked(path, unique)
-
-
-def find_fact_record(anima_dir: Path, fact_id: str) -> FactRecordUpdate | None:
-    """Find a fact by id, including expired rows."""
-    wanted = str(fact_id or "").strip()
-    if not wanted:
-        return None
-    directory = facts_dir(anima_dir)
-    if not directory.is_dir():
-        return None
-    for path in sorted(directory.glob("*.jsonl")):
-        records = read_fact_records(path, include_expired=True)
-        for idx, record in enumerate(records, 1):
-            if record.fact_id == wanted:
-                return FactRecordUpdate(path=path, line_no=idx, record=record)
-    return None
-
-
-def update_fact_record_by_id(
-    anima_dir: Path,
-    fact_id: str,
-    updater: Callable[[FactRecord], FactRecord | None],
-    *,
-    path: Path | None = None,
-) -> FactRecordUpdate | None:
-    _stored, updates = update_fact_records_and_append(
-        anima_dir,
-        {fact_id: updater},
-        [],
-        update_paths=[path] if path is not None else None,
-    )
-    return updates[0] if updates else None
-
-
-def update_fact_records_and_append(
-    anima_dir: Path,
-    updaters: dict[str, Callable[[FactRecord], FactRecord | None]],
-    records_to_append: list[FactRecord],
-    *,
-    update_paths: list[Path] | None = None,
-) -> tuple[list[FactRecord], list[FactRecordUpdate]]:
-    """Apply fact_id updates and append new records under the same file locks."""
-    pending = {
-        str(fact_id or "").strip(): updater for fact_id, updater in updaters.items() if str(fact_id or "").strip()
-    }
-    append_by_path: dict[Path, list[FactRecord]] = {}
-    for record in records_to_append:
-        if record.text:
-            append_by_path.setdefault(fact_file_for_record(anima_dir, record), []).append(record)
-
-    directory = facts_dir(anima_dir)
-    candidate_paths = set(append_by_path)
-    if update_paths is not None:
-        candidate_paths.update(Path(path) for path in update_paths)
-    elif pending and directory.is_dir():
-        candidate_paths.update(directory.glob("*.jsonl"))
-    if not candidate_paths:
-        return [], []
-
-    stored: list[FactRecord] = []
-    updated: list[FactRecordUpdate] = []
-    original_by_path: dict[Path, list[FactRecord]] = {}
-    existed_by_path: dict[Path, bool] = {}
-    changed_by_path: dict[Path, list[FactRecord]] = {}
-
-    with contextlib.ExitStack() as stack:
-        for path in sorted(candidate_paths):
-            stack.enter_context(_locked_file(path))
-
-        for path in sorted(candidate_paths):
-            existed_by_path[path] = path.exists()
-            records = read_fact_records(path, include_expired=True)
-            original_by_path[path] = list(records)
-            changed = False
-            for idx, record in enumerate(records):
-                updater = pending.get(record.fact_id)
-                if updater is None:
-                    continue
-                replacement = updater(record)
-                pending.pop(record.fact_id, None)
-                if replacement is None:
-                    continue
-                records[idx] = replacement
-                updated.append(FactRecordUpdate(path=path, line_no=idx + 1, record=replacement))
-                changed = True
-
-            additions = _appendable_records(records, append_by_path.get(path, []))
-            if additions:
-                records.extend(additions)
-                stored.extend(additions)
-                changed = True
-            if changed:
-                changed_by_path[path] = records
-
-        if pending:
-            missing = ", ".join(sorted(pending))
-            raise KeyError(f"missing fact ids: {missing}")
-
-        try:
-            for path, records in changed_by_path.items():
-                _write_fact_records_unlocked(path, _dedup_records(records))
-        except Exception:
-            for path, records in original_by_path.items():
-                if path in changed_by_path:
-                    try:
-                        if existed_by_path.get(path, False):
-                            _write_fact_records_unlocked(path, records)
-                        elif path.exists():
-                            path.unlink()
-                    except Exception:
-                        logger.warning("Failed to roll back facts file %s", path, exc_info=True)
-            raise
-
-    return stored, updated
+        yield from read_fact_records(path)
 
 
 def append_fact_records(anima_dir: Path, records: list[FactRecord]) -> list[FactRecord]:
@@ -414,7 +236,7 @@ def append_fact_records(anima_dir: Path, records: list[FactRecord]) -> list[Fact
     stored: list[FactRecord] = []
     for path, new_records in by_path.items():
         with _locked_file(path):
-            existing = read_fact_records(path, include_expired=True)
+            existing = read_fact_records(path)
             additions = _appendable_records(existing, new_records)
             if not additions:
                 continue
@@ -438,23 +260,3 @@ def _appendable_records(existing: list[FactRecord], new_records: list[FactRecord
         seen_keys.add(record.dedup_key)
         additions.append(record)
     return additions
-
-
-def _dedup_records(records: list[FactRecord]) -> list[FactRecord]:
-    seen_ids: set[str] = set()
-    seen_keys: set[tuple[str, str, str, str, str]] = set()
-    out: list[FactRecord] = []
-    for record in records:
-        if not record.text:
-            continue
-        if record.fact_id in seen_ids or record.dedup_key in seen_keys:
-            continue
-        seen_ids.add(record.fact_id)
-        seen_keys.add(record.dedup_key)
-        out.append(record)
-    return out
-
-
-def _write_fact_records_unlocked(path: Path, records: list[FactRecord]) -> None:
-    content = "\n".join(record.to_json_line() for record in records if record.text)
-    atomic_write_text(path, content + ("\n" if content else ""))

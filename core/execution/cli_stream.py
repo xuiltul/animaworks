@@ -15,8 +15,10 @@ blocking ``execute()`` implementation, which collects the public normalized
 import asyncio
 import json
 import logging
+import os
 from abc import abstractmethod
-from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from pathlib import Path
 from typing import Any, ClassVar
 
 from core.execution.base import BaseExecutor, ExecutionResult, TokenUsage, ToolCallRecord
@@ -25,7 +27,7 @@ from core.execution.events import StreamEvent, as_stream_event, done_event, stre
 from core.execution.process_runner import ProcessRunner
 from core.execution.watchdog import DEFAULT_EVENT_IDLE_TIMEOUT_SECONDS, wait_for_engine_event
 from core.prompt.context import ContextTracker
-from core.schemas import ImageData
+from core.schemas import ImageData, ModelConfig
 
 logger = logging.getLogger("animaworks.execution.cli_stream")
 
@@ -41,6 +43,36 @@ class CLIStreamExecutor(BaseExecutor):
     engine_mode: ClassVar[str] = ""
     errors_always_terminal: ClassVar[bool] = True
     event_idle_timeout_seconds: ClassVar[float] = DEFAULT_EVENT_IDLE_TIMEOUT_SECONDS
+
+    workspace_name: ClassVar[str] = ""
+
+    @property
+    def supports_streaming(self) -> bool:  # noqa: D102
+        return True
+
+    def __init__(
+        self,
+        model_config: ModelConfig,
+        anima_dir: Path,
+        tool_registry: list[str] | None = None,
+        personal_tools: dict[str, str] | None = None,
+        interrupt_event: asyncio.Event | None = None,
+    ) -> None:
+        super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
+        # CLI tools are supplied through MCP. Accept the factory's uniform arguments
+        # without retaining a second tool registry on each executor.
+        if self.workspace_name:
+            self._workspace = anima_dir / self.workspace_name
+
+    def _cli_env(self) -> dict[str, str]:
+        """Provide per-Anima workspace paths and GitHub identity before provider overrides."""
+        from core.execution.github_identity import resolve_github_token_env
+        from core.execution.workspace_env import update_workspace_env
+
+        env = os.environ.copy()
+        update_workspace_env(env, self._anima_dir)
+        env.update(resolve_github_token_env(self._anima_dir))
+        return env
 
     @abstractmethod
     async def _stream_events(
@@ -327,7 +359,13 @@ class CLIStreamExecutor(BaseExecutor):
 
 
 class QueuedCLIExecutor(CLIStreamExecutor):
-    """Stream callbacks from one CLI turn, including cancellation and terminal events."""
+    """Bridge a callback-driven CLI turn to the public event stream."""
+
+    @staticmethod
+    def _format_current_time() -> str:
+        from core.time_utils import now_local
+
+        return "[" + now_local().strftime("%Y-%m-%d %H:%M %Z") + "]"
 
     @abstractmethod
     async def _execute_cli_turn(
@@ -337,12 +375,12 @@ class QueuedCLIExecutor(CLIStreamExecutor):
         system_prompt: str,
         tracker: ContextTracker,
         trigger: str,
-        images: list[ImageData] | None = None,
-        prior_messages: list[dict[str, Any]] | None = None,
-        thread_id: str = "default",
-        _event_sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+        images: list[ImageData] | None,
+        prior_messages: list[dict[str, Any]] | None,
+        thread_id: str,
+        _event_sink: Callable[[dict[str, Any]], Awaitable[None]],
     ) -> ExecutionResult:
-        """Run a turn and forward normalized events to the supplied sink."""
+        """Deliver live events to the sink and return the terminal result."""
 
     async def _stream_events(
         self,
@@ -353,8 +391,8 @@ class QueuedCLIExecutor(CLIStreamExecutor):
         prior_messages: list[dict[str, Any]] | None = None,
         trigger: str = "",
         thread_id: str = "default",
-    ) -> AsyncGenerator[dict[str, Any], None]:
-        """Stream normalized agy events while the child is running."""
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Stream normalized CLI events while the child is running."""
         queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
 
         async def _run_turn() -> ExecutionResult:

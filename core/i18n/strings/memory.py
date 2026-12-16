@@ -204,10 +204,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "## これまでの作業内容",
         "en": "## Work so far",
     },
-    "consolidation.no_errors": {
-        "ja": "（エラーなし / No errors）",
-        "en": "(No errors)",
-    },
     "memory_hygiene.header": {
         "ja": "## 記憶衛生の整理対象",
         "en": "## Memory hygiene items to organize",

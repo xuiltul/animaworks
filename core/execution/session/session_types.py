@@ -28,7 +28,7 @@ def resolve_runtime_session_type(trigger: str) -> str:
         return SESSION_TYPE_CHAT
     if trigger == "inbox" or trigger.startswith("inbox:"):
         return SESSION_TYPE_INBOX
-    if trigger == "heartbeat" or trigger.startswith(("heartbeat:", "consolidation:")):
+    if trigger == "heartbeat" or trigger.startswith("heartbeat:"):
         return SESSION_TYPE_HEARTBEAT
     if trigger.startswith("cron:"):
         return SESSION_TYPE_CRON

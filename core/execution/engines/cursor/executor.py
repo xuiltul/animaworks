@@ -16,7 +16,6 @@ and parses NDJSON output. Integrates with AnimaWorks MCP server for tool access.
 
 import asyncio
 import logging
-import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -24,7 +23,6 @@ from typing import Any
 from core.anima.workspace_files import AGENTS_FILE, IDENTITY_FILE, SOUL_FILE
 from core.execution.base import ExecutionResult, ToolCallRecord, _truncate_for_record, join_answer_parts
 from core.execution.cli_stream import QueuedCLIExecutor
-from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS
 from core.execution.events import text_delta_event, tool_end_event, tool_start_event
 from core.execution.process_runner import ProcessRunner
 from core.execution.session.engine_session import MAX_RESUME_TURNS, aload_turn_limited_session, next_turn_count
@@ -41,7 +39,7 @@ from core.platform.cursor import (
 )
 from core.platform.subprocess_entries import SubprocessEntry, module_args
 from core.prompt.context import ContextTracker
-from core.schemas import ImageData, ModelConfig
+from core.schemas import ImageData
 
 logger = logging.getLogger("animaworks.execution.cursor_agent")
 
@@ -51,13 +49,6 @@ __all__ = ["CursorAgentExecutor", "is_cursor_agent_available", "_MAX_RESUME_TURN
 
 _MAX_RESUME_TURNS = MAX_RESUME_TURNS
 _CURSOR_SESSION_IDS = EngineSessionIds("cursor")
-
-
-def _format_current_time() -> str:
-    """Return a short time-stamp string for resume-turn injection."""
-    from core.time_utils import now_local
-
-    return "[" + now_local().strftime("%Y-%m-%d %H:%M %Z") + "]"
 
 
 # ── Executor ───────────────────────────────────────────────────
@@ -72,23 +63,7 @@ class CursorAgentExecutor(QueuedCLIExecutor):
 
     engine_mode = "D"
     session_engine = "cursor"
-
-    @property
-    def supports_streaming(self) -> bool:  # noqa: D102
-        return True
-
-    def __init__(
-        self,
-        model_config: ModelConfig,
-        anima_dir: Path,
-        tool_registry: list[str] | None = None,
-        personal_tools: dict[str, str] | None = None,
-        interrupt_event: asyncio.Event | None = None,
-    ) -> None:
-        super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
-        self._tool_registry = tool_registry or []
-        self._personal_tools = personal_tools or {}
-        self._workspace = anima_dir / ".cursor-workspace"
+    workspace_name = ".cursor-workspace"
 
     # ── Helpers ─────────────────────────────────────────────────
 
@@ -231,18 +206,7 @@ class CursorAgentExecutor(QueuedCLIExecutor):
         AnimaWorks credentials — only pass it through if it's already
         set in the host environment.
         """
-        env = dict(os.environ)
-        from core.execution.workspace_env import update_workspace_env
-
-        update_workspace_env(env, self._anima_dir)  # Includes ANIMAWORKS_SCRATCH_DIR and shared tool caches.
-        for key in ("PATH", "HOME", "LANG"):
-            if key not in env:
-                val = os.environ.get(key)
-                if val:
-                    env[key] = val
-        from core.execution.github_identity import resolve_github_token_env
-
-        env.update(resolve_github_token_env(self._anima_dir))
+        env = self._cli_env()
         return env
 
     def _extract_tool_record(self, tc: dict[str, Any]) -> ToolCallRecord | None:
@@ -348,7 +312,7 @@ class CursorAgentExecutor(QueuedCLIExecutor):
         resume_chat_id = decision.session_id
 
         # ── Build combined prompt ──────────────────────────
-        time_prefix = _format_current_time()
+        time_prefix = self._format_current_time()
         if resume_chat_id:
             combined_prompt = time_prefix + "\n\n" + prompt
         else:
@@ -452,11 +416,9 @@ class CursorAgentExecutor(QueuedCLIExecutor):
 
         proc: asyncio.subprocess.Process | None = None
         try:
-            process_runner = ProcessRunner(graceful_timeout=GRACEFUL_KILL_WAIT_SECONDS)
-            proc = await process_runner.start(
+            process_runner = ProcessRunner()
+            proc = await process_runner.start_stream(
                 *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
                 env=env,
             )
 
@@ -561,12 +523,10 @@ class CursorAgentExecutor(QueuedCLIExecutor):
                 )
 
             await proc.wait()
-            await process_runner.close()
-            stderr_bytes = await process_runner.stderr()
+            stderr_text = await process_runner.finish_stream()
 
             if proc.returncode != 0:
                 failed = True
-                stderr_text = stderr_bytes.decode("utf-8", errors="replace")
                 logger.warning(
                     "Cursor agent exited with code %d: %s",
                     proc.returncode,

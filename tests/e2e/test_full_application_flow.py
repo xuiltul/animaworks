@@ -22,7 +22,6 @@ import pytest
 
 from core.memory import MemoryManager
 from core.memory.conversation.memory import ConversationMemory
-from core.memory.maintenance.consolidation import ConsolidationEngine
 from core.memory.priming import collect_event_context, format_priming_section
 from core.time_utils import now_jst
 from server.supervisor.manager import ProcessSupervisor
@@ -38,7 +37,6 @@ async def full_anima_environment(tmp_path: Path):
         Dictionary containing:
         - anima_dir: Path to anima directory
         - memory: MemoryManager instance
-        - consolidation: ConsolidationEngine instance
         - anima_name: Name of the anima
     """
     anima_dir = tmp_path / "alice"
@@ -113,12 +111,10 @@ AI Assistant for software development team.
     with patch("core.paths.get_shared_dir", return_value=tmp_path / "shared"):
         # Initialize components
         memory_manager = MemoryManager(anima_dir)
-        consolidation_engine = ConsolidationEngine(anima_dir, "alice")
 
         yield {
             "anima_dir": anima_dir,
             "memory": memory_manager,
-            "consolidation": consolidation_engine,
             "anima_name": "alice",
             "shared_dir": tmp_path / "shared",
         }
@@ -387,17 +383,6 @@ Senior Software Engineer
 
     # Verify original episode content is preserved
     assert "Morning standup" in episode_content or "standup" in episode_content.lower()
-
-
-# NOTE: The following tests were removed because ConsolidationEngine no longer
-# drives consolidation directly (daily_consolidate / weekly_integrate methods
-# were removed). Consolidation is now Anima-driven via run_consolidation()
-# tool-call loops. See lifecycle.py and core/memory/maintenance/consolidation.py.
-#
-# Removed tests:
-#   - test_consolidation_lifecycle
-#   - test_end_to_end_real_scenario
-#   - test_consolidation_with_insufficient_episodes
 
 
 @pytest.mark.asyncio

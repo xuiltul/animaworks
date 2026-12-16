@@ -307,8 +307,6 @@ class TestConcurrentLockAcquisition:
             LifecycleMixin.run_heartbeat,
             getattr(LifecycleMixin, "_run_heartbeat_agent_session", None),
         )
-        assert guarded(LifecycleMixin._run_daily_consolidation)
-        assert guarded(LifecycleMixin._run_weekly_consolidation)
         assert guarded(LifecycleMixin.run_cron_task)
         assert guarded(LifecycleMixin.run_cron_command)
         assert guarded(InboxMixin.process_inbox_message)

@@ -71,7 +71,7 @@ def _resolved_promotion_approval(tmp_path: Path, anima_name: str, skill_name: st
             interactive_mod._router = None
 
 
-def test_find_candidates_uses_policy_thresholds(tmp_path: Path) -> None:
+def test_named_procedure_uses_policy_thresholds(tmp_path: Path) -> None:
     anima_dir = tmp_path / "alice"
     procedure = _write_procedure(anima_dir, "deploy-flow")
 
@@ -80,7 +80,6 @@ def test_find_candidates_uses_policy_thresholds(tmp_path: Path) -> None:
 
     assert candidate is not None
     assert candidate.eligible is True
-    assert converter.find_candidates() == [candidate]
 
 
 def test_candidate_stats_jsonl_override_frontmatter(tmp_path: Path) -> None:

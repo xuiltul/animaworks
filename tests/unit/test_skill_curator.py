@@ -6,15 +6,13 @@ from __future__ import annotations
 
 """Unit tests for Skill Curator lifecycle management."""
 
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
 from core.memory.frontmatter import parse_frontmatter
 from core.skills.curator import SkillCurator
 from core.skills.index import SkillIndex
-from core.skills.models import SkillLifecycleState, SkillMetadata, SkillUsageEventType
-from core.skills.usage import SkillUsageTracker
+from core.skills.models import SkillLifecycleState
 from core.tooling.handler_memory import MemoryToolsMixin
 
 
@@ -54,54 +52,6 @@ def test_replay_state_restores_latest_lifecycle_state(tmp_path: Path) -> None:
     replay = curator.replay_state()
     assert replay.states["old-skill"] == SkillLifecycleState.active
     assert len(replay.events) == 2
-
-
-def test_usage_stats_drive_lifecycle_suggestions_and_protected_skips_archive(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "alice"
-    anima_dir.mkdir()
-    old = SkillMetadata(name="old", last_used_at=datetime.now(UTC) - timedelta(days=181))
-    protected = SkillMetadata(
-        name="protected-old", protected=True, last_used_at=datetime.now(UTC) - timedelta(days=181)
-    )
-    flaky = SkillMetadata(name="flaky")
-    patched = SkillMetadata(name="patched")
-    tracker = SkillUsageTracker(anima_dir)
-    for _ in range(7):
-        tracker.record("flaky", SkillUsageEventType.failure)
-    for _ in range(3):
-        tracker.record("flaky", SkillUsageEventType.success)
-    for _ in range(5):
-        tracker.record("patched", SkillUsageEventType.patch)
-
-    suggestions = SkillCurator(anima_dir).suggest_lifecycle_transitions([old, protected, flaky, patched])
-    by_name = {s.skill_name: s for s in suggestions}
-
-    assert by_name["old"].suggested_state == SkillLifecycleState.archived
-    assert "protected-old" not in by_name
-    assert by_name["flaky"].suggested_state == SkillLifecycleState.review
-    assert by_name["patched"].reason == "patch_count_consolidation"
-
-
-def test_duplicate_detector_uses_routing_and_lexical_signals(tmp_path: Path) -> None:
-    curator = SkillCurator(tmp_path / "alice")
-    left = SkillMetadata(
-        name="gmail-draft",
-        description="Draft concise Gmail replies for partners",
-        trigger_phrases=["gmail draft", "partner reply"],
-        domains=["email"],
-    )
-    right = SkillMetadata(
-        name="gmail-reply-drafts",
-        description="Draft Gmail replies for partner email",
-        trigger_phrases=["gmail draft", "partner reply"],
-        domains=["email"],
-    )
-
-    duplicates = curator.detect_duplicates([left, right])
-
-    assert duplicates
-    assert "routing_metadata_overlap" in duplicates[0].signals
-    assert "description_lexical_overlap" in duplicates[0].signals
 
 
 def test_index_and_read_memory_file_block_curator_archived_skill(tmp_path: Path) -> None:
