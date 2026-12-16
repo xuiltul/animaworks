@@ -583,19 +583,6 @@ def _cleanup_shared_inbox(
     return totals
 
 
-def _cleanup_cron_logs(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Delete filename-dated cron logs, with the historical 14-day cap."""
-    return _delete_old_files(
-        animas_dir,
-        "*/state/cron_logs/*.jsonl",
-        retention_days,
-        age_mode="filename",
-        retention_cap_days=14,
-        error_label="cron log",
-        success_log="Cron log cleanup: deleted %d files",
-    )
-
-
 def _episodeify_abandoned_session(anima_dir: Path, json_path: Path) -> bool:
     """Persist an abandoned short-term session as an episode before deletion.
 
@@ -914,43 +901,6 @@ def _cleanup_facts_locks(animas_dir: Path, stale_hours: int) -> dict[str, Any]:
         "locked_files": locked_files,
         "lock_failures": lock_failures,
     }
-
-
-def _cleanup_curator_reports(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Delete reports whose ``report-YYYY-MM-DD.json`` date has expired."""
-    return _delete_old_files(
-        animas_dir,
-        "*/state/skill_curator/report-*.json",
-        retention_days,
-        age_mode="filename",
-        filename_prefix="report-",
-        error_label="curator report",
-        success_log="Curator report cleanup: deleted %d files",
-    )
-
-
-def _cleanup_task_results(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Delete old task result files from state/task_results/."""
-    return _delete_old_files(
-        animas_dir,
-        "*/state/task_results/*.md",
-        retention_days,
-        error_label="task result",
-        success_log="Task results cleanup: deleted %d files",
-    )
-
-
-def _rotate_archive_superseded(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Expire files by max(mtime, ctime), which approximates archive-entry time."""
-    return _delete_old_files(
-        animas_dir,
-        "*/archive/superseded/*",
-        retention_days,
-        age_mode="archive",
-        files_only=True,
-        error_label="archived file",
-        success_log="Archive/superseded cleanup: deleted %d files",
-    )
 
 
 def _prune_archive_versions(animas_dir: Path, keep_per_file: int) -> dict[str, Any]:

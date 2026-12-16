@@ -32,7 +32,6 @@ from core.execution.session.session_types import (
         ("greet:user", "chat"),
         ("heartbeat", "heartbeat"),
         ("heartbeat:x", "heartbeat"),
-        ("consolidation:nightly", "heartbeat"),
         ("cron:daily", "cron"),
         ("task:work", "task"),
         ("inbox", "inbox"),

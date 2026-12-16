@@ -1309,45 +1309,6 @@ class TaskStore:
                 for row in rows
             }
 
-    def rewrite_references(
-        self,
-        anima: str,
-        transform: Callable[[dict[str, Any]], dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        """Update idle task references atomically without republishing work.
-
-        The transform may change reference fields, but not ownership, ID,
-        status, or immutable user instructions. Changed active attempts abort
-        the entire operation. Readiness and attempt history remain untouched.
-        """
-        changes = []
-        with self.transaction() as db:
-            for task_id, before in self.reference_records(anima).items():
-                after = transform(json.loads(_json(before)))
-                if before == after:
-                    continue
-                for field in ("task_id", "assignee", "status", "original_instruction"):
-                    if after["entry"].get(field) != before["entry"].get(field):
-                        raise ValueError(f"Reference rewrite cannot change {field}")
-                if (after["input"] or {}).get("task_id") != (before["input"] or {}).get("task_id"):
-                    raise ValueError("Reference rewrite cannot change input task ID")
-                if db.execute(
-                    "SELECT current_attempt FROM tasks WHERE anima=? AND task_id=?", (anima, task_id)
-                ).fetchone()[0]:
-                    raise RuntimeError("Cannot rewrite references for an active task attempt")
-                TaskEntry(**after["entry"])
-                db.execute(
-                    "UPDATE tasks SET entry_json=?,input_json=? WHERE anima=? AND task_id=?",
-                    (
-                        _json(after["entry"]),
-                        _json(after["input"]) if after["input"] is not None else None,
-                        anima,
-                        task_id,
-                    ),
-                )
-                changes.append({"task_id": task_id, "before": before, "after": after})
-        return changes
-
     def maintenance_status(self, anima: str) -> dict[str, Any]:
         """Expose counts for an operator without dumping task instructions."""
         if not self.has_database:
