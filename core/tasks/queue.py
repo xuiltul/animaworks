@@ -83,36 +83,6 @@ def _format_elapsed_from_sec(elapsed_sec: float | None) -> str:
     return t("task_queue.elapsed_hours", hours=hours)
 
 
-def _descriptor_ids(anima_dir: Path) -> set[str]:
-    """Compatibility name: IDs with saved execution input, never a file scan."""
-    try:
-        return TaskQueueManager(anima_dir, read_only=True).store.executable_ids(anima_dir.name)
-    except (OSError, sqlite3.OperationalError) as exc:
-        from core.tasks.dispatch import is_task_permission_error, read_executable_ids_via_server
-
-        if not is_task_permission_error(exc):
-            raise
-        return read_executable_ids_via_server(anima_dir.name)
-
-
-_NOT_EXECUTABLE_NOTE = "This is a backlog task without execution input. Submit it once when ready to execute."
-
-
-def mark_executability(items: list[dict[str, Any]], anima_dir: Path, *, descriptor_set: set[str] | None = None) -> None:
-    """Project input availability for own tasks using one DB/snapshot lookup."""
-    if descriptor_set is None:
-        descriptor_set = _descriptor_ids(anima_dir)
-    for item in items:
-        if item.get("status") not in ("pending", "in_progress"):
-            continue
-        tid = item.get("task_id", "")
-        if tid in descriptor_set:
-            item["executable"] = True
-        else:
-            item["executable"] = False
-            item["executable_note"] = _NOT_EXECUTABLE_NOTE
-
-
 @dataclass(frozen=True)
 class TaskListSnapshot:
     """One tool session's unfiltered rows. Targeted reads can also include archived work."""
@@ -121,6 +91,16 @@ class TaskListSnapshot:
     executable: set[str]
     complete: bool
     revision: tuple | None
+
+    def mark_executability(self, items: list[dict[str, Any]]) -> None:
+        """Only owned tasks in this snapshot may have executable input."""
+        for item in items:
+            if item["status"] in {"pending", "in_progress"}:
+                item["executable"] = item["task_id"] in self.executable
+                if not item["executable"]:
+                    item["executable_note"] = (
+                        "This is a backlog task without execution input. Submit it once when ready to execute."
+                    )
 
 
 class TaskQueueManager:

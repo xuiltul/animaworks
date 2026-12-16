@@ -282,11 +282,6 @@ def read_selection_via_server(anima_name: str, ids: list[str] | None) -> tuple[d
     return entries, set(data["input_ids"])
 
 
-def read_executable_ids_via_server(anima_name: str) -> set[str]:
-    """Read execution-input availability without granting shared DB access."""
-    return set(_read_task_snapshot({"anima_name": anima_name})["input_ids"])
-
-
 def validate_task_payloads(
     anima_name: str,
     payloads: list[dict[str, Any]],
