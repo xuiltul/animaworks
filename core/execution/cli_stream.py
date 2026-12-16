@@ -16,12 +16,12 @@ import asyncio
 import json
 import logging
 from abc import abstractmethod
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Mapping
 from typing import Any, ClassVar
 
 from core.execution.base import BaseExecutor, ExecutionResult, TokenUsage, ToolCallRecord
-from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS, engine_error_metadata
-from core.execution.events import StreamEvent, as_stream_event, stream_events
+from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS, engine_error_event, engine_error_metadata
+from core.execution.events import StreamEvent, as_stream_event, done_event, stream_events, text_delta_event
 from core.execution.process_runner import ProcessRunner
 from core.execution.watchdog import DEFAULT_EVENT_IDLE_TIMEOUT_SECONDS, wait_for_engine_event
 from core.prompt.context import ContextTracker
@@ -324,3 +324,80 @@ class CLIStreamExecutor(BaseExecutor):
             error=bool(error_message or final_event.get("error", False)),
             reason=error_reason or str(final_event.get("reason") or ""),
         )
+
+
+class QueuedCLIExecutor(CLIStreamExecutor):
+    """Stream callbacks from one CLI turn, including cancellation and terminal events."""
+
+    @abstractmethod
+    async def _execute_cli_turn(
+        self,
+        *,
+        prompt: str,
+        system_prompt: str,
+        tracker: ContextTracker,
+        trigger: str,
+        images: list[ImageData] | None = None,
+        prior_messages: list[dict[str, Any]] | None = None,
+        thread_id: str = "default",
+        _event_sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> ExecutionResult:
+        """Run a turn and forward normalized events to the supplied sink."""
+
+    async def _stream_events(
+        self,
+        system_prompt: str,
+        prompt: str,
+        tracker: ContextTracker,
+        images: list[ImageData] | None = None,
+        prior_messages: list[dict[str, Any]] | None = None,
+        trigger: str = "",
+        thread_id: str = "default",
+    ) -> AsyncGenerator[dict[str, Any], None]:
+        """Stream normalized agy events while the child is running."""
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+        async def _run_turn() -> ExecutionResult:
+            try:
+                return await self._execute_cli_turn(
+                    prompt=prompt,
+                    system_prompt=system_prompt,
+                    tracker=tracker,
+                    trigger=trigger,
+                    images=images,
+                    prior_messages=prior_messages,
+                    thread_id=thread_id,
+                    _event_sink=queue.put,
+                )
+            finally:
+                queue.put_nowait(None)
+
+        task = asyncio.create_task(_run_turn())
+        streamed_text = False
+        try:
+            while True:
+                event = await queue.get()
+                if event is None:
+                    break
+                streamed_text = streamed_text or event.get("type") == "text_delta"
+                yield event
+            result = await task
+            if result.text and not streamed_text:
+                yield text_delta_event(result.text)
+            if result.error:
+                yield engine_error_event(result.text, {"terminal": True, "reason": result.reason})
+            yield done_event(
+                result.text,
+                **({"error": True, "reason": result.reason} if result.error else {}),
+                result_message=result.result_message,
+                replied_to_from_transcript=result.replied_to_from_transcript,
+                tool_call_records=[record.__dict__ for record in result.tool_call_records],
+                usage=result.usage.to_dict() if result.usage else None,
+                session_rotation_pending=result.session_rotation_pending,
+                truncated=result.truncated,
+                stop_kind="interrupted" if self._check_interrupted() else "normal",
+            )
+        finally:
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
