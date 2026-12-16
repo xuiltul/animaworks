@@ -25,7 +25,7 @@ import re
 import sys
 import time
 import uuid
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,9 +33,9 @@ from typing import Any
 import yaml
 
 from core.execution.base import ExecutionResult, TokenUsage, ToolCallRecord, _truncate_for_record
-from core.execution.cli_stream import CLIStreamExecutor
-from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS, engine_error_event
-from core.execution.events import done_event, text_delta_event, tool_end_event, tool_start_event
+from core.execution.cli_stream import QueuedCLIExecutor
+from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS
+from core.execution.events import text_delta_event, tool_end_event, tool_start_event
 from core.execution.mcp_env import build_mcp_env
 from core.execution.process_runner import ProcessRunner
 from core.execution.session.engine_session import MAX_RESUME_TURNS, aload_turn_limited_session, next_turn_count
@@ -114,7 +114,7 @@ class _TurnOutcome:
 # ── Executor ───────────────────────────────────────────────────
 
 
-class AgyCLIExecutor(CLIStreamExecutor):
+class AgyCLIExecutor(QueuedCLIExecutor):
     """Execute via Google Antigravity CLI (Mode Y).
 
     Each turn writes a fresh custom agent definition (system prompt and MCP
@@ -733,63 +733,3 @@ class AgyCLIExecutor(CLIStreamExecutor):
             if proc is not None:
                 await process_runner.close()
             agent_path.unlink(missing_ok=True)
-
-    # ── Streaming adapter ───────────────────────────────────────
-
-    async def _stream_events(
-        self,
-        system_prompt: str,
-        prompt: str,
-        tracker: ContextTracker,
-        images: list[ImageData] | None = None,
-        prior_messages: list[dict[str, Any]] | None = None,
-        trigger: str = "",
-        thread_id: str = "default",
-    ) -> AsyncGenerator[dict[str, Any], None]:
-        """Stream normalized agy events while the child is running."""
-        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
-
-        async def _run_turn() -> ExecutionResult:
-            try:
-                return await self._execute_cli_turn(
-                    prompt=prompt,
-                    system_prompt=system_prompt,
-                    tracker=tracker,
-                    trigger=trigger,
-                    images=images,
-                    prior_messages=prior_messages,
-                    thread_id=thread_id,
-                    _event_sink=queue.put,
-                )
-            finally:
-                queue.put_nowait(None)
-
-        task = asyncio.create_task(_run_turn())
-        streamed_text = False
-        try:
-            while True:
-                event = await queue.get()
-                if event is None:
-                    break
-                streamed_text = streamed_text or event.get("type") == "text_delta"
-                yield event
-            result = await task
-            if result.text and not streamed_text:
-                yield text_delta_event(result.text)
-            if result.error:
-                yield engine_error_event(result.text, {"terminal": True, "reason": result.reason})
-            yield done_event(
-                result.text,
-                **({"error": True, "reason": result.reason} if result.error else {}),
-                result_message=result.result_message,
-                replied_to_from_transcript=result.replied_to_from_transcript,
-                tool_call_records=[record.__dict__ for record in result.tool_call_records],
-                usage=result.usage.to_dict() if result.usage else None,
-                session_rotation_pending=result.session_rotation_pending,
-                truncated=result.truncated,
-                stop_kind="interrupted" if self._check_interrupted() else "normal",
-            )
-        finally:
-            if not task.done():
-                task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
