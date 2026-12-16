@@ -6170,22 +6170,6 @@
       ],
       "translator_version": "2"
     },
-    "templates/en/prompts/memory/consolidation_instruction.md": {
-      "engine": "codex",
-      "generated": "2026-12-15",
-      "model": "gpt-6",
-      "section_hashes": [
-        "66b9ecc89f70027c32bc8cdf535b9337255f1b3a4ee1795a881307cea60cb491",
-        "914f40a2c41b8992ceb84f965abaf4aa73d24b1289bd3d6c6aed53bc79e74c77"
-      ],
-      "source": "templates/ja/prompts/memory/consolidation_instruction.md",
-      "source_sha256": "3411e583623c41b7d97e6dafcd8d84cfb7a9fcc8bf45c88e0eb968c8159796fa",
-      "statuses": [
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/en/prompts/memory/conversation_compression.md": {
       "engine": "local",
       "generated": "2026-11-29",
@@ -6196,30 +6180,6 @@
       "source": "templates/ja/prompts/memory/conversation_compression.md",
       "source_sha256": "1176124aff681b3fc9ea8134e4a600d7270a024c0e046bfda970be49c83202b6",
       "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
-    "templates/en/prompts/memory/episode_extraction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "d9caff71e54c2df730040465112d984df256d7f846e43a9edffdc8abe778dcba",
-        "ca9ffde58648b7485b9532ff0249d6e60d5958296c04175c667e4184de214d63",
-        "d07393e056b588451cf5341532b20621f9adce64fc168881ba9cef4da5be13c1",
-        "a7642a1e3e30adbc3c542da93cf7d0c878eb6205321bc03b20f584d18cceec6f",
-        "345469880fc2b808e9339f84039f9add668e58240ef5a902e0781f8e2c6ce53c",
-        "a67a0f22f9cff9fb4dca09cd5121ba3bf66c3f8ccfad9802a92c19c8e5866d20"
-      ],
-      "source": "templates/ja/prompts/memory/episode_extraction.md",
-      "source_sha256": "383a8fc738d1ca140ed97eadd8474a3e6e16b3666ee81f4098bdbdbb4ffd616c",
-      "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated"
       ],
       "translator_version": "2"
@@ -6243,22 +6203,6 @@
         "translated",
         "translated",
         "translated",
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
-    "templates/en/prompts/memory/weekly_consolidation_instruction.md": {
-      "engine": "codex",
-      "generated": "2026-12-15",
-      "model": "gpt-6",
-      "section_hashes": [
-        "f35e6d15b425a4241b2e043a9e05525c26f4a49226c682651ad318e25f0f4a01",
-        "099a3fa362652812d01a9ed94aa9230987d44d92f7d652dbbc5e49e6c1ed54c7"
-      ],
-      "source": "templates/ja/prompts/memory/weekly_consolidation_instruction.md",
-      "source_sha256": "f18ad12288513720a9b7f6b7945c41a899b871808c35ef727e43f6caf8d388b1",
-      "statuses": [
         "translated",
         "translated"
       ],
@@ -11830,22 +11774,6 @@
       ],
       "translator_version": "2"
     },
-    "templates/ko/prompts/memory/consolidation_instruction.md": {
-      "engine": "codex",
-      "generated": "2026-12-15",
-      "model": "gpt-6",
-      "section_hashes": [
-        "66b9ecc89f70027c32bc8cdf535b9337255f1b3a4ee1795a881307cea60cb491",
-        "914f40a2c41b8992ceb84f965abaf4aa73d24b1289bd3d6c6aed53bc79e74c77"
-      ],
-      "source": "templates/ja/prompts/memory/consolidation_instruction.md",
-      "source_sha256": "3411e583623c41b7d97e6dafcd8d84cfb7a9fcc8bf45c88e0eb968c8159796fa",
-      "statuses": [
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/ko/prompts/memory/conversation_compression.md": {
       "engine": "local",
       "generated": "2026-11-29",
@@ -11856,30 +11784,6 @@
       "source": "templates/ja/prompts/memory/conversation_compression.md",
       "source_sha256": "1176124aff681b3fc9ea8134e4a600d7270a024c0e046bfda970be49c83202b6",
       "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
-    "templates/ko/prompts/memory/episode_extraction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
-      "section_hashes": [
-        "d9caff71e54c2df730040465112d984df256d7f846e43a9edffdc8abe778dcba",
-        "ca9ffde58648b7485b9532ff0249d6e60d5958296c04175c667e4184de214d63",
-        "d07393e056b588451cf5341532b20621f9adce64fc168881ba9cef4da5be13c1",
-        "a7642a1e3e30adbc3c542da93cf7d0c878eb6205321bc03b20f584d18cceec6f",
-        "345469880fc2b808e9339f84039f9add668e58240ef5a902e0781f8e2c6ce53c",
-        "a67a0f22f9cff9fb4dca09cd5121ba3bf66c3f8ccfad9802a92c19c8e5866d20"
-      ],
-      "source": "templates/ja/prompts/memory/episode_extraction.md",
-      "source_sha256": "383a8fc738d1ca140ed97eadd8474a3e6e16b3666ee81f4098bdbdbb4ffd616c",
-      "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated"
       ],
       "translator_version": "2"
@@ -11903,22 +11807,6 @@
         "translated",
         "translated",
         "translated",
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
-    "templates/ko/prompts/memory/weekly_consolidation_instruction.md": {
-      "engine": "codex",
-      "generated": "2026-12-15",
-      "model": "gpt-6",
-      "section_hashes": [
-        "f35e6d15b425a4241b2e043a9e05525c26f4a49226c682651ad318e25f0f4a01",
-        "099a3fa362652812d01a9ed94aa9230987d44d92f7d652dbbc5e49e6c1ed54c7"
-      ],
-      "source": "templates/ja/prompts/memory/weekly_consolidation_instruction.md",
-      "source_sha256": "f18ad12288513720a9b7f6b7945c41a899b871808c35ef727e43f6caf8d388b1",
-      "statuses": [
         "translated",
         "translated"
       ],
@@ -17490,22 +17378,6 @@
       ],
       "translator_version": "2"
     },
-    "templates/zh/prompts/memory/consolidation_instruction.md": {
-      "engine": "codex",
-      "generated": "2026-12-15",
-      "model": "gpt-6",
-      "section_hashes": [
-        "66b9ecc89f70027c32bc8cdf535b9337255f1b3a4ee1795a881307cea60cb491",
-        "914f40a2c41b8992ceb84f965abaf4aa73d24b1289bd3d6c6aed53bc79e74c77"
-      ],
-      "source": "templates/ja/prompts/memory/consolidation_instruction.md",
-      "source_sha256": "3411e583623c41b7d97e6dafcd8d84cfb7a9fcc8bf45c88e0eb968c8159796fa",
-      "statuses": [
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
     "templates/zh/prompts/memory/conversation_compression.md": {
       "engine": "local",
       "generated": "2026-11-29",
@@ -17516,30 +17388,6 @@
       "source": "templates/ja/prompts/memory/conversation_compression.md",
       "source_sha256": "1176124aff681b3fc9ea8134e4a600d7270a024c0e046bfda970be49c83202b6",
       "statuses": [
-        "translated"
-      ],
-      "translator_version": "2"
-    },
-    "templates/zh/prompts/memory/episode_extraction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
-      "section_hashes": [
-        "d9caff71e54c2df730040465112d984df256d7f846e43a9edffdc8abe778dcba",
-        "ca9ffde58648b7485b9532ff0249d6e60d5958296c04175c667e4184de214d63",
-        "d07393e056b588451cf5341532b20621f9adce64fc168881ba9cef4da5be13c1",
-        "a7642a1e3e30adbc3c542da93cf7d0c878eb6205321bc03b20f584d18cceec6f",
-        "345469880fc2b808e9339f84039f9add668e58240ef5a902e0781f8e2c6ce53c",
-        "a67a0f22f9cff9fb4dca09cd5121ba3bf66c3f8ccfad9802a92c19c8e5866d20"
-      ],
-      "source": "templates/ja/prompts/memory/episode_extraction.md",
-      "source_sha256": "383a8fc738d1ca140ed97eadd8474a3e6e16b3666ee81f4098bdbdbb4ffd616c",
-      "statuses": [
-        "translated",
-        "translated",
-        "translated",
-        "translated",
-        "translated",
         "translated"
       ],
       "translator_version": "2"
@@ -17563,22 +17411,6 @@
         "translated",
         "translated",
         "translated",
-        "translated",
-        "translated"
-      ],
-      "translator_version": "2"
-    },
-    "templates/zh/prompts/memory/weekly_consolidation_instruction.md": {
-      "engine": "codex",
-      "generated": "2026-12-15",
-      "model": "gpt-6",
-      "section_hashes": [
-        "f35e6d15b425a4241b2e043a9e05525c26f4a49226c682651ad318e25f0f4a01",
-        "099a3fa362652812d01a9ed94aa9230987d44d92f7d652dbbc5e49e6c1ed54c7"
-      ],
-      "source": "templates/ja/prompts/memory/weekly_consolidation_instruction.md",
-      "source_sha256": "f18ad12288513720a9b7f6b7945c41a899b871808c35ef727e43f6caf8d388b1",
-      "statuses": [
         "translated",
         "translated"
       ],

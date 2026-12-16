@@ -826,7 +826,6 @@ class AnimaRunner:
             "greet": self._handle_greet,
             "run_bootstrap": self._handle_run_bootstrap,
             "run_heartbeat": self._handle_run_heartbeat,
-            "run_consolidation": self._handle_run_consolidation,
             "clear_conversation": self._handle_clear_conversation,
             "compress_conversation": self._handle_compress_conversation,
             "append_conversation_turns": self._handle_append_conversation_turns,
@@ -839,7 +838,6 @@ class AnimaRunner:
             "reload_activity_schedule": self._handle_reload_activity_schedule,
             "shutdown": self._handle_shutdown,
             "interrupt": self._handle_interrupt,
-            "cancel_consolidation": self._handle_cancel_consolidation,
             "compact_session": self._handle_compact_session,
         }
         return handlers.get(method)
@@ -924,33 +922,6 @@ class AnimaRunner:
             raise AnimaNotRunningError("Heartbeat scheduler is unavailable")
         await self._scheduler_mgr.heartbeat_tick()
         return {"status": "completed"}
-
-    async def _handle_run_consolidation(self, params: dict[str, Any]) -> dict[str, Any]:
-        """Handle run_consolidation request (Anima-driven memory consolidation)."""
-        if not self.anima:
-            raise AnimaNotRunningError("Anima not initialized")
-
-        consolidation_type = params.get("consolidation_type", "daily")
-        project = params.get("project")
-        deadline_s = params.get("deadline_s")
-        if self._scheduler_mgr is None:
-            raise AnimaNotRunningError("Consolidation task runner supervisor is unavailable")
-
-        payload = {"consolidation_type": consolidation_type}
-        if project is not None:
-            payload["project"] = project
-        if isinstance(deadline_s, (int, float)):
-            payload["deadline_s"] = float(deadline_s)
-        isolated = await self._scheduler_mgr._task_runner_supervisor.run_background(
-            kind="consolidation",
-            payload=payload,
-            display_lane="background",
-        )
-        return {
-            "status": "completed",
-            "summary": str(isolated.get("summary") or "")[:500],
-            "duration_ms": int(isolated.get("duration_ms") or 0),
-        }
 
     async def _handle_get_status(self, params: dict[str, Any]) -> dict[str, Any]:
         """Handle get_status request."""
@@ -1059,12 +1030,6 @@ class AnimaRunner:
             raise AnimaNotRunningError("Chat task runner supervisor is unavailable")
         thread_id = params.get("thread_id")
         return await self._scheduler_mgr._task_runner_supervisor.interrupt_chat(thread_id=thread_id)
-
-    async def _handle_cancel_consolidation(self, params: dict[str, Any]) -> dict[str, Any]:
-        """Handle cancel_consolidation request — stop a still-running consolidation."""
-        if self._scheduler_mgr is None:
-            raise AnimaNotRunningError("Consolidation task runner supervisor is unavailable")
-        return await self._scheduler_mgr._task_runner_supervisor.cancel_consolidation()
 
     async def _handle_compact_session(self, params: dict[str, Any]) -> dict[str, Any]:
         """Handle a manual compaction request for the given thread.

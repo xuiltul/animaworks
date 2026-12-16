@@ -31,14 +31,12 @@ def _create_anima(anima_dir, shared_dir, **extra_patches):
     _lp_mock = MagicMock(side_effect=lambda name, **kw: f"<{name}>")
     patcher_lp_hb = patch("core.anima.heartbeat.load_prompt", _lp_mock)
     patcher_lp_inbox = patch("core.anima.inbox.load_prompt", _lp_mock)
-    patcher_lp_lc = patch("core.anima.lifecycle.load_prompt", _lp_mock)
 
     MockAgent = patcher_agent.start()
     MockMM = patcher_mm.start()
     MockMsg = patcher_msg.start()
     patcher_lp_hb.start()
     patcher_lp_inbox.start()
-    patcher_lp_lc.start()
 
     MockMM.return_value.read_model_config.return_value = MagicMock()
     MockMM.return_value.read_heartbeat_config.return_value = "default checklist"
@@ -60,7 +58,7 @@ def _create_anima(anima_dir, shared_dir, **extra_patches):
         "memory_manager": MockMM,
         "messenger": MockMsg,
         "load_prompt": _lp_mock,
-        "patchers": [patcher_agent, patcher_mm, patcher_msg, patcher_lp_hb, patcher_lp_inbox, patcher_lp_lc],
+        "patchers": [patcher_agent, patcher_mm, patcher_msg, patcher_lp_hb, patcher_lp_inbox],
     }
     return dp, mocks
 

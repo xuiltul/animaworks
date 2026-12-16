@@ -15,17 +15,19 @@ blocking ``execute()`` implementation, which collects the public normalized
 import asyncio
 import json
 import logging
+import os
 from abc import abstractmethod
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from pathlib import Path
 from typing import Any, ClassVar
 
 from core.execution.base import BaseExecutor, ExecutionResult, TokenUsage, ToolCallRecord
-from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS, engine_error_metadata
-from core.execution.events import StreamEvent, as_stream_event, stream_events
+from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS, engine_error_event, engine_error_metadata
+from core.execution.events import StreamEvent, as_stream_event, done_event, stream_events, text_delta_event
 from core.execution.process_runner import ProcessRunner
 from core.execution.watchdog import DEFAULT_EVENT_IDLE_TIMEOUT_SECONDS, wait_for_engine_event
 from core.prompt.context import ContextTracker
-from core.schemas import ImageData
+from core.schemas import ImageData, ModelConfig
 
 logger = logging.getLogger("animaworks.execution.cli_stream")
 
@@ -41,6 +43,36 @@ class CLIStreamExecutor(BaseExecutor):
     engine_mode: ClassVar[str] = ""
     errors_always_terminal: ClassVar[bool] = True
     event_idle_timeout_seconds: ClassVar[float] = DEFAULT_EVENT_IDLE_TIMEOUT_SECONDS
+
+    workspace_name: ClassVar[str] = ""
+
+    @property
+    def supports_streaming(self) -> bool:  # noqa: D102
+        return True
+
+    def __init__(
+        self,
+        model_config: ModelConfig,
+        anima_dir: Path,
+        tool_registry: list[str] | None = None,
+        personal_tools: dict[str, str] | None = None,
+        interrupt_event: asyncio.Event | None = None,
+    ) -> None:
+        super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
+        # CLI tools are supplied through MCP. Accept the factory's uniform arguments
+        # without retaining a second tool registry on each executor.
+        if self.workspace_name:
+            self._workspace = anima_dir / self.workspace_name
+
+    def _cli_env(self) -> dict[str, str]:
+        """Provide per-Anima workspace paths and GitHub identity before provider overrides."""
+        from core.execution.github_identity import resolve_github_token_env
+        from core.execution.workspace_env import update_workspace_env
+
+        env = os.environ.copy()
+        update_workspace_env(env, self._anima_dir)
+        env.update(resolve_github_token_env(self._anima_dir))
+        return env
 
     @abstractmethod
     async def _stream_events(
@@ -324,3 +356,86 @@ class CLIStreamExecutor(BaseExecutor):
             error=bool(error_message or final_event.get("error", False)),
             reason=error_reason or str(final_event.get("reason") or ""),
         )
+
+
+class QueuedCLIExecutor(CLIStreamExecutor):
+    """Bridge a callback-driven CLI turn to the public event stream."""
+
+    @staticmethod
+    def _format_current_time() -> str:
+        from core.time_utils import now_local
+
+        return "[" + now_local().strftime("%Y-%m-%d %H:%M %Z") + "]"
+
+    @abstractmethod
+    async def _execute_cli_turn(
+        self,
+        *,
+        prompt: str,
+        system_prompt: str,
+        tracker: ContextTracker,
+        trigger: str,
+        images: list[ImageData] | None,
+        prior_messages: list[dict[str, Any]] | None,
+        thread_id: str,
+        _event_sink: Callable[[dict[str, Any]], Awaitable[None]],
+    ) -> ExecutionResult:
+        """Deliver live events to the sink and return the terminal result."""
+
+    async def _stream_events(
+        self,
+        system_prompt: str,
+        prompt: str,
+        tracker: ContextTracker,
+        images: list[ImageData] | None = None,
+        prior_messages: list[dict[str, Any]] | None = None,
+        trigger: str = "",
+        thread_id: str = "default",
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Stream normalized CLI events while the child is running."""
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+        async def _run_turn() -> ExecutionResult:
+            try:
+                return await self._execute_cli_turn(
+                    prompt=prompt,
+                    system_prompt=system_prompt,
+                    tracker=tracker,
+                    trigger=trigger,
+                    images=images,
+                    prior_messages=prior_messages,
+                    thread_id=thread_id,
+                    _event_sink=queue.put,
+                )
+            finally:
+                queue.put_nowait(None)
+
+        task = asyncio.create_task(_run_turn())
+        streamed_text = False
+        try:
+            while True:
+                event = await queue.get()
+                if event is None:
+                    break
+                streamed_text = streamed_text or event.get("type") == "text_delta"
+                yield event
+            result = await task
+            if result.text and not streamed_text:
+                yield text_delta_event(result.text)
+            if result.error:
+                yield engine_error_event(result.text, {"terminal": True, "reason": result.reason})
+            yield done_event(
+                result.text,
+                **({"error": True, "reason": result.reason} if result.error else {}),
+                result_message=result.result_message,
+                replied_to_from_transcript=result.replied_to_from_transcript,
+                tool_call_records=[record.__dict__ for record in result.tool_call_records],
+                usage=result.usage.to_dict() if result.usage else None,
+                session_rotation_pending=result.session_rotation_pending,
+                truncated=result.truncated,
+                stop_kind="interrupted" if self._check_interrupted() else "normal",
+            )
+        finally:
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)

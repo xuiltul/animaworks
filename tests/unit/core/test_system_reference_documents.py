@@ -215,7 +215,6 @@ class TestCopyInfrastructure:
 
         assert (data_dir / "prompts/character_design_guide.md").read_text(encoding="utf-8") == "ko guide"
         assert (data_dir / "prompts/face_types.md").read_text(encoding="utf-8") == "en face types"
-        assert (data_dir / "prompts/memory/episode_extraction.md").read_text(encoding="utf-8") == "ko episode prompt"
         assert not (data_dir / "prompts/environment.md").exists()
 
 
@@ -274,12 +273,8 @@ class TestMergeTemplates:
 
         assert "prompts/character_design_guide.md" in added
         assert "prompts/face_types.md" in added
-        assert "prompts/memory/episode_extraction.md" in added
         assert (data_dir / "prompts/character_design_guide.md").read_text(encoding="utf-8") == "ko guide"
         assert (data_dir / "prompts/face_types.md").read_text(encoding="utf-8") == "en face types"
-        assert (data_dir / "prompts/memory/episode_extraction.md").read_text(
-            encoding="utf-8"
-        ) == "synced episode prompt"
         assert (data_dir / "prompts/environment.md").read_text(encoding="utf-8") == "keep existing runtime prompt"
 
     def test_does_not_overwrite_existing_files(self, tmp_path: Path):

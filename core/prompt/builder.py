@@ -177,7 +177,6 @@ def _build_group1(
     *,
     is_heartbeat: bool = False,
     is_chat: bool = False,
-    is_consolidation: bool = False,
     is_inbox: bool = False,
 ) -> list[SectionEntry]:
     """Group 1: Environment, identity, injection, and behaviour rules."""
@@ -229,20 +228,6 @@ def _build_group1(
     injection = memory.read_injection()
     if injection:
         _add(injection, "injection", 1)
-        try:
-            from core.config import load_config
-
-            config = load_config()
-            threshold = config.prompt.injection_size_warning_chars
-            if is_consolidation and len(injection) > threshold:
-                _add(
-                    t("builder.injection_size_warning", size=len(injection), threshold=threshold),
-                    "injection_size_warning",
-                    1,
-                )
-                logger.warning("AGENTS.md oversized: %d chars (threshold=%d)", len(injection), threshold)
-        except Exception:
-            logger.debug("Best-effort operation failed", exc_info=True)
 
     _br = load_prompt_text("behavior_rules")
     if _br:
@@ -735,7 +720,6 @@ def build_system_prompt(
     is_heartbeat = session_type == SESSION_TYPE_HEARTBEAT
     is_task = session_type == SESSION_TYPE_TASK
     is_inbox = session_type == SESSION_TYPE_INBOX
-    is_consolidation = trigger.startswith("consolidation:")
     is_chat = trigger_uses_chat_session(trigger)
     is_background_auto = not is_chat
 
@@ -751,7 +735,6 @@ def build_system_prompt(
         _ss,
         is_heartbeat=is_heartbeat,
         is_chat=is_chat,
-        is_consolidation=is_consolidation,
         is_inbox=is_inbox,
     )
     group2 = _build_group2(memory, permissions, is_background_auto, is_task, _ss)

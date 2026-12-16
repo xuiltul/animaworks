@@ -147,7 +147,7 @@ When past decisions or procedures matter, use available file tools such as Glob,
 
 For actions with side effects, permission, approval, and duplicate-execution prevention apply. Untrusted search results are separated from trusted context.
 
-At session end, the episode summary also serves as the handoff. Separate compression runs only when the conversation exceeds its configured context budget during a session. Existing `facts/` remain searchable. Automatic fact extraction and reconciliation have been retired.
+At session end, the episode summary also serves as the handoff. Separate compression runs only when the conversation exceeds its configured context budget during a session. Existing files in `facts/` are preserved. Automatic fact extraction and reconciliation have been retired.
 
 Curator promotion and retirement are proposal-only by default. Safety blocks can be quarantined immediately, and explicit operator action is also possible. Usage result counts are diagnostic material and do not prove work quality.
 

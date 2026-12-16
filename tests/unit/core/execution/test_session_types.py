@@ -33,7 +33,6 @@ def test_legacy_chat_trigger_is_chat_session() -> None:
 
 def test_background_triggers_are_separate_sessions() -> None:
     assert resolve_runtime_session_type("heartbeat") == "heartbeat"
-    assert resolve_runtime_session_type("consolidation:nightly") == "heartbeat"
     assert resolve_runtime_session_type("cron:daily") == "cron"
     assert resolve_runtime_session_type("task:demo") == "task"
     assert resolve_runtime_session_type("unknown") == "task"

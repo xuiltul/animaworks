@@ -25,7 +25,7 @@ def test_read_only_missing_database_is_empty_without_creating_files(tmp_path: Pa
     assert store.board_rows() == []
     assert store.history_rows(None, 10) == []
     assert store.pending("alice") == []
-    assert store.executable_ids("alice") == set()
+    assert store.read_selection("alice", None) == ({}, set())
     assert store.get_input("alice", "missing") is None
     assert store.active_attempts("alice") == []
     assert store.wakeups("alice") == []

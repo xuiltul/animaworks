@@ -6,23 +6,19 @@ from __future__ import annotations
 
 """Self roles run on the Anima's own model; unconfigured helper roles fall back to it."""
 
-import asyncio
 import json
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from core.config.helper_models import (
     HELPER_MODEL_ROLES,
     SELF_SOURCE,
-    ResolvedHelperModel,
     resolve_helper_model,
     validate_helper_model_credentials,
 )
 from core.config.schemas import DEFAULT_CONSOLIDATION_MODEL, AnimaWorksConfig, HelperModelFallback
-from core.schemas import CycleResult, ModelConfig
 
 SELF_ROLES = sorted(HELPER_MODEL_ROLES)
 
@@ -84,11 +80,6 @@ def test_legacy_keys_and_helper_default_never_become_fallbacks_for_self_roles(an
         assert not resolved.fallbacks
         assert resolved.allow_agent_sdk_fallback is True
 
-    for role in ("weekly_consolidation", "project_consolidation"):
-        resolved = resolve_helper_model(role, anima_dir, config=config)
-        assert (resolved.model, resolved.source) == ("claude-opus-5-5", SELF_SOURCE)
-        assert not resolved.fallbacks
-
 
 def test_helper_default_alone_is_ignored(anima_dir: Path) -> None:
     config = _config(helper_models={"default": {"model": "openai/default", "credential": "openai"}})
@@ -108,16 +99,13 @@ def test_explicit_role_model_opts_a_self_role_out(anima_dir: Path) -> None:
             "helper_models": {"episode_summary": {"model": "openai/status-summary", "credential": "openai"}},
         },
     )
-    config = _config(helper_models={"project_consolidation": {"model": "codex/config-project", "credential": "openai"}})
+    config = _config(helper_models={"episode_summary": {"model": "codex/config-project", "credential": "openai"}})
 
     summary = resolve_helper_model("episode_summary", anima_dir, config=config)
-    project = resolve_helper_model("project_consolidation", anima_dir, config=config)
 
     assert (summary.model, summary.source) == ("openai/status-summary", "status.helper_models.episode_summary")
-    assert (project.model, project.source) == ("codex/config-project", "config.helper_models.project_consolidation")
-    assert not summary.is_self and not project.is_self
+    assert not summary.is_self
     assert summary.allow_agent_sdk_fallback is False
-    assert project.allow_agent_sdk_fallback is False
 
 
 def test_role_policy_without_a_model_applies_to_the_self_resolution(anima_dir: Path) -> None:
@@ -211,109 +199,6 @@ def test_validation_does_not_flag_self_resolutions(tmp_path: Path) -> None:
 
 
 # ── Call sites ───────────────────────────────────────────────────────────────
-
-
-def _self_resolution(**overrides: object) -> ResolvedHelperModel:
-    values: dict = {
-        "model": "claude-opus-5-5",
-        "credential": "openai",
-        "fallbacks": [HelperModelFallback(model="openai/helper", credential="openai")],
-        "allow_agent_sdk_fallback": True,
-        "max_output_tokens": None,
-        "source": SELF_SOURCE,
-    }
-    values.update(overrides)
-    return ResolvedHelperModel(**values)
-
-
-def _anima_model_config() -> ModelConfig:
-    return ModelConfig(
-        model="claude-opus-5-5",
-        credential="openai",
-        credential_type="codex_login",
-        execution_mode="S",
-        resolved_mode="S",
-        mode_s_auth="max",
-        max_tokens=16000,
-        fallback_model="openai/main-fallback",
-        fallback_models=["openai/main-fallback-2"],
-        background_model="openai/background",
-        background_credential="openai",
-    )
-
-
-def test_self_consolidation_turn_runs_with_the_animas_own_model_config() -> None:
-    from core.anima.lifecycle import _consolidation_model_configs
-
-    base = _anima_model_config()
-
-    configs = _consolidation_model_configs(base, _self_resolution(), _config())
-
-    own = configs[0]
-    stripped = {"fallback_model", "fallback_models", "background_model", "background_credential"}
-    assert own.model_dump(exclude=stripped) == base.model_dump(exclude=stripped)
-    assert own.model_dump(include=stripped) == {
-        "fallback_model": None,
-        "fallback_models": [],
-        "background_model": None,
-        "background_credential": None,
-    }
-    # The helper fallback is still synthesised from the helper model.
-    assert (configs[1].model, configs[1].credential, configs[1].execution_mode) == ("openai/helper", "openai", "A")
-    assert configs[1].mode_s_auth is None
-
-
-def test_self_consolidation_turn_honours_role_max_output_tokens() -> None:
-    from core.anima.lifecycle import _consolidation_model_configs
-
-    configs = _consolidation_model_configs(_anima_model_config(), _self_resolution(max_output_tokens=4000), _config())
-
-    assert configs[0].max_tokens == 4000
-
-
-@pytest.mark.asyncio
-async def test_weekly_consolidation_self_turn_uses_the_anima_model_config(anima_dir: Path) -> None:
-    from core.anima.lifecycle import LifecycleMixin
-
-    base = ModelConfig(
-        model="claude-opus-5-5",
-        credential="anthropic",
-        credential_type="claude_code_login",
-        resolved_mode="S",
-        mode_s_auth="max",
-        background_model="openai/background",
-        fallback_models=["openai/main-fallback"],
-    )
-    owner = SimpleNamespace(
-        name="mei",
-        anima_dir=anima_dir,
-        memory=MagicMock(),
-        _agent_session_lock=asyncio.Lock(),
-    )
-    owner.memory.read_model_config.return_value = base
-    agent = MagicMock()
-    agent.run_cycle = AsyncMock(return_value=CycleResult(trigger="weekly", action="completed", summary="ok"))
-    owner.agent = agent
-    engine = MagicMock()
-    engine.project = None
-    engine._find_conflicting_fact_candidates.return_value = []
-
-    with (
-        patch("core.config.load_config", return_value=_config()),
-        patch("core.anima.lifecycle.load_prompt", return_value="prompt"),
-        patch("core.memory.maintenance.hygiene.scan_memory_hygiene", return_value={}),
-    ):
-        await LifecycleMixin._run_weekly_consolidation(owner, engine)
-
-    override = agent.run_cycle.await_args.kwargs["model_config_override"]
-    assert (override.model, override.credential, override.resolved_mode, override.mode_s_auth) == (
-        "claude-opus-5-5",
-        "anthropic",
-        "S",
-        "max",
-    )
-    assert override.background_model is None and override.fallback_models == []
-    assert agent.run_cycle.await_count == 1
 
 
 @pytest.mark.asyncio

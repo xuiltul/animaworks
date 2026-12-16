@@ -123,7 +123,7 @@ class DashboardMixin(OrgHelpersMixin):
                 from core.tasks.queue import TaskQueueManager
 
                 tqm = TaskQueueManager(desc_dir, read_only=True)
-                active = tqm.get_all_active()
+                active = tqm.get_pending()
                 entry["active_tasks"] = len(active)
             except Exception:
                 entry["active_tasks"] = 0

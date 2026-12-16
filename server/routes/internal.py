@@ -1117,25 +1117,19 @@ def create_internal_router() -> APIRouter:
 
         def _read():
             store = TaskQueueManager(anima_dir, read_only=True).store
+            if task_id is not None and task_ids is None:
+                entry = store.get(anima_name, task_id)
+                return {"tasks": [entry.model_dump(mode="json")] if entry else [], "input_ids": []}
+            entries, executable = store.read_selection(anima_name, task_ids, archived=include_archived)
             if task_ids is not None:
-                entries, executable = store.read_selection(anima_name, task_ids)
                 return {
                     "selection": {key: entry.model_dump(mode="json") for key, entry in entries.items()},
                     "input_ids": sorted(executable),
                 }
-            if not store.has_database:
-                return {"tasks": [], "input_ids": []}
-            with store.reader():
-                if task_id is not None:
-                    entry = store.get(anima_name, task_id)
-                    return {"tasks": [entry.model_dump(mode="json")] if entry else [], "input_ids": []}
-                return {
-                    "tasks": [
-                        entry.model_dump(mode="json")
-                        for entry in store.read(anima_name, archived=include_archived).values()
-                    ],
-                    "input_ids": sorted(store.executable_ids(anima_name)),
-                }
+            return {
+                "tasks": [entry.model_dump(mode="json") for entry in entries.values()],
+                "input_ids": sorted(executable),
+            }
 
         return await asyncio.get_running_loop().run_in_executor(_native_executor, _read)
 
