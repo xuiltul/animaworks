@@ -11,8 +11,6 @@ from core.memory.facts.store import (
     fact_file_for_record,
     is_valid_until_active,
     read_fact_records,
-    rewrite_fact_records,
-    update_fact_record_by_id,
 )
 
 
@@ -40,7 +38,7 @@ def test_fact_record_generates_stable_id_and_entities() -> None:
 
 
 @pytest.mark.unit
-def test_append_read_rewrite_and_dedup(tmp_path: Path) -> None:
+def test_append_read_and_dedup(tmp_path: Path) -> None:
     anima_dir = tmp_path / "alice"
     record = FactRecord(
         text="Alice prefers compact progress reports.",
@@ -69,7 +67,9 @@ def test_append_read_rewrite_and_dedup(tmp_path: Path) -> None:
     fact_file = fact_file_for_record(anima_dir, record)
 
     assert [r.text for r in stored] == [record.text, expired.text]
-    assert fact_file.exists()
+    before = fact_file.read_bytes()
+    assert append_fact_records(anima_dir, [duplicate, expired]) == []
+    assert fact_file.read_bytes() == before
     assert fact_file.with_suffix(".jsonl.lock").exists()
     assert [r.text for r in read_fact_records(fact_file)] == [record.text]
     assert [r.text for r in read_fact_records(fact_file, include_expired=True)] == [
@@ -77,15 +77,9 @@ def test_append_read_rewrite_and_dedup(tmp_path: Path) -> None:
         expired.text,
     ]
 
-    rewrite_fact_records(fact_file, [expired, record, duplicate])
-    assert [r.text for r in read_fact_records(fact_file, include_expired=True)] == [
-        expired.text,
-        record.text,
-    ]
-
 
 @pytest.mark.unit
-def test_valid_until_as_of_and_update_by_fact_id(tmp_path: Path) -> None:
+def test_valid_until_as_of(tmp_path: Path) -> None:
     anima_dir = tmp_path / "alice"
     record = FactRecord(
         text="Alice uses a temporary LoCoMo rubric.",
@@ -99,16 +93,6 @@ def test_valid_until_as_of_and_update_by_fact_id(tmp_path: Path) -> None:
     assert not is_valid_until_active(record.valid_until, as_of_time="2026-06-03T12:00:00+09:00")
     assert [r.fact_id for r in read_fact_records(fact_file, as_of_time="2026-06-03T11:00:00+09:00")] == [record.fact_id]
     assert read_fact_records(fact_file, as_of_time="2026-06-03T12:00:00+09:00") == []
-
-    updated = update_fact_record_by_id(
-        anima_dir,
-        record.fact_id,
-        lambda current: FactRecord.from_dict({**current.to_dict(), "valid_until": "2026-06-03T11:30:00+09:00"}),
-    )
-
-    assert updated is not None
-    assert updated.path == fact_file
-    assert read_fact_records(fact_file, include_expired=True)[0].valid_until == "2026-06-03T11:30:00+09:00"
 
 
 @pytest.mark.unit
