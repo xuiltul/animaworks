@@ -8,55 +8,17 @@ from __future__ import annotations
 # See LICENSE for the full license text.
 
 
-"""System-reminder injection queue for execution loops.
-
-Each executor holds a SystemReminderQueue. Event producers (context tracker,
-tool handler, etc.) push reminder content; the executor drains the queue
-each iteration and injects ``<system-reminder>`` blocks into the conversation.
-"""
+"""LiteLLM-only queue for Heartbeat deadline signals."""
 
 import asyncio
 import logging
 import threading
 from collections import deque
 
-from core.i18n import t
-
 logger = logging.getLogger(__name__)
 
 # Maximum queued reminders before oldest are dropped
 _MAX_QUEUE_SIZE = 10
-
-
-# ── Standard reminder messages ──────────────────────────────
-def msg_context_threshold(ratio: float) -> str:
-    """Return localized context threshold warning with pre-formatted ratio."""
-    return t("reminder.context_threshold", ratio=f"{ratio:.0%}")
-
-
-def msg_output_truncated() -> str:
-    """Return localized output-truncated reminder."""
-    return t("reminder.output_truncated")
-
-
-def msg_final_iteration() -> str:
-    """Return localized final-iteration reminder."""
-    return t("reminder.final_iteration")
-
-
-def msg_empty_response() -> str:
-    """Return localized empty-response reprompt."""
-    return t("reminder.empty_response")
-
-
-def msg_tool_loop_warning(tool_names: str, count: int) -> str:
-    """Return localized identical-tool-call-repetition warning."""
-    return t("reminder.tool_loop_warning", tool_names=tool_names, count=count)
-
-
-def msg_tool_loop_halt(count: int) -> str:
-    """Return localized runaway-halt reminder (tools disabled, finalize)."""
-    return t("reminder.tool_loop_halt", count=count)
 
 
 class SystemReminderQueue:

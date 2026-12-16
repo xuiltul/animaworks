@@ -699,11 +699,13 @@ class HeartbeatMixin:
                 try:
                     async with deadline or contextlib.nullcontext():
                         async for chunk in stream:
-                            # ── Timeout checks (Mode A: reminder_queue injection) ──
+                            # ── Timeout checks (optional executor hook) ──
                             _elapsed = time.monotonic() - _start
                             if _soft_timeout and not _soft_warned and _elapsed > _soft_timeout:
                                 _soft_warned = True
-                                agent._executor.reminder_queue.push_sync(t("reminder.hb_time_limit"))
+                                notify = getattr(agent._executor, "on_heartbeat_soft_timeout", None)
+                                if callable(notify):
+                                    notify()
                                 logger.info(
                                     "[%s] Heartbeat soft timeout reached (%.0fs > %ds)",
                                     self.name,

@@ -79,7 +79,7 @@ def _valid_anima_name(name: str) -> bool:
     return not (("/" in name) or ("\\" in name) or (".." in name))
 
 
-# Mirrors core.execution.loop_guards.FINAL_RESPONSE_ERROR_TEXT (enclave must not
+# Mirrors core.execution.engines.litellm.loop_guards.FINAL_RESPONSE_ERROR_TEXT (enclave must not
 # import execution); tests assert the two stay equal.
 _FINAL_RESPONSE_ERROR_TEXT = "Unable to generate a final response. Please try again."
 

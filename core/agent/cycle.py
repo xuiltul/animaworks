@@ -1454,7 +1454,10 @@ class CycleMixin:
 
         full_text = "\n".join(full_text_parts)
         thinking_text = "".join(thinking_text_parts)
-        final_action = "error" if terminal_error_message else "responded"
+        incomplete = stream_stop_kind in {"empty_response", "runaway_halt"}
+        if incomplete and not terminal_error_reason:
+            terminal_error_reason = stream_stop_kind
+        final_action = "error" if terminal_error_message or incomplete else "responded"
         final_summary = full_text or terminal_error_message
         duration_ms = int((time.monotonic() - start) * 1000)
         logger.info(

@@ -24,7 +24,6 @@ from typing import Any, ClassVar, Protocol, runtime_checkable
 # ── Streaming error ──────────────────────────────────────────
 from core.exceptions import StreamDisconnectedError  # noqa: F401 – re-export
 from core.execution.events import done_event, stream_events, text_delta_event
-from core.execution.reminder import SystemReminderQueue
 from core.execution.session.session_store import SessionEngine
 from core.execution.session.session_types import is_resumable_trigger, resolve_runtime_session_type
 from core.memory.conversation.shortterm import ShortTermMemory
@@ -666,7 +665,6 @@ class BaseExecutor(ABC):
         self._anima_dir = anima_dir
         self._interrupt_event = interrupt_event
         self._task_cwd: Path | None = None
-        self.reminder_queue: SystemReminderQueue = SystemReminderQueue()
         self._hb_soft_timeout_s: int = self._load_hb_soft_timeout()
 
     def set_task_cwd(self, cwd: Path | None) -> None:

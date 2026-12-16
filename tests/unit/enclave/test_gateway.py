@@ -212,7 +212,7 @@ async def test_ask_empty_answer(tmp_path: Path) -> None:
 
 async def test_final_response_error_text_matches_engine() -> None:
     from core.enclave import gateway
-    from core.execution.loop_guards import FINAL_RESPONSE_ERROR_TEXT
+    from core.execution.engines.litellm.loop_guards import FINAL_RESPONSE_ERROR_TEXT
 
     assert gateway._FINAL_RESPONSE_ERROR_TEXT == FINAL_RESPONSE_ERROR_TEXT
 

@@ -28,7 +28,7 @@ class TestReminderSyncThreadSafety:
 
     def test_push_sync_thread_safe(self):
         """Multiple threads can push_sync without data corruption."""
-        from core.execution.reminder import SystemReminderQueue
+        from core.execution.engines.litellm.reminder import SystemReminderQueue
 
         q = SystemReminderQueue(max_size=100)
         errors = []
@@ -55,7 +55,7 @@ class TestReminderSyncThreadSafety:
 
     def test_drain_sync_thread_safe(self):
         """Multiple threads draining simultaneously don't lose or duplicate items."""
-        from core.execution.reminder import SystemReminderQueue
+        from core.execution.engines.litellm.reminder import SystemReminderQueue
 
         q = SystemReminderQueue(max_size=100)
         for i in range(20):
@@ -82,7 +82,7 @@ class TestReminderSyncThreadSafety:
 
     def test_has_sync_lock_attribute(self):
         """SystemReminderQueue has a _sync_lock (threading.Lock)."""
-        from core.execution.reminder import SystemReminderQueue
+        from core.execution.engines.litellm.reminder import SystemReminderQueue
 
         q = SystemReminderQueue()
         assert hasattr(q, "_sync_lock")

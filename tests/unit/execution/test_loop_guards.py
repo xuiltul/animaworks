@@ -1,4 +1,4 @@
-"""Tests for core.execution.loop_guards — in-loop guard mechanisms (Mode A/B)."""
+"""Tests for core.execution.engines.litellm.loop_guards — in-loop guard mechanisms (Mode A/B)."""
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
@@ -10,12 +10,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from core.execution.loop_guards import (
-    EmptyResponseTracker,
+from core.execution.engines.litellm.loop_guards import (
     LlmCallInterrupted,
     RunawayGuard,
     call_llm_with_retry,
-    strip_tool_protocol_messages,
     tool_call_signature,
 )
 
@@ -171,25 +169,6 @@ class TestCallLlmWithRetry:
 # ── EmptyResponseTracker ─────────────────────────────────────
 
 
-class TestEmptyResponseTracker:
-    def test_is_empty_variants(self):
-        assert EmptyResponseTracker.is_empty(None, has_tool_calls=False)
-        assert EmptyResponseTracker.is_empty("", has_tool_calls=False)
-        assert EmptyResponseTracker.is_empty("   \n ", has_tool_calls=False)
-        assert not EmptyResponseTracker.is_empty("hello", has_tool_calls=False)
-        assert not EmptyResponseTracker.is_empty("", has_tool_calls=True)
-
-    def test_reprompt_budget(self):
-        tracker = EmptyResponseTracker(limit=2)
-        assert tracker.should_reprompt() is True
-        assert tracker.should_reprompt() is True
-        assert tracker.should_reprompt() is False
-        assert tracker.reprompts_used == 2
-
-
-# ── tool_call_signature ──────────────────────────────────────
-
-
 class TestToolCallSignature:
     def test_deterministic(self):
         a = tool_call_signature("Read", {"path": "x", "limit": 5})
@@ -212,44 +191,6 @@ class TestToolCallSignature:
     def test_unserializable_args_do_not_raise(self):
         sig = tool_call_signature("Bash", {"obj": object()})
         assert sig.startswith("Bash:")
-
-
-def test_strip_tool_protocol_messages_flattens_history():
-    messages = [
-        {
-            "role": "assistant",
-            "content": None,
-            "tool_calls": [
-                {
-                    "id": "call_1",
-                    "type": "function",
-                    "function": {"name": "read_memory_file", "arguments": "{}"},
-                },
-                {
-                    "id": "call_2",
-                    "type": "function",
-                    "function": {"name": "read_file", "arguments": "{}"},
-                },
-            ],
-            "thinking_blocks": [{"type": "thinking", "thinking": "secret"}],
-        },
-        {"role": "tool", "tool_call_id": "call_1", "name": "read_memory_file", "content": "result"},
-        {"role": "tool", "tool_call_id": "call_2", "name": "read_file", "content": "file data"},
-        {"role": "user", "content": "Provide the final answer."},
-    ]
-    flattened = strip_tool_protocol_messages(messages)
-    assert flattened == [
-        {"role": "assistant", "content": "[Tools used: read_memory_file, read_file]"},
-        {
-            "role": "user",
-            "content": (
-                "[Result from read_memory_file]\nresult\n\n[Result from read_file]\nfile data\n\nProvide the final answer."
-            ),
-        },
-    ]
-
-
-# ── RunawayGuard ─────────────────────────────────────────────
 
 
 class TestRunawayGuard:
