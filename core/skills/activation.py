@@ -413,11 +413,10 @@ def _build_index(anima_dir: Path, common_skills_dir: Path) -> SkillIndex:
 
 
 def _pointer_for_meta(anima_dir: Path, common_skills_dir: Path, meta) -> str:
-    """Pointer for *meta*: external skills use the router's external/ pointer."""
-    if getattr(meta, "is_external", False):
-        from core.skills.router import _pointer_path
-
-        return _pointer_path(meta)
+    if meta.is_external:
+        engine = (meta.source.engine if meta.source else None) or ""
+        name = meta.path.parent.name if meta.path else meta.name
+        return f"external/{engine}/{name}/SKILL.md"
     return _pointer_for_path(anima_dir, common_skills_dir, meta.path)
 
 

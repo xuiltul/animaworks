@@ -14,7 +14,6 @@ from core.memory.frontmatter import parse_frontmatter
 from core.skills.curator import SkillCurator
 from core.skills.index import SkillIndex
 from core.skills.models import SkillLifecycleState, SkillMetadata, SkillUsageEventType
-from core.skills.router import SkillRouter
 from core.skills.usage import SkillUsageTracker
 from core.tooling.handler_memory import MemoryToolsMixin
 
@@ -105,7 +104,7 @@ def test_duplicate_detector_uses_routing_and_lexical_signals(tmp_path: Path) -> 
     assert "description_lexical_overlap" in duplicates[0].signals
 
 
-def test_index_router_and_read_memory_file_block_curator_archived_skill(tmp_path: Path) -> None:
+def test_index_and_read_memory_file_block_curator_archived_skill(tmp_path: Path) -> None:
     anima_dir = tmp_path / "alice"
     common_dir = tmp_path / "common_skills"
     common_dir.mkdir()
@@ -118,9 +117,7 @@ def test_index_router_and_read_memory_file_block_curator_archived_skill(tmp_path
     assert "old-skill" not in names
     assert "new-skill" in names
 
-    all_entries = index.search("", include_blocked=True)
-    routed = SkillRouter(min_score=0.1).route("deploy release", all_entries, top_k=5)
-    assert "old-skill" not in {candidate.name for candidate in routed}
+    assert "old-skill" not in {meta.name for meta in index.search("deploy release")}
 
     mixin = MagicMock(spec=MemoryToolsMixin)
     mixin._anima_dir = anima_dir

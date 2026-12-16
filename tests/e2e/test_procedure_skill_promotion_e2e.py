@@ -96,11 +96,6 @@ def test_promotion_flow_activates_only_after_approval(tmp_path: Path) -> None:
     index.invalidate()
     names = {skill.name for skill in index.all_skills if not skill.is_procedure}
     assert "incident-summary" in names
-    from core.skills.router import SkillRouter
-
-    routed = SkillRouter(min_score=0.1).route("incident summary", index.all_skills, top_k=3)
-    assert any(candidate.name == "incident-summary" for candidate in routed)
-
     meta, _body = parse_frontmatter((anima_dir / "skills" / "incident-summary" / "SKILL.md").read_text("utf-8"))
     assert meta["trust_level"] == "trusted"
     assert meta["promotion_status"] == "active"

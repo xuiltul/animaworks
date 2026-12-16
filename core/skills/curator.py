@@ -315,9 +315,18 @@ class SkillCurator:
         return suggestions
 
     def metadata_gaps(self, skills: list[SkillMetadata]) -> dict[str, list[str]]:
-        from core.skills.router import SkillRouter
-
-        return SkillRouter().metadata_gaps(skills)
+        """Report missing hints without ranking or reading skill bodies."""
+        gaps = {}
+        for meta in skills:
+            fields = {
+                "trigger_phrases": [*meta.trigger_phrases, *meta.routing.trigger_phrases],
+                "use_when": [*meta.use_when, *meta.routing.use_when],
+                "domains/tags": [*meta.domains, *meta.routing.domains, *meta.tags],
+            }
+            missing = [key for key, values in fields.items() if not any(value.strip() for value in values)]
+            if missing:
+                gaps[meta.name] = missing
+        return gaps
 
     def detect_duplicates(self, skills: list[SkillMetadata], *, min_score: float = 0.58) -> list[DuplicateCandidate]:
         candidates: list[DuplicateCandidate] = []
