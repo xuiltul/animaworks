@@ -94,7 +94,6 @@ class SkillRouter:
         rrf_k: int = 60,
         rrf_weight: float = 8.0,
         include_body: bool = True,
-        dense_weight: float = 8.0,
     ) -> None:
         self.min_score = min_score
         self.lexical_only_min_score = lexical_only_min_score
@@ -103,7 +102,6 @@ class SkillRouter:
         self.rrf_k = rrf_k
         self.rrf_weight = rrf_weight
         self.include_body = include_body
-        self.dense_weight = dense_weight
 
     def route(
         self,
@@ -111,7 +109,6 @@ class SkillRouter:
         skills: Sequence[SkillMetadata],
         *,
         top_k: int = 3,
-        dense_scores: Mapping[str, float] | None = None,
     ) -> list[SkillRouteCandidate]:
         """Return top skill candidates for *query*."""
         query_norm = _normalize(query)
@@ -130,16 +127,13 @@ class SkillRouter:
 
         deterministic = self._deterministic_scores(query_norm, query_tokens, records)
         lexical = self._lexical_scores(query_tokens, records)
-        dense = self._dense_scores(dense_scores or {}, records)
 
         deterministic_ranked = _ranked_keys(deterministic)
         lexical_ranked = _ranked_keys(lexical)
-        dense_ranked = _ranked_keys(dense)
 
         rrf = _rrf_scores(
             (deterministic_ranked, 2.0),
             (lexical_ranked, 1.0),
-            (dense_ranked, 1.0),
             k=self.rrf_k,
         )
 
@@ -149,12 +143,9 @@ class SkillRouter:
             source_boost = 0.05 if not record.meta.is_common and not record.meta.is_procedure else 0.0
             deterministic_score = deterministic.get(key, 0.0)
             lexical_score = lexical.get(key, 0.0)
-            dense_score = dense.get(key, 0.0)
-            if deterministic_score == 0 and dense_score == 0 and lexical_score < self.lexical_only_min_score:
+            if deterministic_score == 0 and lexical_score < self.lexical_only_min_score:
                 continue
-            score = (
-                deterministic_score + lexical_score + dense_score + (rrf.get(key, 0.0) * self.rrf_weight) + source_boost
-            )
+            score = deterministic_score + lexical_score + (rrf.get(key, 0.0) * self.rrf_weight) + source_boost
             if record.negative_penalty:
                 score -= record.negative_penalty
             if score >= self.min_score:
@@ -291,33 +282,6 @@ class SkillRouter:
                 scores[record.key] = adjusted
                 record.reasons.append(f"lexical:{','.join(matched[:6])}")
         return scores
-
-    def _dense_scores(
-        self,
-        dense_scores: Mapping[str, float],
-        records: list[_SkillRecord],
-    ) -> dict[str, float]:
-        if not dense_scores:
-            return {}
-        lookup: dict[str, _SkillRecord] = {}
-        name_counts = Counter(record.meta.name for record in records)
-        for record in records:
-            if name_counts[record.meta.name] == 1:
-                lookup[record.meta.name] = record
-            lookup[record.pointer_path] = record
-            if record.meta.path is not None:
-                lookup[str(record.meta.path)] = record
-
-        out: dict[str, float] = {}
-        for raw_key, raw_score in dense_scores.items():
-            record = lookup.get(raw_key)
-            if record is None:
-                continue
-            score = max(float(raw_score), 0.0) * self.dense_weight
-            if score > 0:
-                out[record.key] = score
-                record.reasons.append(f"dense:{score:.3f}")
-        return out
 
 
 class _SkillRecord(BaseModel):

@@ -64,12 +64,12 @@ def test_config_threshold_reflected_in_converter(tmp_path: Path) -> None:
     lenient = ProcedureToSkillConverter(
         anima_dir, policy=PromotionPolicy.from_config(_config_with_threshold(3).skills.promotion)
     )
-    assert any(c.name == "deploy-flow" for c in lenient.find_candidates(eligible_only=True))
+    assert lenient.candidate_from_path("procedures/deploy-flow.md").eligible
 
     strict = ProcedureToSkillConverter(
         anima_dir, policy=PromotionPolicy.from_config(_config_with_threshold(5).skills.promotion)
     )
-    assert not any(c.name == "deploy-flow" for c in strict.find_candidates(eligible_only=True))
+    assert not strict.candidate_from_path("procedures/deploy-flow.md").eligible
 
 
 def test_removed_deprecated_flags_are_ignored(tmp_path: Path, caplog) -> None:
