@@ -643,7 +643,7 @@ class TestCurrentStateEmphasis:
         assert activity.recent(days=1)
         priming_result = await collect_event_context(anima_dir, channel="heartbeat")
         result = build_system_prompt(mm, trigger="heartbeat", event_context=priming_result)
-        assert "Found 3 errors in production logs" not in result.system_prompt
+        assert "Found 3 errors in production logs" not in result
 
         invalidate_cache()
         _prompt_cache.clear()

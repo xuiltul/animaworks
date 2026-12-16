@@ -80,9 +80,9 @@ class TestDKPromptInjectionRemovalE2E:
             patch("core.prompt.builder._discover_other_animas", return_value=[]),
             patch("core.prompt.builder._build_messaging_section", return_value=""),
         ):
-            result = build_system_prompt(memory, message="test")
+            result = build_system_prompt(memory)
 
-        prompt = result.system_prompt
+        prompt = result
         prompt_without_skill_catalog = _strip_available_skills(prompt)
         assert "dk_procedures" not in prompt
         assert "dk_knowledge" not in prompt

@@ -191,7 +191,7 @@ class TestTriggerBasedPromptFiltering:
 
         mm = MemoryManager(anima_dir)
         result = build_system_prompt(mm, trigger=trigger)
-        return result.system_prompt
+        return result
 
     def test_task_trigger_includes_full_context_without_empty_meta_group(self, data_dir, make_anima):
         """TaskExec gets full context while empty groups are omitted."""

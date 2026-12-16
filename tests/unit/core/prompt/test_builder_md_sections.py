@@ -17,7 +17,7 @@ def test_group1_uses_file_backed_environment_and_behavior_rules(tmp_path: Path) 
         load.side_effect = lambda name, **kwargs: {
             "environment": "file environment",
         }[name]
-        sections = _build_group1(tmp_path / "anima", tmp_path, memory, False, {}, is_chat=True)
+        sections = _build_group1(tmp_path / "anima", tmp_path, memory, {}, is_chat=True)
 
     contents = {section.id: section.content for section in sections}
     assert contents["environment"] == "file environment"
@@ -26,7 +26,7 @@ def test_group1_uses_file_backed_environment_and_behavior_rules(tmp_path: Path) 
 
 def test_group6_keeps_emotion_instruction() -> None:
     with patch("core.prompt.builder._build_emotion_instruction", return_value="file emotion"):
-        sections = _build_group6("a", True, False, False, {})
+        sections = _build_group6("a", True, False, {})
 
     contents = {section.id: section.content for section in sections}
     assert contents["emotion_instruction"] == "file emotion"

@@ -70,11 +70,8 @@ class TestBuilderProcedureInjection:
 
         from core.prompt.builder import build_system_prompt
 
-        result = build_system_prompt(
-            memory,
-            message="デプロイをお願いします",
-        )
-        prompt = result.system_prompt
+        result = build_system_prompt(memory)
+        prompt = result
 
         # Table was removed — no table rows for procedures in system prompt
         assert "| deploy | 手順 |" not in prompt
@@ -101,11 +98,8 @@ class TestBuilderProcedureInjection:
 
         from core.prompt.builder import build_system_prompt
 
-        result = build_system_prompt(
-            memory,
-            message="こんにちは",
-        )
-        prompt = result.system_prompt
+        result = build_system_prompt(memory)
+        prompt = result
 
         # Table was removed — no table rows in system prompt
         assert "| backup | 手順 |" not in prompt
@@ -117,7 +111,7 @@ class TestBuilderProcedureInjection:
         anima_dir: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """BuildResult no longer exposes DK procedure injection metadata."""
+        """The prompt no longer exposes DK procedure injection metadata."""
         (anima_dir / "procedures" / "deploy.md").write_text(
             '---\ndescription: "「デプロイ」手順"\n---\n\n# Deploy',
             encoding="utf-8",
@@ -137,6 +131,6 @@ class TestBuilderProcedureInjection:
 
         from core.prompt.builder import build_system_prompt
 
-        result = build_system_prompt(memory, message="デプロイをお願いします")
+        result = build_system_prompt(memory)
 
         assert not hasattr(result, "injected_procedures")

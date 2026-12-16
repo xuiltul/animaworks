@@ -97,7 +97,7 @@ class TestInboxPromptIsolation:
                 trigger="inbox:alice",
                 context_window=200_000,
             )
-        assert "I specialize in DevOps" not in result.system_prompt
+        assert "I specialize in DevOps" not in result
 
     def test_heartbeat_excludes_specialty(self, tmp_path):
         """Heartbeat should still NOT include specialty (unchanged behavior)."""
@@ -111,7 +111,7 @@ class TestInboxPromptIsolation:
                 trigger="heartbeat",
                 context_window=200_000,
             )
-        assert "I specialize in DevOps" not in result.system_prompt
+        assert "I specialize in DevOps" not in result
 
     def test_inbox_bounds_current_state(self, tmp_path):
         """Inbox should use scale-based limit, not the old 500-char hard cap."""
@@ -126,8 +126,8 @@ class TestInboxPromptIsolation:
                 trigger="inbox:alice",
                 context_window=200_000,
             )
-        assert "AAAA" in result.system_prompt
-        acount = result.system_prompt.count("A")
+        assert "AAAA" in result
+        acount = result.count("A")
         assert 400 <= acount <= 500
 
     def test_inbox_excludes_chat_emotion_section(self, tmp_path):
@@ -141,7 +141,7 @@ class TestInboxPromptIsolation:
                 trigger="inbox:alice",
                 context_window=200_000,
             )
-        assert '<section name="emotion_instruction">' not in result.system_prompt
+        assert '<section name="emotion_instruction">' not in result
 
     def test_chat_still_works_identically(self, tmp_path):
         """Regression: chat trigger should still include all sections."""
@@ -155,8 +155,8 @@ class TestInboxPromptIsolation:
                 trigger="",
                 context_window=200_000,
             )
-        assert "I specialize in DevOps" in result.system_prompt
-        assert '<section name="emotion_instruction">' in result.system_prompt
+        assert "I specialize in DevOps" in result
+        assert '<section name="emotion_instruction">' in result
 
     def test_inbox_excludes_pending_human_notifications(self, tmp_path):
         memory = _mock_memory(tmp_path)
@@ -170,7 +170,7 @@ class TestInboxPromptIsolation:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications="notify human now"),
             )
-        assert "notify human now" not in result.system_prompt
+        assert "notify human now" not in result
 
     def test_chat_includes_pending_human_notifications(self, tmp_path):
         memory = _mock_memory(tmp_path)
@@ -184,7 +184,7 @@ class TestInboxPromptIsolation:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications="notify human now"),
             )
-        assert "notify human now" in result.system_prompt
+        assert "notify human now" in result
 
     def test_task_excludes_specialty(self, tmp_path):
         """Task runs with the operational role only."""
@@ -198,4 +198,4 @@ class TestInboxPromptIsolation:
                 trigger="task:abc123",
                 context_window=200_000,
             )
-        assert "I specialize in DevOps" not in result.system_prompt
+        assert "I specialize in DevOps" not in result

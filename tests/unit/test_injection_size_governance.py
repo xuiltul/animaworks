@@ -59,7 +59,7 @@ class TestInjectionUnderThreshold:
         memory = MemoryManager(anima_dir)
         result = build_system_prompt(memory, trigger="chat")
 
-        assert "injection_size_warning" not in result.system_prompt
+        assert "injection_size_warning" not in result
 
 
 # ── Over threshold: warning injected ────────────────────────────────────────
@@ -79,9 +79,9 @@ class TestInjectionOverThreshold:
         memory = MemoryManager(anima_dir)
         result = build_system_prompt(memory, trigger="consolidation:daily")
 
-        assert "injection_size_warning" in result.system_prompt
-        assert "⚠️" in result.system_prompt
-        assert "AGENTS.md" in result.system_prompt
+        assert "injection_size_warning" in result
+        assert "⚠️" in result
+        assert "AGENTS.md" in result
 
     def test_warning_logs_agents_md(self, data_dir, caplog):
         long_injection = "x" * 6000
@@ -106,8 +106,8 @@ class TestInjectionOverThreshold:
         memory = MemoryManager(anima_dir)
         result = build_system_prompt(memory, trigger="consolidation:daily")
 
-        assert "6000" in result.system_prompt
-        assert "2000" in result.system_prompt
+        assert "6000" in result
+        assert "2000" in result
 
 
 # ── Custom threshold from config ────────────────────────────────────────────
@@ -136,6 +136,6 @@ class TestInjectionCustomThreshold:
         memory = MemoryManager(anima_dir)
         result = build_system_prompt(memory, trigger="consolidation:daily")
 
-        assert "4000" in result.system_prompt
-        assert "3000" in result.system_prompt
-        assert "injection_size_warning" in result.system_prompt
+        assert "4000" in result
+        assert "3000" in result
+        assert "injection_size_warning" in result

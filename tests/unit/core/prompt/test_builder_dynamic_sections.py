@@ -70,7 +70,7 @@ def test_shortterm_is_allocated_inside_system_budget(tmp_path: Path, data_dir: P
             shortterm_text=shortterm,
         )
 
-    assert "SHORTTERM_MARKER" not in result.system_prompt
+    assert "SHORTTERM_MARKER" not in result
 
 
 def test_dynamic_group_and_current_time_follow_static_prefix(tmp_path: Path, data_dir: Path) -> None:
@@ -84,7 +84,7 @@ def test_dynamic_group_and_current_time_follow_static_prefix(tmp_path: Path, dat
             context_window=200_000,
         )
 
-    prompt = result.system_prompt
+    prompt = result
     assert prompt.index('<group_3 title="6.') > prompt.index('<group_6 title="5.')
     assert "current_time" not in prompt[:5_000]
     assert '<section name="current_time">' in prompt

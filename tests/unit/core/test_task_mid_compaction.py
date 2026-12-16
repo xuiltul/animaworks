@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from core.prompt.builder import BuildResult
 from tests.unit.core.test_agent import _make_agent
 
 
@@ -26,7 +25,7 @@ def task_cycle(tmp_path):
     agent._executor.supports_streaming = True
     agent._executor.compact_session_by_id = AsyncMock(return_value=True)
     with (
-        patch("core.agent.priming.build_system_prompt", return_value=BuildResult(system_prompt="system")),
+        patch("core.agent.priming.build_system_prompt", return_value="system"),
         patch("core.agent.cycle._save_prompt_log"),
         patch("core.agent.cycle._save_prompt_log_end"),
         patch("core.agent.cycle._log_session_token_usage"),

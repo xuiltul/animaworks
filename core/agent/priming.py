@@ -51,14 +51,13 @@ class PrimingMixin:
             personal_tools=self._personal_tools,
             event_context=context.event_context,
             execution_mode=context.execution_mode,
-            message=context.message,
             trigger=context.trigger,
             context_window=context.context_window,
             system_budget=max(0, limit - reserved),
             thread_id=context.thread_id,
             shortterm_text=context.shortterm_text,
         )
-        estimated = estimate_tokens(result.system_prompt) + reserved
+        estimated = estimate_tokens(result) + reserved
         if estimated > limit:
             raise ExecutionError(t("agent.context_cannot_fit_safely", estimated=estimated, limit=limit))
         return result
