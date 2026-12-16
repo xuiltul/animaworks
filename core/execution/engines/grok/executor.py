@@ -29,7 +29,6 @@ from typing import Any
 
 from core.execution.base import TokenUsage, ToolCallRecord, _truncate_for_record
 from core.execution.cli_stream import CLIStreamExecutor
-from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS
 from core.execution.events import (
     done_event,
     error_event,
@@ -47,7 +46,7 @@ from core.platform.grok import get_grok_executable as _find_grok_binary
 from core.platform.grok import is_grok_cli_available
 from core.platform.subprocess_entries import SubprocessEntry, module_args
 from core.prompt.context import ContextTracker
-from core.schemas import ImageData, ModelConfig
+from core.schemas import ImageData
 
 logger = logging.getLogger("animaworks.execution.grok_cli")
 
@@ -191,22 +190,7 @@ class GrokCLIExecutor(CLIStreamExecutor):
     engine_mode = "X"
     session_engine = "grok"
 
-    @property
-    def supports_streaming(self) -> bool:  # noqa: D102
-        return True
-
-    def __init__(
-        self,
-        model_config: ModelConfig,
-        anima_dir: Path,
-        tool_registry: list[str] | None = None,
-        personal_tools: dict[str, str] | None = None,
-        interrupt_event: asyncio.Event | None = None,
-    ) -> None:
-        super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
-        self._tool_registry = tool_registry or []
-        self._personal_tools = personal_tools or {}
-        self._workspace = anima_dir / ".grok-workspace"
+    workspace_name = ".grok-workspace"
 
     def _ensure_workspace(self) -> None:
         self._workspace.mkdir(parents=True, exist_ok=True)
@@ -601,13 +585,7 @@ class GrokCLIExecutor(CLIStreamExecutor):
         started_at = time.time()
         cmd = self._build_command()
         sandbox_enabled = self._write_sandbox_config()
-        env = os.environ.copy()
-        from core.execution.workspace_env import update_workspace_env
-
-        update_workspace_env(env, self._anima_dir)  # Includes ANIMAWORKS_SCRATCH_DIR and shared tool caches.
-        from core.execution.github_identity import resolve_github_token_env
-
-        env.update(resolve_github_token_env(self._anima_dir))
+        env = self._cli_env()
         if sandbox_enabled:
             env["GROK_SANDBOX"] = "animaworks"
         else:
@@ -619,7 +597,7 @@ class GrokCLIExecutor(CLIStreamExecutor):
         env["GROK_CLAUDE_SKILLS_ENABLED"] = "false"
 
         proc: asyncio.subprocess.Process | None = None
-        process_runner = ProcessRunner(graceful_timeout=GRACEFUL_KILL_WAIT_SECONDS, drain_stderr=False)
+        process_runner = ProcessRunner(drain_stderr=False)
         stderr_task: asyncio.Task[str] | None = None
         pending_tools: dict[str, dict[str, Any]] = {}
         next_id = 1

@@ -77,7 +77,7 @@ def test_curator_tool_archives_and_restores_skill_access(data_dir: Path) -> None
     assert "SkillBlocked" not in handler.handle("read_memory_file", {"path": "skills/old-skill/SKILL.md"})
 
 
-def test_curate_skills_reports_metadata_gaps_and_duplicates(data_dir: Path) -> None:
+def test_curate_skills_reports_only_metadata_and_recorded_state(data_dir: Path) -> None:
     tmp_path = data_dir
     anima_dir = tmp_path / "animas" / "alice"
     _write_skill(anima_dir, "gmail-draft")
@@ -96,4 +96,4 @@ def test_curate_skills_reports_metadata_gaps_and_duplicates(data_dir: Path) -> N
     report = json.loads(handler.handle("curate_skills", {}))
 
     assert "sparse" in report["metadata_gaps"]
-    assert any({"gmail-draft", "gmail-drafts"} == {d["skill_name"], d["related_skill"]} for d in report["duplicates"])
+    assert set(report) == {"metadata_gaps", "pending_proposals", "states"}

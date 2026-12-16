@@ -348,16 +348,6 @@ class TestCallToolHandler:
         assert payload["error_type"] == "ToolBlocked"
         assert "attach_file" in payload["message"]
 
-    async def test_blocks_workspace_access_during_consolidation(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        import core.mcp.server as mcp_mod
-
-        monkeypatch.setenv("ANIMAWORKS_TRIGGER", "consolidation:daily")
-        result = await mcp_mod.call_tool("grant_workspace_access", {"alias": "x", "path": "/tmp/x"})
-
-        payload = json.loads(result[0].text)
-        assert payload["error_type"] == "ToolBlocked"
-        assert "consolidation" in payload["message"]
-
     async def test_blocks_create_anima_without_newstaff(self) -> None:
         """call_tool() blocks create_anima when newstaff skill is missing."""
         import core.mcp.server as mcp_mod
@@ -521,7 +511,7 @@ class TestTriggerScopedTools:
             assert "read_memory_file" in names
             assert "send_message" in names
 
-    def test_only_explicit_consolidation_keeps_skill_management(self) -> None:
+    def test_retired_triggers_do_not_expose_skill_management(self) -> None:
         """Keep maintenance tools out of routine heartbeat runs."""
         from core.tooling.policy.surface import ToolSurfaceContext, resolve_tool_surface
 
@@ -529,9 +519,7 @@ class TestTriggerScopedTools:
         for trigger in ("heartbeat", "heartbeat:seeded"):
             assert self.SKILL_MANAGEMENT.isdisjoint(resolve_tool_surface(context, trigger, "S"))
         for trigger in ("consolidation", "consolidation:cc"):
-            names = set(resolve_tool_surface(context, trigger, "S"))
-            assert names >= self.SKILL_MANAGEMENT, trigger
-            assert "curate_skills" in names
+            assert self.SKILL_MANAGEMENT.isdisjoint(resolve_tool_surface(context, trigger, "S"))
 
     def test_empty_trigger_keeps_everything(self) -> None:
         """An unknown/empty trigger keeps the full default set (safe default)."""
@@ -576,10 +564,10 @@ class TestTriggerScopedTools:
         assert "attach_file" in set(value.split(","))
 
     def test_mcp_tools_env_for_trigger_full_returns_none(self) -> None:
-        """consolidation and disabled config leave the env var unset (full tool set)."""
+        """Empty trigger and disabled config leave the env var unset (full tool set)."""
         from core.mcp.server import _mcp_tools_env_for_trigger
 
-        assert _mcp_tools_env_for_trigger("consolidation", enabled=True) is None
+        assert _mcp_tools_env_for_trigger("", enabled=True) is None
         assert _mcp_tools_env_for_trigger("inbox", enabled=False) is None
 
     @staticmethod
@@ -660,12 +648,12 @@ class TestTriggerScopedTools:
             result = asyncio.run(list_tools())
         assert "create_anima" not in {t.name for t in result}
 
-    def test_skill_tool_not_found_message_mentions_consolidation(self) -> None:
-        """Not-found message for a skill tool hints it is available in consolidation."""
+    def test_skill_tool_not_found_message_names_tool(self) -> None:
+        """Not-found message names the requested tool."""
         from core.mcp.server import _tool_not_found_message
 
         msg = _tool_not_found_message("curate_skills")
-        assert "heartbeat" in msg or "consolidation" in msg
+        assert "curate_skills" in msg and "consolidation" not in msg
         plain = _tool_not_found_message("read_memory_file")
         assert isinstance(plain, str) and plain
 

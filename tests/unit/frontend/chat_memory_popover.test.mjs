@@ -237,18 +237,12 @@ class FakeDocument {
 }
 
 const translations = {
-  "chat.memory.tab.graph": "Connections",
   "chat.memory.tab.state": "Current state",
   "chat.memory.tab.files": "Memory files",
   "chat.memory.tab.days": "Diary",
   "chat.memory.tab.activity": "Activity",
   "chat.memory.tab.routine": "Routine",
   "chat.memory.say_empty": "Reviewing memories.",
-  "chat.memory.ask_text": "Tell me what you remember about {name}",
-  "chat.memory.detail.ask": "Ask {anima} about {name}",
-  "chat.memory.detail.fact_count": "{count} facts",
-  "chat.memory.detail.last_seen": "Last mentioned {date}",
-  "chat.memory.kind.person": "People",
   "chat.memory.files.knowledge": "Knowledge",
   "chat.memory.files.procedures": "Procedures",
   "chat.memory.close": "Close",
@@ -256,7 +250,7 @@ const translations = {
 
 const apiSource = "const basePath = ''; \n" + source;
 const moduleUrl = "data:text/javascript;base64," + Buffer.from(apiSource, "utf8").toString("base64");
-const { bubbleRadius, createMemoryPopover, kindColorVar, pickSayLine, splitStateSections, tailLeft } = await import(moduleUrl);
+const { createMemoryPopover, pickSayLine, splitStateSections, tailLeft } = await import(moduleUrl);
 
 function t(key, params = {}) {
   let value = translations[key] || key;
@@ -322,27 +316,15 @@ function makeContext(api, extra = {}) {
   };
 }
 
-function apiStub(calls, { nodes = [], files = ["interior-decisions"], episodes = ["2026-10-28"] } = {}) {
+function apiStub(calls, { files = ["interior-decisions"], episodes = ["2026-10-28"] } = {}) {
   return async (endpoint) => {
     calls.push(endpoint);
     if (endpoint.endsWith("/memory/stats")) {
-      return { facts: 1, episodes: { count: 1 }, knowledge: { count: 1 }, procedures: { count: 1 } };
+      return { episodes: { count: 1 }, knowledge: { count: 1 }, procedures: { count: 1 } };
     }
     if (endpoint.endsWith("/state")) {
       return { state: "# Today\n2026-10-29\n- Meeting preparation is underway.\n## Schedule\n10:00 Team meeting" };
     }
-    if (endpoint.includes("/memory/connections/entity?")) {
-      return {
-        entity: "佐藤さん",
-        kind: "person",
-        count: 3,
-        last_seen: "2026-10-28",
-        facts: [{ text: "Meeting at the station.", recorded_at: "2026-10-28T08:00:00+09:00" }],
-        related: [],
-        files: [],
-      };
-    }
-    if (endpoint.includes("/memory/connections?")) return { anima: "mei", nodes, links: [], totals: { facts: 1, entities: nodes.length } };
     if (endpoint.endsWith("/knowledge")) return { files };
     if (endpoint.endsWith("/procedures")) return { files: ["meeting-brief"] };
     if (endpoint.endsWith("/episodes")) return { files: episodes };
@@ -365,15 +347,7 @@ describe("memory popover helpers", () => {
     assert.equal([...pickSayLine("x".repeat(80))].length, 60);
   });
 
-  it("uses a square-root scale, five kind colors, and bounded tail positioning", () => {
-    assert.equal(bubbleRadius(0, 100), 10);
-    assert.ok(bubbleRadius(25, 100) < bubbleRadius(100, 100));
-    assert.equal(bubbleRadius(100, 100), 46);
-    assert.equal(kindColorVar("user"), "--aw-mem-k-anima");
-    assert.equal(kindColorVar("person"), "--aw-mem-k-person");
-    assert.equal(kindColorVar("service"), "--aw-mem-k-service");
-    assert.equal(kindColorVar("place"), "--aw-mem-k-place");
-    assert.equal(kindColorVar("other"), "--aw-mem-k-topic");
+  it("bounds tail positioning", () => {
     assert.equal(tailLeft({ left: 0, width: 10 }, { left: 0, width: 100 }), 24);
     assert.equal(tailLeft({ left: 200, width: 20 }, { left: 0, width: 100 }), 76);
   });
@@ -453,33 +427,11 @@ describe("memory popover behavior", () => {
     popover.open(anchor);
     await settle();
     assert.equal(calls.filter((call) => call.endsWith("/knowledge")).length, 1);
-    assert.equal(calls.filter((call) => call.endsWith("/memory/connections?limit=40")).length, 2);
-    popover.destroy();
-  });
-
-  it("loads one entity detail on selection and asks without submitting", async () => {
-    const calls = [];
-    const harness = makeContext(apiStub(calls, {
-      nodes: [{ id: "佐藤さん", label: "佐藤さん", kind: "person", count: 3, last_seen: "2026-10-28" }],
-    }));
-    const popover = createMemoryPopover(harness.ctx);
-    popover.open(harness.document.createElement("button"));
-    await settle();
-    await settle();
-
-    const root = harness.document.body.querySelector(".aw-memory-overlay");
-    const entity = root.querySelector('[data-memory-entity="佐藤さん"]');
-    assert.ok(entity, "graph node is available in the D3 fallback list");
-    entity.click();
-    await settle();
-    assert.equal(calls.filter((call) => call.includes("/memory/connections/entity?name=")).length, 1);
-
-    root.querySelector('[data-memory-action="ask"]').click();
-    assert.equal(harness.input.value, "Tell me what you remember about 佐藤さん");
-    assert.equal(harness.document.activeElement, harness.input);
-    assert.equal(harness.sends, 0);
-    assert.equal(calls.some((call) => call.includes("/chat/")), false);
-    assert.equal(popover.isOpen(), false);
+    assert.equal(calls.filter((call) => call.endsWith("/state")).length, 2);
+    assert.equal(calls.some((call) => call.includes("/memory/connections")), false);
+    assert.equal(root.querySelector('[data-memory-tab="graph"]'), null);
+    assert.equal(root.querySelector('[data-memory-stat="facts"]'), null);
+    assert.equal(root.querySelector('[data-memory-pane="state"]').hidden, false);
     popover.destroy();
   });
 

@@ -108,7 +108,7 @@ def activity_context_from_trigger(trigger: str, session_type: str = "") -> str:
     session_type = (session_type or "").strip()
     if trigger.startswith("task:") or trigger.startswith("cron:"):
         return trigger
-    if trigger == "heartbeat" or trigger.startswith("consolidation:"):
+    if trigger == "heartbeat":
         return "heartbeat"
     if trigger == "inbox" or trigger.startswith("inbox:"):
         return "inbox"

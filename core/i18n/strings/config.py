@@ -65,18 +65,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "この返答は {to} へ{via}で送信しました。",
         "en": "This reply was sent to {to} via {via}.",
     },
-    "anima.consolidation_end": {
-        "ja": "{type}記憶統合完了",
-        "en": "{type} consolidation completed",
-    },
-    "anima.consolidation_error": {
-        "ja": "記憶統合エラー: {exc}",
-        "en": "Consolidation error: {exc}",
-    },
-    "anima.consolidation_start": {
-        "ja": "{type}記憶統合開始",
-        "en": "{type} consolidation started",
-    },
     "anima.cron_cmd_error": {
         "ja": "run_cron_commandエラー: {exc}",
         "en": "run_cron_command error: {exc}",

@@ -58,17 +58,6 @@ class TestCompactToolFilter:
         full = build_unified_tool_list(compact=False, include_create_skill=False)
         assert len(full) > len(compact)
 
-    def test_compact_with_consolidation_trigger(self):
-        """compact + consolidation: both filters apply."""
-        tools = build_unified_tool_list(
-            compact=True,
-            include_create_skill=False,
-            trigger="consolidation:daily",
-        )
-        names = _tool_names(tools)
-        assert "send_message" not in names
-        assert "post_channel" not in names
-
     def test_full_mode_unchanged_by_compact_false(self):
         """compact=False (default) should not alter existing behavior."""
         tools_default = build_unified_tool_list(include_create_skill=False)

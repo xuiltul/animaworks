@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from core.config.helper_models import ResolvedHelperModel
-from core.config.schemas import AnimaWorksConfig, HelperModelFallback
+from core.config.schemas import HelperModelFallback
 
 
 def _resolved(role: str, model: str = "openai/helper") -> ResolvedHelperModel:
@@ -20,31 +18,6 @@ def _resolved(role: str, model: str = "openai/helper") -> ResolvedHelperModel:
         max_output_tokens=321,
         source=f"config.helper_models.{role}",
     )
-
-
-def test_episode_summary_candidates_resolve_role_and_ignore_caller_model(tmp_path: Path) -> None:
-    from core.anima.lifecycle import _episode_summary_model_configs
-    from core.schemas import ModelConfig
-
-    config = AnimaWorksConfig()
-    helper = ResolvedHelperModel(
-        model="openai/episode-summary",
-        credential="openai",
-        fallbacks=[],
-        allow_agent_sdk_fallback=False,
-        max_output_tokens=None,
-        source="config.helper_models.episode_summary",
-    )
-    with patch("core.config.helper_models.resolve_helper_model", return_value=helper) as resolver:
-        configs = _episode_summary_model_configs(
-            ModelConfig(model="claude-opus-5-5"),
-            "claude-opus-5-5",
-            config,
-            anima_dir=tmp_path / "mei",
-        )
-
-    assert [(item.model, item.credential) for item in configs] == [(helper.model, helper.credential)]
-    resolver.assert_called_once_with("episode_summary", tmp_path / "mei", config=config)
 
 
 @pytest.mark.asyncio
@@ -79,57 +52,6 @@ async def test_conversation_helpers_share_the_episode_role(tmp_path: Path) -> No
     assert completion.await_args_list[0].kwargs["role"] == "episode_summary"
     assert completion.await_args_list[1].kwargs["role"] == "episode_summary"
     assert all(call.kwargs["anima_dir"] == tmp_path / "mei" for call in completion.await_args_list)
-
-
-@pytest.mark.asyncio
-async def test_project_and_weekly_consolidation_resolve_distinct_roles(tmp_path: Path) -> None:
-    from core.anima.lifecycle import LifecycleMixin
-    from core.schemas import CycleResult, ModelConfig
-
-    config = AnimaWorksConfig.model_validate(
-        {
-            "credentials": {"openai": {"api_key": "key"}},
-            "consolidation": {"llm_model": "openai/legacy"},
-        }
-    )
-    anima_dir = tmp_path / "animas" / "mei"
-    owner = SimpleNamespace(
-        name="mei",
-        anima_dir=anima_dir,
-        memory=MagicMock(),
-        _agent_session_lock=asyncio.Lock(),
-    )
-    owner.memory.read_model_config.return_value = ModelConfig(model="claude-opus-5-5")
-    agent = MagicMock()
-    agent.run_cycle = AsyncMock(return_value=CycleResult(trigger="helper", action="completed", summary="ok"))
-    owner.agent = agent
-    engine = MagicMock()
-    engine.project = "project-a"
-    engine._collect_recent_episodes.return_value = [{"date": "2026-10-01", "time": "09:00", "content": "update"}]
-
-    project_helper = _resolved("project_consolidation", "openai/project-helper")
-    weekly_helper = _resolved("weekly_consolidation", "openai/weekly-helper")
-    with (
-        patch("core.config.load_config", return_value=config),
-        patch(
-            "core.config.helper_models.resolve_helper_model",
-            side_effect=[project_helper, weekly_helper],
-        ) as resolver,
-        patch("core.anima.lifecycle.load_prompt", return_value="prompt"),
-        patch("core.memory.maintenance.hygiene.scan_memory_hygiene", return_value={}),
-    ):
-        await LifecycleMixin._run_daily_consolidation(owner, engine)
-        project_engine = MagicMock()
-        project_engine.project = None
-        project_engine._find_conflicting_fact_candidates.return_value = []
-        await LifecycleMixin._run_weekly_consolidation(owner, project_engine)
-
-    assert [call.args[0] for call in resolver.call_args_list] == [
-        "project_consolidation",
-        "weekly_consolidation",
-    ]
-    assert agent.run_cycle.await_args_list[0].kwargs["model_config_override"].model == project_helper.model
-    assert agent.run_cycle.await_args_list[1].kwargs["model_config_override"].model == weekly_helper.model
 
 
 @pytest.mark.asyncio

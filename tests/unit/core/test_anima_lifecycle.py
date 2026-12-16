@@ -12,55 +12,11 @@ import shlex
 import signal
 import sys
 import time
-from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import psutil
 import pytest
-
-
-@pytest.mark.asyncio
-async def test_project_daily_consolidation_skips_phase_a_and_scopes_prompt() -> None:
-    from core.anima.lifecycle import LifecycleMixin
-    from core.schemas import CycleResult, ModelConfig
-
-    owner = SimpleNamespace(
-        name="librarian",
-        memory=MagicMock(),
-        _agent_session_lock=asyncio.Lock(),
-    )
-    owner.memory.read_model_config.return_value = ModelConfig(model="test-model")
-    agent = MagicMock()
-    agent.run_cycle = AsyncMock(return_value=CycleResult(trigger="consolidation:daily", action="completed"))
-    owner.agent = agent
-
-    engine = MagicMock()
-    engine.project = "foo"
-    engine.previous_local_day_window.return_value = (date(2026, 8, 12), MagicMock(), MagicMock())
-    engine._collect_recent_episodes.return_value = [
-        {"date": "2026-08-12", "time": "13:00", "content": "Project update"}
-    ]
-
-    cfg = SimpleNamespace(
-        consolidation=SimpleNamespace(llm_model="test-model", llm_credential=None),
-    )
-    with (
-        patch("core.config.load_config", return_value=cfg),
-        patch("core.anima.lifecycle.load_prompt", return_value="base prompt"),
-        patch(
-            "core.anima.lifecycle._consolidation_model_config",
-            return_value=ModelConfig(model="test-model"),
-        ),
-    ):
-        await LifecycleMixin._run_daily_consolidation(owner, engine)
-
-    engine.collect_activity_chunks.assert_not_called()
-    engine._collect_recent_episodes.assert_called_once_with(hours=24)
-    prompt = agent.run_cycle.await_args.args[0]
-    assert "episodes/projects/foo/" in prompt
-    assert "knowledge/projects/foo/" in prompt
-    assert agent.run_cycle.await_args.kwargs["thread_id"] == "consolidation-daily"
 
 
 @pytest.mark.asyncio

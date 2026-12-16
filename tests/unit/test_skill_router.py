@@ -193,26 +193,6 @@ def test_lexical_only_candidate_is_not_high_confidence(tmp_path: Path) -> None:
     assert candidate.confidence == "medium"
 
 
-def test_dense_scores_by_name_ignore_duplicate_skill_names(tmp_path: Path) -> None:
-    personal = SkillMetadata(
-        name="shared-skill",
-        path=tmp_path / "animas" / "mei" / "skills" / "shared-skill" / "SKILL.md",
-    )
-    common = SkillMetadata(
-        name="shared-skill",
-        path=tmp_path / "common_skills" / "shared-skill" / "SKILL.md",
-        is_common=True,
-    )
-
-    candidates = SkillRouter(include_body=False).route(
-        "unrelated query",
-        [personal, common],
-        dense_scores={"shared-skill": 10.0},
-    )
-
-    assert candidates == []
-
-
 def test_evaluate_reports_no_skill_precision(monkeypatch, tmp_path: Path) -> None:
     fixture = tmp_path / "cases.yaml"
     fixture.write_text(

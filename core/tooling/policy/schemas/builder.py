@@ -42,7 +42,7 @@ def build_unified_tool_list(
         include_notification_tools: Include ``call_human`` when notifications are configured.
         include_supervisor_tools: Include subordinate tools when the Anima has subordinates.
         include_create_skill: Include skill authoring and curation tools.
-        trigger: Execution trigger (for example ``"consolidation:daily"``).
+        trigger: Execution trigger (for example ``"cron:daily"``).
         compact: Restrict the surface to the small-context communication tools.
     """
     visible_names = set(

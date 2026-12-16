@@ -142,21 +142,6 @@ class ProcedureToSkillConverter:
     def policy(self) -> PromotionPolicy:
         return self._policy
 
-    def find_candidates(self, *, eligible_only: bool = True) -> list[ProcedurePromotionCandidate]:
-        """Return procedure files that satisfy, or nearly satisfy, promotion policy."""
-        if not self._procedures_dir.exists():
-            return []
-
-        candidates: list[ProcedurePromotionCandidate] = []
-        for path in sorted(self._procedures_dir.glob("*.md")):
-            candidate = self.candidate_from_path(path)
-            if candidate is None:
-                continue
-            if eligible_only and not candidate.eligible:
-                continue
-            candidates.append(candidate)
-        return candidates
-
     def candidate_from_path(self, path: str | Path) -> ProcedurePromotionCandidate | None:
         procedure_path = self._resolve_procedure_path(path)
         if not procedure_path.exists():

@@ -5,7 +5,6 @@
 
 Verifies the complete pipelines:
 1. S mode conversation -> compression -> compressed_summary
-2. activity_log entries -> consolidation engine -> prompt template
 3. B mode regression (conversation still works)
 
 """
@@ -13,13 +12,10 @@ Verifies the complete pipelines:
 from __future__ import annotations
 
 import json
-from unittest.mock import patch
 
 import pytest
 
-from core.activity.logger import ActivityLogger
 from core.memory.conversation.memory import ConversationMemory, ConversationTurn
-from core.memory.maintenance.consolidation import ConsolidationEngine
 from core.schemas import ModelConfig
 from tests.helpers.mocks import (
     make_litellm_response,
@@ -160,86 +156,6 @@ class TestSModeConversationToCompressionPipeline:
         state = fresh.load()
         assert "統合" in state.compressed_summary, "Summary should reflect merged content"
         assert state.compressed_turn_count > 10, "Turn count should include both old and new compressed turns"
-
-
-# ── Test 3: activity_log -> consolidation prompt ───────────────────
-
-
-class TestActivityLogToConsolidationPromptPipeline:
-    """Full pipeline: activity_log entries -> consolidation engine collects ->
-    prompt template includes them.
-    """
-
-    def test_consolidation_prompt_renders_episodes_summary(self):
-        """Phase B consolidation_instruction template renders episodes_summary."""
-        from core.paths import load_prompt
-
-        prompt = load_prompt(
-            "memory/consolidation_instruction",
-            anima_name="test-anima",
-            episodes_summary="## 09:00-10:00 テスト作業\n- 09:05 テスト回答を送信",
-            resolved_events_summary="",
-            reflections_summary="",
-            knowledge_files_list="(なし)",
-            merge_candidates="(なし)",
-            error_patterns_summary="（エラーなし）",
-        )
-
-        assert "テスト回答" in prompt, "Template should render the episodes_summary content"
-
-    def test_activity_log_to_episode_extraction(self, tmp_path):
-        """E2E: activity log -> collect_activity_chunks -> formatted output.
-
-        Pipeline (Phase A preparation):
-        1. Write activity log entries
-        2. Collect via ConsolidationEngine.collect_activity_chunks
-        3. Verify chunks contain activity data with full content
-        """
-        anima_dir = tmp_path / "animas" / "test-prompt-render"
-        anima_dir.mkdir(parents=True)
-        (anima_dir / "episodes").mkdir()
-        (anima_dir / "knowledge").mkdir()
-
-        activity = ActivityLogger(anima_dir)
-        activity.log(
-            "message_received",
-            content="AWSのEC2インスタンスを立ち上げてほしい",
-            from_person="manager",
-            summary="EC2起動リクエスト",
-        )
-        activity.log(
-            "tool_result",
-            tool="aws_collector",
-            content="EC2 instance i-12345 running",
-            summary="EC2 describe-instances実行",
-            meta={"result_status": "ok", "result_bytes": 512},
-        )
-        activity.log(
-            "response_sent",
-            content="EC2インスタンスi-12345を起動しました。",
-            to_person="manager",
-            summary="EC2起動完了を報告",
-        )
-
-        from core.memory.maintenance.activity_compaction import ActivityCompactionSettings
-
-        engine = ConsolidationEngine(anima_dir, "test-prompt-render")
-        with patch(
-            "core.memory.maintenance.consolidation.ConsolidationEngine.compute_activity_budget", return_value=500_000
-        ):
-            chunks = engine.collect_activity_chunks(
-                hours=24,
-                compaction_settings=ActivityCompactionSettings(profile="full"),
-            )
-
-        assert chunks, "Should produce at least one chunk"
-        combined = "\n".join(chunks)
-        assert "EC2" in combined, "Chunks should contain activity content about EC2"
-        assert "aws_collector" in combined, "Chunks should include tool name from tool_result"
-        assert "i-12345" in combined, "Chunks should include full tool_result content"
-
-
-# ── Test 4: B mode regression ──────────────────────────────────────
 
 
 @pytest.mark.asyncio

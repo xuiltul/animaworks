@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from core.platform.atomic_io import atomic_write_text
-from core.memory.facts.store import FactRecord
+from scripts.anima_merge.legacy_facts import FactRecord
 
 
 def _json_text(value: dict[str, Any]) -> str:
