@@ -92,7 +92,7 @@ def test_framework_resident_prompt_budget(data_dir: Path, monkeypatch: pytest.Mo
 
 
 def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications(data_dir: Path, monkeypatch):
-    from core.memory.priming.result import PrimingResult
+    from core.memory.priming.result import EventContext
 
     memory = _memory(data_dir / "animas" / "fixture")
     memory.read_injection.return_value = "ROLE_SAFETY: external sending requires human approval."
@@ -102,7 +102,8 @@ def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications
         builder, "_build_resolved_approvals_section", lambda *_args: "APPROVAL_STATE: decision settled."
     )
 
-    priming = PrimingResult(
+    priming = EventContext(
+        pending_human_notifications="HUMAN_NOTIFICATION: outstanding decision",
         pending_tasks="PENDING_REQUEST: wait for customer approval",
         recent_outbound="DUPLICATE_GUARD: invoice already sent",
     )
@@ -112,8 +113,7 @@ def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications
         execution_mode="s",
         trigger="chat",
         context_window=200_000,
-        priming_section=priming,
-        pending_human_notifications="HUMAN_NOTIFICATION: outstanding decision",
+        event_context=priming,
     ).system_prompt
     for preserved in (
         "ROLE_SAFETY",

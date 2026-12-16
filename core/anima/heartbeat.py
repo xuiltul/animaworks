@@ -660,19 +660,17 @@ class HeartbeatMixin:
 
             _cfg = _load_config_fresh()
             _hb_cfg = _cfg.heartbeat
-            _soft_timeout = _hb_cfg.soft_timeout_seconds
             _hard_timeout = _hb_cfg.hard_timeout_seconds
             _full_hard_timeout = getattr(_hb_cfg, "full_profile_hard_timeout_seconds", 900)
             if isinstance(_full_hard_timeout, bool) or not isinstance(_full_hard_timeout, int):
                 _full_hard_timeout = 900
             _start = time.monotonic()
-            _soft_warned = False
             _hard_exceeded = False
             _hard_used = _hard_timeout
             _last_config = active_config
 
             async def _run(config):  # noqa: ANN001
-                nonlocal accumulated_text, _hard_exceeded, _soft_warned, _hard_used, _last_config
+                nonlocal accumulated_text, _hard_exceeded, _hard_used, _last_config
                 from core.config.model_mode import resolve_harness_profile
 
                 _last_config = config
@@ -699,19 +697,7 @@ class HeartbeatMixin:
                 try:
                     async with deadline or contextlib.nullcontext():
                         async for chunk in stream:
-                            # ── Timeout checks (optional executor hook) ──
                             _elapsed = time.monotonic() - _start
-                            if _soft_timeout and not _soft_warned and _elapsed > _soft_timeout:
-                                _soft_warned = True
-                                notify = getattr(agent._executor, "on_heartbeat_soft_timeout", None)
-                                if callable(notify):
-                                    notify()
-                                logger.info(
-                                    "[%s] Heartbeat soft timeout reached (%.0fs > %ds)",
-                                    self.name,
-                                    _elapsed,
-                                    _soft_timeout,
-                                )
                             if attempt_hard and _elapsed > attempt_hard:
                                 _hard_exceeded = True
                                 logger.warning(

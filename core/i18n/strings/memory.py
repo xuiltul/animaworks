@@ -10,11 +10,6 @@
 from __future__ import annotations
 
 STRINGS: dict[str, dict[str, str]] = {
-    "priming.peer_notes_header": {
-        "ja": "## この人についてのメモ",
-        "en": "## Notes about this person",
-        "ko": "## 이 사람에 대한 메모",
-    },
     "conversation.activity_context_header": {
         "ja": "## セッション中のその他の活動",
         "en": "## Other activity during session",
@@ -122,10 +117,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "（更新）",
         "en": " (update)",
     },
-    "priming.about_sender": {
-        "ja": "### {sender_name} について",
-        "en": "### About {sender_name}",
-    },
     "priming.completed_bg_tasks_header": {
         "ja": "## 完了済みバックグラウンドタスク",
         "en": "## Completed Background Tasks",
@@ -156,14 +147,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "#{channel}: {unread} unread ({to_me} addressed to you)",
         "ko": "#{channel} 미독 {unread}건（그중 내게 온 {to_me}건）",
         "zh": "#{channel} 未读 {unread} 条（其中 @你 {to_me} 条）",
-    },
-    "priming.section_intro": {
-        "ja": "以下は、この会話に関連してあなたが自然に想起した記憶です。",
-        "en": "Below are memories you naturally recalled relevant to this conversation.",
-    },
-    "priming.section_title": {
-        "ja": "## あなたが思い出していること",
-        "en": "## What you recall",
     },
     "shortterm.already_sent_note": {
         "ja": "**注意: 以下の内容は既にユーザーに送信済みです。繰り返さないでください。**",

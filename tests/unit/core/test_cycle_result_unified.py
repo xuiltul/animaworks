@@ -67,7 +67,7 @@ def cycle_agent(tmp_path: Path, monkeypatch):
     anima_dir = tmp_path / "anima"
     anima_dir.mkdir()
     agent = _make_agent(anima_dir, model="test-model", resolved_mode="D")
-    agent._run_priming = AsyncMock(return_value=("", ""))
+    agent._collect_event_context = AsyncMock(return_value=None)
     agent._preflight_size_check = AsyncMock(return_value=("system", "prompt"))
     agent._load_context_window_overrides = lambda: {}
     agent._load_stream_retry_config = lambda: {
@@ -75,7 +75,6 @@ def cycle_agent(tmp_path: Path, monkeypatch):
         "retry_max": 0,
         "retry_delay_s": 0,
     }
-    agent._fit_prompt_to_context_window = lambda system_prompt, prompt, *_args, **_kwargs: system_prompt
     monkeypatch.setattr(
         "core.agent.priming.build_system_prompt", lambda *args, **kwargs: BuildResult(system_prompt="system")
     )
@@ -221,3 +220,23 @@ async def test_litellm_owned_threshold_handoff_is_not_cleared_or_overwritten(cyc
     state_path = anima_dir / "shortterm" / "chat" / "session_state.json"
     state = json.loads(state_path.read_text(encoding="utf-8"))
     assert state["accumulated_response"] == "saved by executor"
+
+
+@pytest.mark.parametrize("reason", ["empty_response", "runaway_halt"])
+async def test_incomplete_tool_loop_is_not_acknowledged(cycle_agent, reason):
+    agent, anima_dir = cycle_agent
+    executor = StubExecutor(anima_dir, "a", result=ExecutionResult(text="partial"))
+    executor.stream_chunk = {
+        "type": "done",
+        "result_message": None,
+        "full_text": "partial",
+        "stop_kind": reason,
+        "truncated": True,
+    }
+    agent._executor = executor
+    agent.model_config.resolved_mode = "A"
+    chunks = [chunk async for chunk in agent._run_cycle_streaming_inner("prompt", trigger="heartbeat")]
+    result = chunks[-1]["cycle_result"]
+    assert result["action"] == "error"
+    assert result["reason"] == result["stop_kind"] == reason
+    assert result["truncated"]

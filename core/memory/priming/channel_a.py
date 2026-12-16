@@ -9,13 +9,10 @@ from __future__ import annotations
 
 """Channel A: Sender profile lookup."""
 
-import logging
 from pathlib import Path
 
 from core.config.file_access_policy import find_denied_root, load_denied_roots
 from core.memory.peer_profiles import peer_profile_path
-
-logger = logging.getLogger("animaworks.priming")
 
 
 async def channel_a_sender_profile(anima_dir: Path, sender_name: str) -> str:

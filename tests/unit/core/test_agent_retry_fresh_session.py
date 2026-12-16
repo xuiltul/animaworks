@@ -64,16 +64,16 @@ def _build_result_mock() -> MagicMock:
     """Build a mock BuildResult for build_system_prompt."""
     result = MagicMock(spec=BuildResult)
     result.system_prompt = "mocked system prompt"
-    result.priming_section = ""
+    result.event_context = ""
     return result
 
 
 @pytest.fixture(autouse=True)
 def _stub_public_priming_backend(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep priming deterministic through the public memory-engine method."""
-    from core.memory.priming import PrimingEngine, PrimingResult
+    from core.memory.priming import EventContext
 
-    monkeypatch.setattr(PrimingEngine, "prime_memories", AsyncMock(return_value=PrimingResult()))
+    monkeypatch.setattr("core.memory.priming.collect_event_context", AsyncMock(return_value=EventContext()))
 
 
 # ── retry_count == 1 clears session ID ───────────────────────

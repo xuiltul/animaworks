@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.priming import PrimingEngine
+from core.memory.priming import outbound
 from core.notification import notification_key_for
 from core.time_utils import now_iso
 
@@ -43,7 +43,7 @@ async def test_human_notify_is_surfaced(tmp_path: Path) -> None:
         ],
     )
 
-    result = await PrimingEngine(anima_dir)._collect_pending_human_notifications(channel="chat")
+    result = await outbound.collect_pending_human_notifications(anima_dir, channel="chat")
 
     assert "Please check deployment" in result
 
@@ -68,7 +68,7 @@ async def test_human_notify_surfaces_with_subject_body_key_meta(tmp_path: Path) 
         ],
     )
 
-    result = await PrimingEngine(anima_dir)._collect_pending_human_notifications(channel="chat")
+    result = await outbound.collect_pending_human_notifications(anima_dir, channel="chat")
 
     assert "Deploy check" in result
 
@@ -88,7 +88,7 @@ async def test_human_notify_allows_new_body(tmp_path: Path) -> None:
         ],
     )
 
-    result = await PrimingEngine(anima_dir)._collect_pending_human_notifications(channel="chat")
+    result = await outbound.collect_pending_human_notifications(anima_dir, channel="chat")
 
     assert "new body" in result
 
@@ -108,6 +108,6 @@ async def test_human_notify_surfaces_without_taskboard_db(tmp_path: Path) -> Non
         ],
     )
 
-    result = await PrimingEngine(anima_dir)._collect_pending_human_notifications(channel="chat")
+    result = await outbound.collect_pending_human_notifications(anima_dir, channel="chat")
 
     assert "surface despite no taskboard db" in result

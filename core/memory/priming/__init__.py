@@ -12,13 +12,14 @@ from __future__ import annotations
 # Load submodules first so engine can import them without circular import
 from core.memory.priming import channel_a, channel_e, outbound
 from core.memory.priming.constants import _DEFAULT_MAX_PRIMING_TOKENS
-from core.memory.priming.engine import PrimingEngine, PrimingResult
+from core.memory.priming.engine import collect_event_context
 from core.memory.priming.format import format_priming_section
 from core.memory.priming.items import MemoryItem, render_items, select_within_budget
+from core.memory.priming.result import EventContext
 
 __all__ = [
-    "PrimingEngine",
-    "PrimingResult",
+    "collect_event_context",
+    "EventContext",
     "MemoryItem",
     "format_priming_section",
     "render_items",

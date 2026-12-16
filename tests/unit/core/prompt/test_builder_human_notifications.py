@@ -9,6 +9,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from core.memory.priming import EventContext
 from core.prompt.builder import build_system_prompt
 
 _MOCK_SECTIONS = (
@@ -91,7 +92,7 @@ class TestPendingHumanNotificationsInjection:
                 execution_mode="a",
                 trigger="",
                 context_window=200_000,
-                pending_human_notifications=notifications,
+                event_context=EventContext(pending_human_notifications=notifications),
             )
         assert "Pending Human Notifications" in result.system_prompt
         assert "192.168.1.100" in result.system_prompt
@@ -107,7 +108,7 @@ class TestPendingHumanNotificationsInjection:
                 execution_mode="a",
                 trigger="heartbeat",
                 context_window=200_000,
-                pending_human_notifications=notifications,
+                event_context=EventContext(pending_human_notifications=notifications),
             )
         assert "Pending Human Notifications" in result.system_prompt
 
@@ -122,7 +123,7 @@ class TestPendingHumanNotificationsInjection:
                 execution_mode="a",
                 trigger="cron:daily",
                 context_window=200_000,
-                pending_human_notifications=notifications,
+                event_context=EventContext(pending_human_notifications=notifications),
             )
         assert "Pending Human Notifications" not in result.system_prompt
 
@@ -138,7 +139,7 @@ class TestPendingHumanNotificationsInjection:
                 execution_mode="a",
                 trigger="inbox:someone",
                 context_window=200_000,
-                pending_human_notifications=notifications,
+                event_context=EventContext(pending_human_notifications=notifications),
             )
         assert "Pending Human Notifications" not in result.system_prompt
 
@@ -153,7 +154,7 @@ class TestPendingHumanNotificationsInjection:
                 execution_mode="a",
                 trigger="task:abc",
                 context_window=200_000,
-                pending_human_notifications=notifications,
+                event_context=EventContext(pending_human_notifications=notifications),
             )
         assert "Pending Human Notifications" not in result.system_prompt
 
@@ -167,6 +168,6 @@ class TestPendingHumanNotificationsInjection:
                 execution_mode="a",
                 trigger="",
                 context_window=200_000,
-                pending_human_notifications="",
+                event_context=EventContext(pending_human_notifications=""),
             )
         assert "Pending Human Notifications" not in result.system_prompt

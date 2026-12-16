@@ -34,10 +34,9 @@ async def test_blocking_error_runs_fallback_model(tmp_path: Path):
     )
     agent = _make_agent(anima_dir, model=primary_config.model, resolved_mode="D")
     agent.model_config = primary_config
-    agent._run_priming = AsyncMock(return_value=("", ""))
+    agent._collect_event_context = AsyncMock(return_value=None)
     agent._preflight_size_check = AsyncMock(return_value=("system", "prompt"))
     agent._load_context_window_overrides = lambda: {}
-    agent._fit_prompt_to_context_window = lambda system_prompt, prompt, *_args, **_kwargs: system_prompt
     agent._executor = _SequenceExecutor(
         anima_dir,
         primary_config,

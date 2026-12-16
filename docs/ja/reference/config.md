@@ -77,8 +77,8 @@
 | `anima_defaults.credential` | `str` | `"anthropic"` | — |
 | `anima_defaults.context_threshold` | `float` | `0.5` | — |
 | `anima_defaults.context_absolute_ceiling` | `float` | `0.75` | — |
-| `anima_defaults.task_compaction_tokens` | `int` | `0` | — |
-| `anima_defaults.task_compaction_max` | `int` | `6` | — |
+| `anima_defaults.task_compaction_tokens` | `int` | `0` | Codex の自動圧縮しきい値。0 はハーネスの既定値です。 |
+| `anima_defaults.task_compaction_max` | `int` | `6` | 互換用。Claude の圧縮は SDK に委ねるため使用しません。 |
 | `anima_defaults.max_session_age_hours` | `float` | `24.0` | — |
 | `anima_defaults.conversation_history_threshold` | `float` | `0.3` | — |
 | `anima_defaults.execution_mode` | `str \| None` | `null` | None = auto-detect from model |
@@ -742,8 +742,8 @@
 | `model` | `str` | `"claude-sonnet-5-5"` | anima の主モデル。 |
 | `speciality` | `str \| None` | `null` | — |
 | `supervisor` | `str \| None` | `null` | 上位 supervisor anima の名前。 |
-| `task_compaction_max` | `int` | `6` | — |
-| `task_compaction_tokens` | `int` | `0` | — |
+| `task_compaction_max` | `int` | `6` | 互換用。Claude の圧縮は SDK に委ねるため使用しません。 |
+| `task_compaction_tokens` | `int` | `0` | Codex の自動圧縮しきい値。0 はハーネスの既定値です。 |
 | `thinking` | `bool \| None` | `null` | — |
 | `thinking_effort` | `str \| None` | `null` | — |
 | `token_budget_monthly` | `int \| None` | `null` | — |

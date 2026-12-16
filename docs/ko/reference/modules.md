@@ -132,9 +132,9 @@ LLM 에이전트의 실행, 대화 제어, 엔진 연동.
 |---|---:|---|
 | `core.agent` | 23 | — |
 | `core.agent.agent_core` | 325 | — |
-| `core.agent.cycle` | 1512 | — |
+| `core.agent.cycle` | 1369 | — |
 | `core.agent.executor_factory` | 169 | — |
-| `core.agent.priming` | 357 | — |
+| `core.agent.priming` | 155 | — |
 | `core.agent.prompt_log` | 151 | — |
 | `core.agent.session_compactor` | 359 | Manual session compaction and context-limit handoff. |
 
@@ -154,7 +154,7 @@ Digital Anima의 라이프사이클과 런타임 객체.
 | `core.anima.emotion_tag` | 84 | Shared emotion-tag extraction for LLM responses. |
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
-| `core.anima.heartbeat` | 970 | — |
+| `core.anima.heartbeat` | 958 | — |
 | `core.anima.heartbeat_inputs` | 522 | — |
 | `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
@@ -273,19 +273,19 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution._shortterm_handoff（非公開）` | 145 | — |
 | `core.execution._streaming（非公開）` | 303 | — |
 | `core.execution._tool_summary (비공개)` | 97 | — |
-| `core.execution.base` | 933 | — |
+| `core.execution.base` | 923 | — |
 | `core.execution.busy_probe` | 99 | 자체 호스팅 폴백 모델(vLLM ``/metrics`` 또는 llm-gate)을 위한 혼잡 프로브. |
-| `core.execution.cli_stream` | 328 | — |
+| `core.execution.cli_stream` | 326 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 795 | — |
-| `core.execution.engines.claude._sdk_hooks (비공개)` | 626 | — |
+| `core.execution.engines.claude._sdk_hooks (비공개)` | 502 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
-| `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
+| `core.execution.engines.claude._sdk_options（非公開）` | 560 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
 | `core.execution.engines.claude._sdk_security（非公開）` | 314 | — |
 | `core.execution.engines.claude._sdk_session（非公開）` | 586 | — |
-| `core.execution.engines.claude._sdk_stream（非公開）` | 503 | — |
-| `core.execution.engines.claude.executor` | 867 | — |
+| `core.execution.engines.claude._sdk_stream（非公開）` | 502 | — |
+| `core.execution.engines.claude.executor` | 767 | — |
 | `core.execution.engines.codex.events` | 664 | — |
 | `core.execution.engines.codex.executor` | 844 | — |
 | `core.execution.engines.codex.setup` | 964 | — |
@@ -295,14 +295,13 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution.engines.litellm._litellm_context (비공개)` | 521 | — |
 | `core.execution.engines.litellm._litellm_tools（非公開）` | 404 | — |
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
-| `core.execution.engines.litellm.executor` | 1068 | — |
-| `core.execution.events` | 255 | — |
+| `core.execution.engines.litellm.executor` | 926 | — |
+| `core.execution.events` | 253 | — |
 | `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
-| `core.execution.engines.litellm.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
+| `core.execution.engines.litellm.loop_guards` | 307 | Transport retry and runaway detection for LiteLLM. |
 | `core.execution.mcp_env` | 32 | — |
 | `core.execution.process_runner` | 184 | — |
-| `core.execution.engines.litellm.reminder` | 128 | — |
 | `core.execution.session.board_reply` | 100 | — |
 | `core.execution.session.engine_session` | 160 | — |
 | `core.execution.session.session_context` | 117 | — |
@@ -414,13 +413,13 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.i18n.strings.company` | 18 | Localized strings for company management. |
 | `core.i18n.strings.config` | 840 | Domain-specific i18n strings. |
 | `core.i18n.strings.discord` | 28 | — |
-| `core.i18n.strings.execution` | 214 | Domain-specific i18n strings. |
+| `core.i18n.strings.execution` | 152 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
 | `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
 | `core.i18n.strings.lifecycle` | 214 | Domain-specific i18n strings. |
-| `core.i18n.strings.memory` | 298 | Domain-specific i18n strings. |
+| `core.i18n.strings.memory` | 281 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 540 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 508 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -545,7 +544,7 @@ LLM 오류 분류, 레이트 제어, 리트라이의 공통 기능.
 |---|---:|---|
 | `core.llm` | 1 | LLM-related core utilities. |
 | `core.llm.guard.backoff` | 42 | Backoff timing helpers for coordinated LLM retry. |
-| `core.llm.guard.error_classifier` | 818 | Centralized LLM API error classification for coordinated recovery. |
+| `core.llm.guard.error_classifier` | 819 | Centralized LLM API error classification for coordinated recovery. |
 | `core.llm.guard.rate_guard` | 341 | Cross-process LLM rate guard (fleet-wide circuit breaker). |
 | `core.llm.helper_completion` | 145 | — |
 | `core.llm.oneshot` | 990 | Shared LLM helper utilities for memory-management modules. |
@@ -600,14 +599,13 @@ Model Context Protocol 서버와 클라이언트.
 | `core.memory.maintenance.resolution_tracker` | 60 | — |
 | `core.memory.manager` | 588 | — |
 | `core.memory.peer_profiles` | 37 | — |
-| `core.memory.priming.channel_a` | 70 | — |
-| `core.memory.priming.channel_e` | 205 | — |
+| `core.memory.priming.channel_a` | 37 | — |
+| `core.memory.priming.channel_e` | 130 | — |
 | `core.memory.priming.constants` | 13 | — |
-| `core.memory.priming.engine` | 175 | — |
-| `core.memory.priming.format` | 69 | — |
+| `core.memory.priming.engine` | 97 | — |
+| `core.memory.priming.format` | 30 | — |
 | `core.memory.priming.items` | 59 | — |
 | `core.memory.priming.outbound` | 245 | — |
-| `core.memory.priming.policy` | 25 | — |
 | `core.memory.priming.result` | 52 | — |
 | `core.memory.priming.utils` | 22 | — |
 | `core.memory.skill_metadata` | 49 | — |
@@ -643,7 +641,7 @@ Model Context Protocol 서버와 클라이언트.
 
 | 모듈 | 행 수 | docstring 첫 줄 |
 |---|---:|---|
-| `core.memory.priming` | 35 | Priming layer - event-scoped context injected before agent execution. |
+| `core.memory.priming` | 28 | Trigger-specific context without automatic recall or task queue scans. |
 
 ## `core.messaging`
 
@@ -772,7 +770,7 @@ Twilio 전화 채널의 음성 합성, 통화 상태, Webhook 관리.
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 1011 | — |
+| `core.prompt.builder` | 933 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 391 | — |

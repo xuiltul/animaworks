@@ -96,13 +96,14 @@ class TestSinglePromptBudget:
         (anima_dir / "IDENTITY.md").write_text(identity, encoding="utf-8")
         agent = _make_agent(anima_dir)
         agent.memory = MemoryManager(anima_dir)
-        from core.memory.priming import PrimingResult
+        from core.memory.priming import EventContext
 
-        priming = PrimingResult(pending_tasks="REQUIRES_HUMAN_APPROVAL DO_NOT_DUPLICATE_TASK")
+        priming = EventContext(
+            pending_human_notifications="HUMAN_SAYS_STOP", pending_tasks="REQUIRES_HUMAN_APPROVAL DO_NOT_DUPLICATE_TASK"
+        )
         built = build_system_prompt(
             agent.memory,
-            priming_section=priming,
-            pending_human_notifications="HUMAN_SAYS_STOP",
+            event_context=priming,
             execution_mode="a",
             trigger="chat",
             context_window=16_000,
@@ -114,8 +115,6 @@ class TestSinglePromptBudget:
         from core.agent.priming import SystemPromptContext
 
         with pytest.raises(ExecutionError):
-            agent._compose_system_prompt(
-                SystemPromptContext(priming, "a", "user instruction", "chat", 16000, "HUMAN_SAYS_STOP")
-            )
+            agent._compose_system_prompt(SystemPromptContext(priming, "a", "user instruction", "chat", 16000))
         assert (anima_dir / "IDENTITY.md").read_text(encoding="utf-8") == identity
         agent._executor.execute.assert_not_called()

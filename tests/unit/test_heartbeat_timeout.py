@@ -3,7 +3,6 @@ from __future__ import annotations
 """Unit tests for Heartbeat 2-stage timeout (soft + hard).
 
 Covers:
-  - Soft timeout: Mode A reminder_queue injection
   - Hard timeout: Mode A loop break + recovery_note
   - Mode S session_stats flags for PreToolUse hook
   - HeartbeatConfig validation (soft < hard, bounds)
@@ -64,29 +63,6 @@ class TestHeartbeatConfigValidation:
     def test_soft_equal_hard_rejected(self):
         with pytest.raises(ValidationError):
             HeartbeatConfig(soft_timeout_seconds=300, hard_timeout_seconds=300)
-
-
-# ── Mode A soft timeout (reminder_queue) ──────────────────────
-
-
-class TestModeASoftTimeout:
-    """Test that soft timeout injects a reminder into the queue."""
-
-    @pytest.fixture()
-    def mock_reminder_queue(self):
-        from core.execution.engines.litellm.reminder import SystemReminderQueue
-
-        return SystemReminderQueue()
-
-    def test_reminder_pushed_after_soft_timeout(self, mock_reminder_queue):
-        mock_reminder_queue.push_sync("⏰ Heartbeat time limit approaching")
-        content = mock_reminder_queue.drain_sync()
-        assert content is not None
-        assert "Heartbeat" in content
-
-    def test_reminder_not_pushed_before_timeout(self, mock_reminder_queue):
-        content = mock_reminder_queue.drain_sync()
-        assert content is None
 
 
 # ── Mode S session_stats flags ─────────────────────────────────
@@ -276,7 +252,7 @@ class TestHardTimeoutRecoveryNote:
         model_config = SimpleNamespace()
         agent = SimpleNamespace(
             model_config=model_config,
-            _executor=SimpleNamespace(reminder_queue=MagicMock()),
+            _executor=SimpleNamespace(),
             reset_reply_tracking=MagicMock(),
             reset_posted_channels=MagicMock(),
             reset_read_paths=MagicMock(),

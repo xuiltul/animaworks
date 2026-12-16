@@ -12,7 +12,7 @@ from core.text.tokens import estimate_tokens
 
 
 @dataclass
-class PrimingResult:
+class EventContext:
     """Result of priming memory retrieval."""
 
     sender_profile: str = ""

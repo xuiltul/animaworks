@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.priming import PrimingEngine
+from core.memory.priming import channel_e
 from core.tasks.queue import TaskQueueManager
 from core.time_utils import now_local
 
@@ -126,7 +126,9 @@ async def test_channel_e_task_results_freshness_only(anima_env: Path) -> None:
     old = (now_local() - timedelta(hours=25)).timestamp()
     os.utime(old_file, (old, old))
 
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = await channel_e.channel_e_pending_tasks(
+        anima_dir,
+    )
 
     assert "recent result" in result
     assert "hidden result" in result
@@ -218,6 +220,8 @@ async def test_channel_e_reads_only_current_completed_attempt_result(tmp_path: P
     result_dir.mkdir(parents=True)
     (result_dir / f"{token}.md").write_text("current completed result")
     (result_dir / "obsolete.md").write_text("stale result must not return")
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = await channel_e.channel_e_pending_tasks(
+        anima_dir,
+    )
     assert "[job] current completed result" in result
     assert "stale result" not in result

@@ -146,7 +146,7 @@ class TestPreflightSizeCheck:
         from tests.unit.core.test_agent import _make_agent
 
         agent = _make_agent(tmp_path, resolved_mode="S")
-        agent._run_priming = AsyncMock(return_value=("", ""))
+        agent._collect_event_context = AsyncMock(return_value=None)
         agent._load_context_window_overrides = MagicMock(return_value={})
         agent._load_context_window_overrides = MagicMock(return_value={agent.model_config.model: 2000000})
         agent._executor.execute = AsyncMock(return_value=ExecutionResult(text="continued"))

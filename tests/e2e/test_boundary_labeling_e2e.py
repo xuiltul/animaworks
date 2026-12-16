@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from core.memory.priming import PrimingResult, format_priming_section
+from core.memory.priming import EventContext, format_priming_section
 from core.prompt.builder import build_system_prompt
 from core.trust import wrap_tool_result
 
@@ -43,31 +43,31 @@ def _make_mock_memory(tmp_path: Path) -> MagicMock:
 
 
 def test_format_priming_section_wraps_sender_profile() -> None:
-    """Create a PrimingResult with sender_profile, call format_priming_section, verify output."""
-    result = PrimingResult(sender_profile="User profile data")
+    """Create a EventContext with sender_profile, call format_priming_section, verify output."""
+    result = EventContext(sender_profile="User profile data")
     formatted = format_priming_section(result, sender_name="human")
     assert '<priming source="sender_profile" trust="medium">' in formatted
     assert "User profile data" in formatted
 
 
 def test_format_priming_section_wraps_recent_outbound() -> None:
-    result = PrimingResult(recent_outbound="Already sent")
+    result = EventContext(recent_outbound="Already sent")
     formatted = format_priming_section(result, sender_name="human")
     assert '<priming source="recent_outbound" trust="trusted">' in formatted
     assert "Already sent" in formatted
 
 
 def test_format_priming_section_wraps_pending_tasks() -> None:
-    """PrimingResult with pending_tasks -> <priming source="pending_tasks" trust="medium">."""
-    result = PrimingResult(pending_tasks="Task 1, Task 2")
+    """EventContext with pending_tasks -> <priming source="pending_tasks" trust="medium">."""
+    result = EventContext(pending_tasks="Task 1, Task 2")
     formatted = format_priming_section(result, sender_name="human")
     assert '<priming source="pending_tasks" trust="medium">' in formatted
     assert "Task 1, Task 2" in formatted
 
 
 def test_format_priming_section_empty_result() -> None:
-    """Empty PrimingResult returns empty string."""
-    result = PrimingResult()
+    """Empty EventContext returns empty string."""
+    result = EventContext()
     formatted = format_priming_section(result, sender_name="human")
     assert formatted == ""
 
