@@ -135,32 +135,3 @@ class TestSModeAppendTurn:
 # =====================================================================
 # Fix 3: activity_log as consolidation input
 # =====================================================================
-
-
-def test_consolidation_uses_2phase_pipeline() -> None:
-    """Verify daily consolidation uses Phase A + Phase B pipeline."""
-    import core.anima.digital_anima as anima_module
-    import core.anima.lifecycle as lifecycle_module
-
-    source = inspect.getsource(
-        anima_module.DigitalAnima._run_daily_consolidation,
-    )
-    assert "_run_daily_episode_summaries" in source, (
-        "_run_daily_consolidation should delegate Phase A to _run_daily_episode_summaries"
-    )
-
-    phase_a_source = inspect.getsource(
-        anima_module.DigitalAnima._run_daily_episode_summaries,
-    )
-    # Checkpoint-aware collection replaced direct chunk collection (4ea286fc).
-    assert "collect_pending_activity_chunks" in phase_a_source
-    from core.memory.maintenance.consolidation import ConsolidationEngine
-
-    collector_source = inspect.getsource(ConsolidationEngine.collect_pending_activity_chunks)
-    assert "collect_activity_chunks" in collector_source, "Pending collection should use activity chunks"
-    assert "_complete_episode_prompt" in phase_a_source, (
-        "Phase A episode extraction should complete prompts via _complete_episode_prompt"
-    )
-    assert "one_shot_completion" in inspect.getsource(lifecycle_module._complete_episode_prompt), (
-        "Phase A should use one_shot_completion (no tool loop)"
-    )

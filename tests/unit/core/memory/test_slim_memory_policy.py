@@ -1,17 +1,14 @@
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
-import pytest
 
 from core.config.schemas import (
     ConsolidationConfig,
     PrimingConfig,
 )
-from core.memory.maintenance.consolidation import ConsolidationEngine
 from core.memory.priming.policy import resolve_priming_policy
 
 
@@ -42,36 +39,6 @@ def test_defaults_keep_storage_without_nightly_rewriters():
         assert not hasattr(config, removed)
 
 
-def test_episode_checkpoint_processes_only_new_inputs_and_preserves_source(tmp_path: Path):
-    engine = ConsolidationEngine(tmp_path, "fixture")
-    day = date(2026, 9, 7)
-    raw = tmp_path / "activity_log" / "2026-09-07.jsonl"
-    raw.parent.mkdir()
-    raw.write_text("original evidence")
-    assert engine.unprocessed_activity_chunks(day, ["a", "b"]) == ["a", "b"]
-    engine.write_consolidated_episode(day, "episode for a")
-    engine.record_consolidated_chunks(day, ["a"])
-    restarted = ConsolidationEngine(tmp_path, "fixture")
-    assert restarted.unprocessed_activity_chunks(day, ["a", "b"]) == ["b"]
-    assert restarted.unprocessed_activity_chunks(date(2026, 9, 8), ["a"]) == ["a"]
-    assert raw.read_text() == "original evidence"
-
-
-@pytest.mark.asyncio
-async def test_daily_default_finishes_after_episode_without_tool_loop(tmp_path: Path):
-    from core.anima.lifecycle import LifecycleMixin
-    from core.config.models import AnimaWorksConfig
-
-    anima = SimpleNamespace(name="fixture", anima_dir=tmp_path)
-    engine = ConsolidationEngine(tmp_path, "fixture")
-    engine.collect_activity_chunks = MagicMock(return_value=[])
-    engine._collect_recent_episodes = MagicMock(side_effect=AssertionError("No whole-library mutation scan"))
-    with patch("core.config.load_config", return_value=AnimaWorksConfig()):
-        result = await LifecycleMixin._run_daily_consolidation(anima, engine)
-    assert result.action == "skipped"
-    engine._collect_recent_episodes.assert_not_called()
-
-
 def test_curator_proposal_cannot_change_access(tmp_path: Path):
     from core.skills.curator import SkillCurator
     from core.skills.models import SkillLifecycleState
@@ -83,38 +50,15 @@ def test_curator_proposal_cannot_change_access(tmp_path: Path):
     assert curator.generate_report([])["pending_proposals"][0]["skill_name"] == "policy"
 
 
-@pytest.mark.asyncio
-async def test_daily_repeat_has_zero_generation_calls(tmp_path: Path):
-    from core.anima.lifecycle import LifecycleMixin
-    from core.config.models import AnimaWorksConfig, ConsolidationConfig
-    from core.schemas import ModelConfig
+async def test_legacy_background_job_cannot_restart_memory_rewriting():
+    import pytest
+    from core.runtime.task_runner import execute_background_contract
 
-    anima = SimpleNamespace(name="fixture", anima_dir=tmp_path, memory=MagicMock())
-    anima.memory.read_model_config.return_value = ModelConfig(model="chat-model")
-    engine = ConsolidationEngine(tmp_path, "fixture")
-    engine.collect_activity_chunks = MagicMock(return_value=["new activity"])
+    with pytest.raises(ValueError, match="unknown background kind"):
+        await execute_background_contract(SimpleNamespace(), kind="consolidation", payload={"project": "old"})
 
-    async def fake_one_shot(_prompt: str, **kwargs) -> str:
-        if kwargs.get("structured_output"):
-            return '{"entities": []}'
-        return "## 12:00 — Work\nEvidence"
 
-    with (
-        patch(
-            "core.config.load_config",
-            return_value=AnimaWorksConfig(
-                consolidation=ConsolidationConfig(episode_summary_backfill_days=1),
-            ),
-        ),
-        patch(
-            "core.llm.oneshot.one_shot_completion",
-            new_callable=AsyncMock,
-            side_effect=fake_one_shot,
-        ) as llm,
-    ):
-        first = await LifecycleMixin._run_daily_consolidation(anima, engine)
-        second = await LifecycleMixin._run_daily_consolidation(anima, engine)
-    assert first.action == "completed"
-    assert second.action == "skipped"
-    generation_calls = [call for call in llm.await_args_list if not call.kwargs.get("structured_output")]
-    assert len(generation_calls) == 1
+def test_old_config_keeps_shared_model_but_drops_episode_job_options():
+    old = ConsolidationConfig.model_validate({"llm_model": "custom", "episode_summary_backfill_days": 7})
+    assert old.llm_model == "custom"
+    assert not any(key.startswith("episode_summary_") for key in old.model_dump())

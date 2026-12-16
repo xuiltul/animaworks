@@ -26,7 +26,7 @@ from core.config.schemas import (
 
 logger = logging.getLogger("animaworks.config")
 
-HELPER_MODEL_ROLES = ("episode_summary", "weekly_consolidation", "project_consolidation", "asset_reconcile")
+HELPER_MODEL_ROLES = ("episode_summary", "asset_reconcile")
 
 # Execution modes with a one-shot backend (LiteLLM, Agent SDK, Codex SDK).
 # An Anima in any other mode cannot serve its own helper calls.

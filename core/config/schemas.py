@@ -144,7 +144,6 @@ class LocalLLMConfig(BaseModel):
 class PromptConfig(BaseModel):
     """Configuration for system prompt building."""
 
-    injection_size_warning_chars: int = 2000
     identity_business_exclude_headings: list[str] = Field(
         default_factory=lambda: ["外見", "基本プロフィール", "Appearance", "Basic Profile"]
     )
@@ -160,38 +159,11 @@ class PrimingConfig(BaseModel):
 
 
 class ConsolidationConfig(BaseModel):
-    """Configuration for memory consolidation processes."""
+    """Shared one-shot and curator settings under the legacy config key."""
 
     curator_auto_apply_enabled: bool = False
     llm_model: str = DEFAULT_CONSOLIDATION_MODEL
     llm_credential: str = ""
-    episode_summary_max_input_bytes: int = Field(
-        default=200 * 1024,
-        ge=1024,
-        description="Maximum UTF-8 prompt size for each daily episode-summary LLM call.",
-    )
-    episode_summary_backfill_days: int = Field(
-        default=7,
-        ge=1,
-        description="Look back this many local days for unprocessed daily episode activity.",
-    )
-    episode_summary_backfill_max_days_per_run: int = Field(
-        default=1,
-        ge=0,
-        description="Maximum older days to backfill during one daily consolidation (yesterday is separate).",
-    )
-    episode_summary_exclude_noop_cron: bool = Field(
-        default=True,
-        description="Exclude 'did nothing' cron executions from daily episode-summary input.",
-    )
-    episode_summary_input_profile: Literal["full", "compact"] = "compact"
-    episode_summary_cron_digest_min_runs: int = Field(default=6, ge=1)
-    episode_summary_cron_digest_max_notable_runs: int = Field(default=5, ge=0)
-    episode_summary_tool_use_max_bytes: int = Field(default=300, ge=0)
-    # Bash tool_use bodies are cut further for dates summarised with compact_v2.
-    episode_summary_bash_tool_use_max_bytes: int = Field(default=120, ge=0)
-    episode_summary_error_tail_bytes: int = Field(default=300, ge=0)
-    episode_summary_max_output_tokens: int = Field(default=4096, ge=1)
 
 
 class HelperModelFallback(BaseModel):
@@ -207,7 +179,7 @@ class HelperModelRole(BaseModel):
     model: str | None = Field(
         default=None,
         description=(
-            "Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) "
+            "Primary helper model identifier. Self roles (episode_summary) "
             "use the Anima's own model unless this is set on the role."
         ),
     )
@@ -231,8 +203,6 @@ class HelperModelsConfig(BaseModel):
     """Explicit per-role overrides for memory and asset jobs."""
 
     episode_summary: HelperModelRole | None = None
-    weekly_consolidation: HelperModelRole | None = None
-    project_consolidation: HelperModelRole | None = None
     asset_reconcile: HelperModelRole | None = None
 
 
@@ -536,8 +506,7 @@ class MCPConfig(BaseModel):
     """Configuration for the Mode S aw MCP server tool exposure."""
 
     # Limit the advertised aw MCP tool set by trigger: interactive triggers
-    # (chat / inbox / cron / task) skip the skill-management tools, while
-    # explicit consolidation runs still receive the full set.  Set False to
+    # (chat / inbox / cron / task) skip skill-management tools. Set False to
     # always expose every tool (previous behaviour).
     trigger_scoped_tools: bool = True
 
