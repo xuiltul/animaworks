@@ -36,7 +36,6 @@ class SystemPromptContext:
     pending_human_notifications: str = ""
     thread_id: str = "default"
     shortterm_text: str = ""
-    harness_profile: str = "full"
 
 
 class PrimingMixin:
@@ -55,7 +54,6 @@ class PrimingMixin:
             "pending_human_notifications": context.pending_human_notifications,
             "thread_id": context.thread_id,
             "shortterm_text": context.shortterm_text,
-            "harness_profile": context.harness_profile,
         }
         kwargs.update(overrides)
         return build_system_prompt(self.memory, **kwargs)
@@ -66,23 +64,11 @@ class PrimingMixin:
         trigger: str,
         *,
         message_intent: str = "",
-        prompt_tier: str = "full",
         model_config=None,
     ) -> tuple[str, str]:
-        """Collect only event context. Message text never initiates a memory search.
-
-        Args:
-            prompt: The user message (may include conversation history)
-            trigger: Trigger type (e.g., "message:yamada")
-            prompt_tier: Prompt tier for budget control
-                ("full"/"standard"/"light"/"minimal"/"micro").
-
-        Returns:
-            Tuple of (priming_section, pending_human_notifications).
-        """
+        """Collect context scoped to this event."""
         from core.execution.session.session_types import resolve_runtime_session_type
         from core.memory.priming import PrimingEngine, format_priming_section
-        from core.prompt.builder import TIER_STANDARD
 
         channel = resolve_runtime_session_type(trigger)
         sender_name = "human"
@@ -104,7 +90,7 @@ class PrimingMixin:
             result = await self._priming_engine.prime_memories(
                 sender_name,
                 channel=channel,
-                max_tokens=min(policy.max_tokens, 1000) if prompt_tier == TIER_STANDARD else policy.max_tokens,
+                max_tokens=policy.max_tokens,
             )
 
             pending_notifications = result.pending_human_notifications
@@ -114,12 +100,6 @@ class PrimingMixin:
                 return ("", pending_notifications)
 
             formatted = format_priming_section(result, sender_name)
-            logger.info(
-                "Priming: Retrieved %d tokens of memories (tier=%s)",
-                result.estimated_tokens(),
-                prompt_tier,
-            )
-
             return (formatted, pending_notifications)
 
         except Exception:
@@ -186,7 +166,6 @@ class PrimingMixin:
         pending_human_notifications: str = "",
         thread_id: str = "default",
         shortterm_text: str = "",
-        harness_profile: str = "full",
     ) -> str:
         """Ensure system prompt fits context window, shrinking budget if needed.
 
@@ -232,7 +211,6 @@ class PrimingMixin:
                     pending_human_notifications=pending_human_notifications,
                     thread_id=thread_id,
                     shortterm_text=shortterm_text,
-                    harness_profile=harness_profile,
                 ),
                 system_budget=reduced_budget,
             )
@@ -282,7 +260,6 @@ class PrimingMixin:
         pending_human_notifications: str = "",
         thread_id: str = "default",
         shortterm_text: str = "",
-        harness_profile: str = "full",
     ) -> tuple[str, str]:
         """Check combined prompt size and shrink if necessary.
 
@@ -330,7 +307,6 @@ class PrimingMixin:
                         pending_human_notifications=pending_human_notifications,
                         thread_id=thread_id,
                         shortterm_text=shortterm_text,
-                        harness_profile=harness_profile,
                     )
                 ).system_prompt
             except Exception:

@@ -64,26 +64,6 @@ _IDENTITY_H2_RE = re.compile(r"^ {0,3}##(?!#)[ \t]+(?P<heading>.+?)\s*#*\s*$")
 _PRIMING_TAG_RE = re.compile(r"</?priming\b[^>]*>", re.IGNORECASE)
 _MARKDOWN_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+.*$", re.MULTILINE)
 
-# ── Prompt tier constants ─────────────────────────────────────
-TIER_FULL = "full"
-TIER_STANDARD = "standard"
-TIER_LIGHT = "light"
-TIER_MINIMAL = "minimal"
-TIER_MICRO = "micro"
-
-
-def resolve_prompt_tier(context_window: int) -> str:
-    """Determine prompt tier from context window size."""
-    if context_window >= 128_000:
-        return TIER_FULL
-    if context_window >= 32_000:
-        return TIER_STANDARD
-    if context_window >= 16_000:
-        return TIER_LIGHT
-    if context_window > 8_192:
-        return TIER_MINIMAL
-    return TIER_MICRO
-
 
 def _build_emotion_instruction() -> str:
     """Build EMOTION_INSTRUCTION with the canonical emotion list."""
@@ -113,7 +93,6 @@ class BuildResult:
     """Result of system prompt building."""
 
     system_prompt: str
-    harness_profile: str = "full"
 
     def __str__(self) -> str:
         return self.system_prompt
@@ -206,7 +185,6 @@ def _build_group1(
     is_task: bool,
     _ss: dict[str, str],
     *,
-    tier: str = TIER_FULL,
     is_heartbeat: bool = False,
     is_chat: bool = False,
     is_consolidation: bool = False,
@@ -221,20 +199,17 @@ def _build_group1(
 
     _add(_ss.get("group1_header", "# 1. Environment and Action Rules"), "group1_header", 1)
 
-    if tier == TIER_MICRO:
-        _add(f"Anima: {pd.name} | Data: {data_dir}", "environment", 1)
-    else:
-        dw = _read_default_workspace(pd)
-        if dw:
-            _add(dw, "default_workspace", 2)
-            _add(
-                load_prompt("builder/repo_work_rules", data_dir=data_dir),
-                "repo_work_rules",
-                2,
-            )
+    dw = _read_default_workspace(pd)
+    if dw:
+        _add(dw, "default_workspace", 2)
+        _add(
+            load_prompt("builder/repo_work_rules", data_dir=data_dir),
+            "repo_work_rules",
+            2,
+        )
 
-        if is_chat:
-            _add(load_prompt("environment", data_dir=data_dir, anima_name=pd.name), "environment", 2)
+    if is_chat:
+        _add(load_prompt("environment", data_dir=data_dir, anima_name=pd.name), "environment", 2)
 
     if is_chat:
         identity = memory.read_identity()
@@ -279,10 +254,9 @@ def _build_group1(
         except Exception:
             logger.debug("Best-effort operation failed", exc_info=True)
 
-    if tier != TIER_MICRO:
-        _br = load_prompt_text("behavior_rules")
-        if _br:
-            _add(_br, "behavior_rules", 2)
+    _br = load_prompt_text("behavior_rules")
+    if _br:
+        _add(_br, "behavior_rules", 2)
 
     return out
 
@@ -697,8 +671,6 @@ def _build_group5(
     is_task: bool,
     _ss: dict[str, str],
     _fs: dict[str, str],
-    *,
-    tier: str = TIER_FULL,
 ) -> list[SectionEntry]:
     """Group 5: Org context, messaging, human notification."""
     out: list[SectionEntry] = []
@@ -708,9 +680,6 @@ def _build_group5(
             out.append(SectionEntry(id=sid, priority=pri, kind=kind, content=c))
 
     _add(_ss.get("group5_header", "# 4. Organization and Communication"), "group5_header", 1)
-
-    if tier == TIER_MICRO:
-        return out
 
     oc = _build_org_context(pd.name, other_animas, execution_mode, compact=is_background_auto)
     if oc:
@@ -739,8 +708,6 @@ def _build_group6(
     is_background_auto: bool,
     is_task: bool,
     _ss: dict[str, str],
-    *,
-    tier: str = TIER_FULL,
 ) -> list[SectionEntry]:
     """Group 6: Emotion, reflection, Codex response requirement."""
     out: list[SectionEntry] = []
@@ -750,9 +717,6 @@ def _build_group6(
             out.append(SectionEntry(id=sid, priority=pri, kind=kind, content=c))
 
     _add(_ss.get("group6_header", "# 5. Meta Settings"), "group6_header", 1)
-
-    if tier == TIER_MICRO:
-        return out
 
     if is_chat:
         ei = _build_emotion_instruction()
@@ -780,19 +744,12 @@ def build_system_prompt(
     pending_human_notifications: str = "",
     thread_id: str = "default",
     shortterm_text: str = "",
-    harness_profile: str = "full",
 ) -> BuildResult:
-    """Construct the full system prompt from Markdown files.
-
-    Sections are organised into 6 hierarchical groups. ``harness_profile``
-    (``lean`` or ``full``, see ``resolve_harness_profile``) is carried on the
-    result so callers and sections can gate scaffolding per model.
-    """
+    """Construct the full system prompt from Markdown files."""
     pd = memory.anima_dir
     data_dir = get_data_dir()
     budget = _compute_system_budget(context_window, system_budget)
     scale = min(context_window / _REFERENCE_WINDOW, 1.0)
-    tier = resolve_prompt_tier(context_window)
     _ss = _load_section_strings()
     _fs = _load_fallback_strings()
 
@@ -822,7 +779,6 @@ def build_system_prompt(
         memory,
         is_task,
         _ss,
-        tier=tier,
         is_heartbeat=is_heartbeat,
         is_chat=is_chat,
         is_consolidation=is_consolidation,
@@ -869,7 +825,6 @@ def build_system_prompt(
         is_task,
         _ss,
         _fs,
-        tier=tier,
     )
     group6 = _build_group6(
         execution_mode,
@@ -877,7 +832,6 @@ def build_system_prompt(
         is_background_auto,
         is_task,
         _ss,
-        tier=tier,
     )
 
     # Keep dynamic state after the cacheable instructions.
@@ -887,16 +841,15 @@ def build_system_prompt(
     allocated = _allocate_sections(sections, budget)
     prompt = _assemble_with_tags(allocated)
     logger.debug(
-        "System prompt built: %d/%d sections, total_len=%d, target=%d, ceiling=%d, tier=%s, cw=%d",
+        "System prompt built: %d/%d sections, total_len=%d, target=%d, ceiling=%d, cw=%d",
         len(allocated),
         len(sections),
         len(prompt),
         budget.target,
         budget.ceiling,
-        tier,
         context_window,
     )
-    return BuildResult(system_prompt=prompt, harness_profile="lean" if harness_profile == "lean" else "full")
+    return BuildResult(system_prompt=prompt)
 
 
 _VOICE_FRONT_EMOTION_NAMES = "neutral/smile/laugh/troubled/surprised/thinking/embarrassed"

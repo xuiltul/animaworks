@@ -11,44 +11,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from core.prompt.builder import (
-    TIER_FULL,
-    TIER_LIGHT,
-    TIER_MICRO,
-    TIER_MINIMAL,
-    TIER_STANDARD,
     BuildResult,
     build_system_prompt,
-    resolve_prompt_tier,
 )
-
-# ── resolve_prompt_tier ──────────────────────────────────
-
-
-class TestResolvePromptTier:
-    """Boundary-value tests for tier resolution."""
-
-    @pytest.mark.parametrize(
-        "ctx_window, expected",
-        [
-            (200_000, TIER_FULL),
-            (128_000, TIER_FULL),
-            (128_001, TIER_FULL),
-            (127_999, TIER_STANDARD),
-            (64_000, TIER_STANDARD),
-            (32_000, TIER_STANDARD),
-            (31_999, TIER_LIGHT),
-            (16_000, TIER_LIGHT),
-            (15_999, TIER_MINIMAL),
-            (8_193, TIER_MINIMAL),
-            (8_192, TIER_MICRO),
-            (8_000, TIER_MICRO),
-            (4_000, TIER_MICRO),
-            (0, TIER_MICRO),
-        ],
-    )
-    def test_tier_boundaries(self, ctx_window: int, expected: str):
-        assert resolve_prompt_tier(ctx_window) == expected
-
 
 # ── Helper: mock MemoryManager ───────────────────────────
 
@@ -177,97 +142,12 @@ class TestBuildSystemPromptTiers:
         assert "専門テスト" in result
 
 
-class TestTierPromptSizes:
-    """Verify that smaller tiers produce smaller or equal prompts."""
-
-    def _build_size(self, tmp_path: Path, data_dir: Path, context_window: int, suffix: str = "") -> int:
-        from core.text.tokens import estimate_tokens
-
-        sub = tmp_path / f"sz{suffix}"
-        sub.mkdir(exist_ok=True)
-        memory = _make_mock_memory(sub, data_dir)
-        with patch("core.prompt.builder.load_prompt", return_value="section"):
-            result = build_system_prompt(
-                memory,
-                execution_mode="a",
-                context_window=context_window,
-            )
-        return estimate_tokens(result.system_prompt)
-
-    def test_t4_smaller_than_t1(self, tmp_path, data_dir):
-        size_t1 = self._build_size(tmp_path, data_dir, 200_000, "t1")
-        size_t4 = self._build_size(tmp_path, data_dir, 8_000, "t4")
-        assert size_t4 <= size_t1
-
-    def test_t3_smaller_than_t2(self, tmp_path, data_dir):
-        size_t2 = self._build_size(tmp_path, data_dir, 64_000, "t2")
-        size_t3 = self._build_size(tmp_path, data_dir, 16_000, "t3")
-        assert size_t3 <= size_t2
-
-    def test_monotonic_decrease(self, tmp_path, data_dir):
-        """Prompt size should be monotonically non-increasing as context shrinks."""
-        sizes = [
-            self._build_size(tmp_path, data_dir, cw, f"m{i}")
-            for i, cw in enumerate([200_000, 64_000, 16_000, 8_000, 4_000])
-        ]
-        for i in range(len(sizes) - 1):
-            assert sizes[i] >= sizes[i + 1], f"T{i + 1} ({sizes[i]}) should be >= T{i + 2} ({sizes[i + 1]})"
-
-    def test_micro_smaller_than_minimal(self, tmp_path, data_dir):
-        size_minimal = self._build_size(tmp_path, data_dir, 8_193, "min")
-        size_micro = self._build_size(tmp_path, data_dir, 4_000, "micro")
-        assert size_micro < size_minimal
-
-
-class TestMicroTierSectionExclusion:
-    """Verify MICRO tier excludes heavy Group 1/5/6 sections."""
-
-    def _build(self, tmp_path: Path, data_dir: Path, context_window: int) -> BuildResult:
-        memory = _make_mock_memory(tmp_path, data_dir)
-
-        _call_count = {"n": 0}
-
-        def _load_prompt_section(name: str, *args: object, **kwargs: object) -> str:
-            _call_count["n"] += 1
-            if name == "environment":
-                return f"[env-full] data_dir={kwargs.get('data_dir', '?')}"
-            if name == "behavior_rules":
-                return "[behavior_rules content]"
-            return "section"
-
-        with (
-            patch("core.prompt.builder.load_prompt", side_effect=_load_prompt_section),
-            patch("core.prompt.builder.load_prompt_text", side_effect=_load_prompt_section),
-        ):
-            return build_system_prompt(
-                memory,
-                execution_mode="a",
-                context_window=context_window,
-            )
-
-    def test_micro_excludes_behavior_rules(self, tmp_path, data_dir):
-        result = self._build(tmp_path, data_dir, 4_000)
-        assert "[behavior_rules content]" not in result
-
-    def test_micro_uses_compact_environment(self, tmp_path, data_dir):
-        result = self._build(tmp_path, data_dir, 4_000)
-        assert "Anima: test-anima" in result
-        assert "[env-full]" not in result
-
-    def test_micro_preserves_identity_injection(self, tmp_path, data_dir):
-        result = self._build(tmp_path, data_dir, 4_000)
-        assert "I am TestAnima" in result
-        assert "行動指針テスト" in result
-
-    def test_minimal_includes_behavior_rules(self, tmp_path, data_dir):
-        result = self._build(tmp_path, data_dir, 8_193)
-        assert "[behavior_rules content]" in result
-
-    def test_micro_omits_empty_group5(self, tmp_path, data_dir):
-        """MICRO skips org_context and messaging, so the empty group is omitted."""
-        result = self._build(tmp_path, data_dir, 4_000)
-        assert "<group_5" not in result
-        assert "</group_5>" not in result
+@pytest.mark.parametrize("window", [8192, 16000, 32000, 128000])
+def test_common_instructions_at_all_windows(tmp_path, data_dir, window):
+    memory = _make_mock_memory(tmp_path, data_dir)
+    result = build_system_prompt(memory, context_window=window, trigger="chat")
+    assert memory.read_identity() in result.system_prompt
+    assert memory.read_injection() in result.system_prompt
 
 
 class TestDefaultContextWindowBackwardCompat:
