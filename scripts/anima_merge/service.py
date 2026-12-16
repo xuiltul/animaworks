@@ -264,9 +264,6 @@ class AnimaMergeService:
         dangerous: list[str] = []
         for anima_dir in (self.source_dir, self.target_dir):
             prefix = f"animas/{anima_dir.name}"
-            consolidation = anima_dir / "state" / ".consolidation_mode"
-            if consolidation.exists():
-                dangerous.append(f"{prefix}/state/.consolidation_mode")
             processing = anima_dir / "state" / "pending" / "processing"
             if processing.is_dir():
                 for path in _files(processing):
