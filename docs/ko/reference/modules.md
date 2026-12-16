@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=28e67ab18566b69b1e2041f6a450f0f5d471b2c6e9d2073f0371bfcb259dcd66 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=f10e93f139e344b7530b3b9c00c1b13bfd7185b7e580f30e1655aecf058907c2 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 # 모듈 목록
 
@@ -419,7 +419,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.i18n.strings.lifecycle` | 234 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 277 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 484 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 502 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -990,7 +990,7 @@ LLM 사용량 및 비용 기록·집계.
 | `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | 스트리밍 TTS를 위한 일본어 인식 문장 분할. |
-| `core.voice.session` | 2156 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
+| `core.voice.session` | 2150 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | 음성 STT — faster-whisper를 통한 인메모리 PCM 전사. |

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=28e67ab18566b69b1e2041f6a450f0f5d471b2c6e9d2073f0371bfcb259dcd66 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=f10e93f139e344b7530b3b9c00c1b13bfd7185b7e580f30e1655aecf058907c2 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 # Module List
 
@@ -419,7 +419,7 @@ Translation catalogs and language selection.
 | `core.i18n.strings.lifecycle` | 234 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 277 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 484 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 502 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -990,7 +990,7 @@ Voice input/output and voice dialogue.
 | `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 2156 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session` | 2150 | Voice session — STT -> Chat -> TTS orchestration. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |

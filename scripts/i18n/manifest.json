@@ -814,7 +814,7 @@
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "2e9c9f8cfe1ce0355ba5bd210617d5d14f246e4c46f3a92e5137d4dd8486ee08",
+      "source_sha256": "7752f54e92d49b26b7ec918088cc3e740625409789960abeefb2626dfba3a888",
       "statuses": [
         "translated"
       ],
@@ -1327,7 +1327,7 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "03c56ae7a8a85f5185b6881e265d7a218ceb5b6c766fa74e73a05b86814031bd",
+        "b6064494ae990a4d02da162c49d914acb858c2c5e1677c92518f5206978e1785",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6fc81f217268d4e3622d0b72f6ef8cb9eda8e3b569a3be2e0ae5888ea5041640",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
@@ -1361,7 +1361,7 @@
         "520f44139b43df05c7d2bf7df0465ea32cbc2a052cbd7858e46e41bd295b2d11",
         "378c6fe93dc0d917a3ecc92a23f4eac9dab169aa846cf28f73131413e5875b7e",
         "3e6c7791600a4bc1c233551962d2045b9ba721dc97aa682a5ac18ffe9d5c5288",
-        "3c907a894feddd6f15fba754c7f6d4864862dbf7b822af149273266202feaf3a",
+        "93f84e038aaab5335c3bbe4a170808da83db00d847983462987fb3b5006a9450",
         "e1ee7fda7f3a0c848d01cb5f546b3a9f97db9f9c2e32e5ccadbef1a77dcc5e4f",
         "7ea15bb79b8d382319a900ec98eddbc2c7e7367d881a0502d8ebeaba47c83ccf",
         "a6bbad99470dbe56b8554fff23d1bbf4b69c5c81a433083e9f8c962b19cca9c2",
@@ -1369,7 +1369,7 @@
         "5a23467be5c9b68cd19261def588969d88c004312bda6b942592dc801eea7c63"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "28e67ab18566b69b1e2041f6a450f0f5d471b2c6e9d2073f0371bfcb259dcd66",
+      "source_sha256": "f10e93f139e344b7530b3b9c00c1b13bfd7185b7e580f30e1655aecf058907c2",
       "statuses": [
         "translated",
         "translated",
@@ -2374,7 +2374,7 @@
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "2e9c9f8cfe1ce0355ba5bd210617d5d14f246e4c46f3a92e5137d4dd8486ee08",
+      "source_sha256": "7752f54e92d49b26b7ec918088cc3e740625409789960abeefb2626dfba3a888",
       "statuses": [
         "translated"
       ],
@@ -2887,7 +2887,7 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "03c56ae7a8a85f5185b6881e265d7a218ceb5b6c766fa74e73a05b86814031bd",
+        "b6064494ae990a4d02da162c49d914acb858c2c5e1677c92518f5206978e1785",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6fc81f217268d4e3622d0b72f6ef8cb9eda8e3b569a3be2e0ae5888ea5041640",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
@@ -2921,7 +2921,7 @@
         "520f44139b43df05c7d2bf7df0465ea32cbc2a052cbd7858e46e41bd295b2d11",
         "378c6fe93dc0d917a3ecc92a23f4eac9dab169aa846cf28f73131413e5875b7e",
         "3e6c7791600a4bc1c233551962d2045b9ba721dc97aa682a5ac18ffe9d5c5288",
-        "3c907a894feddd6f15fba754c7f6d4864862dbf7b822af149273266202feaf3a",
+        "93f84e038aaab5335c3bbe4a170808da83db00d847983462987fb3b5006a9450",
         "e1ee7fda7f3a0c848d01cb5f546b3a9f97db9f9c2e32e5ccadbef1a77dcc5e4f",
         "7ea15bb79b8d382319a900ec98eddbc2c7e7367d881a0502d8ebeaba47c83ccf",
         "a6bbad99470dbe56b8554fff23d1bbf4b69c5c81a433083e9f8c962b19cca9c2",
@@ -2929,7 +2929,7 @@
         "5a23467be5c9b68cd19261def588969d88c004312bda6b942592dc801eea7c63"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "28e67ab18566b69b1e2041f6a450f0f5d471b2c6e9d2073f0371bfcb259dcd66",
+      "source_sha256": "f10e93f139e344b7530b3b9c00c1b13bfd7185b7e580f30e1655aecf058907c2",
       "statuses": [
         "translated",
         "translated",
