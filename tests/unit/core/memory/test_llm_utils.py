@@ -45,40 +45,40 @@ def _make_config(
     return cfg
 
 
-# ── get_consolidation_llm_kwargs ──────────────────────────────────────────────
+# ── get_llm_kwargs_for_model ──────────────────────────────────────────────
 
 
 class TestGetConsolidationLlmKwargs:
-    """Tests for get_consolidation_llm_kwargs()."""
+    """Tests for get_llm_kwargs_for_model("")."""
 
     def test_returns_model_from_config(self) -> None:
-        """get_consolidation_llm_kwargs returns dict with 'model' key from config."""
+        """get_llm_kwargs_for_model returns dict with 'model' key from config."""
         cfg = _make_config(llm_model="anthropic/claude-sonnet-4-6")
         with patch("core.config.load_config", return_value=cfg):
-            result = llm_utils.get_consolidation_llm_kwargs()
+            result = llm_utils.get_llm_kwargs_for_model("")
         assert result["model"] == "anthropic/claude-sonnet-4-6"
 
     def test_includes_api_key_when_credential_exists(self) -> None:
-        """get_consolidation_llm_kwargs includes api_key when credential exists."""
+        """get_llm_kwargs_for_model includes api_key when credential exists."""
         cred = _make_cred(api_key="sk-test-key")
         cfg = _make_config(
             llm_model="anthropic/claude-sonnet-4-6",
             credentials={"anthropic": cred},
         )
         with patch("core.config.load_config", return_value=cfg):
-            result = llm_utils.get_consolidation_llm_kwargs()
+            result = llm_utils.get_llm_kwargs_for_model("")
         assert result["model"] == "anthropic/claude-sonnet-4-6"
         assert result["api_key"] == "sk-test-key"
 
     def test_works_without_api_key_model_only(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """get_consolidation_llm_kwargs works without api_key (model only)."""
+        """get_llm_kwargs_for_model works without api_key (model only)."""
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
         cfg = _make_config(
             llm_model="anthropic/claude-sonnet-4-6",
             credentials={"anthropic": _make_cred(api_key="")},
         )
         with patch("core.config.load_config", return_value=cfg):
-            result = llm_utils.get_consolidation_llm_kwargs()
+            result = llm_utils.get_llm_kwargs_for_model("")
         assert result["model"] == "anthropic/claude-sonnet-4-6"
         assert "api_key" not in result
 
@@ -393,7 +393,7 @@ class TestOneShotCompletion:
         mock_get_kwargs.assert_called_once_with("openai/deepseek-v4-flash", credential="vllm-lb")
 
     @pytest.mark.asyncio
-    @patch("core.llm.oneshot.get_consolidation_llm_kwargs")
+    @patch("core.llm.oneshot.get_llm_kwargs_for_model")
     @patch("core.llm.oneshot._try_agent_sdk")
     @patch("core.llm.oneshot._try_litellm")
     async def test_non_anthropic_model_skips_sdk(

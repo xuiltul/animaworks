@@ -31,7 +31,7 @@ from typing import Any
 
 from core.execution.base import TokenUsage, ToolCallRecord, _truncate_for_record
 from core.execution.cli_stream import CLIStreamExecutor
-from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS, engine_error_event
+from core.execution.engine_base import engine_error_event
 from core.execution.events import done_event, text_delta_event, tool_end_event, tool_start_event
 from core.execution.process_runner import ProcessRunner
 from core.i18n import t
@@ -74,10 +74,6 @@ class GeminiCLIExecutor(CLIStreamExecutor):
 
     engine_mode = "G"
 
-    @property
-    def supports_streaming(self) -> bool:  # noqa: D102
-        return True
-
     def __init__(
         self,
         model_config: ModelConfig,
@@ -87,8 +83,6 @@ class GeminiCLIExecutor(CLIStreamExecutor):
         interrupt_event: asyncio.Event | None = None,
     ) -> None:
         super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
-        self._tool_registry = tool_registry or []
-        self._personal_tools = personal_tools or {}
         self._workspace = anima_dir / ".gemini-workspace"
         self._prompt_files: list[Path] = []
 
@@ -202,19 +196,13 @@ class GeminiCLIExecutor(CLIStreamExecutor):
         ``GEMINI_API_KEY``.  We pass through the host environment and
         optionally inject ``GEMINI_SYSTEM_MD`` for system prompt override.
         """
-        env = dict(os.environ)
-        from core.execution.workspace_env import update_workspace_env
-
-        update_workspace_env(env, self._anima_dir)  # Includes ANIMAWORKS_SCRATCH_DIR and shared tool caches.
+        env = self._cli_env()
         env["GEMINI_CLI_HOME"] = str(self._workspace)
         if system_prompt_path is not None:
             env["GEMINI_SYSTEM_MD"] = str(system_prompt_path)
         api_key = self._resolve_api_key()
         if api_key:
             env["GEMINI_API_KEY"] = api_key
-        from core.execution.github_identity import resolve_github_token_env
-
-        env.update(resolve_github_token_env(self._anima_dir))
         return env
 
     def _resolve_api_key(self) -> str | None:
@@ -318,12 +306,10 @@ class GeminiCLIExecutor(CLIStreamExecutor):
         usage: TokenUsage | None = None
 
         proc: asyncio.subprocess.Process | None = None
-        process_runner = ProcessRunner(graceful_timeout=GRACEFUL_KILL_WAIT_SECONDS)
+        process_runner = ProcessRunner()
         try:
-            proc = await process_runner.start(
+            proc = await process_runner.start_stream(
                 *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
                 env=env,
                 cwd=str(self._workspace),
             )
@@ -412,11 +398,9 @@ class GeminiCLIExecutor(CLIStreamExecutor):
                 error_meta["reason"] = "timeout"
 
             await proc.wait()
-            await process_runner.close()
-            stderr_bytes = await process_runner.stderr()
+            stderr_text = await process_runner.finish_stream()
 
             if proc.returncode != 0:
-                stderr_text = stderr_bytes.decode("utf-8", errors="replace")
                 logger.warning("Gemini CLI exited with code %d: %s", proc.returncode, stderr_text[:500])
                 if error_meta is None:
                     error_meta = self._error_metadata(stderr_text)

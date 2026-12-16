@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from core.tooling.policy.schemas import build_unified_tool_list
-from core.tooling.policy.surface import CONSOLIDATION_BLOCKED_TOOL_NAMES
 
 
 def _tool_names(tools: list[dict]) -> set[str]:
@@ -32,38 +31,6 @@ class TestConsolidationToolFilter:
         )
         names = _tool_names(tools)
         assert "submit_tasks" in names
-
-    def test_consolidation_trigger_excludes_blocked_tools(self):
-        tools = build_unified_tool_list(
-            include_supervisor_tools=True,
-            include_create_skill=False,
-            trigger="consolidation:daily",
-        )
-        names = _tool_names(tools)
-        for blocked in CONSOLIDATION_BLOCKED_TOOL_NAMES:
-            assert blocked not in names, f"{blocked} should be hidden during consolidation"
-
-    def test_consolidation_weekly_also_excludes(self):
-        tools = build_unified_tool_list(
-            include_supervisor_tools=True,
-            include_create_skill=False,
-            trigger="consolidation:weekly",
-        )
-        names = _tool_names(tools)
-        assert "delegate_task" not in names
-        assert "submit_tasks" not in names
-
-    def test_consolidation_keeps_memory_tools(self):
-        tools = build_unified_tool_list(
-            include_create_skill=False,
-            trigger="consolidation:daily",
-        )
-        names = _tool_names(tools)
-        assert "read_memory_file" in names
-        assert "read_memory_file" in names
-        assert "write_memory_file" in names
-        assert "report_procedure_outcome" in names
-        assert "report_knowledge_outcome" in names
 
     def test_empty_trigger_excludes_submit_tasks(self):
         tools = build_unified_tool_list(

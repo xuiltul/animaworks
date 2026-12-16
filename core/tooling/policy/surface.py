@@ -58,20 +58,6 @@ SKILL_MANAGEMENT_TOOL_NAMES: frozenset[str] = frozenset(
     }
 )
 
-# Tools unavailable during memory consolidation. grant_workspace_access and
-# supervisor operations are included because the Mode A builder already hid
-# those categories; the MCP surface now follows the same stricter policy.
-CONSOLIDATION_BLOCKED_TOOL_NAMES: frozenset[str] = frozenset(
-    {
-        "delegate_task",
-        "ping_subordinate",
-        "submit_tasks",
-        "send_message",
-        "grant_workspace_access",
-        "review_initiative",
-    }
-)
-
 COMPACT_TOOL_NAMES: frozenset[str] = frozenset(
     {
         "Read",
@@ -155,22 +141,12 @@ class ToolSurfaceContext:
     include_create_skill: bool = True
     compact: bool = False
     trigger_scoped_tools: bool = True
-    consolidation_mode: bool = False
     force_submit_tasks: bool = False
 
 
 def is_full_tool_trigger(trigger: str | None) -> bool:
     """Return whether a trigger receives the complete skill-management set."""
-    normalized = (trigger or "").strip()
-    if not normalized:
-        return True
-    return normalized == "consolidation" or normalized.startswith("consolidation:")
-
-
-def is_consolidation_trigger(trigger: str | None) -> bool:
-    """Return whether *trigger* identifies a consolidation run."""
-    normalized = (trigger or "").strip()
-    return normalized == "consolidation" or normalized.startswith("consolidation:")
+    return not (trigger or "").strip()
 
 
 def submit_tasks_enabled_for_trigger(trigger: str | None) -> bool:
@@ -199,7 +175,6 @@ def resolve_tool_surface(ctx: ToolSurfaceContext, trigger: str, mode: str) -> li
     """
     normalized_mode = mode.strip().upper()
     normalized_trigger = (trigger or "").strip()
-    is_consolidation = ctx.consolidation_mode or is_consolidation_trigger(normalized_trigger)
 
     if normalized_mode in _MCP_MODES:
         names = set(MCP_TOOL_NAMES)
@@ -217,8 +192,6 @@ def resolve_tool_surface(ctx: ToolSurfaceContext, trigger: str, mode: str) -> li
             names.discard("submit_tasks")
         if not chat_attachments_enabled_for_trigger(normalized_trigger):
             names.discard("attach_file")
-        if is_consolidation:
-            names.difference_update(CONSOLIDATION_BLOCKED_TOOL_NAMES)
         return [name for name in MCP_TOOL_NAMES if name in names]
 
     if normalized_mode in _BUILDER_MODES:
@@ -239,8 +212,6 @@ def resolve_tool_surface(ctx: ToolSurfaceContext, trigger: str, mode: str) -> li
             names.discard("submit_tasks")
         if not chat_attachments_enabled_for_trigger(normalized_trigger):
             names.discard("attach_file")
-        if is_consolidation:
-            names.difference_update(CONSOLIDATION_BLOCKED_TOOL_NAMES)
         if ctx.compact:
             names.intersection_update(COMPACT_TOOL_NAMES)
         return [name for name in _BUILDER_TOOL_NAMES if name in names]
@@ -250,13 +221,11 @@ def resolve_tool_surface(ctx: ToolSurfaceContext, trigger: str, mode: str) -> li
 
 __all__ = [
     "COMPACT_TOOL_NAMES",
-    "CONSOLIDATION_BLOCKED_TOOL_NAMES",
     "MCP_TOOL_NAMES",
     "SKILL_MANAGEMENT_TOOL_NAMES",
     "ToolSurfaceContext",
     "chat_attachments_enabled_for_trigger",
     "heartbeat_done_enabled_for_trigger",
-    "is_consolidation_trigger",
     "is_full_tool_trigger",
     "resolve_tool_surface",
     "submit_tasks_enabled_for_trigger",

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -12,7 +11,6 @@ from core.config.helper_models import (
     validate_helper_model_credentials,
 )
 from core.config.schemas import DEFAULT_CONSOLIDATION_MODEL, AnimaWorksConfig
-from core.schemas import ModelConfig
 
 
 def _write_status(anima_dir: Path, payload: dict) -> None:
@@ -119,52 +117,6 @@ def test_background_model_and_main_lane_fallbacks_never_select_helper_models(tmp
         assert not any("deepseek-v4-flash-0731" in model for model in used)
 
 
-def test_daily_summary_candidates_use_only_registry_fallbacks(tmp_path: Path) -> None:
-    from core.anima.lifecycle import _episode_summary_model_configs
-
-    anima_dir = tmp_path / "alice"
-    _write_status(
-        anima_dir,
-        {
-            "model": "claude-opus-5-5",
-            "background_model": "openai/background-only",
-            "fallback_models": ["openai/deepseek-v4-flash-0731"],
-        },
-    )
-    config = AnimaWorksConfig.model_validate(
-        {
-            "consolidation": {
-                "llm_model": "codex/gpt-6-luna",
-                "llm_credential": "openai",
-                "llm_fallback_model": "openai/deepseek-v4-flash",
-                "llm_fallback_credential": "gpu40-direct",
-            }
-        }
-    )
-    base = ModelConfig(
-        model="claude-opus-5-5",
-        background_model="openai/background-only",
-        fallback_models=["openai/deepseek-v4-flash-0731"],
-    )
-    helper = resolve_helper_model("episode_summary", anima_dir, config=config)
-
-    candidates = _episode_summary_model_configs(
-        base,
-        "claude-opus-5-5",
-        config,
-        anima_dir=anima_dir,
-        helper_model=helper,
-    )
-
-    # Legacy settings never add implicit retries.
-    assert [(item.model, item.credential) for item in candidates] == [
-        ("claude-opus-5-5", "anthropic"),
-    ]
-    assert all(item.model != "openai/background-only" for item in candidates)
-    assert all("deepseek-v4-flash-0731" not in item.model for item in candidates)
-    assert all(item.background_model is None and item.fallback_models == [] for item in candidates)
-
-
 def test_resolver_rejects_unknown_roles() -> None:
     with pytest.raises(ValueError, match="Unknown helper-model role"):
         resolve_helper_model("background_model", config=AnimaWorksConfig())
@@ -176,7 +128,7 @@ def test_startup_validation_warns_for_missing_and_incompatible_credentials(caplo
             "credentials": {"openai": {"api_key": "do-not-log-this-secret"}},
             "helper_models": {
                 "episode_summary": {"model": "openai/gpt-test", "credential": "missing-credential"},
-                "weekly_consolidation": {"model": "claude-sonnet-4-6", "credential": "openai"},
+                "asset_reconcile": {"model": "claude-sonnet-4-6", "credential": "openai"},
             },
         }
     )
@@ -184,20 +136,6 @@ def test_startup_validation_warns_for_missing_and_incompatible_credentials(caplo
     diagnostics = validate_helper_model_credentials(config=config)
 
     assert any("role=episode_summary" in item and "credential_missing" in item for item in diagnostics)
-    assert any("role=weekly_consolidation" in item and "provider_mismatch" in item for item in diagnostics)
+    assert any("role=asset_reconcile" in item and "provider_mismatch" in item for item in diagnostics)
     assert "do-not-log-this-secret" not in caplog.text
     assert "Helper model credential validation" in caplog.text
-
-
-@pytest.mark.asyncio
-async def test_episode_summary_one_shot_receives_default_sdk_fallback_policy() -> None:
-    from core.anima.lifecycle import _complete_episode_prompt
-
-    completion = AsyncMock(return_value="summary")
-    with patch("core.llm.oneshot.one_shot_completion", completion):
-        result, reason = await _complete_episode_prompt("prompt", [ModelConfig(model="openai/helper")])
-
-    assert result == "summary"
-    assert reason == ""
-    assert completion.await_args.kwargs["allow_agent_sdk_fallback"] is False
-    assert completion.await_args.kwargs["max_tokens"] == 8192

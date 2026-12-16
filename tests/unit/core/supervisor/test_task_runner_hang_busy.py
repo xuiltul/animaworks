@@ -51,6 +51,17 @@ def _group_exists(pgid: int) -> bool:
         os.killpg(pgid, 0)
     except ProcessLookupError:
         return False
+    except PermissionError:
+        # Darwin can return EPERM for an empty group. Check actual membership.
+        import psutil
+
+        for pid in psutil.pids():
+            try:
+                if pid > 0 and os.getpgid(pid) == pgid:
+                    return True
+            except (ProcessLookupError, PermissionError):
+                continue
+        return False
     return True
 
 

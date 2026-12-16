@@ -174,9 +174,7 @@ class TestInProgressRejection:
             }
         )
         calls = []
-        monkeypatch.setattr(
-            "cli._anima_tool.run_anima_tool", lambda name, args: calls.append((name, args)) or error
-        )
+        monkeypatch.setattr("cli._anima_tool.run_anima_tool", lambda name, args: calls.append((name, args)) or error)
 
         with pytest.raises(SystemExit) as exc:
             _cmd_update(SimpleNamespace(task_id="abc", status="in_progress", summary=None))
@@ -214,7 +212,6 @@ class TestListTasksExecutability:
 
     def test_mark_executability_queries_canonical_input_ids_once(self, tmp_path, monkeypatch):
         """One canonical input lookup serves the whole listing, without file scans."""
-        import core.tasks.queue as tq
 
         anima_dir = tmp_path / "aoi"
         (anima_dir / "state" / "pending").mkdir(parents=True)
@@ -224,17 +221,13 @@ class TestListTasksExecutability:
             manager.add_task(source="anima", original_instruction="x", assignee="aoi", summary=f"s{i}")
         real = manager.submit({"task_id": "real", "title": "real", "description": "r"})
 
-        calls = {"n": 0}
-        orig = tq._descriptor_ids
-
-        def counting(adir):
-            calls["n"] += 1
-            return orig(adir)
-
-        monkeypatch.setattr(tq, "_descriptor_ids", counting)
-        items = [e.model_dump() for e in manager.list_tasks()]
-        tq.mark_executability(items, anima_dir)
-        assert calls["n"] == 1
+        statements = []
+        with manager.store.reader() as db:
+            db.set_trace_callback(statements.append)
+            snapshot = manager.list_for_tool(None, "", None)
+            items = [entry.model_dump() for entry in snapshot.entries.values()]
+            snapshot.mark_executability(items)
+        assert len([sql for sql in statements if "FROM tasks " in sql]) == 1
         assert [item["task_id"] for item in items if item["executable"]] == [real.task_id]
 
     def test_list_tasks_does_not_flag_delegated_rows(self, tmp_path):

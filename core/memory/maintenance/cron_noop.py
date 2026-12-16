@@ -8,19 +8,7 @@ from __future__ import annotations
 # See LICENSE for the full license text.
 
 
-"""Filter "did nothing" cron executions out of episode-summary input.
-
-Phase A of daily consolidation feeds activity-log entries to the episode
-summariser.  Frequently-triggered LLM/command crons (e.g. 5-minute
-polling loops) run dozens of times a day and produce a large fraction of
-``cron_executed`` records that report "nothing new happened".  This module
-provides a *pure* function, :func:`filter_noop_cron_entries`, that
-recognises such executions and returns the entries that should still be
-kept, together with a small :class:`NoopStats` summary.
-
-The activity log itself (``activity_log/*.jsonl``) is never modified;
-this only decides which entries are passed to the summariser.
-"""
+"""Hide uneventful cron runs on the timeline while retaining the original activity log."""
 
 import re
 from collections.abc import Iterable
@@ -223,8 +211,7 @@ def filter_noop_cron_entries(
 ) -> tuple[list[Any], NoopStats]:
     """Return entries to keep after removing "did nothing" cron executions.
 
-    Applies the Phase A noop-cron filter described in the consolidation
-    plan: command-type crons that exited 0 are removed, and LLM crons
+    Command-type crons that exited 0 are removed, and LLM crons
     whose execution window contained no meaningful activity are removed
     together with their own in-window tool entries.
 

@@ -146,7 +146,6 @@ DOC_SOURCE_MAP: dict[str, list[str]] = {
     "reference/anatomy/memory-system.md": [
         "core/memory/",
         "core/memory/priming/",
-        "core/memory/maintenance/consolidation.py",
     ],
     # ── common_knowledge — organization ──
     "common_knowledge/organization/hierarchy-rules.md": [

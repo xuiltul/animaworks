@@ -423,22 +423,16 @@ class PendingTaskExecutor:
         """
         try:
             manager = self._get_task_queue_manager()
-            entry = manager.get_task_by_id(task_id)
-            if entry and entry.status == "cancelled":
-                # The owner supplied the cancellation reason. A child ending
-                # after observing it must not replace it with a generic result.
-                return
-            if entry and entry.status != status and entry.status in _QUEUE_STICKY_STATUSES:
-                # done / cancelled are the anima's own declarations and
-                # delegated hands ownership to a subordinate; a runner-side
-                # sync must not walk any of them back.
-                return
-            if status == "pending":
-                if summary:
-                    manager.update_meta(task_id, {"last_run_note": summary[:300]})
-                manager.update_status(task_id, status)
-                return
-            manager.update_status(task_id, status, summary=summary)
+            with manager.store.transaction():
+                entry = manager.get_task_by_id(task_id)
+                if not entry or entry.status == "cancelled":
+                    return
+                if entry.status != status and entry.status in _QUEUE_STICKY_STATUSES:
+                    return
+                note = {"last_run_note": summary[:300]} if status == "pending" and summary else None
+                manager.update(
+                    task_id, status=status, summary=None if status == "pending" else summary, meta_patch=note
+                )
         except Exception:
             logger.warning(
                 "[%s] Failed to sync TaskStore task %s status=%s",
@@ -1500,9 +1494,6 @@ class PendingTaskExecutor:
         self._save_task_result(task_id, str(result or summary))
 
         manager = self._get_task_queue_manager()
-        entry = manager.get_task_by_id(task_id)
-        if entry is None:
-            raise RuntimeError(f"Command task is missing from TaskStore: {task_id}")
         succeeded = task_status == "completed"
         metadata: dict[str, Any] = {
             "result_note": summary[:_TASK_RESULT_MAX_CHARS],
@@ -1512,9 +1503,12 @@ class PendingTaskExecutor:
         }
         if not succeeded:
             metadata["last_run_note"] = str(result or summary)[:300]
-        manager.update_meta(task_id, metadata)
-        if entry.status not in _QUEUE_STICKY_STATUSES:
-            manager.update_status(task_id, "done" if succeeded else "pending")
+        with manager.store.transaction():
+            entry = manager.get_task_by_id(task_id)
+            if entry is None:
+                raise RuntimeError(f"Command task is missing from TaskStore: {task_id}")
+            status = None if entry.status in _QUEUE_STICKY_STATUSES else ("done" if succeeded else "pending")
+            manager.update(task_id, status=status, meta_patch=metadata)
         # BackgroundTaskManager's existing callback delivers the completion or
         # failure notification; do not enqueue a duplicate TaskStore wakeup.
         task_desc["_background_notification_handled"] = True

@@ -26,7 +26,6 @@ from typing import Any, Literal
 
 from core.config.models import HousekeepingConfig, InboxConfig
 from core.i18n import t
-from core.platform.locks import acquire_file_lock, release_file_lock
 from core.platform.scratch import remove_scratch_entry
 from core.time_utils import now_local, today_local
 
@@ -84,7 +83,6 @@ _HOUSEKEEPING_RULES = (
     _rule("frontend_logs", "dated backups", "frontend_logs", "frontend_log_backup_count", root="data", path="logs/frontend"),
     _rule("cron_logs", "*/state/cron_logs/*.jsonl", "delete_old_files", "cron_log_retention_days", age_mode="filename", retention_cap_days=14, error_label="cron log", success_log="Cron log cleanup: deleted %d files"),
     _rule("shortterm", "*/shortterm/{chat,heartbeat,cron,inbox,task}/**/*", "shortterm", "shortterm_retention_days", "shortterm_archive_retention_days", "shortterm_thread_gc_days"),
-    _rule("facts_locks", "*/facts/*.lock", "facts_locks", "facts_lock_stale_hours"),
     _rule("curator_reports", "*/state/skill_curator/report-*.json", "delete_old_files", "curator_report_retention_days", age_mode="filename", filename_prefix="report-", error_label="curator report", success_log="Curator report cleanup: deleted %d files"),
     _rule("task_results", "*/state/task_results/*.md", "delete_old_files", "task_results_retention_days", error_label="task result", success_log="Task results cleanup: deleted %d files"),
     _rule("runtime_tmp", "*", "runtime_tmp", "tmp_retention_days", root="data", path="tmp"),
@@ -583,19 +581,6 @@ def _cleanup_shared_inbox(
     return totals
 
 
-def _cleanup_cron_logs(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Delete filename-dated cron logs, with the historical 14-day cap."""
-    return _delete_old_files(
-        animas_dir,
-        "*/state/cron_logs/*.jsonl",
-        retention_days,
-        age_mode="filename",
-        retention_cap_days=14,
-        error_label="cron log",
-        success_log="Cron log cleanup: deleted %d files",
-    )
-
-
 def _episodeify_abandoned_session(anima_dir: Path, json_path: Path) -> bool:
     """Persist an abandoned short-term session as an episode before deletion.
 
@@ -840,117 +825,6 @@ def _scan_shortterm_thread_for_gc(
         if mtime >= cutoff_ts and any(path.name.startswith(prefix) for prefix in _PROTECTED_PREFIXES):
             recent_protected = True
     return files, max_mtime, recent_protected
-
-
-def _cleanup_facts_locks(animas_dir: Path, stale_hours: int) -> dict[str, Any]:
-    """Delete stale empty ``facts/*.lock`` files for every Anima."""
-    if not animas_dir.exists():
-        return {"skipped": True}
-    if stale_hours <= 0:
-        return {
-            "skipped": True,
-            "reason": "stale_hours_must_be_positive",
-            "scanned_files": 0,
-            "deleted_files": 0,
-        }
-
-    cutoff_ts = (now_local() - timedelta(hours=stale_hours)).timestamp()
-    deleted_files = 0
-    scanned_files = 0
-    locked_files = 0
-    lock_failures = 0
-
-    for anima_dir in sorted(animas_dir.iterdir()):
-        if not anima_dir.is_dir():
-            continue
-        facts_dir = anima_dir / "facts"
-        if not facts_dir.is_dir():
-            continue
-        for lock_file in sorted(facts_dir.glob("*.lock")):
-            if not lock_file.is_file():
-                continue
-            scanned_files += 1
-            try:
-                with lock_file.open("r+b") as lock_handle:
-                    acquired = False
-                    try:
-                        try:
-                            acquire_file_lock(lock_handle, exclusive=True, blocking=False)
-                            acquired = True
-                        except OSError as exc:
-                            if exc.errno in (errno.EACCES, errno.EAGAIN):
-                                locked_files += 1
-                            else:
-                                lock_failures += 1
-                                logger.warning("Failed to acquire facts lock file: %s", lock_file)
-                            continue
-
-                        stat = os.fstat(lock_handle.fileno())
-                        path_stat = lock_file.stat()
-                        if (stat.st_dev, stat.st_ino) != (path_stat.st_dev, path_stat.st_ino):
-                            lock_failures += 1
-                            continue
-                        if stat.st_size != 0 or stat.st_mtime >= cutoff_ts:
-                            continue
-                        lock_file.unlink()
-                        deleted_files += 1
-                    finally:
-                        if acquired:
-                            release_file_lock(lock_handle)
-            except OSError:
-                logger.warning("Failed to inspect or delete facts lock file: %s", lock_file)
-                lock_failures += 1
-
-    if deleted_files:
-        logger.info(
-            "Facts lock cleanup: scanned=%d deleted=%d stale_hours=%d",
-            scanned_files,
-            deleted_files,
-            stale_hours,
-        )
-    return {
-        "scanned_files": scanned_files,
-        "deleted_files": deleted_files,
-        "locked_files": locked_files,
-        "lock_failures": lock_failures,
-    }
-
-
-def _cleanup_curator_reports(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Delete reports whose ``report-YYYY-MM-DD.json`` date has expired."""
-    return _delete_old_files(
-        animas_dir,
-        "*/state/skill_curator/report-*.json",
-        retention_days,
-        age_mode="filename",
-        filename_prefix="report-",
-        error_label="curator report",
-        success_log="Curator report cleanup: deleted %d files",
-    )
-
-
-def _cleanup_task_results(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Delete old task result files from state/task_results/."""
-    return _delete_old_files(
-        animas_dir,
-        "*/state/task_results/*.md",
-        retention_days,
-        error_label="task result",
-        success_log="Task results cleanup: deleted %d files",
-    )
-
-
-def _rotate_archive_superseded(animas_dir: Path, retention_days: int) -> dict[str, Any]:
-    """Expire files by max(mtime, ctime), which approximates archive-entry time."""
-    return _delete_old_files(
-        animas_dir,
-        "*/archive/superseded/*",
-        retention_days,
-        age_mode="archive",
-        files_only=True,
-        error_label="archived file",
-        success_log="Archive/superseded cleanup: deleted %d files",
-    )
 
 
 def _prune_archive_versions(animas_dir: Path, keep_per_file: int) -> dict[str, Any]:
@@ -1848,7 +1722,6 @@ _HOUSEKEEPING_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {
     "anima_logs": _cleanup_anima_runtime_logs,
     "frontend_logs": _cleanup_frontend_logs,
     "shortterm": _cleanup_shortterm,
-    "facts_locks": _cleanup_facts_locks,
     "runtime_tmp": _cleanup_runtime_tmp,
     "backup_dirs": _cleanup_backup_dirs,
     "codex_execution_logs": _cleanup_codex_execution_logs,

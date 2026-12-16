@@ -4,7 +4,7 @@ import os
 import time
 from pathlib import Path
 
-from core.memory.maintenance.housekeeping import _rotate_archive_superseded, _rotate_daemon_log
+from core.memory.maintenance.housekeeping import _rotate_daemon_log
 
 
 def _stat_with_times(path: Path, *, mtime: float, ctime: float) -> os.stat_result:
@@ -50,15 +50,26 @@ def _patch_archive_ages(monkeypatch, ages: dict[Path, tuple[float, float]]) -> N
     monkeypatch.setattr(Path, "stat", fake_stat)
 
 
+def _apply_rule(name, root, retention_days):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from core.memory.maintenance.housekeeping import _HOUSEKEEPING_RULES, _execute_housekeeping_rule
+
+    rule = next(rule for rule in _HOUSEKEEPING_RULES if rule.result_key == name)
+    config = SimpleNamespace(**{rule.settings[0]: retention_days})
+    return _execute_housekeeping_rule(replace(rule, root="data"), root, config, None)
+
+
 class TestRotateArchiveSuperseded:
     def test_no_animas_dir(self, tmp_path):
-        result = _rotate_archive_superseded(tmp_path / "nonexistent", 7)
+        result = _apply_rule("archive_superseded", tmp_path / "nonexistent", 7)
         assert result == {"skipped": True}
 
     def test_no_archive_dirs(self, tmp_path):
         animas = tmp_path / "animas"
         (animas / "rin" / "state").mkdir(parents=True)
-        result = _rotate_archive_superseded(animas, 7)
+        result = _apply_rule("archive_superseded", animas, 7)
         assert result["deleted_files"] == 0
 
     def test_deletes_old_files(self, tmp_path, monkeypatch):
@@ -82,7 +93,7 @@ class TestRotateArchiveSuperseded:
             },
         )
 
-        result = _rotate_archive_superseded(animas, 7)
+        result = _apply_rule("archive_superseded", animas, 7)
         assert result["deleted_files"] == 1
         assert not old_file.exists()
         assert new_file.exists()
@@ -104,7 +115,7 @@ class TestRotateArchiveSuperseded:
         thirty_days_ago = now - (30 * 86400)
         _patch_archive_ages(monkeypatch, {moved: (thirty_days_ago, now)})
 
-        result = _rotate_archive_superseded(animas, 7)
+        result = _apply_rule("archive_superseded", animas, 7)
         assert result["deleted_files"] == 0
         assert moved.exists()
 
@@ -116,7 +127,7 @@ class TestRotateArchiveSuperseded:
         recent = archive / "recent.md"
         recent.write_text("recent content")
 
-        result = _rotate_archive_superseded(animas, 7)
+        result = _apply_rule("archive_superseded", animas, 7)
         assert result["deleted_files"] == 0
         assert recent.exists()
 
@@ -133,7 +144,7 @@ class TestRotateArchiveSuperseded:
 
         _patch_archive_ages(monkeypatch, ages)
 
-        result = _rotate_archive_superseded(animas, 7)
+        result = _apply_rule("archive_superseded", animas, 7)
         assert result["deleted_files"] == 3
 
 

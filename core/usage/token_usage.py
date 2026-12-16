@@ -14,15 +14,16 @@ import asyncio
 import json
 import logging
 import re
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from core.memory.facts.observability import warn_rate_limited
 from core.platform.state_writer import get_state_writer, run_writer_sync
 from core.time_utils import now_local, today_local
 
 logger = logging.getLogger("animaworks.token_usage")
+_last_pricing_warning: dict[str, float] = {}
 
 # ── Default pricing (USD per 1M tokens, as of 2026-03) ─────
 # Override via ~/.animaworks/pricing.json
@@ -376,13 +377,14 @@ class TokenUsageLogger:
         bare = re.sub(r"^[a-z]{2}\.anthropic\.", "", bare)
         matches = [(p, v) for p, v in table.items() if bare.startswith(p)]
         if not matches:
-            warn_rate_limited(
-                logger,
-                f"token_usage.unknown_pricing.{bare}",
-                "No pricing entry for model %r; cost is unknown (numeric compatibility placeholder 0.0). "
-                "Add it to DEFAULT_PRICING or pricing.json.",
-                bare,
-            )
+            now = time.monotonic()
+            if bare not in _last_pricing_warning or now - _last_pricing_warning[bare] >= 3600:
+                _last_pricing_warning[bare] = now
+                logger.warning(
+                    "No pricing entry for model %r; cost is unknown (numeric compatibility placeholder 0.0). "
+                    "Add it to DEFAULT_PRICING or pricing.json.",
+                    bare,
+                )
             return None
         return max(matches, key=lambda x: len(x[0]))[1]
 

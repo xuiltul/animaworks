@@ -6,9 +6,17 @@ from __future__ import annotations
 
 """Safe path helpers for per-Anima peer profiles."""
 
+import re
 from pathlib import Path
 
-from core.memory.facts.keys import normalize_entity_key
+_NORMALIZE_RE = re.compile(r"[^0-9A-Za-z\u3040-\u30ff\u3400-\u9fff+&'-]+")
+
+
+def normalize_entity_key(value: object) -> str:
+    """Normalize an entity/alias into the stable registry key space."""
+    text = str(value or "").replace("’", "'")
+    text = _NORMALIZE_RE.sub(" ", text).strip().casefold()
+    return " ".join(part for part in text.split() if part)
 
 
 def normalize_peer_name(name: str) -> str:
