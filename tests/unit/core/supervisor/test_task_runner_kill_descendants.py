@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import time
 from types import SimpleNamespace
 
@@ -29,18 +28,9 @@ def _job_for(proc: subprocess.Popen) -> TaskRunnerJob:
 @pytest.mark.skipif(os.name != "posix", reason="process groups")
 def test_kill_job_group_reaches_new_session_descendants() -> None:
     # Grandchild in its own session (like codex-linux-sandbox), outside the job pgid.
-    proc = subprocess.Popen(
-        [
-            sys.executable,
-            "-c",
-            "import subprocess; child = subprocess.Popen(['sleep','300'], start_new_session=True); print(child.pid, flush=True); child.wait()",
-        ],
-        start_new_session=True,
-        stdout=subprocess.PIPE,
-        text=True,
-    )
-    grandchild_pid = int(proc.stdout.readline().strip())
-    assert os.getpgid(grandchild_pid) != os.getpgid(proc.pid)
+    from tests.helpers.processes import start_separate_session_grandchild
+
+    proc, grandchild_pid = start_separate_session_grandchild()
 
     TaskRunnerSupervisor._kill_job_group(_job_for(proc))
     proc.wait(timeout=5)

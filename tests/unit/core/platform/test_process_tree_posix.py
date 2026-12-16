@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import os
 import signal
-import subprocess
 import time
 
 import psutil
 import pytest
 
 from core.platform.process import signal_tree, snapshot_descendants, terminate_tree
+from tests.helpers.processes import start_separate_session_grandchild
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX process groups and setsid")
 
@@ -29,21 +29,8 @@ def _wait_until_gone_or_zombie(pid: int) -> None:
     pytest.fail(f"process {pid} remained alive after tree termination")
 
 
-def _start_separate_session_grandchild() -> tuple[subprocess.Popen, int]:
-    parent = subprocess.Popen(
-        ["bash", "-c", "setsid bash -c 'echo $$; exec sleep 300' & wait"],
-        start_new_session=True,
-        stdout=subprocess.PIPE,
-        text=True,
-    )
-    assert parent.stdout is not None
-    grandchild_pid = int(parent.stdout.readline().strip())
-    assert os.getpgid(grandchild_pid) != os.getpgid(parent.pid)
-    return parent, grandchild_pid
-
-
 def test_signal_tree_reaches_new_session_grandchild() -> None:
-    parent, grandchild_pid = _start_separate_session_grandchild()
+    parent, grandchild_pid = start_separate_session_grandchild()
     try:
         descendants = snapshot_descendants(parent.pid)
         signal_tree(
@@ -66,7 +53,7 @@ def test_signal_tree_reaches_new_session_grandchild() -> None:
 
 
 def test_terminate_tree_reaches_new_session_grandchild() -> None:
-    parent, grandchild_pid = _start_separate_session_grandchild()
+    parent, grandchild_pid = start_separate_session_grandchild()
     try:
         descendants = snapshot_descendants(parent.pid)
         survivors = terminate_tree(
