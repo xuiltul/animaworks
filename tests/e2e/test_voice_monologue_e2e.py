@@ -18,7 +18,6 @@ from core.voice.session import (
     MONOLOGUE_MAX_TOKENS,
     MONOLOGUE_TEMPERATURE,
     build_proactive_prompt,
-    proactive_turn_uses_memory,
     read_memory_snippets,
 )
 
@@ -60,18 +59,15 @@ async def test_voice_monologue_with_real_front_model() -> None:
         system_prompt=build_voice_front_prompt(anima_dir, anima_name="mei"),
     )
     memory_queries: list[str] = []
-    turn = {"count": 0}
 
     def _read_memory(args: dict) -> str:
         query = str(args.get("query", ""))
         memory_queries.append(query)
-        # Same rotation the session applies: a new page per corner cycle.
-        return read_memory_snippets(anima_dir, query, page=turn["count"] // 5)
+        return read_memory_snippets(anima_dir, query)
 
     outputs: list[str] = []
     recent: list[str] = []
     for count in range(8):
-        turn["count"] = count
         queries_before = len(memory_queries)
         output = "".join(
             [
@@ -80,7 +76,6 @@ async def test_voice_monologue_with_real_front_model() -> None:
                     build_proactive_prompt(count, recent[-5:]),
                     tools=[READ_MEMORY_TOOL],
                     tool_executors={"read_memory": _read_memory},
-                    tool_choice="required" if proactive_turn_uses_memory(count) else None,
                     keep_history=False,
                     max_tokens=MONOLOGUE_MAX_TOKENS,
                     temperature=MONOLOGUE_TEMPERATURE,
@@ -101,5 +96,3 @@ async def test_voice_monologue_with_real_front_model() -> None:
         for right_index in range(left_index + 1, len(bodies)):
             similarity = _jaccard(bodies[left_index], bodies[right_index])
             assert similarity < 0.5, f"turns {left_index} and {right_index} repeated too closely: {similarity:.3f}"
-    expected_memory_turns = sum(proactive_turn_uses_memory(count) for count in range(8))
-    assert len(memory_queries) >= expected_memory_turns, (memory_queries, expected_memory_turns)

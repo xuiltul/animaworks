@@ -190,6 +190,7 @@ class TestProactiveTurn:
         await asyncio.wait_for(fired.wait(), timeout=2.0)
         assert log and PROACTIVE_PROMPT in log
         assert calls[0]["tools"] == [READ_MEMORY_TOOL]
+        assert "tool_choice" not in calls[0]
         task = sess._idle_watcher
         sess._idle_watcher = None
         task.cancel()
@@ -207,11 +208,9 @@ class TestProactivePrompt:
         assert "read_memory" in later
         assert "独り言モード" in later
 
-    def test_fourth_later_prompt_requests_older_memory(self) -> None:
-        fourth = build_proactive_prompt(4)
-
-        assert "read_memory" in fourth
-        assert "少し前の記憶" in fourth
+    def test_later_turns_do_not_rotate_a_script(self) -> None:
+        assert build_proactive_prompt(1) == build_proactive_prompt(8)
+        assert "創作しない" in build_proactive_prompt(2)
 
 
 # ── Fire-guards ───────────────────────────────────────────────
@@ -680,13 +679,3 @@ def test_wav_seconds_parses_duration() -> None:
     assert _wav_seconds(buf.getvalue()) == pytest.approx(0.5)
     assert _wav_seconds(b"not wav") is None
     assert _wav_seconds(b"") is None
-
-
-def test_zakkan_corner_rotates_seed_and_skips_memory_hint() -> None:
-    first = build_proactive_prompt(3)
-    second = build_proactive_prompt(8)
-
-    assert "ツールは使わない" in first and "ツールは使わない" in second
-    assert "今回のお題は「今の時間帯」" in first
-    assert "今回のお題は「今の季節や天気」" in second
-    assert "少し前の記憶" not in second

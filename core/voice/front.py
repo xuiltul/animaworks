@@ -221,7 +221,6 @@ class VoiceFrontLane:
         tools: list[dict[str, Any]] | None = None,
         tool_executor: Callable[[str], str] | None = None,
         tool_executors: dict[str, Callable[[dict], str]] | None = None,
-        tool_choice: str | None = None,
         keep_history: bool = True,
         max_tokens: int | None = None,
         temperature: float | None = None,
@@ -285,12 +284,6 @@ class VoiceFrontLane:
         emitted: list[str] = []
         for _round in range(_MAX_TOOL_ROUNDS + 1):
             kwargs["messages"] = messages
-            # ``tool_choice`` (e.g. "required") applies to the first round only:
-            # once the tool result is in, the model must be free to answer.
-            if tool_choice and _round == 0 and tools:
-                kwargs["tool_choice"] = tool_choice
-            else:
-                kwargs.pop("tool_choice", None)
             # Streaming plus tool calls uses the low-latency lane; one_shot_completion is not suitable here.
             response = await litellm.acompletion(**kwargs)
 
