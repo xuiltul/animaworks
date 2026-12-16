@@ -4,7 +4,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-
 from core.config.schemas import (
     ConsolidationConfig,
     PrimingConfig,
@@ -52,6 +51,7 @@ def test_curator_proposal_cannot_change_access(tmp_path: Path):
 
 async def test_legacy_background_job_cannot_restart_memory_rewriting():
     import pytest
+
     from core.runtime.task_runner import execute_background_contract
 
     with pytest.raises(ValueError, match="unknown background kind"):

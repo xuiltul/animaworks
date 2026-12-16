@@ -74,19 +74,7 @@ def ensure_credentials_in_env() -> None:
         _credentials_exported = True
 
 
-# ── Consolidation LLM kwargs ─────────────────────────────────────────────────
-
-
-def get_consolidation_llm_kwargs() -> dict[str, Any]:
-    """Build kwargs for consolidation LLM calls (model, api_key, etc.).
-
-    Ensures credentials are exported to env first, then resolves the consolidation
-    model and its API key from config or environment.
-
-    Returns:
-        Dict with at least "model" key; "api_key" included when resolved.
-    """
-    return get_llm_kwargs_for_model("")
+# ── One-shot LLM kwargs ─────────────────────────────────────────────────
 
 
 def _get_provider_for_model(model: str) -> str:
@@ -112,7 +100,7 @@ def get_llm_kwargs_for_model(model: str, *, credential: str = "") -> dict[str, A
         model: LiteLLM model identifier. Empty string falls back to
             ``config.consolidation.llm_model``.
         credential: Explicit credential name to use instead of provider-prefix
-            resolution. When empty and *model* is also empty, falls back to
+            resolution. For the default model (including its bare name), falls back to
             ``config.consolidation.llm_credential`` if set.
     """
     ensure_credentials_in_env()
@@ -123,38 +111,19 @@ def get_llm_kwargs_for_model(model: str, *, credential: str = "") -> dict[str, A
     resolved_model = model or cfg.consolidation.llm_model
     kwargs: dict[str, Any] = {"model": resolved_model}
 
+    # A gateway's credential can differ from the model's provider prefix.
+    default_model = str(getattr(cfg.consolidation, "llm_model", "") or "")
+    matches_default = (
+        not model or model == default_model or ("/" not in model and model == default_model.split("/", 1)[-1])
+    )
     explicit_cred = credential
-    consolidation_model = str(getattr(cfg.consolidation, "llm_model", "") or "")
-    if not explicit_cred and not model:
-        _llm_cred = getattr(cfg.consolidation, "llm_credential", None)
-        explicit_cred = _llm_cred if isinstance(_llm_cred, str) and _llm_cred else ""
-    elif not explicit_cred and model == consolidation_model:
-        # Post-consolidation helpers pass the configured consolidation model
-        # explicitly.  In vLLM/LiteLLM gateway deployments that model can still
-        # have an ``openai/`` provider prefix, while the usable credential is a
-        # custom configured credential such as ``vllm-lb``.  Treat an exact match
-        # to the configured consolidation model the same as the implicit default.
-        _llm_cred = getattr(cfg.consolidation, "llm_credential", None)
-        explicit_cred = _llm_cred if isinstance(_llm_cred, str) and _llm_cred else ""
-    elif not explicit_cred and model and "/" not in model:
-        # Memory extraction historically allowed bare model names in status.json
-        # (e.g. ``deepseek-v4-flash``).  When that bare name is the same model
-        # as the configured consolidation helper, use the consolidation
-        # credential instead of falling through to provider-prefix resolution.
-        # Without this, LiteLLM treats the bare model as OpenAI-compatible but
-        # no OpenAI credential exists in vLLM-backed deployments.
-        consolidation_base = consolidation_model.split("/", 1)[-1]
-        if consolidation_base == model:
-            _llm_cred = getattr(cfg.consolidation, "llm_credential", None)
-            explicit_cred = _llm_cred if isinstance(_llm_cred, str) and _llm_cred else ""
-
-    if explicit_cred:
-        cred = cfg.credentials.get(explicit_cred)
-    else:
-        provider = _get_provider_for_model(resolved_model)
-        cred = cfg.credentials.get(provider) if provider else None
+    if not explicit_cred and matches_default:
+        configured = getattr(cfg.consolidation, "llm_credential", None)
+        explicit_cred = configured if isinstance(configured, str) else ""
 
     provider = _get_provider_for_model(resolved_model)
+    key = explicit_cred or provider
+    cred = cfg.credentials.get(key) if key else None
 
     if provider == "ollama":
         base_url = None

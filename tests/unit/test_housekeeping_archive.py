@@ -53,6 +53,7 @@ def _patch_archive_ages(monkeypatch, ages: dict[Path, tuple[float, float]]) -> N
 def _apply_rule(name, root, retention_days):
     from dataclasses import replace
     from types import SimpleNamespace
+
     from core.memory.maintenance.housekeeping import _HOUSEKEEPING_RULES, _execute_housekeeping_rule
 
     rule = next(rule for rule in _HOUSEKEEPING_RULES if rule.result_key == name)

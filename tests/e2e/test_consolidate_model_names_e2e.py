@@ -9,7 +9,7 @@ from __future__ import annotations
 
 Verifies that all model= parameters that previously defaulted to
 ``"anthropic/claude-sonnet-4-6"`` now default to ``""`` (empty string)
-and correctly fall back to ``get_consolidation_llm_kwargs()["model"]`` or
+and correctly fall back to ``get_llm_kwargs_for_model("")["model"]`` or
 ``AnimaDefaults().model`` at runtime.
 
 Modified files under test:
@@ -185,7 +185,7 @@ class TestNoHardcodedModelDefaults:
         """Verify that an empty model falls back through the helper-model role registry."""
         root = self._project_root()
 
-        # NOTE: the old ``if not model: get_consolidation_llm_kwargs()["model"]``
+        # NOTE: the old ``if not model: get_llm_kwargs_for_model("")["model"]``
         # fallback was replaced by ``one_shot_helper_completion(role=...)``,
         # which resolves the model per helper role (status.json -> config
         # helper_models -> legacy consolidation keys -> code default).

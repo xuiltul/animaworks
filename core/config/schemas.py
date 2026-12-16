@@ -670,7 +670,6 @@ class HousekeepingConfig(BaseModel):
     shortterm_retention_days: int = 7
     shortterm_archive_retention_days: int = Field(default=30, ge=1)
     shortterm_thread_gc_days: int = Field(default=30, ge=1)
-    facts_lock_stale_hours: int = Field(default=24, ge=1)
     curator_report_retention_days: int = Field(default=30, ge=1)
     task_results_retention_days: int = 7
     tmp_retention_days: int = Field(default=14, ge=1)

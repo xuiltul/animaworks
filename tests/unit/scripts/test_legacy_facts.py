@@ -5,11 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.facts.store import (
+from scripts.anima_merge.legacy_facts import (
     FactRecord,
     append_fact_records,
     fact_file_for_record,
-    is_valid_until_active,
     read_fact_records,
 )
 
@@ -71,28 +70,10 @@ def test_append_read_and_dedup(tmp_path: Path) -> None:
     assert append_fact_records(anima_dir, [duplicate, expired]) == []
     assert fact_file.read_bytes() == before
     assert fact_file.with_suffix(".jsonl.lock").exists()
-    assert [r.text for r in read_fact_records(fact_file)] == [record.text]
-    assert [r.text for r in read_fact_records(fact_file, include_expired=True)] == [
+    assert [r.text for r in read_fact_records(fact_file)] == [
         record.text,
         expired.text,
     ]
-
-
-@pytest.mark.unit
-def test_valid_until_as_of(tmp_path: Path) -> None:
-    anima_dir = tmp_path / "alice"
-    record = FactRecord(
-        text="Alice uses a temporary LoCoMo rubric.",
-        recorded_at="2026-06-03T10:00:00+09:00",
-        valid_until="2026-06-03T12:00:00+09:00",
-    )
-    append_fact_records(anima_dir, [record])
-    fact_file = fact_file_for_record(anima_dir, record)
-
-    assert is_valid_until_active(record.valid_until, as_of_time="2026-06-03T11:00:00+09:00")
-    assert not is_valid_until_active(record.valid_until, as_of_time="2026-06-03T12:00:00+09:00")
-    assert [r.fact_id for r in read_fact_records(fact_file, as_of_time="2026-06-03T11:00:00+09:00")] == [record.fact_id]
-    assert read_fact_records(fact_file, as_of_time="2026-06-03T12:00:00+09:00") == []
 
 
 @pytest.mark.unit

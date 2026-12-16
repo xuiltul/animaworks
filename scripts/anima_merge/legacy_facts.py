@@ -4,7 +4,7 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Append-only JSONL store for legacy atomic facts."""
+"""Preserve legacy JSONL records, including expired entries, during offline Anima merges."""
 
 import contextlib
 import hashlib
@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from core.platform.locks import locked_path
-from core.time_utils import ensure_aware, now_iso, now_local, today_local
+from core.time_utils import now_iso, today_local
 
-logger = logging.getLogger("animaworks.memory.facts")
+logger = logging.getLogger("animaworks.anima_merge.legacy_facts")
 
 
 def _normalize(value: object) -> str:
@@ -123,9 +123,6 @@ class FactRecord:
                 pass
         return today_local().isoformat()
 
-    def is_active(self, as_of_time: str | datetime | None = None) -> bool:
-        return is_valid_until_active(self.valid_until, as_of_time=as_of_time)
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "fact_id": self.fact_id,
@@ -182,35 +179,6 @@ def fact_file_for_record(anima_dir: Path, record: FactRecord) -> Path:
     return facts_dir(anima_dir) / f"{record.storage_date}.jsonl"
 
 
-def _parse_timestamp(value: str | datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    if isinstance(value, datetime):
-        return ensure_aware(value)
-    raw = str(value or "").strip()
-    if not raw:
-        return None
-    try:
-        return ensure_aware(datetime.fromisoformat(raw.replace("Z", "+00:00")))
-    except (TypeError, ValueError):
-        return None
-
-
-def is_valid_until_active(valid_until: str, *, as_of_time: str | datetime | None = None) -> bool:
-    """Return whether a ``valid_until`` value is still active at ``as_of_time``."""
-    if not str(valid_until or "").strip():
-        return True
-    until = _parse_timestamp(valid_until)
-    if until is None:
-        return False
-    as_of = _parse_timestamp(as_of_time) or now_local()
-    return until > as_of
-
-
-def is_fact_active(record: FactRecord, *, as_of_time: str | datetime | None = None) -> bool:
-    return record.is_active(as_of_time=as_of_time)
-
-
 def fact_entity_names(record: FactRecord) -> list[str]:
     """Return stable unique entity names carried by a fact record."""
     return _unique_strings([*record.entities, record.source_entity, record.target_entity])
@@ -225,9 +193,6 @@ def _locked_file(path: Path) -> Iterator[None]:
 
 def read_fact_records(
     path: Path,
-    *,
-    include_expired: bool = False,
-    as_of_time: str | datetime | None = None,
 ) -> list[FactRecord]:
     if not path.is_file():
         return []
@@ -247,31 +212,18 @@ def read_fact_records(
         except (json.JSONDecodeError, TypeError, ValueError):
             logger.warning("Skipping invalid fact line %s:%d", path, line_no)
             continue
-        if include_expired or record.is_active(as_of_time=as_of_time):
-            records.append(record)
+        records.append(record)
     return records
 
 
 def iter_fact_records(
     anima_dir: Path,
-    *,
-    include_expired: bool = False,
-    as_of_time: str | datetime | None = None,
 ) -> Iterator[FactRecord]:
     directory = facts_dir(anima_dir)
     if not directory.is_dir():
         return
     for path in sorted(directory.glob("*.jsonl")):
-        yield from read_fact_records(path, include_expired=include_expired, as_of_time=as_of_time)
-
-
-def iter_active_fact_records(
-    anima_dir: Path,
-    *,
-    as_of_time: str | datetime | None = None,
-) -> Iterator[FactRecord]:
-    """Iterate active facts for retrieval/graph consumers."""
-    yield from iter_fact_records(anima_dir, include_expired=False, as_of_time=as_of_time)
+        yield from read_fact_records(path)
 
 
 def append_fact_records(anima_dir: Path, records: list[FactRecord]) -> list[FactRecord]:
@@ -284,7 +236,7 @@ def append_fact_records(anima_dir: Path, records: list[FactRecord]) -> list[Fact
     stored: list[FactRecord] = []
     for path, new_records in by_path.items():
         with _locked_file(path):
-            existing = read_fact_records(path, include_expired=True)
+            existing = read_fact_records(path)
             additions = _appendable_records(existing, new_records)
             if not additions:
                 continue

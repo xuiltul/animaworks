@@ -224,9 +224,9 @@ class TestEstimateCost:
         assert cost == pytest.approx(5.0 + 25.0)
 
     def test_unknown_model_warns(self, tul: TokenUsageLogger, caplog):
-        from core.memory.facts.observability import reset_warning_rate_limits
+        from core.usage.token_usage import _last_pricing_warning
 
-        reset_warning_rate_limits()
+        _last_pricing_warning.clear()
         with caplog.at_level("WARNING", logger="animaworks.token_usage"):
             cost = tul.estimate_cost("totally-unknown-model-abc", input_tokens=1_000_000)
         assert cost == 0.0
