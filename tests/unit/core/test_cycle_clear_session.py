@@ -8,7 +8,6 @@ import pytest
 
 from core.execution.base import BaseExecutor, StreamDisconnectedError
 from core.execution.session.session_store import SessionRecord, SessionStore
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 
 
@@ -35,11 +34,8 @@ def _make_agent(anima_dir: Path):
     return agent
 
 
-def _build_result() -> MagicMock:
-    result = MagicMock(spec=BuildResult)
-    result.system_prompt = "system prompt"
-    result.priming_section = ""
-    return result
+def _build_result() -> str:
+    return "system prompt"
 
 
 def _configure_stream(agent, mode: str, execute_streaming) -> None:
@@ -62,7 +58,7 @@ def _common_patches(mode: str):
             return_value={"checkpoint_enabled": False, "retry_max": 2, "retry_delay_s": 0.0},
         ),
         patch("core.agent.cycle._save_prompt_log"),
-        patch("core.agent.agent_core.AgentCore._run_priming", new_callable=AsyncMock, return_value=("", "")),
+        patch("core.agent.agent_core.AgentCore._collect_event_context", new_callable=AsyncMock, return_value=None),
     )
 
 

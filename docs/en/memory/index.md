@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/index.md -->
-<!-- i18n: source-sha256=02bf486dc725f4d648b4120387802ed1719169decf927a37d32a00ae296057a4 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=89c8ac37cd221404e529e401a4953f543e8630b747d4fa1bbe457c69cdc29580 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 > Confirmed commit: d6bad2fc4
 
@@ -15,7 +15,6 @@ AnimaWorks stores memory in files. Animas bring relevant material into context w
 | Episodic memory | `episodes/` | Records what happened and when, in chronological order. |
 | Semantic memory | `knowledge/` | Holds knowledge, lessons, and policies derived from experience. |
 | Procedural memory | `procedures/`, `skills/` | Holds how to perform tasks and reusable procedures. |
-| Structured facts | `facts/` | Existing facts remain searchable. New facts are no longer extracted automatically. |
 
 See [runtime context](priming.md) and [file search](retrieval.md) for the two ways to access information.
 
@@ -28,7 +27,6 @@ Each Anima's memory area is located under `~/.animaworks/animas/{name}/`.
 | `episodes/` | Episodic records of daily events and work. |
 | `knowledge/` | Semantic memory. Holds knowledge, lessons, policies, etc., in Markdown. |
 | `procedures/` | Holds procedures in Markdown, and tracks confidence and versions using execution results. |
-| `facts/` | Stores atomic facts in date-based JSONL files. |
 | `skills/` | Holds reusable skill documents for procedures and tool usage. |
 | `state/` | Holds status data such as current status and entity registry that can be reconstructed from facts. |
 | `shortterm/` | Holds short-term data and streaming journals during sessions. |

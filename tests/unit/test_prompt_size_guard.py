@@ -142,22 +142,19 @@ class TestPreflightSizeCheck:
         from unittest.mock import AsyncMock, MagicMock, patch
 
         from core.execution.base import ExecutionResult
-        from core.prompt.builder import BuildResult
         from tests.unit.core.test_agent import _make_agent
 
         agent = _make_agent(tmp_path, resolved_mode="S")
-        agent._run_priming = AsyncMock(return_value=("", ""))
+        agent._collect_event_context = AsyncMock(return_value=None)
         agent._load_context_window_overrides = MagicMock(return_value={})
-        agent._fit_prompt_to_context_window = MagicMock(
-            side_effect=lambda system_prompt, *args, **kwargs: system_prompt
-        )
+        agent._load_context_window_overrides = MagicMock(return_value={agent.model_config.model: 2000000})
         agent._executor.execute = AsyncMock(return_value=ExecutionResult(text="continued"))
         oversized_system_prompt = "x" * 1_200_001
 
         with (
             patch(
                 "core.agent.priming.build_system_prompt",
-                return_value=BuildResult(system_prompt=oversized_system_prompt),
+                return_value=oversized_system_prompt,
             ),
             patch("core.agent.cycle._save_prompt_log"),
             patch("core.agent.cycle._save_prompt_log_end"),

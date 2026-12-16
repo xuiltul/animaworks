@@ -4,7 +4,7 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for sender_name path traversal prevention in PrimingEngine.
+"""Tests for sender_name path traversal prevention in event context.
 
 Covers:
 - _channel_a_sender_profile rejects sender_name containing ../
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.priming import PrimingEngine
+from core.memory.priming import channel_a
 
 
 @pytest.fixture
@@ -47,11 +47,11 @@ def temp_dirs():
 async def test_sender_traversal_returns_empty(temp_dirs):
     """sender_name with ../ should return empty string, not file contents."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
 
     from unittest.mock import patch
+
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
-        result = await engine._channel_a_sender_profile("../secret")
+        result = await channel_a.channel_a_sender_profile(anima_dir, "../secret")
 
     assert result == ""
 
@@ -60,11 +60,11 @@ async def test_sender_traversal_returns_empty(temp_dirs):
 async def test_sender_deep_traversal_returns_empty(temp_dirs):
     """Deep traversal in sender_name should return empty."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
 
     from unittest.mock import patch
+
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
-        result = await engine._channel_a_sender_profile("../../etc/passwd")
+        result = await channel_a.channel_a_sender_profile(anima_dir, "../../etc/passwd")
 
     assert result == ""
 
@@ -73,24 +73,24 @@ async def test_sender_deep_traversal_returns_empty(temp_dirs):
 async def test_valid_sender_returns_profile(temp_dirs):
     """Valid sender_name should return profile content normally."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
 
     from unittest.mock import patch
-    with patch("core.paths.get_shared_dir", return_value=shared_dir):
-        result = await engine._channel_a_sender_profile("alice")
 
-    assert "Alice" in result
-    assert "Valid profile" in result
+    with patch("core.paths.get_shared_dir", return_value=shared_dir):
+        result = await channel_a.channel_a_sender_profile(anima_dir, "alice")
+
+    assert "alice/index.md" in result
+    assert "Valid profile" not in result
 
 
 @pytest.mark.asyncio
 async def test_nonexistent_sender_returns_empty(temp_dirs):
     """Non-existent sender_name should return empty string."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
 
     from unittest.mock import patch
+
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
-        result = await engine._channel_a_sender_profile("nonexistent_user")
+        result = await channel_a.channel_a_sender_profile(anima_dir, "nonexistent_user")
 
     assert result == ""

@@ -60,7 +60,7 @@ def _build_with_trigger(tmp_path: Path, trigger: str, *, framework_target_tokens
             trigger=trigger,
             context_window=200_000,
         )
-    return result.system_prompt
+    return result
 
 
 # ── E2E Tests ─────────────────────────────────────────────────

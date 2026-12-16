@@ -64,14 +64,11 @@ class _FakeCycle(CycleMixin, PrimingMixin):
     def _load_context_window_overrides(self):
         return {}
 
-    async def _run_priming(self, *args, **kwargs):
-        return "", ""
+    async def _collect_event_context(self, *args, **kwargs):
+        return None
 
     def _get_retriever(self):
         return None
-
-    def _fit_prompt_to_context_window(self, system_prompt, *args, **kwargs):
-        return system_prompt
 
     def _load_stream_retry_config(self):
         return {
@@ -80,7 +77,7 @@ class _FakeCycle(CycleMixin, PrimingMixin):
             "retry_delay_s": 0,
         }
 
-    async def _preflight_size_check(self, system_prompt, prompt, conv_memory, **kwargs):
+    async def _preflight_size_check(self, system_prompt, prompt, **kwargs):
         return system_prompt, prompt
 
     @staticmethod
@@ -89,7 +86,7 @@ class _FakeCycle(CycleMixin, PrimingMixin):
 
 
 def _simple_prompt_result():
-    return SimpleNamespace(system_prompt="system")
+    return "system"
 
 
 @pytest.mark.asyncio

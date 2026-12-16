@@ -218,9 +218,18 @@ class SkillCurator:
         return self.change_state(skill_name, SkillLifecycleState.active, reason=reason, actor=actor)
 
     def metadata_gaps(self, skills: list[SkillMetadata]) -> dict[str, list[str]]:
-        from core.skills.router import SkillRouter
-
-        return SkillRouter().metadata_gaps(skills)
+        """Report missing hints without ranking or reading skill bodies."""
+        gaps = {}
+        for meta in skills:
+            fields = {
+                "trigger_phrases": [*meta.trigger_phrases, *meta.routing.trigger_phrases],
+                "use_when": [*meta.use_when, *meta.routing.use_when],
+                "domains/tags": [*meta.domains, *meta.routing.domains, *meta.tags],
+            }
+            missing = [key for key, values in fields.items() if not any(value.strip() for value in values)]
+            if missing:
+                gaps[meta.name] = missing
+        return gaps
 
     def generate_report(self, skills: list[SkillMetadata]) -> dict[str, Any]:
         replay = self.replay_state()

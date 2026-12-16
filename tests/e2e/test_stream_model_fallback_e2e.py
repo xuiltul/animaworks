@@ -14,7 +14,6 @@ from collections.abc import AsyncGenerator
 from typing import Any
 from unittest.mock import AsyncMock
 
-from core.prompt.builder import BuildResult
 from tests.helpers.mocks import MockResultMessage, patch_agent_sdk_streaming
 
 
@@ -78,11 +77,11 @@ async def test_terminal_quota_error_swaps_to_fallback_model(make_agent_core, mon
     agent._executor = _terminal_quota_executor()
     swapped = _success_executor("recovered on the fallback")
 
-    monkeypatch.setattr(agent, "_run_priming", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(agent, "_collect_event_context", AsyncMock(return_value=None))
     monkeypatch.setattr(agent, "_create_executor", lambda cfg=None: swapped)
     monkeypatch.setattr(
         "core.agent.priming.build_system_prompt",
-        lambda *args, **kwargs: BuildResult(system_prompt="mock system prompt"),
+        lambda *args, **kwargs: "mock system prompt",
     )
     monkeypatch.setattr("core.prompt.builder.inject_shortterm", lambda sp, st: sp)
     # The primary is "blocked": preflight is a no-op here so the in-flight swap
@@ -117,10 +116,10 @@ async def test_terminal_error_surfaces_when_no_fallback_available(make_agent_cor
     agent.model_config = agent.model_config.model_copy(update={"fallback_models": ["x:grok/grok-4.5"]})
     agent._executor = _terminal_quota_executor()
 
-    monkeypatch.setattr(agent, "_run_priming", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(agent, "_collect_event_context", AsyncMock(return_value=None))
     monkeypatch.setattr(
         "core.agent.priming.build_system_prompt",
-        lambda *args, **kwargs: BuildResult(system_prompt="mock system prompt"),
+        lambda *args, **kwargs: "mock system prompt",
     )
     monkeypatch.setattr("core.prompt.builder.inject_shortterm", lambda sp, st: sp)
     monkeypatch.setattr(
@@ -162,10 +161,10 @@ async def test_partial_tool_work_is_not_replayed_on_another_engine(make_agent_co
     agent._executor.execute_streaming = partial_stream
     create_executor = MagicMock(return_value=_success_executor("would replay the original request"))
     monkeypatch.setattr(agent, "_create_executor", create_executor)
-    monkeypatch.setattr(agent, "_run_priming", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(agent, "_collect_event_context", AsyncMock(return_value=None))
     monkeypatch.setattr(
         "core.agent.priming.build_system_prompt",
-        lambda *args, **kwargs: BuildResult(system_prompt="mock system prompt"),
+        lambda *args, **kwargs: "mock system prompt",
     )
     monkeypatch.setattr("core.prompt.builder.inject_shortterm", lambda sp, st: sp)
     monkeypatch.setattr("core.execution.fallback_activity.preflight_fallback_config", lambda anima_dir, cfg, **kw: cfg)

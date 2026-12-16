@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.priming import PrimingEngine
+from core.memory.priming import channel_e
 
 
 @pytest.fixture
@@ -27,16 +27,18 @@ class TestChannelETaskResults:
     @pytest.mark.asyncio
     async def test_no_task_results_dir(self, anima_dir: Path):
         """No task_results dir → no error, empty or just queue content."""
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
         assert "完了済みバックグラウンドタスク" not in result
 
     @pytest.mark.asyncio
     async def test_empty_task_results_dir(self, anima_dir: Path):
         """Empty task_results dir → no completed tasks section."""
         (anima_dir / "state" / "task_results").mkdir(parents=True)
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
         assert "完了済みバックグラウンドタスク" not in result
 
     @pytest.mark.asyncio
@@ -50,8 +52,9 @@ class TestChannelETaskResults:
             encoding="utf-8",
         )
 
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
         assert "完了済みバックグラウンドタスク" in result
         assert "abc123" in result
         assert "Successfully completed" in result
@@ -69,8 +72,9 @@ class TestChannelETaskResults:
             f.write_text(f"Result for task {i}", encoding="utf-8")
             time.sleep(0.01)
 
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
 
         assert "完了済みバックグラウンドタスク" in result
         # The 5 most recent (003-007) should be present
@@ -93,8 +97,9 @@ class TestChannelETaskResults:
         long_content = "x" * 300
         (results_dir / "longresult.md").write_text(long_content, encoding="utf-8")
 
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
 
         # The preview is a single-line 80-character summary.
         assert "完了済みバックグラウンドタスク" in result
@@ -109,7 +114,9 @@ class TestChannelETaskResults:
         for index in range(8):
             (overflow_dir / f"private-message-{index}.md").write_text("message", encoding="utf-8")
 
-        result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
 
         assert "未処理メッセージ 8件" in result
         assert "state/overflow_inbox/" in result
@@ -119,7 +126,7 @@ class TestChannelETaskResults:
 
     @pytest.mark.asyncio
     async def test_task_results_coexist_with_queue(self, anima_dir: Path):
-        """Task results should appear alongside pending queue entries."""
+        """Task results should not repeat the Heartbeat queue."""
         from core.tasks.queue import TaskQueueManager
 
         manager = TaskQueueManager(anima_dir)
@@ -137,10 +144,11 @@ class TestChannelETaskResults:
             encoding="utf-8",
         )
 
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
 
-        assert "Pending summary" in result
+        assert "Pending summary" not in result
         assert "完了済みバックグラウンドタスク" in result
         assert "done_task" in result
 
@@ -154,8 +162,9 @@ class TestChannelETaskResults:
         (results_dir / "result.json").write_text('{"status": "ok"}', encoding="utf-8")
         (results_dir / "result.txt").write_text("Text file", encoding="utf-8")
 
-        engine = PrimingEngine(anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            anima_dir,
+        )
 
         assert "Good result" in result
         # JSON and TXT files should not appear

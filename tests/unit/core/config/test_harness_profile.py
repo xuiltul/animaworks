@@ -11,7 +11,6 @@ import pytest
 from core.agent.priming import SystemPromptContext
 from core.config.model_mode import resolve_harness_profile
 from core.execution.base import BaseExecutor, ExecutionResult
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 from tests.unit.core.test_agent import _make_agent
 
@@ -57,7 +56,7 @@ def test_resolver_never_raises() -> None:
         assert resolve_harness_profile("claude-opus-5-5") == "full"
 
 
-def test_compose_system_prompt_passes_profile() -> None:
+def test_compose_system_prompt_ignores_profile() -> None:
     from core.agent.priming import PrimingMixin
 
     host = PrimingMixin()
@@ -66,17 +65,16 @@ def test_compose_system_prompt_passes_profile() -> None:
     host._personal_tools = {}
     host._get_retriever = MagicMock(return_value=None)
     context = SystemPromptContext(
-        priming_section="",
+        event_context=None,
         execution_mode="s",
         message="m",
         trigger="heartbeat",
         context_window=200_000,
-        harness_profile="lean",
     )
-    with patch("core.agent.priming.build_system_prompt", return_value=BuildResult("p", "lean")) as build:
+    with patch("core.agent.priming.build_system_prompt", return_value="p") as build:
         result = host._compose_system_prompt(context)
-    assert build.call_args.kwargs["harness_profile"] == "lean"
-    assert result.harness_profile == "lean"
+    assert "harness_profile" not in build.call_args.kwargs
+    assert result == "p"
 
 
 class _SequenceExecutor(BaseExecutor):
@@ -92,7 +90,7 @@ class _SequenceExecutor(BaseExecutor):
         return self.result
 
 
-async def test_fallback_cycle_rebuilds_with_fallback_profile(tmp_path: Path) -> None:
+async def test_fallback_cycle_rebuilds_with_fallback_mode(tmp_path: Path) -> None:
     """A lean primary that falls back to a full model rebuilds the prompt as full."""
     anima_dir = tmp_path / "anima"
     anima_dir.mkdir()
@@ -103,10 +101,9 @@ async def test_fallback_cycle_rebuilds_with_fallback_profile(tmp_path: Path) -> 
     )
     agent = _make_agent(anima_dir, model=primary_config.model, resolved_mode="D")
     agent.model_config = primary_config
-    agent._run_priming = AsyncMock(return_value=("", ""))
+    agent._collect_event_context = AsyncMock(return_value=None)
     agent._preflight_size_check = AsyncMock(return_value=("system", "prompt"))
     agent._load_context_window_overrides = lambda: {}
-    agent._fit_prompt_to_context_window = lambda system_prompt, prompt, *_args, **_kwargs: system_prompt
     agent._executor = _SequenceExecutor(
         anima_dir,
         primary_config,
@@ -116,11 +113,11 @@ async def test_fallback_cycle_rebuilds_with_fallback_profile(tmp_path: Path) -> 
     agent._create_executor = MagicMock(
         return_value=_SequenceExecutor(anima_dir, fallback_config, ExecutionResult(text="fallback worked"))
     )
-    profiles: list[str] = []
+    modes: list[str] = []
 
     def _build(*_args, **kwargs):
-        profiles.append(kwargs.get("harness_profile", "missing"))
-        return BuildResult(system_prompt="system", harness_profile=kwargs.get("harness_profile", "full"))
+        modes.append(kwargs["execution_mode"])
+        return "system"
 
     with (
         patch("core.config.model_mode._load_models_json", return_value=_template_table()),
@@ -134,5 +131,4 @@ async def test_fallback_cycle_rebuilds_with_fallback_profile(tmp_path: Path) -> 
         result = await agent.run_cycle("prompt", trigger="heartbeat")
 
     assert result.summary == "fallback worked"
-    assert profiles[0] == "lean"
-    assert profiles[-1] == "full"
+    assert modes == ["d", "a"]

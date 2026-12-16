@@ -309,34 +309,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "<!-- MIGRATION NOTE: could not auto-convert '{schedule}' to cron expression -->",
         "en": "<!-- MIGRATION NOTE: could not auto-convert '{schedule}' to cron expression -->",
     },
-    "reminder.context_threshold": {
-        "ja": "コンテキスト使用量: {ratio}。出力を簡潔にし、重要な状態をセッション状態に保存せよ。",
-        "en": ("Context usage: {ratio}. Keep output concise and save important state to session state."),
-    },
-    "reminder.empty_response": {
-        "ja": "直前の応答が空でした。ツールを呼び出すか、これまでの作業内容を踏まえたテキストの回答を出力してください。",
-        "en": (
-            "The previous response was empty. Either call a tool or produce a text answer based on the work done so far."
-        ),
-    },
-    "reminder.final_iteration": {
-        "ja": "ツールの使用回数が上限に達しました。これ以上ツールは使用できません。これまでの作業内容と得られた情報を踏まえて、最終回答を作成してください。",
-        "en": (
-            "Tool usage limit reached. No more tools can be used. Based on the work done and information gathered so far, compose your final answer."
-        ),
-    },
-    "reminder.tool_loop_halt": {
-        "ja": "同一のツール呼び出しの繰り返しが上限（{count}回）に達したため、ツールを無効化しました。これまでに得られた結果を踏まえて最終回答を作成してください。",
-        "en": (
-            "The identical tool call was repeated {count} times, so tools have been disabled. Compose your final answer based on the results gathered so far."
-        ),
-    },
-    "reminder.tool_loop_warning": {
-        "ja": "同一のツール呼び出し（{tool_names}）を{count}回連続で繰り返しています。結果が変わらない場合は方針を変えるか、最終回答をまとめてください。",
-        "en": (
-            "You have repeated the identical tool call ({tool_names}) {count} times in a row. If the result is not changing, change approach or compose your final answer."
-        ),
-    },
     "reminder.hb_hard_timeout_recovery": {
         "ja": (
             "前回のHeartbeatは制限時間（{timeout}秒）を超えたため強制終了されました。中断した時点の作業を確かめ、続きが要るものは submit_tasks でタスクに入れてください。"
@@ -352,10 +324,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": (
             "⏰ Heartbeat time limit approaching. Finish these two steps and end:\n1. Put any unfinished work into a task with submit_tasks\n2. Write observations and plans to state/current_state.md with write_memory_file"
         ),
-    },
-    "reminder.output_truncated": {
-        "ja": "出力がmax_tokensで途切れた。残りの内容を小さく分割して続行せよ。",
-        "en": ("Output was cut off at max_tokens. Split the remaining content into smaller parts and continue."),
     },
     "runner.recovery_text": {
         "ja": "応答が中断されました（前回セッションの未完了ストリームを回復, {session_type}）",
@@ -452,6 +420,24 @@ STRINGS: dict[str, dict[str, str]] = {
     "task_queue.delegated_archived": {
         "ja": "アーカイブ済",
         "en": "archived",
+    },
+    "voice.idle_first": {
+        "ja": "しばらく会話が途切れたので、流れに合う軽い一言を1文だけ。会話前なら短く挨拶する。返事を求めたり引き止めたりしない。",
+        "en": "After this pause, offer one brief remark that fits the conversation, or greet the user if it hasn't started. Don't ask for a reply or pressure them to stay.",
+        "ko": "대화가 잠시 끊겼으니 흐름에 맞는 짧은 한마디를 하세요. 대화 전이면 가볍게 인사하세요. 대답을 요구하거나 붙잡지 마세요.",
+        "zh": "对话暂停了一会儿，顺着话题简短说一句。若尚未交谈，简单问好。不要要求回应或挽留。",
+    },
+    "voice.idle_later": {
+        "ja": "独り言モード。前と違う話題で自然な雑感を2文以内で話す。質問や作業の依頼・実行はしない。具体的な記憶に触れるなら read_memory で確認した事実だけを使い、人名や出来事を創作しない。",
+        "en": "Share a different passing thought in at most two sentences. Don't ask questions, request work or take action. Only mention memories verified with read_memory. Never invent people or events.",
+        "ko": "다른 주제로 자연스럽게 두 문장 이내로 혼잣말을 하세요. 질문이나 작업 요청, 실행은 하지 마세요. 기억은 read_memory로 확인한 사실만 말하고 인명이나 사건을 꾸며내지 마세요.",
+        "zh": "换个话题，用一两句话自然地自言自语。不要提问、委托或执行任务。提及记忆时只说 read_memory 核实的事实，不编造人名或事件。",
+    },
+    "voice.idle_topics": {
+        "ja": "すでに話した話題: {topics}",
+        "en": "Topics already covered: {topics}",
+        "ko": "이미 이야기한 주제: {topics}",
+        "zh": "已聊过的话题: {topics}",
     },
     "voice.stt_failed": {
         "ja": "音声認識に失敗しました",

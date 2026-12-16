@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/memory/index.md -->
-<!-- i18n: source-sha256=02bf486dc725f4d648b4120387802ed1719169decf927a37d32a00ae296057a4 generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=89c8ac37cd221404e529e401a4953f543e8630b747d4fa1bbe457c69cdc29580 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 > 확인한 커밋: d6bad2fc4
 
@@ -15,7 +15,6 @@ AnimaWorks는 파일에 기억을 보관한다. Anima는 필요한 자료를 문
 | 에피소드 기억 | `episodes/` | 언제 무슨 일이 있었는지를 시계열로 기록한다. |
 | 의미 기억 | `knowledge/` | 경험에서 얻은 지식, 교훈, 방침을 유지한다. |
 | 절차 기억 | `procedures/`, `skills/` | 작업 진행 방식이나 재사용 가능한 절차를 유지한다. |
-| 구조화된 사실 | `facts/` | 기존 사실을 검색할 수 있다. 새 사실을 자동 추출하지 않는다. |
 
 [실행 시 문맥](priming.md)과 [파일 검색](retrieval.md)에서 정보 접근 방법을 확인한다.
 
@@ -28,7 +27,6 @@ Anima별 기억 영역은 `~/.animaworks/animas/{name}/` 아래에 있다.
 | `episodes/` | 매일의 사건이나 작업의 에피소드 기록. |
 | `knowledge/` | 의미 기억. 지식, 교훈, 방침 등을 Markdown으로 유지한다. |
 | `procedures/` | 절차를 Markdown으로 유지하고, 실행 결과를 사용해 신뢰도나 버전을 추적한다. |
-| `facts/` | 날짜 단위의 JSONL에 atomic fact를 저장한다. |
 | `skills/` | 절차서나 도구 활용의 재사용 가능한 스킬 문서를 유지한다. |
 | `state/` | 현재 상태나, fact에서 재구성 가능한 entity registry 등의 상태 데이터를 유지한다. |
 | `shortterm/` | 세션 중의 단기 데이터와 스트리밍 저널을 유지한다. |

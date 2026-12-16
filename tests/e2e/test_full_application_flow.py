@@ -22,7 +22,7 @@ import pytest
 
 from core.memory import MemoryManager
 from core.memory.conversation.memory import ConversationMemory
-from core.memory.priming import PrimingEngine, format_priming_section
+from core.memory.priming import collect_event_context, format_priming_section
 from core.time_utils import now_jst
 from server.supervisor.manager import ProcessSupervisor
 
@@ -37,7 +37,6 @@ async def full_anima_environment(tmp_path: Path):
         Dictionary containing:
         - anima_dir: Path to anima directory
         - memory: MemoryManager instance
-        - priming: PrimingEngine instance
         - anima_name: Name of the anima
     """
     anima_dir = tmp_path / "alice"
@@ -112,12 +111,10 @@ AI Assistant for software development team.
     with patch("core.paths.get_shared_dir", return_value=tmp_path / "shared"):
         # Initialize components
         memory_manager = MemoryManager(anima_dir)
-        priming_engine = PrimingEngine(anima_dir)
 
         yield {
             "anima_dir": anima_dir,
             "memory": memory_manager,
-            "priming": priming_engine,
             "anima_name": "alice",
             "shared_dir": tmp_path / "shared",
         }
@@ -328,20 +325,21 @@ Senior Software Engineer
 
     # Step 1: Execute priming
     with patch("core.paths.get_shared_dir", return_value=env["shared_dir"]):
-        priming_result = await env["priming"].prime_memories(
+        priming_result = await collect_event_context(
+            env["anima_dir"],
             sender_name="developer",
             channel="chat",
         )
 
     # Verify priming retrieved data
     assert not priming_result.is_empty()
-    assert "Developer" in priming_result.sender_profile or "Senior" in priming_result.sender_profile
+    assert "developer/index.md" in priming_result.sender_profile
 
     # Step 2: Format priming for system prompt injection
-    priming_section = format_priming_section(priming_result, "developer")
+    event_context = format_priming_section(priming_result, "developer")
 
-    assert priming_section != ""
-    assert "あなたが思い出していること" in priming_section
+    assert event_context != ""
+    assert "sender_profile" in event_context
 
     # Step 3: Simulate conversation memory flow
     model_config = env["memory"].read_model_config()
@@ -435,12 +433,10 @@ async def test_multi_anima_isolation(tmp_path: Path, mock_llm):
 
         # Initialize components
         memory = MemoryManager(anima_dir)
-        priming = PrimingEngine(anima_dir)
 
         animas_data[anima_name] = {
             "dir": anima_dir,
             "memory": memory,
-            "priming": priming,
         }
 
     # Create shared user profile (accessible to all)
@@ -461,16 +457,15 @@ All animas can see this profile.
     # Test priming isolation for each anima
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
         for data in animas_data.values():
-            priming = data["priming"]
-
-            result = await priming.prime_memories(
+            result = await collect_event_context(
+                data["dir"],
                 sender_name="admin",
                 channel="chat",
             )
 
             # Should retrieve shared user profile (accessible to all)
             if result.sender_profile:
-                assert "Admin" in result.sender_profile or "System" in result.sender_profile
+                assert "index.md" in result.sender_profile
 
 
 @pytest.mark.asyncio
@@ -558,7 +553,8 @@ async def test_priming_with_empty_memories(full_anima_environment):
 
     # Test priming with no memories
     with patch("core.paths.get_shared_dir", return_value=env["shared_dir"]):
-        result = await env["priming"].prime_memories(
+        result = await collect_event_context(
+            env["anima_dir"],
             sender_name="unknown",
             channel="chat",
         )

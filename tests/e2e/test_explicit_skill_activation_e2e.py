@@ -53,12 +53,7 @@ def _build(memory, common_skills_dir: Path, *, trigger: str, thread_id: str = "d
         patch("core.prompt.builder._discover_other_animas", return_value=[]),
         patch("core.prompt.builder._build_messaging_section", return_value=""),
     ):
-        return build_system_prompt(
-            memory,
-            message="use the writer skill",
-            trigger=trigger,
-            thread_id=thread_id,
-        ).system_prompt
+        return build_system_prompt(memory, trigger=trigger, thread_id=thread_id)
 
 
 def test_active_skill_body_is_injected_for_matching_chat_thread(tmp_path: Path) -> None:

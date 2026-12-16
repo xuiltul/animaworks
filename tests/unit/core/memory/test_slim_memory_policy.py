@@ -2,21 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from core.config.schemas import (
     ConsolidationConfig,
     PrimingConfig,
 )
-from core.memory.priming.policy import resolve_priming_policy
-
-
-def test_priming_policy_uses_global_token_budget_only():
-    config = SimpleNamespace(priming=PrimingConfig(max_tokens=1500))
-    with patch("core.config.load_config", return_value=config):
-        policy = resolve_priming_policy()
-    assert policy.max_tokens == 1500
-    assert not hasattr(policy, "profile")
 
 
 def test_priming_config_has_no_automatic_recall_settings():

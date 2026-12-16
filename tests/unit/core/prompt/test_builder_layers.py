@@ -44,7 +44,7 @@ def _build(
         execution_mode="s",
         trigger=trigger,
         context_window=200_000,
-    ).system_prompt
+    )
 
 
 def test_trigger_shared_behavior_rules(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -92,8 +92,7 @@ def test_framework_resident_prompt_budget(data_dir: Path, monkeypatch: pytest.Mo
 
 
 def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications(data_dir: Path, monkeypatch):
-    from core.memory.priming.format import format_priming_section
-    from core.memory.priming.result import PrimingResult
+    from core.memory.priming.result import EventContext
 
     memory = _memory(data_dir / "animas" / "fixture")
     memory.read_injection.return_value = "ROLE_SAFETY: external sending requires human approval."
@@ -102,35 +101,22 @@ def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications
     monkeypatch.setattr(
         builder, "_build_resolved_approvals_section", lambda *_args: "APPROVAL_STATE: decision settled."
     )
-    from core.trust import wrap_priming
 
-    priming = PrimingResult(
+    priming = EventContext(
+        pending_human_notifications="HUMAN_NOTIFICATION: outstanding decision",
         pending_tasks="PENDING_REQUEST: wait for customer approval",
         recent_outbound="DUPLICATE_GUARD: invoice already sent",
     )
-    # Retired recall channels may still arrive as raw blocks (e.g. from older callers).
-    legacy_blocks = "\n".join(
-        (
-            wrap_priming(
-                "resident_knowledge",
-                'MANDATORY_POLICY → read_memory_file(path="knowledge/approval-policy.md")',
-                trust="medium",
-            ),
-            wrap_priming("related_knowledge_external", "UNTRUSTED_RECALL " * 12_000, trust="untrusted"),
-        )
-    )
+    priming.sender_profile = "UNTRUSTED_RECALL " * 12_000
     prompt = builder.build_system_prompt(
         memory,
         execution_mode="s",
         trigger="chat",
         context_window=200_000,
-        priming_section=format_priming_section(priming) + "\n" + legacy_blocks,
-        pending_human_notifications="HUMAN_NOTIFICATION: outstanding decision",
-    ).system_prompt
+        event_context=priming,
+    )
     for preserved in (
         "ROLE_SAFETY",
-        "MANDATORY_POLICY",
-        "approval-policy.md",
         "PENDING_REQUEST",
         "DUPLICATE_GUARD",
         "HUMAN_NOTIFICATION",
@@ -141,56 +127,6 @@ def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications
     assert prompt.count("<priming ") == prompt.count("</priming>")
 
 
-def test_action_rule_priming_source_is_protected(data_dir: Path, monkeypatch):
-    """A priming block with source=action_rule lands in the protected (rigid) region."""
-    memory = _memory(data_dir / "animas" / "fixture")
-    monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
-    monkeypatch.setattr(builder, "_discover_other_animas", lambda _path: [])
-    monkeypatch.setattr(builder, "_build_resolved_approvals_section", lambda *_args: "APPROVAL_STATE: x")
-    rule_block = (
-        '<priming source="action_rule" trust="mixed">\n'
-        '<action-rule path="knowledge/send-rule.md">\n'
-        "## [ACTION-RULE] Send check\n"
-        "trigger_tools: send_message\n"
-        "---\n"
-        "Confirm the recipient before sending.\n"
-        "</action-rule>\n"
-        "</priming>"
-    )
-    prompt = builder.build_system_prompt(
-        memory,
-        execution_mode="s",
-        trigger="chat",
-        context_window=200_000,
-        priming_section=rule_block,
-    ).system_prompt
-    assert "Confirm the recipient before sending." in prompt
-    assert "Send check" in prompt
-    assert "APPROVAL_STATE" in prompt
-    assert prompt.count("<priming ") == prompt.count("</priming>")
-
-
-@pytest.mark.parametrize("execution_mode", ["a", "c"])
-def test_modest_recall_pointers_survive_full_framework_prompt(data_dir: Path, monkeypatch, execution_mode):
-    from core.text.tokens import estimate_tokens
-    from core.trust import wrap_priming
-
-    memory = _memory(data_dir / "animas" / "fixture")
-    monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
-    monkeypatch.setattr(builder, "_discover_other_animas", lambda _path: [])
-    pointers = [f'CUSTOMER_{i:02d} → read_memory_file(path="knowledge/customer-{i:02d}.md")' for i in range(12)]
-    result = builder.build_system_prompt(
-        memory,
-        execution_mode=execution_mode,
-        trigger="chat",
-        context_window=200_000,
-        priming_section=wrap_priming("related_knowledge", "\n".join(pointers), trust="medium"),
-    )
-    for index in range(12):
-        assert f"customer-{index:02d}.md" in result.system_prompt
-    assert estimate_tokens(result.system_prompt) <= 8000
-
-
 def test_permission_source_survives_even_an_infeasible_context_ceiling(data_dir: Path, monkeypatch):
     memory = _memory(data_dir / "animas" / "fixture")
     permissions = "PERMISSION_ORIGINAL: never send without explicit approval. " * 400
@@ -198,7 +134,7 @@ def test_permission_source_survives_even_an_infeasible_context_ceiling(data_dir:
     monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
     monkeypatch.setattr(builder, "_discover_other_animas", lambda _path: [])
     result = builder.build_system_prompt(memory, execution_mode="c", trigger="chat", context_window=4000)
-    assert permissions in result.system_prompt
+    assert permissions in result
 
 
 def test_cli_duplication_and_skill_creator_are_removed(
@@ -221,7 +157,7 @@ def test_communication_rules_are_injected_once(
     memory = _memory(anima_dir)
     monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
 
-    prompt = builder.build_system_prompt(memory, execution_mode="s", trigger="chat").system_prompt
+    prompt = builder.build_system_prompt(memory, execution_mode="s", trigger="chat")
 
     assert prompt.count("**経路**:") == 1
     assert prompt.count('`ping_subordinate(name="<Anima名>")`') == 1
@@ -243,7 +179,7 @@ def test_placeholder_vision_is_not_injected(vision: str) -> None:
     memory.read_company_vision.return_value = vision
     memory.read_specialty_prompt.return_value = ""
 
-    sections = builder._build_group2(memory, "", False, False, {})
+    sections = builder._build_group2(memory, "", False, {})
 
     assert "vision" not in {section.id for section in sections}
 
@@ -256,7 +192,7 @@ def test_substantive_vision_is_injected() -> None:
     memory.read_company_vision_summary.return_value = None
     memory.read_specialty_prompt.return_value = ""
 
-    sections = builder._build_group2(memory, "", False, False, {})
+    sections = builder._build_group2(memory, "", False, {})
 
     assert next(section.content for section in sections if section.id == "vision") == vision
 
@@ -270,7 +206,7 @@ def test_company_vision_summary_includes_full_vision_pointer() -> None:
     )
     memory.read_specialty_prompt.return_value = ""
 
-    sections = builder._build_group2(memory, "", False, False, {})
+    sections = builder._build_group2(memory, "", False, {})
 
     content = next(section.content for section in sections if section.id == "vision")
     assert content == (

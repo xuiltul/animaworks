@@ -7,11 +7,10 @@ from __future__ import annotations
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
 
-"""Channel E: Pending task queue summary + active parallel tasks."""
+"""Channel E: Heartbeat overflow and completed task notices."""
 
 import asyncio
 import logging
-import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -21,54 +20,6 @@ from core.memory.priming.items import ItemizedMemory, MemoryItem, render_items
 from core.time_utils import now_local
 
 logger = logging.getLogger("animaworks.priming")
-
-_TASK_ID_RE = re.compile(r"\[([^\]]+)\]")
-_ITEM_COLLECTION_BUDGET = 10_000
-
-
-def _itemize_pending_tasks(
-    text: str,
-    task_updates: dict[str, str] | None = None,
-) -> tuple[MemoryItem, ...]:
-    """Split formatter sections into indivisible task-sized blocks."""
-    known_updates = task_updates or {}
-    items: list[MemoryItem] = []
-    for section_index, section in enumerate(part for part in text.split("\n\n") if part.strip()):
-        prefix: list[str] = []
-        blocks: list[list[str]] = []
-        for line in section.splitlines():
-            if line.startswith("-"):
-                blocks.append([line])
-            elif blocks:
-                blocks[-1].append(line)
-            else:
-                prefix.append(line)
-        if not blocks:
-            blocks = [prefix]
-            prefix = []
-        for block_index, block in enumerate(blocks):
-            block_lines = [*prefix, *block] if block_index == 0 else block
-            block_text = "\n".join(block_lines).strip()
-            if not block_text:
-                continue
-            match = _TASK_ID_RE.search(block_text)
-            displayed_key = match.group(1) if match else ""
-            matching_keys = [key for key in known_updates if key == displayed_key or key.startswith(displayed_key)]
-            key = (
-                matching_keys[0]
-                if len(matching_keys) == 1
-                else displayed_key or f"section:{section_index}:{block_index}:{block_text[:60]}"
-            )
-            items.append(
-                MemoryItem(
-                    source="pending_tasks",
-                    key=key,
-                    text=block_text,
-                    updated=known_updates.get(key, ""),
-                    rank=float(-len(items)),
-                )
-            )
-    return tuple(items)
 
 
 def _resolved_readable_path(path: Path, denied_roots: tuple[Path, ...]) -> Path | None:
@@ -82,23 +33,9 @@ def _resolved_readable_path(path: Path, denied_roots: tuple[Path, ...]) -> Path 
     return resolved if find_denied_root(resolved, denied_roots) is None else None
 
 
-async def channel_e_pending_tasks(
-    anima_dir: Path,
-    *,
-    include_queue: bool = True,
-) -> str:
-    """Channel E: Pending task queue summary.
-
-    Retrieves pending tasks from the persistent task queue.
-    Human-origin tasks are marked with 🔴 HIGH priority.
-    Collection is intentionally untrimmed here; the engine applies its scaled
-    budget to whole task items after cross-channel consolidation.
-
-    Uses asyncio.to_thread to avoid blocking the event loop
-    since TaskQueueManager performs synchronous file I/O.
-    """
-    parts: list[str] = []
-    task_updates: dict[str, str] = {}
+async def channel_e_pending_tasks(anima_dir: Path) -> str:
+    """Collect overflow and result notices. Heartbeat owns the queue snapshot."""
+    items: list[MemoryItem] = []
     denied_roots = load_denied_roots(anima_dir)
     unresolved_queue_path = anima_dir / "state" / "task_queue.jsonl"
     queue_path = _resolved_readable_path(unresolved_queue_path, denied_roots)
@@ -112,21 +49,6 @@ async def channel_e_pending_tasks(
     from core.tasks.queue import TaskQueueManager
 
     manager = TaskQueueManager(anima_dir, read_only=True) if queue_path and task_store_path else None
-    if include_queue and manager is not None:
-        try:
-
-            def collect_pending() -> tuple[str, dict[str, str]]:
-                pending_tasks = manager.list_tasks()
-                updates = {task.task_id: task.updated_at or task.ts for task in pending_tasks}
-                return manager.format_for_priming(_ITEM_COLLECTION_BUDGET, entries=pending_tasks), updates
-
-            queue_summary, pending_updates = await asyncio.to_thread(collect_pending)
-            task_updates.update(pending_updates)
-            if queue_summary:
-                parts.append(queue_summary)
-        except Exception:
-            logger.debug("Channel E (pending_tasks) failed", exc_info=True)
-
     # ── Overflow inbox summary ──
     overflow_dir = _resolved_readable_path(anima_dir / "state" / "overflow_inbox", denied_roots)
     if overflow_dir is not None and overflow_dir.is_dir():
@@ -141,7 +63,9 @@ async def channel_e_pending_tasks(
                 reverse=True,
             )
             if files:
-                parts.append(t("dedup.overflow_inbox_summary", count=len(files)))
+                items.append(
+                    MemoryItem("overflow", "overflow", t("dedup.overflow_inbox_summary", count=len(files)), rank=1)
+                )
         except Exception:
             logger.debug("Channel E: overflow_inbox read failed", exc_info=True)
 
@@ -172,24 +96,28 @@ async def channel_e_pending_tasks(
                 if len(result_files) >= 5:
                     break
             if result_files:
-                lines = [t("priming.completed_bg_tasks_header")]
                 for rf in result_files:
                     try:
                         content = rf.read_text(encoding="utf-8").strip()
                         task_id = canonical_ids.get(rf, rf.stem)
-                        task_updates[task_id] = datetime.fromtimestamp(rf.stat().st_mtime, tz=now.tzinfo).isoformat()
                         preview = " ".join(content.split())[:80]
-                        lines.append(f"- [{task_id}] {preview}")
+                        items.append(MemoryItem("pending_tasks", task_id, f"- [{task_id}] {preview}", rank=-len(items)))
                     except Exception:
                         logger.debug("Channel E: failed to read %s", rf.name, exc_info=True)
-                if len(lines) > 1:
-                    parts.append("\n".join(lines))
         except Exception:
             logger.debug("Channel E: task_results read failed", exc_info=True)
 
-    text = "\n\n".join(parts)
-    items = _itemize_pending_tasks(text, task_updates)
-    return ItemizedMemory(render_items(items, ""), items) if items else ""
+    return render_task_notices(items)
+
+
+def render_task_notices(items: list[MemoryItem]) -> str:
+    parts = []
+    results = []
+    for item in items:
+        (parts if item.source == "overflow" else results).append(item)
+    text = render_items(parts, "")
+    completed = render_items(results, t("priming.completed_bg_tasks_header"))
+    return ItemizedMemory("\n".join(filter(None, (text, completed))), items)
 
 
 def _should_show_task_result(result_file: Path, now: datetime) -> bool:

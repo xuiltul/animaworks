@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: d1cfeb472e341b11c1c6665c99bcf203a52de6b36f7dc1a99b7e8834ad955e91 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 549a06782bf08039ddf8e9dd4acd5f54422bb09e3c21d58a37aad53c8a4680f3 -->
 
 # モジュール一覧
 
@@ -132,9 +132,9 @@ LLM エージェントの実行、会話制御、エンジン連携。
 |---|---:|---|
 | `core.agent` | 23 | — |
 | `core.agent.agent_core` | 325 | — |
-| `core.agent.cycle` | 1512 | — |
+| `core.agent.cycle` | 1369 | — |
 | `core.agent.executor_factory` | 169 | — |
-| `core.agent.priming` | 357 | — |
+| `core.agent.priming` | 154 | — |
 | `core.agent.prompt_log` | 151 | — |
 | `core.agent.session_compactor` | 359 | Manual session compaction and context-limit handoff. |
 
@@ -154,7 +154,7 @@ Digital Anima のライフサイクルと実行時オブジェクト。
 | `core.anima.emotion_tag` | 84 | Shared emotion-tag extraction for LLM responses. |
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
-| `core.anima.heartbeat` | 970 | — |
+| `core.anima.heartbeat` | 958 | — |
 | `core.anima.heartbeat_inputs` | 579 | — |
 | `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
@@ -273,19 +273,19 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution._shortterm_handoff（非公開）` | 145 | — |
 | `core.execution._streaming（非公開）` | 303 | — |
 | `core.execution._tool_summary（非公開）` | 97 | — |
-| `core.execution.base` | 933 | — |
+| `core.execution.base` | 923 | — |
 | `core.execution.busy_probe` | 99 | Congestion probe for self-hosted fallback models (vLLM ``/metrics`` or llm-gate). |
-| `core.execution.cli_stream` | 443 | — |
+| `core.execution.cli_stream` | 441 | — |
 | `core.execution.engine_base` | 76 | — |
 | `core.execution.engines.agy.executor` | 704 | — |
-| `core.execution.engines.claude._sdk_hooks（非公開）` | 626 | — |
+| `core.execution.engines.claude._sdk_hooks（非公開）` | 502 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
-| `core.execution.engines.claude._sdk_options（非公開）` | 573 | — |
+| `core.execution.engines.claude._sdk_options（非公開）` | 560 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
 | `core.execution.engines.claude._sdk_security（非公開）` | 314 | — |
 | `core.execution.engines.claude._sdk_session（非公開）` | 586 | — |
-| `core.execution.engines.claude._sdk_stream（非公開）` | 503 | — |
-| `core.execution.engines.claude.executor` | 867 | — |
+| `core.execution.engines.claude._sdk_stream（非公開）` | 502 | — |
+| `core.execution.engines.claude.executor` | 767 | — |
 | `core.execution.engines.codex.events` | 664 | — |
 | `core.execution.engines.codex.executor` | 838 | — |
 | `core.execution.engines.codex.setup` | 964 | — |
@@ -295,14 +295,13 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.engines.litellm._litellm_context（非公開）` | 521 | — |
 | `core.execution.engines.litellm._litellm_tools（非公開）` | 404 | — |
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
-| `core.execution.engines.litellm.executor` | 1068 | — |
-| `core.execution.events` | 255 | — |
+| `core.execution.engines.litellm.executor` | 926 | — |
+| `core.execution.engines.litellm.loop_guards` | 307 | Transport retry and runaway detection for LiteLLM. |
+| `core.execution.events` | 253 | — |
 | `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
-| `core.execution.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
 | `core.execution.mcp_env` | 32 | — |
 | `core.execution.process_runner` | 194 | — |
-| `core.execution.reminder` | 128 | — |
 | `core.execution.session.board_reply` | 100 | — |
 | `core.execution.session.engine_session` | 160 | — |
 | `core.execution.session.session_context` | 117 | — |
@@ -414,13 +413,13 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.company` | 18 | Localized strings for company management. |
 | `core.i18n.strings.config` | 828 | Domain-specific i18n strings. |
 | `core.i18n.strings.discord` | 28 | — |
-| `core.i18n.strings.execution` | 214 | Domain-specific i18n strings. |
+| `core.i18n.strings.execution` | 152 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
 | `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
 | `core.i18n.strings.lifecycle` | 234 | Domain-specific i18n strings. |
-| `core.i18n.strings.memory` | 294 | Domain-specific i18n strings. |
+| `core.i18n.strings.memory` | 277 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 516 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 502 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -593,14 +592,13 @@ Model Context Protocol サーバーとクライアント。
 | `core.memory.maintenance.resolution_tracker` | 60 | — |
 | `core.memory.manager` | 584 | — |
 | `core.memory.peer_profiles` | 45 | — |
-| `core.memory.priming.channel_a` | 70 | — |
-| `core.memory.priming.channel_e` | 202 | — |
+| `core.memory.priming.channel_a` | 37 | — |
+| `core.memory.priming.channel_e` | 130 | — |
 | `core.memory.priming.constants` | 13 | — |
-| `core.memory.priming.engine` | 175 | — |
-| `core.memory.priming.format` | 69 | — |
+| `core.memory.priming.engine` | 97 | — |
+| `core.memory.priming.format` | 30 | — |
 | `core.memory.priming.items` | 59 | — |
 | `core.memory.priming.outbound` | 245 | — |
-| `core.memory.priming.policy` | 25 | — |
 | `core.memory.priming.result` | 52 | — |
 | `core.memory.priming.utils` | 22 | — |
 | `core.memory.skill_metadata` | 49 | — |
@@ -628,7 +626,7 @@ Model Context Protocol サーバーとクライアント。
 
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
-| `core.memory.priming` | 35 | Priming layer - event-scoped context injected before agent execution. |
+| `core.memory.priming` | 28 | Trigger-specific context, with no automatic recall or task queue scan. |
 
 ## `core.messaging`
 
@@ -757,7 +755,7 @@ Twilio 電話チャネルの音声合成、通話状態、Webhook 管理。
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 994 | — |
+| `core.prompt.builder` | 795 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 391 | — |
@@ -793,11 +791,11 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `core.skills` | 20 | — |
-| `core.skills.activation` | 459 | — |
+| `core.skills.activation` | 458 | — |
 | `core.skills.activation_render` | 56 | — |
 | `core.skills.activation_state` | 89 | — |
 | `core.skills.cron_context` | 251 | — |
-| `core.skills.curator` | 277 | — |
+| `core.skills.curator` | 286 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
@@ -815,8 +813,6 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.skills.promotion_approval` | 85 | — |
 | `core.skills.promotion_utils` | 148 | — |
 | `core.skills.reference_rewriter` | 373 | — |
-| `core.skills.router` | 468 | — |
-| `core.skills.router_metadata` | 85 | — |
 | `core.skills.sources.github` | 152 | — |
 | `core.skills.sources.local` | 81 | — |
 | `core.skills.sources.url` | 51 | — |
@@ -989,12 +985,12 @@ LLM 利用量とコストの記録・集計。
 | `core.voice` | 7 | Voice chat subsystem — STT, TTS, and session orchestration. |
 | `core.voice.audio_codec` | 183 | — |
 | `core.voice.emotion_style` | 141 | — |
-| `core.voice.front` | 400 | Voice front lane — lightweight speech-first chat path via a local LLM. |
-| `core.voice.front_conversation` | 706 | Transport-agnostic front-lane conversation and delegation handling. |
+| `core.voice.front` | 393 | Voice front lane — lightweight speech-first chat path via a local LLM. |
+| `core.voice.front_conversation` | 703 | Transport-agnostic front-lane conversation and delegation handling. |
 | `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 2244 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session` | 2150 | Voice session — STT -> Chat -> TTS orchestration. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |

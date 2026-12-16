@@ -529,23 +529,13 @@ class CycleMixin:
         save_prompt_log_after_preflight: bool,
     ) -> _PreparedCyclePrompt:
         """Resolve, build, fit, and log the prompt shared by both cycle paths."""
-        from core.config.model_mode import resolve_harness_profile
-        from core.prompt.builder import resolve_prompt_tier
         from core.prompt.context import resolve_context_window
 
-        harness_profile = resolve_harness_profile(active_model_config.model)
         context_window = resolve_context_window(
             active_model_config.model,
             overrides=self._load_context_window_overrides(),
         )
-        prompt_tier = resolve_prompt_tier(context_window)
-        priming_section, pending_human_notifications = await self._run_priming(
-            prompt,
-            trigger,
-            message_intent=message_intent,
-            prompt_tier=prompt_tier,
-            model_config=active_model_config,
-        )
+        event_context = await self._collect_event_context(trigger)
 
         session_type = resolve_runtime_session_type(trigger)
         uses_chat_session = trigger_uses_chat_session(trigger)
@@ -583,32 +573,15 @@ class CycleMixin:
             session_last_ratio=session_state.last_ratio if session_state is not None else 0.0,
         )
         prompt_context = SystemPromptContext(
-            priming_section=priming_section,
+            event_context=event_context,
             execution_mode=mode,
             message=prompt,
             trigger=trigger,
             context_window=context_window,
-            pending_human_notifications=pending_human_notifications,
             thread_id=thread_id,
             shortterm_text=shortterm_text,
-            harness_profile=harness_profile,
         )
-        system_prompt = self._compose_system_prompt(prompt_context).system_prompt
-        if not save_prompt_log_after_preflight:
-            logger.debug("System prompt assembled, length=%d tier=%s", len(system_prompt), prompt_tier)
-
-        system_prompt = self._fit_prompt_to_context_window(
-            system_prompt,
-            prompt,
-            context_window,
-            priming_section=priming_section,
-            mode=mode,
-            trigger=trigger,
-            pending_human_notifications=pending_human_notifications,
-            thread_id=thread_id,
-            shortterm_text=shortterm_text,
-            harness_profile=harness_profile,
-        )
+        system_prompt = self._compose_system_prompt(prompt_context)
 
         async def _save_cycle_prompt_log() -> None:
             from core.tooling.policy.schemas import load_all_tool_schemas
@@ -637,25 +610,7 @@ class CycleMixin:
         if not save_prompt_log_after_preflight:
             await _save_cycle_prompt_log()
 
-        conv_memory = None
-        if uses_chat_session:
-            from core.memory.conversation.memory import ConversationMemory
-
-            conv_memory = ConversationMemory(self.anima_dir, active_model_config, thread_id=thread_id)
-        system_prompt, prompt = await self._preflight_size_check(
-            system_prompt,
-            prompt,
-            conv_memory,
-            priming_section=priming_section,
-            mode=mode,
-            message=prompt,
-            trigger=trigger,
-            context_window=context_window,
-            pending_human_notifications=pending_human_notifications,
-            thread_id=thread_id,
-            shortterm_text=shortterm_text,
-            harness_profile=harness_profile,
-        )
+        system_prompt, prompt = await self._preflight_size_check(system_prompt, prompt)
         prompt_context = replace(prompt_context, message=prompt)
         active_executor.prepare_tracker(tracker, system_prompt, prompt)
 
@@ -790,10 +745,6 @@ class CycleMixin:
                 tool_call_count=len(tool_records),
             )
         )
-
-        if result.force_chain and not tracker.threshold_exceeded:
-            tracker.force_threshold()
-            logger.info("Context auto-compact: forcing threshold_exceeded for session handoff")
 
         result_message = result.result_message
         session_id = getattr(result_message, "session_id", "") or ""
@@ -969,7 +920,6 @@ class CycleMixin:
     ) -> AsyncGenerator[dict, None]:
         """Streaming implementation scoped by ``run_cycle_streaming``."""
         start = time.monotonic()
-        original_task_prompt = prompt
         active_model_config = model_config_override or self.model_config
         if primary_config is None:
             primary_config = active_model_config
@@ -1034,7 +984,6 @@ class CycleMixin:
         thinking_text_parts: list[str] = []
         all_tool_call_records: list[dict] = []
         result_message: Any = None
-        _stream_force_chain = False
         rotation_pending = False
         _stream_usage: dict[str, int] = {
             "input_tokens": 0,
@@ -1052,11 +1001,6 @@ class CycleMixin:
         current_prompt = prompt
         current_system_prompt = system_prompt
         retry_count = 0
-        task_compaction_enabled = trigger.startswith("task:") and active_model_config.task_compaction_tokens > 0
-        task_compaction_count = 0
-        task_resume_session_id: str | None = None
-        task_compaction_after_pending: int | None = None
-
         while True:
             completed_tools: list[dict[str, Any]] = []
             text_parts_this_attempt: list[str] = []
@@ -1064,7 +1008,6 @@ class CycleMixin:
             attempt_usage: dict[str, int] = {}
             attempt_started = time.monotonic()
             attempt_turns = 0
-            attempt_task_compact_requested = False
 
             def record_usage(usage: dict[str, int] | None, acc: dict[str, int] = attempt_usage) -> None:
                 _merge_stream_usage(_stream_usage, usage)
@@ -1073,12 +1016,6 @@ class CycleMixin:
             try:
                 self._active_streaming_executor = active_executor
                 try:
-                    stream_kwargs: dict[str, Any] = {}
-                    if task_compaction_enabled and callable(getattr(active_executor, "compact_session_by_id", None)):
-                        stream_kwargs = {
-                            "task_compaction_count": task_compaction_count,
-                            "resume_session_id": task_resume_session_id,
-                        }
                     async for chunk in active_executor.execute_streaming(
                         current_system_prompt,
                         current_prompt,
@@ -1087,7 +1024,6 @@ class CycleMixin:
                         prior_messages=prior_messages,
                         trigger=trigger,
                         thread_id=thread_id,
-                        **stream_kwargs,
                     ):
                         if chunk["type"] in {"tool_start", "tool_end"} or (
                             chunk["type"] == "text_delta" and chunk.get("text")
@@ -1110,12 +1046,8 @@ class CycleMixin:
                             transcript_replied = chunk.get("replied_to_from_transcript", set())
                             if transcript_replied:
                                 self._tool_handler.merge_replied_to(transcript_replied)
-                            if chunk.get("force_chain", False):
-                                _stream_force_chain = True
                             if chunk.get("session_rotation_pending", False):
                                 rotation_pending = True
-                            if chunk.get("task_compact_requested", False):
-                                attempt_task_compact_requested = True
                             if chunk.get("truncated", False):
                                 stream_truncated = True
                             stream_stop_kind = str(chunk.get("stop_kind") or "normal")
@@ -1159,26 +1091,6 @@ class CycleMixin:
                                 text_parts_this_attempt.append(chunk.get("text", ""))
                             elif chunk["type"] == "thinking_delta":
                                 thinking_text_parts.append(chunk.get("text", ""))
-                            if chunk["type"] == "context_update" and task_compaction_after_pending is not None:
-                                from core.activity.logger import ActivityLogger
-
-                                await ActivityLogger(self.anima_dir).alog(
-                                    "task_compacted_after",
-                                    summary=t("task.compacted_after_activity_summary"),
-                                    meta={
-                                        "task_id": trigger.removeprefix("task:"),
-                                        "tokens_after": chunk.get("input_tokens", 0),
-                                        "compaction_number": task_compaction_after_pending,
-                                    },
-                                    safe=True,
-                                )
-                                logger.info(
-                                    "Task context compaction resumed (task_id=%s, compaction=%d, tokens_after=%d)",
-                                    trigger.removeprefix("task:"),
-                                    task_compaction_after_pending,
-                                    chunk.get("input_tokens", 0),
-                                )
-                                task_compaction_after_pending = None
                             yield chunk
                 finally:
                     if self._active_streaming_executor is active_executor:
@@ -1285,9 +1197,12 @@ class CycleMixin:
                     checkpoint.retry_count = retry_count
                     current_prompt = build_stream_retry_prompt(checkpoint)
 
-                    # Reset tracker for fresh session
+                    # Rebudget the actual checkpoint input for a fresh session.
                     tracker.reset()
-                    current_system_prompt = self._compose_system_prompt(prompt_context).system_prompt
+                    prompt_context = replace(prompt_context, message=current_prompt)
+                    current_system_prompt, current_prompt = await self._preflight_size_check(
+                        self._compose_system_prompt(prompt_context), current_prompt
+                    )
 
                     await asyncio.sleep(actual_delay)
                     continue
@@ -1305,68 +1220,6 @@ class CycleMixin:
                         duration_ms=int((time.monotonic() - attempt_started) * 1000),
                         turns=attempt_turns,
                     )
-                )
-
-            if (
-                attempt_task_compact_requested
-                and stream_succeeded
-                and task_compaction_enabled
-                and task_compaction_count < active_model_config.task_compaction_max
-            ):
-                task_compaction_count += 1
-                session_id = getattr(result_message, "session_id", None) or chunk.get("session_id")
-                compacted = False
-                compact_fn = getattr(active_executor, "compact_session_by_id", None)
-                if session_id and callable(compact_fn):
-                    try:
-                        compacted = await compact_fn(
-                            session_id,
-                            system_prompt=current_system_prompt,
-                            trigger=trigger,
-                            summary_instructions=t("task.compaction_summary_instructions"),
-                        )
-                    except Exception:
-                        logger.exception(
-                            "Task context compaction call failed (task_id=%s, compaction=%d)",
-                            trigger.removeprefix("task:"),
-                            task_compaction_count,
-                        )
-                logger.info(
-                    "Task context compaction attempt %s (task_id=%s, compaction=%d, tokens_before=%d)",
-                    "succeeded" if compacted else "failed",
-                    trigger.removeprefix("task:"),
-                    task_compaction_count,
-                    tracker._input_tokens,
-                )
-                try:
-                    from core.activity.logger import ActivityLogger
-
-                    await ActivityLogger(self.anima_dir).alog(
-                        "task_compacted",
-                        summary=t("task.compacted_activity_summary"),
-                        meta={
-                            "task_id": trigger.removeprefix("task:"),
-                            "tokens_before": tracker._input_tokens,
-                            "compaction_number": task_compaction_count,
-                            "success": compacted,
-                        },
-                        safe=True,
-                    )
-                except Exception:
-                    logger.warning("Failed to record task_compacted activity", exc_info=True)
-
-                if session_id:
-                    task_resume_session_id = session_id
-                    current_prompt = t(
-                        "task.compaction_continue_prompt",
-                        original_prompt=original_task_prompt,
-                    )
-                    tracker.reset()
-                    task_compaction_after_pending = task_compaction_count
-                    continue
-                logger.warning(
-                    "Cannot resume task after compaction request because SDK session id is missing (task_id=%s)",
-                    trigger.removeprefix("task:"),
                 )
 
             if terminal_error_message and not fallback_swapped and getattr(primary_config, "fallback_models", None):
@@ -1396,14 +1249,20 @@ class CycleMixin:
                     terminal_error_chunk = None
                     current_prompt = prompt
                     tracker.reset()
-                    from core.config.model_mode import resolve_harness_profile
+
+                    from core.prompt.context import resolve_context_window
 
                     prompt_context = replace(
                         prompt_context,
+                        message=prompt,
                         execution_mode=mode,
-                        harness_profile=resolve_harness_profile(swap_config.model),
+                        context_window=resolve_context_window(
+                            swap_config.model, overrides=self._load_context_window_overrides()
+                        ),
                     )
-                    current_system_prompt = self._compose_system_prompt(prompt_context).system_prompt
+                    current_system_prompt, current_prompt = await self._preflight_size_check(
+                        self._compose_system_prompt(prompt_context), current_prompt
+                    )
                     yield {
                         "type": "retry_start",
                         "retry": retry_count,
@@ -1424,11 +1283,6 @@ class CycleMixin:
             await shortterm.aclear_checkpoint()
 
         total_turns = result_message.num_turns if result_message else 0
-
-        # Session chaining — force_chain from mid-session auto-compact.
-        if _stream_force_chain and not tracker.threshold_exceeded:
-            tracker.force_threshold()
-            logger.info("Context auto-compact (stream): forcing threshold_exceeded")
 
         if tracker.threshold_exceeded and uses_chat_session:
             # Defer continuation until the next message rather than chaining mid-response.
@@ -1472,7 +1326,10 @@ class CycleMixin:
 
         full_text = "\n".join(full_text_parts)
         thinking_text = "".join(thinking_text_parts)
-        final_action = "error" if terminal_error_message else "responded"
+        incomplete = stream_stop_kind in {"empty_response", "runaway_halt"}
+        if incomplete and not terminal_error_reason:
+            terminal_error_reason = stream_stop_kind
+        final_action = "error" if terminal_error_message or incomplete else "responded"
         final_summary = full_text or terminal_error_message
         duration_ms = int((time.monotonic() - start) * 1000)
         logger.info(

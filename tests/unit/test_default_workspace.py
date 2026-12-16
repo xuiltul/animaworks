@@ -75,9 +75,9 @@ class TestDefaultWorkspaceInPrompt:
             memory = MemoryManager(anima_dir)
             result = build_system_prompt(memory, trigger="chat")
 
-        assert "default_workspace" in result.system_prompt
-        assert "/home/user/myproj" in result.system_prompt
-        assert "myproj" in result.system_prompt
+        assert "default_workspace" in result
+        assert "/home/user/myproj" in result
+        assert "myproj" in result
 
     def test_no_injection_when_default_workspace_unset(self, data_dir):
         """When default_workspace is not set, nothing is injected."""
@@ -89,7 +89,7 @@ class TestDefaultWorkspaceInPrompt:
         memory = MemoryManager(anima_dir)
         result = build_system_prompt(memory, trigger="chat")
 
-        assert "default_workspace" not in result.system_prompt
+        assert "default_workspace" not in result
 
     def test_unresolved_display_when_alias_fails(self, data_dir):
         """When workspace alias resolution fails, 'unresolved' is shown."""
@@ -102,9 +102,9 @@ class TestDefaultWorkspaceInPrompt:
             memory = MemoryManager(anima_dir)
             result = build_system_prompt(memory, trigger="chat")
 
-        assert "default_workspace" in result.system_prompt
-        assert "未解決" in result.system_prompt or "unresolved" in result.system_prompt
-        assert "nonexistent" in result.system_prompt
+        assert "default_workspace" in result
+        assert "未解決" in result or "unresolved" in result
+        assert "nonexistent" in result
 
 
 # ── pending_executor: working_directory fallback ───────────────────────────────

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.memory.priming import PrimingResult, format_priming_section
+from core.memory.priming import EventContext, format_priming_section
 from core.trust import (
     ORIGIN_ANIMA,
     ORIGIN_CONSOLIDATION,
@@ -32,11 +32,11 @@ from core.trust import (
 
 class TestFormatPrimingSection:
     def test_no_knowledge_section(self) -> None:
-        output = format_priming_section(PrimingResult(sender_profile="profile"))
+        output = format_priming_section(EventContext(sender_profile="profile"))
         assert "related_knowledge" not in output
 
     def test_empty_result(self) -> None:
-        assert format_priming_section(PrimingResult()) == ""
+        assert format_priming_section(EventContext()) == ""
 
 
 # ── resolve_trust integration with origin values ──────────────

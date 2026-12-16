@@ -414,7 +414,6 @@ async def process_stream_messages(
                 if usage and update_context_tracker:
                     ctx.tracker.update_from_message_start(usage)
                     await ctx.tracker.persist_session_measurement()
-                    ctx.session_stats["last_context_tokens"] = ctx.tracker._input_tokens
                     state.usage_acc.cache_read_tokens += usage.get("cache_read_input_tokens", 0) or 0
                     state.usage_acc.cache_write_tokens += usage.get("cache_creation_input_tokens", 0) or 0
                     yield context_update_event(
