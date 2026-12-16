@@ -107,8 +107,8 @@ async def test_priming_chat_loads_sender_profile(temp_anima_dir, temp_shared_dir
     with patch("core.paths.get_shared_dir", return_value=temp_shared_dir):
         result = await engine.prime_memories(sender_name="山田", channel="chat")
 
-    assert "山田さんのプロファイル" in result.sender_profile
-    assert "Slack" in result.sender_profile
+    assert "山田/index.md" in result.sender_profile
+    assert "Slack" not in result.sender_profile
     assert 0 < result.estimated_tokens() < 2500
     assert not hasattr(result, "recent_activity")
     assert not hasattr(result, "related_knowledge")
@@ -145,7 +145,6 @@ def test_format_priming_section():
 
     formatted = format_priming_section(result, sender_name="テストユーザー")
 
-    assert "あなたが思い出していること" in formatted
-    assert "テストユーザー について" in formatted
+    assert 'source="sender_profile"' in formatted
     assert "テストユーザーのプロファイル" in formatted
     assert "task" in formatted

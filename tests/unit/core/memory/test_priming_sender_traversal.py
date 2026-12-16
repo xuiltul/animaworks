@@ -47,9 +47,10 @@ def temp_dirs():
 async def test_sender_traversal_returns_empty(temp_dirs):
     """sender_name with ../ should return empty string, not file contents."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
+    engine = PrimingEngine(anima_dir)
 
     from unittest.mock import patch
+
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
         result = await engine._channel_a_sender_profile("../secret")
 
@@ -60,9 +61,10 @@ async def test_sender_traversal_returns_empty(temp_dirs):
 async def test_sender_deep_traversal_returns_empty(temp_dirs):
     """Deep traversal in sender_name should return empty."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
+    engine = PrimingEngine(anima_dir)
 
     from unittest.mock import patch
+
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
         result = await engine._channel_a_sender_profile("../../etc/passwd")
 
@@ -73,23 +75,25 @@ async def test_sender_deep_traversal_returns_empty(temp_dirs):
 async def test_valid_sender_returns_profile(temp_dirs):
     """Valid sender_name should return profile content normally."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
+    engine = PrimingEngine(anima_dir)
 
     from unittest.mock import patch
+
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
         result = await engine._channel_a_sender_profile("alice")
 
-    assert "Alice" in result
-    assert "Valid profile" in result
+    assert "alice/index.md" in result
+    assert "Valid profile" not in result
 
 
 @pytest.mark.asyncio
 async def test_nonexistent_sender_returns_empty(temp_dirs):
     """Non-existent sender_name should return empty string."""
     anima_dir, shared_dir = temp_dirs
-    engine = PrimingEngine(anima_dir, shared_dir=shared_dir)
+    engine = PrimingEngine(anima_dir)
 
     from unittest.mock import patch
+
     with patch("core.paths.get_shared_dir", return_value=shared_dir):
         result = await engine._channel_a_sender_profile("nonexistent_user")
 

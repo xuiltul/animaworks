@@ -535,12 +535,7 @@ class CycleMixin:
             active_model_config.model,
             overrides=self._load_context_window_overrides(),
         )
-        priming_section, pending_human_notifications = await self._run_priming(
-            prompt,
-            trigger,
-            message_intent=message_intent,
-            model_config=active_model_config,
-        )
+        priming_section, pending_human_notifications = await self._run_priming(trigger)
 
         session_type = resolve_runtime_session_type(trigger)
         uses_chat_session = trigger_uses_chat_session(trigger)

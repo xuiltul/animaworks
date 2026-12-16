@@ -119,7 +119,7 @@ class TestChannelETaskResults:
 
     @pytest.mark.asyncio
     async def test_task_results_coexist_with_queue(self, anima_dir: Path):
-        """Task results should appear alongside pending queue entries."""
+        """Task results should not repeat the Heartbeat queue."""
         from core.tasks.queue import TaskQueueManager
 
         manager = TaskQueueManager(anima_dir)
@@ -140,7 +140,7 @@ class TestChannelETaskResults:
         engine = PrimingEngine(anima_dir)
         result = await engine._channel_e_pending_tasks()
 
-        assert "Pending summary" in result
+        assert "Pending summary" not in result
         assert "完了済みバックグラウンドタスク" in result
         assert "done_task" in result
 

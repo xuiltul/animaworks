@@ -339,13 +339,13 @@ Senior Software Engineer
 
     # Verify priming retrieved data
     assert not priming_result.is_empty()
-    assert "Developer" in priming_result.sender_profile or "Senior" in priming_result.sender_profile
+    assert "developer/index.md" in priming_result.sender_profile
 
     # Step 2: Format priming for system prompt injection
     priming_section = format_priming_section(priming_result, "developer")
 
     assert priming_section != ""
-    assert "あなたが思い出していること" in priming_section
+    assert "sender_profile" in priming_section
 
     # Step 3: Simulate conversation memory flow
     model_config = env["memory"].read_model_config()
@@ -485,7 +485,7 @@ All animas can see this profile.
 
             # Should retrieve shared user profile (accessible to all)
             if result.sender_profile:
-                assert "Admin" in result.sender_profile or "System" in result.sender_profile
+                assert "index.md" in result.sender_profile
 
 
 @pytest.mark.asyncio

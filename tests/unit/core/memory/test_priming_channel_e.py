@@ -54,8 +54,8 @@ class TestChannelEPendingTasks:
         )
         engine = PrimingEngine(temp_anima_dir)
         result = await engine._channel_e_pending_tasks()
-        assert "🔴 HIGH" in result
-        assert "Test summary" in result
+        assert "🔴 HIGH" not in result
+        assert "Test summary" not in result
 
     def test_budget_constant(self):
         from core.memory.priming.engine import _BUDGET_PENDING_TASKS
@@ -194,4 +194,15 @@ async def test_context_reads_are_scoped_to_trigger(temp_anima_dir, channel, expe
     await engine.prime_memories(sender_name="human", channel=channel)
     assert {key for key, name in sources.items() if getattr(engine, name).await_count} == expected
     if channel == "heartbeat":
-        engine._channel_e_pending_tasks.assert_awaited_once_with(include_queue=False)
+        engine._channel_e_pending_tasks.assert_awaited_once_with()
+
+
+async def test_source_failure_does_not_lose_notifications(temp_anima_dir, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    engine = PrimingEngine(temp_anima_dir)
+    monkeypatch.setattr(engine, "_collect_pending_human_notifications", AsyncMock(return_value="keep"))
+    monkeypatch.setattr(engine, "_channel_a_sender_profile", AsyncMock(side_effect=OSError()))
+    result = await engine.prime_memories(channel="chat")
+    assert result.pending_human_notifications == "keep"
+    assert not result.sender_profile

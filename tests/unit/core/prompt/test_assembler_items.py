@@ -12,15 +12,6 @@ def test_empty_group_header_is_not_emitted() -> None:
     assert prompt == ""
 
 
-def test_priming_heading_without_recalled_content_is_not_emitted() -> None:
-    from core.i18n import t
-    from core.prompt.builder import _priming_has_content
-
-    empty_formatted = f"## {t('priming.section_title')}\n\n{t('priming.section_intro')}\n\n### Pending tasks"
-    assert not _priming_has_content(empty_formatted)
-    assert _priming_has_content('## Recalled\n<priming source="knowledge">remembered</priming>')
-
-
 def test_pending_tasks_heading_stays_with_protected_payload(tmp_path, monkeypatch) -> None:
     from unittest.mock import MagicMock
 
@@ -29,17 +20,15 @@ def test_pending_tasks_heading_stays_with_protected_payload(tmp_path, monkeypatc
 
     memory = MagicMock()
     memory.read_current_state.return_value = ""
-    priming = (
-        f"{t('priming.section_title')}\n\n{t('priming.section_intro')}\n\n"
-        f"{t('priming.pending_tasks_header')}\n\n"
-        '<priming source="pending_tasks" trust="medium">PENDING_REQUEST: do work</priming>'
-    )
+    from core.memory.priming import PrimingResult
+
+    priming = PrimingResult(pending_tasks="PENDING_REQUEST: do work", sender_profile="ref")
     monkeypatch.setattr("core.prompt.builder._build_resolved_approvals_section", lambda *_args: "")
     monkeypatch.setattr("core.prompt.builder._build_resolution_registry_section", lambda *_args: "")
 
     sections = _build_group3(tmp_path, memory, 1.0, priming, "", "a", False, False, False, {}, {})
-    protected = next(section.content for section in sections if section.id == "priming_required_context")
-    recall = next(section.content for section in sections if section.id == "priming")
+    protected = next(section.content for section in sections if section.id == "pending_tasks")
+    recall = next(section.content for section in sections if section.id == "sender_profile")
 
     assert t("priming.pending_tasks_header") in protected
     assert "PENDING_REQUEST: do work" in protected
@@ -54,11 +43,9 @@ def test_orphan_pending_tasks_heading_is_removed(tmp_path, monkeypatch) -> None:
 
     memory = MagicMock()
     memory.read_current_state.return_value = ""
-    priming = (
-        f"{t('priming.section_title')}\n\n{t('priming.section_intro')}\n\n"
-        f"{t('priming.pending_tasks_header')}\n\n"
-        '<priming source="related_knowledge" trust="medium">A useful memory</priming>'
-    )
+    from core.memory.priming import PrimingResult
+
+    priming = PrimingResult(sender_profile="ref")
     monkeypatch.setattr("core.prompt.builder._build_resolved_approvals_section", lambda *_args: "")
     monkeypatch.setattr("core.prompt.builder._build_resolution_registry_section", lambda *_args: "")
 
