@@ -15,6 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import psutil
 import pytest
 
 from server.supervisor.manager import ProcessSupervisor
@@ -138,7 +139,7 @@ class TestZombieReaperLoop:
         assert supervisor._zombie_reaper_task.done()
 
 
-@pytest.mark.skipif(not hasattr(os, "WNOWAIT"), reason="Requires non-consuming POSIX waitid")
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX zombie status")
 @pytest.mark.parametrize("returncode", [0, 23, -signal.SIGTERM])
 async def test_reaper_preserves_real_exit_status_and_foreign_child(supervisor, returncode):
     """A generic waitpid(-1) would turn both real statuses into false zeroes."""
@@ -161,8 +162,10 @@ async def test_reaper_preserves_real_exit_status_and_foreign_child(supervisor, r
     ):
         # Observe death without consuming status, just as the old reaper would
         # encounter a zombie before its real subprocess owner polls it.
-        os.waitid(os.P_PID, owned.pid, os.WEXITED | os.WNOWAIT)
-        os.waitid(os.P_PID, foreign.pid, os.WEXITED | os.WNOWAIT)
+        children = [psutil.Process(child.pid) for child in (owned, foreign)]
+        async with asyncio.timeout(5):
+            while any(child.status() != psutil.STATUS_ZOMBIE for child in children):
+                await original_sleep(0.01)
         supervisor.processes = {"owned": SimpleNamespace(process=owned)}
         with patch.object(asyncio, "sleep", side_effect=one_cycle):
             await supervisor._zombie_reaper_loop()
