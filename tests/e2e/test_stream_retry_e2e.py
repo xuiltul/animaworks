@@ -17,7 +17,6 @@ from unittest.mock import AsyncMock
 
 from core.execution.engines.claude.executor import StreamDisconnectedError
 from core.memory.conversation.shortterm import ShortTermMemory
-from core.prompt.builder import BuildResult
 from tests.helpers.mocks import (
     MockResultMessage,
     patch_agent_sdk_streaming,
@@ -161,7 +160,7 @@ class TestStreamRetryFullFlow:
         # Mock prompt building to avoid filesystem reads
         monkeypatch.setattr(
             "core.agent.priming.build_system_prompt",
-            lambda *args, **kwargs: BuildResult(system_prompt="mock system prompt"),
+            lambda *args, **kwargs: "mock system prompt",
         )
         monkeypatch.setattr(
             "core.prompt.builder.inject_shortterm",
@@ -232,7 +231,7 @@ class TestStreamRetryMaxExceeded:
 
         monkeypatch.setattr(
             "core.agent.priming.build_system_prompt",
-            lambda *args, **kwargs: BuildResult(system_prompt="mock system prompt"),
+            lambda *args, **kwargs: "mock system prompt",
         )
         monkeypatch.setattr(
             "core.prompt.builder.inject_shortterm",
@@ -293,7 +292,7 @@ class TestCheckpointClearedOnSuccess:
         )
         monkeypatch.setattr(
             "core.agent.priming.build_system_prompt",
-            lambda *args, **kwargs: BuildResult(system_prompt="mock system prompt"),
+            lambda *args, **kwargs: "mock system prompt",
         )
         monkeypatch.setattr(
             "core.prompt.builder.inject_shortterm",
@@ -381,7 +380,7 @@ class TestCheckpointClearedOnSuccess:
         )
         monkeypatch.setattr(
             "core.agent.priming.build_system_prompt",
-            lambda *args, **kwargs: BuildResult(system_prompt="mock system prompt"),
+            lambda *args, **kwargs: "mock system prompt",
         )
         monkeypatch.setattr(
             "core.prompt.builder.inject_shortterm",

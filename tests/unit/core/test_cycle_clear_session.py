@@ -8,7 +8,6 @@ import pytest
 
 from core.execution.base import BaseExecutor, StreamDisconnectedError
 from core.execution.session.session_store import SessionRecord, SessionStore
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 
 
@@ -35,11 +34,8 @@ def _make_agent(anima_dir: Path):
     return agent
 
 
-def _build_result() -> MagicMock:
-    result = MagicMock(spec=BuildResult)
-    result.system_prompt = "system prompt"
-    result.event_context = ""
-    return result
+def _build_result() -> str:
+    return "system prompt"
 
 
 def _configure_stream(agent, mode: str, execute_streaming) -> None:

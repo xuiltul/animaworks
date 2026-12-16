@@ -11,7 +11,6 @@ import pytest
 
 from core.execution.base import BaseExecutor, ExecutionResult
 from core.memory.conversation.shortterm import SessionState
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 from tests.unit.core.test_agent import _make_agent
 
@@ -75,9 +74,7 @@ def cycle_agent(tmp_path: Path, monkeypatch):
         "retry_max": 0,
         "retry_delay_s": 0,
     }
-    monkeypatch.setattr(
-        "core.agent.priming.build_system_prompt", lambda *args, **kwargs: BuildResult(system_prompt="system")
-    )
+    monkeypatch.setattr("core.agent.priming.build_system_prompt", lambda *args, **kwargs: "system")
     monkeypatch.setattr("core.agent.cycle._save_prompt_log", MagicMock())
     monkeypatch.setattr("core.agent.cycle._save_prompt_log_end", MagicMock())
     monkeypatch.setattr("core.agent.cycle._log_session_token_usage", MagicMock())

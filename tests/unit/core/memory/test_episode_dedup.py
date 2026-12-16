@@ -619,8 +619,8 @@ class TestBuilderResolutionInjection:
         mm.append_resolution(issue="テスト問題解決", resolver="builder-test")
 
         result = build_system_prompt(mm)
-        assert "解決済み案件" in result.system_prompt
-        assert "テスト問題解決" in result.system_prompt
+        assert "解決済み案件" in result
+        assert "テスト問題解決" in result
 
     def test_builder_no_resolutions_when_empty(self, data_dir):
         """build_system_prompt omits resolution section when none exist."""
@@ -630,4 +630,4 @@ class TestBuilderResolutionInjection:
 
         mm = MemoryManager(anima_dir)
         result = build_system_prompt(mm)
-        assert "## 解決済み案件（組織横断）" not in result.system_prompt
+        assert "## 解決済み案件（組織横断）" not in result

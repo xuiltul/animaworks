@@ -581,7 +581,7 @@ class CycleMixin:
             thread_id=thread_id,
             shortterm_text=shortterm_text,
         )
-        system_prompt = self._compose_system_prompt(prompt_context).system_prompt
+        system_prompt = self._compose_system_prompt(prompt_context)
 
         async def _save_cycle_prompt_log() -> None:
             from core.tooling.policy.schemas import load_all_tool_schemas
@@ -1201,7 +1201,7 @@ class CycleMixin:
                     tracker.reset()
                     prompt_context = replace(prompt_context, message=current_prompt)
                     current_system_prompt, current_prompt = await self._preflight_size_check(
-                        self._compose_system_prompt(prompt_context).system_prompt, current_prompt
+                        self._compose_system_prompt(prompt_context), current_prompt
                     )
 
                     await asyncio.sleep(actual_delay)
@@ -1261,7 +1261,7 @@ class CycleMixin:
                         ),
                     )
                     current_system_prompt, current_prompt = await self._preflight_size_check(
-                        self._compose_system_prompt(prompt_context).system_prompt, current_prompt
+                        self._compose_system_prompt(prompt_context), current_prompt
                     )
                     yield {
                         "type": "retry_start",

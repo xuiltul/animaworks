@@ -9,7 +9,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.execution.base import ExecutionResult, StreamDisconnectedError, TokenUsage
-from core.prompt.builder import BuildResult
 from tests.unit.core.test_agent import _make_agent
 
 
@@ -21,7 +20,7 @@ def cycle(tmp_path):
     agent._load_stream_retry_config = lambda: {"checkpoint_enabled": False, "retry_max": 0, "retry_delay_s": 0}
     agent._executor.supports_streaming = True
     with (
-        patch("core.agent.priming.build_system_prompt", return_value=BuildResult(system_prompt="system")),
+        patch("core.agent.priming.build_system_prompt", return_value="system"),
         patch("core.agent.cycle._save_prompt_log"),
         patch("core.agent.cycle._save_prompt_log_end"),
         patch("core.agent.cycle._log_session_token_usage") as log,

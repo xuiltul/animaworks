@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from core.execution.base import BaseExecutor, ExecutionResult
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 from tests.unit.core.test_agent import _make_agent
 
@@ -48,7 +47,7 @@ async def test_blocking_error_runs_fallback_model(tmp_path: Path):
     agent._create_executor = MagicMock(return_value=fallback_executor)
 
     with (
-        patch("core.agent.priming.build_system_prompt", return_value=BuildResult(system_prompt="system")),
+        patch("core.agent.priming.build_system_prompt", return_value="system"),
         patch("core.agent.cycle._save_prompt_log"),
         patch("core.agent.cycle._save_prompt_log_end"),
         patch("core.agent.cycle._log_session_token_usage"),

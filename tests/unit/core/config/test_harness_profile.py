@@ -11,7 +11,6 @@ import pytest
 from core.agent.priming import SystemPromptContext
 from core.config.model_mode import resolve_harness_profile
 from core.execution.base import BaseExecutor, ExecutionResult
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 from tests.unit.core.test_agent import _make_agent
 
@@ -72,10 +71,10 @@ def test_compose_system_prompt_ignores_profile() -> None:
         trigger="heartbeat",
         context_window=200_000,
     )
-    with patch("core.agent.priming.build_system_prompt", return_value=BuildResult("p")) as build:
+    with patch("core.agent.priming.build_system_prompt", return_value="p") as build:
         result = host._compose_system_prompt(context)
     assert "harness_profile" not in build.call_args.kwargs
-    assert result.system_prompt == "p"
+    assert result == "p"
 
 
 class _SequenceExecutor(BaseExecutor):
@@ -118,7 +117,7 @@ async def test_fallback_cycle_rebuilds_with_fallback_mode(tmp_path: Path) -> Non
 
     def _build(*_args, **kwargs):
         modes.append(kwargs["execution_mode"])
-        return BuildResult(system_prompt="system")
+        return "system"
 
     with (
         patch("core.config.model_mode._load_models_json", return_value=_template_table()),

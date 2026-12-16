@@ -93,5 +93,5 @@ def test_builder_includes_interpretation_rules(tmp_path: Path) -> None:
     with patch("core.prompt.builder.load_prompt", return_value="section"):
         result = build_system_prompt(memory)
 
-    assert "信頼境界" in result.system_prompt
-    assert "origin_chain" in result.system_prompt
+    assert "信頼境界" in result
+    assert "origin_chain" in result
