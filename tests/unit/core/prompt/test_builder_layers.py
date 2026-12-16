@@ -92,7 +92,6 @@ def test_framework_resident_prompt_budget(data_dir: Path, monkeypatch: pytest.Mo
 
 
 def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications(data_dir: Path, monkeypatch):
-    from core.memory.priming.format import format_priming_section
     from core.memory.priming.result import PrimingResult
 
     memory = _memory(data_dir / "animas" / "fixture")
@@ -102,35 +101,22 @@ def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications
     monkeypatch.setattr(
         builder, "_build_resolved_approvals_section", lambda *_args: "APPROVAL_STATE: decision settled."
     )
-    from core.trust import wrap_priming
 
     priming = PrimingResult(
         pending_tasks="PENDING_REQUEST: wait for customer approval",
         recent_outbound="DUPLICATE_GUARD: invoice already sent",
     )
-    # Retired recall channels may still arrive as raw blocks (e.g. from older callers).
-    legacy_blocks = "\n".join(
-        (
-            wrap_priming(
-                "resident_knowledge",
-                'MANDATORY_POLICY → read_memory_file(path="knowledge/approval-policy.md")',
-                trust="medium",
-            ),
-            wrap_priming("related_knowledge_external", "UNTRUSTED_RECALL " * 12_000, trust="untrusted"),
-        )
-    )
+    priming.sender_profile = "UNTRUSTED_RECALL " * 12_000
     prompt = builder.build_system_prompt(
         memory,
         execution_mode="s",
         trigger="chat",
         context_window=200_000,
-        priming_section=format_priming_section(priming) + "\n" + legacy_blocks,
+        priming_section=priming,
         pending_human_notifications="HUMAN_NOTIFICATION: outstanding decision",
     ).system_prompt
     for preserved in (
         "ROLE_SAFETY",
-        "MANDATORY_POLICY",
-        "approval-policy.md",
         "PENDING_REQUEST",
         "DUPLICATE_GUARD",
         "HUMAN_NOTIFICATION",
@@ -139,56 +125,6 @@ def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications
         assert preserved in prompt
     assert "UNTRUSTED_RECALL" not in prompt
     assert prompt.count("<priming ") == prompt.count("</priming>")
-
-
-def test_action_rule_priming_source_is_protected(data_dir: Path, monkeypatch):
-    """A priming block with source=action_rule lands in the protected (rigid) region."""
-    memory = _memory(data_dir / "animas" / "fixture")
-    monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
-    monkeypatch.setattr(builder, "_discover_other_animas", lambda _path: [])
-    monkeypatch.setattr(builder, "_build_resolved_approvals_section", lambda *_args: "APPROVAL_STATE: x")
-    rule_block = (
-        '<priming source="action_rule" trust="mixed">\n'
-        '<action-rule path="knowledge/send-rule.md">\n'
-        "## [ACTION-RULE] Send check\n"
-        "trigger_tools: send_message\n"
-        "---\n"
-        "Confirm the recipient before sending.\n"
-        "</action-rule>\n"
-        "</priming>"
-    )
-    prompt = builder.build_system_prompt(
-        memory,
-        execution_mode="s",
-        trigger="chat",
-        context_window=200_000,
-        priming_section=rule_block,
-    ).system_prompt
-    assert "Confirm the recipient before sending." in prompt
-    assert "Send check" in prompt
-    assert "APPROVAL_STATE" in prompt
-    assert prompt.count("<priming ") == prompt.count("</priming>")
-
-
-@pytest.mark.parametrize("execution_mode", ["a", "c"])
-def test_modest_recall_pointers_survive_full_framework_prompt(data_dir: Path, monkeypatch, execution_mode):
-    from core.text.tokens import estimate_tokens
-    from core.trust import wrap_priming
-
-    memory = _memory(data_dir / "animas" / "fixture")
-    monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
-    monkeypatch.setattr(builder, "_discover_other_animas", lambda _path: [])
-    pointers = [f'CUSTOMER_{i:02d} → read_memory_file(path="knowledge/customer-{i:02d}.md")' for i in range(12)]
-    result = builder.build_system_prompt(
-        memory,
-        execution_mode=execution_mode,
-        trigger="chat",
-        context_window=200_000,
-        priming_section=wrap_priming("related_knowledge", "\n".join(pointers), trust="medium"),
-    )
-    for index in range(12):
-        assert f"customer-{index:02d}.md" in result.system_prompt
-    assert estimate_tokens(result.system_prompt) <= 8000
 
 
 def test_permission_source_survives_even_an_infeasible_context_ceiling(data_dir: Path, monkeypatch):

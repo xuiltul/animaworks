@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from core.memory.conversation.memory import ConversationMemory
 
 from core.agent.prompt_log import _PROMPT_HARD_LIMIT_BYTES, _PROMPT_SOFT_LIMIT_BYTES
+from core.memory.priming.result import PrimingResult
 from core.prompt.builder import build_system_prompt
 from core.text.tokens import estimate_tokens
 
@@ -28,7 +29,7 @@ logger = logging.getLogger("animaworks.agent")
 class SystemPromptContext:
     """Inputs shared by every system-prompt rebuild in an agent cycle."""
 
-    priming_section: str
+    priming_section: PrimingResult | None
     execution_mode: str
     message: str
     trigger: str
@@ -58,53 +59,13 @@ class PrimingMixin:
         kwargs.update(overrides)
         return build_system_prompt(self.memory, **kwargs)
 
-    async def _run_priming(
-        self,
-        prompt: str,
-        trigger: str,
-        *,
-        message_intent: str = "",
-        model_config=None,
-    ) -> tuple[str, str]:
-        """Collect context scoped to this event."""
+    async def _run_priming(self, trigger: str) -> tuple[PrimingResult, str]:
         from core.execution.session.session_types import resolve_runtime_session_type
-        from core.memory.priming import PrimingEngine, format_priming_section
+        from core.memory.priming import PrimingEngine
 
-        channel = resolve_runtime_session_type(trigger)
-        sender_name = "human"
-        if trigger.startswith("message:"):
-            sender_name = trigger.split(":", 1)[1]
-        elif trigger.startswith("inbox:"):
-            senders = trigger.split(":", 1)[1]
-            sender_name = senders.split(",")[0].strip() or "human"
-
-        try:
-            from core.memory.priming.policy import resolve_priming_policy
-
-            policy = resolve_priming_policy()
-            if not hasattr(self, "_priming_engine"):
-                from core.paths import get_shared_dir
-
-                self._priming_engine = PrimingEngine(self.anima_dir, get_shared_dir())
-
-            result = await self._priming_engine.prime_memories(
-                sender_name,
-                channel=channel,
-                max_tokens=policy.max_tokens,
-            )
-
-            pending_notifications = result.pending_human_notifications
-
-            if result.is_empty():
-                logger.debug("Priming: No memories found")
-                return ("", pending_notifications)
-
-            formatted = format_priming_section(result, sender_name)
-            return (formatted, pending_notifications)
-
-        except Exception:
-            logger.exception("Priming failed; continuing without primed memories")
-            return ("", "")
+        sender = trigger.partition(":")[2] if trigger.startswith("message:") else "human"
+        result = await PrimingEngine(self.anima_dir).prime_memories(sender, channel=resolve_runtime_session_type(trigger))
+        return result, result.pending_human_notifications
 
     # ── Context window overrides ─────────────────────────────
 
@@ -160,7 +121,7 @@ class PrimingMixin:
         prompt: str,
         context_window: int,
         *,
-        priming_section: str,
+        priming_section: PrimingResult | None,
         mode: str,
         trigger: str,
         pending_human_notifications: str = "",
@@ -252,7 +213,7 @@ class PrimingMixin:
         prompt: str,
         conv_memory: ConversationMemory | None,
         *,
-        priming_section: str,
+        priming_section: PrimingResult | None,
         mode: str,
         message: str,
         trigger: str = "",

@@ -13,57 +13,18 @@ from core.i18n import t
 from core.memory.priming.result import PrimingResult
 
 
-def _wrap(source: str, content: str, *, trust: str = "mixed", **kwargs) -> str:
-    """Wrap one channel's content verbatim in a ``<priming>`` boundary."""
-    # Imported lazily to avoid a circular import during module load.
+def event_blocks(result: PrimingResult):
+    """Keep source and priority explicit until assembly. Never parse rendered text."""
     from core.trust import wrap_priming
 
-    if not content:
-        return ""
-    return wrap_priming(source, content, trust=trust, **kwargs)
+    if result.pending_tasks.strip():
+        tasks = wrap_priming("pending_tasks", result.pending_tasks, trust="medium")
+        yield "pending_tasks", t("priming.pending_tasks_header") + "\n" + tasks
+    if result.recent_outbound.strip():
+        yield "recent_outbound", wrap_priming("recent_outbound", result.recent_outbound, trust="trusted")
+    if result.sender_profile.strip():
+        yield "sender_profile", wrap_priming("sender_profile", result.sender_profile, trust="medium")
 
 
 def format_priming_section(result: PrimingResult, sender_name: str = "human") -> str:
-    """Format priming result as a Markdown section for system prompt injection.
-
-    Each non-empty channel is wrapped in ``<priming source=... trust=...>``
-    unchanged.
-
-    Args:
-        result: The priming result to format
-        sender_name: Name of the message sender
-
-    Returns:
-        Formatted markdown section, or empty string if no memories primed
-    """
-    content_fields = (
-        result.sender_profile,
-        result.pending_tasks,
-        result.recent_outbound,
-    )
-    if result.is_empty() or not any(value.strip() for value in content_fields):
-        return ""
-
-    parts: list[str] = []
-    parts.append(t("priming.section_title"))
-    parts.append("")
-    parts.append(t("priming.section_intro"))
-    parts.append("")
-
-    if result.sender_profile.strip():
-        parts.append(t("priming.about_sender", sender_name=sender_name))
-        parts.append("")
-        parts.append(_wrap("sender_profile", result.sender_profile, trust="medium"))
-        parts.append("")
-
-    if result.pending_tasks.strip():
-        parts.append(t("priming.pending_tasks_header"))
-        parts.append("")
-        parts.append(_wrap("pending_tasks", result.pending_tasks, trust="medium"))
-        parts.append("")
-
-    if result.recent_outbound.strip():
-        parts.append(_wrap("recent_outbound", result.recent_outbound, trust="trusted"))
-        parts.append("")
-
-    return "\n".join(parts)
+    return "\n\n".join(body for _, body in event_blocks(result))

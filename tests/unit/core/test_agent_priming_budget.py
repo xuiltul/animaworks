@@ -110,11 +110,9 @@ class TestFitPromptBudgetShrink:
         from core.exceptions import ExecutionError
 
         agent = _make_agent(tmp_path)
-        priming = (
-            '<priming source="resident_knowledge" trust="medium" render_mode="guardrail">'
-            "REQUIRES_HUMAN_APPROVAL</priming>\n"
-            '<priming source="pending_tasks" trust="trusted">DO_NOT_DUPLICATE_TASK</priming>'
-        )
+        from core.memory.priming import PrimingResult
+
+        priming = PrimingResult(pending_tasks="REQUIRES_HUMAN_APPROVAL DO_NOT_DUPLICATE_TASK")
         with patch("core.agent.priming.build_system_prompt") as build:
             build.return_value = MagicMock(system_prompt="REQUIRED_AUTHORITY " * 20_000)
             with pytest.raises(ExecutionError):
@@ -147,11 +145,9 @@ class TestFitPromptBudgetShrink:
         (anima_dir / "IDENTITY.md").write_text(identity, encoding="utf-8")
         agent = _make_agent(anima_dir)
         agent.memory = MemoryManager(anima_dir)
-        priming = (
-            '<priming source="resident_knowledge" trust="medium" render_mode="guardrail">'
-            "REQUIRES_HUMAN_APPROVAL</priming>\n"
-            '<priming source="pending_tasks" trust="trusted">DO_NOT_DUPLICATE_TASK</priming>'
-        )
+        from core.memory.priming import PrimingResult
+
+        priming = PrimingResult(pending_tasks="REQUIRES_HUMAN_APPROVAL DO_NOT_DUPLICATE_TASK")
         built = build_system_prompt(
             agent.memory,
             priming_section=priming,

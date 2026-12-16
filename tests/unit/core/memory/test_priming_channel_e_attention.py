@@ -50,7 +50,7 @@ def _append_task_entry(
 
 
 @pytest.mark.asyncio
-async def test_channel_e_surfaces_all_ledger_tasks(anima_env: Path) -> None:
+async def test_queue_surfaces_all_ledger_tasks(anima_env: Path) -> None:
     """All pending canonical tasks appear in Channel E."""
     anima_dir = anima_env
     queue = TaskQueueManager(anima_dir)
@@ -69,14 +69,14 @@ async def test_channel_e_surfaces_all_ledger_tasks(anima_env: Path) -> None:
         task_id="other1234",
     )
 
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = TaskQueueManager(anima_dir).format_for_priming()
 
     assert "visible work" in result
     assert "other work" in result
 
 
 @pytest.mark.asyncio
-async def test_channel_e_surfaces_pending_tasks(anima_env: Path) -> None:
+async def test_queue_surfaces_pending_tasks(anima_env: Path) -> None:
     """Pending tasks always appear regardless of any (now-removed) visibility."""
     anima_dir = anima_env
     queue = TaskQueueManager(anima_dir)
@@ -88,13 +88,13 @@ async def test_channel_e_surfaces_pending_tasks(anima_env: Path) -> None:
         task_id="pending1234",
     )
 
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = TaskQueueManager(anima_dir).format_for_priming()
 
     assert "pending work" in result
 
 
 @pytest.mark.asyncio
-async def test_channel_e_does_not_emit_ledger_missing_ids(anima_env: Path) -> None:
+async def test_queue_does_not_emit_ledger_missing_ids(anima_env: Path) -> None:
     """Regression (S17): an ID absent from the ledger must never surface."""
     anima_dir = anima_env
     queue = TaskQueueManager(anima_dir)
@@ -108,7 +108,7 @@ async def test_channel_e_does_not_emit_ledger_missing_ids(anima_env: Path) -> No
     with queue.store.transaction() as db:
         db.execute("DELETE FROM tasks WHERE anima='sakura' AND task_id='ghost1234'")
 
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = TaskQueueManager(anima_dir).format_for_priming()
 
     assert "will disappear" not in result
 
@@ -134,7 +134,7 @@ async def test_channel_e_task_results_freshness_only(anima_env: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_channel_e_preserves_legacy_prompt_signals(anima_env: Path) -> None:
+async def test_queue_preserves_legacy_prompt_signals(anima_env: Path) -> None:
     """STALE and auto-taskexec markers still surface (OVERDUE/deadline were retired)."""
     anima_dir = anima_env
     now = now_local()
@@ -154,7 +154,7 @@ async def test_channel_e_preserves_legacy_prompt_signals(anima_env: Path) -> Non
         status="in_progress",
     )
 
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = TaskQueueManager(anima_dir).format_for_priming()
 
     assert "stale board work" in result
     assert "STALE" in result
@@ -163,7 +163,7 @@ async def test_channel_e_preserves_legacy_prompt_signals(anima_env: Path) -> Non
 
 
 @pytest.mark.asyncio
-async def test_channel_e_preserves_delegated_status_section(tmp_path: Path) -> None:
+async def test_queue_preserves_delegated_status_section(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     anima_dir = data_dir / "animas" / "sakura"
     subordinate_dir = data_dir / "animas" / "hinata"
@@ -176,7 +176,7 @@ async def test_channel_e_preserves_delegated_status_section(tmp_path: Path) -> N
     )
     TaskQueueManager(anima_dir).store.alias("sakura", "delegated1234", "hinata", subordinate_task.task_id)
 
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = TaskQueueManager(anima_dir).format_for_priming()
 
     assert "subordinate work" in result  # alias reflects the canonical child record
     assert "hinata: pending" in result
@@ -184,7 +184,7 @@ async def test_channel_e_preserves_delegated_status_section(tmp_path: Path) -> N
 
 
 @pytest.mark.asyncio
-async def test_channel_e_reads_sqlite_without_jsonl_projection(tmp_path: Path) -> None:
+async def test_queue_reads_sqlite_without_jsonl_projection(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     anima_dir = data_dir / "animas" / "sakura"
     for subdir in ["episodes", "knowledge", "skills", "state"]:
@@ -199,7 +199,7 @@ async def test_channel_e_reads_sqlite_without_jsonl_projection(tmp_path: Path) -
         task_id="visible1234",
     )
 
-    result = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    result = TaskQueueManager(anima_dir).format_for_priming()
 
     assert not (anima_dir / "state" / "task_queue.jsonl").exists()
     assert "fallback visible work" in result

@@ -10,7 +10,7 @@ from core.tasks.queue import TaskQueueManager
 pytestmark = pytest.mark.e2e
 
 
-async def test_taskboard_surfaces_all_channel_e_tasks_end_to_end(tmp_path: Path) -> None:
+async def test_taskboard_separates_results_from_queue_end_to_end(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     anima_dir = data_dir / "animas" / "sakura"
     for subdir in ["episodes", "knowledge", "skills", "state"]:
@@ -39,7 +39,7 @@ async def test_taskboard_surfaces_all_channel_e_tasks_end_to_end(tmp_path: Path)
 
     output = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
 
-    assert "ship visible work" in output
-    assert "pending archive task" in output
+    assert "ship visible work" not in output
+    assert "pending archive task" not in output
     assert "hidden completed result" in output
     assert "fresh completed result" in output

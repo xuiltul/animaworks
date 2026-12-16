@@ -692,5 +692,7 @@ async def test_batch_publish_and_priming_avoid_full_history_reads(anima_dir, mon
     update_task(manager, "t3", "done", result="finished")
     assert not reads
     (anima_dir / "state" / "task_results").mkdir(exist_ok=True)
-    assert "t1" in await channel_e_pending_tasks(anima_dir)
+    assert "t1" not in await channel_e_pending_tasks(anima_dir)
+    assert not reads
+    assert "t1" in manager.format_for_priming()
     assert reads == [False]

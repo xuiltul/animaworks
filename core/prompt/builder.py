@@ -29,6 +29,8 @@ from core.anima.workspace_files import IDENTITY_FILE, SOUL_FILE
 from core.i18n import t
 from core.memory import MemoryManager
 from core.memory.conversation.shortterm import ShortTermMemory
+from core.memory.priming.format import event_blocks
+from core.memory.priming.result import PrimingResult
 from core.paths import get_data_dir, load_prompt, load_prompt_text
 from core.prompt.assembler import (
     _REFERENCE_WINDOW,
@@ -36,7 +38,6 @@ from core.prompt.assembler import (
     _allocate_sections,
     _assemble_with_tags,
     _compute_system_budget,
-    _split_content_items,
 )
 from core.prompt.messaging import (
     _build_human_notification_guidance,  # noqa: F401
@@ -61,7 +62,6 @@ logger = logging.getLogger("animaworks.prompt_builder")
 _MCP_MODES = frozenset({"s", "c", "d", "g", "x", "y"})
 _CURRENT_STATE_MAX_CHARS = 600
 _IDENTITY_H2_RE = re.compile(r"^ {0,3}##(?!#)[ \t]+(?P<heading>.+?)\s*#*\s*$")
-_PRIMING_TAG_RE = re.compile(r"</?priming\b[^>]*>", re.IGNORECASE)
 _MARKDOWN_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+.*$", re.MULTILINE)
 
 
@@ -166,16 +166,6 @@ def _is_under(path: Path, root: Path) -> bool:
         return path.resolve().is_relative_to(root)
     except (OSError, ValueError):
         return False
-
-
-def _priming_has_content(content: str) -> bool:
-    """Return whether priming contains data beyond headings and empty wrappers."""
-    without_tags = _PRIMING_TAG_RE.sub("", content)
-    intro = t("priming.section_intro").strip()
-    if intro:
-        without_tags = without_tags.replace(intro, "")
-    without_headings = _MARKDOWN_HEADING_RE.sub("", without_tags)
-    return bool(without_headings.strip())
 
 
 def _build_group1(
@@ -470,7 +460,7 @@ def _build_group3(
     pd: Path,
     memory: MemoryManager,
     scale: float,
-    priming_section: str,
+    priming_section: PrimingResult | None,
     pending_human_notifications: str,
     execution_mode: str,
     is_heartbeat: bool,
@@ -535,29 +525,12 @@ def _build_group3(
     if resolution_block:
         _add(resolution_block, "resolution_registry", 2, "rigid")
 
-    if priming_section and _priming_has_content(priming_section):
-        # Explicit source contracts survive recall trimming. Never infer safety
-        # importance from arbitrary memory prose or split a trust-boundary block.
-        protected, recall = [], []
-        priming_items = _split_content_items(priming_section)
-        has_pending_task_block = any(
-            re.match(r'<priming\b[^>]*\bsource="pending_tasks"', item) for item in priming_items
-        )
-        pending_tasks_header = t("priming.pending_tasks_header").strip()
-        for item in priming_items:
-            if item.strip() == pending_tasks_header:
-                # The formatter emits this heading immediately before the
-                # protected payload. Keep them together so allocation cannot
-                # leave a heading in the optional recall section by itself.
-                if has_pending_task_block:
-                    protected.append(item)
-                continue
-            if re.match(r'<priming\b[^>]*\bsource="(?:resident_knowledge|pending_tasks|recent_outbound)"', item):
-                protected.append(item)
+    if priming_section:
+        for source, block in event_blocks(priming_section):
+            if source == "sender_profile":
+                _add(block, source, 2, "elastic", budget_group="recall")
             else:
-                recall.append(item)
-        _add("\n\n".join(protected), "priming_required_context", 1, "rigid", budget_group="recall")
-        _add("\n\n".join(recall), "priming", 2, "elastic", budget_group="recall")
+                _add(block, source, 1, "rigid")
     # Keep aligned with priming.outbound.HUMAN_NOTIFICATION_CHANNELS.
     if pending_human_notifications and (is_chat or is_heartbeat):
         _add(pending_human_notifications, "pending_human_notifications", 1, "rigid")
@@ -734,7 +707,7 @@ def build_system_prompt(
     memory: MemoryManager,
     tool_registry: list[str] | None = None,
     personal_tools: dict[str, str] | None = None,
-    priming_section: str = "",
+    priming_section: PrimingResult | None = None,
     execution_mode: str = "s",
     message: str = "",
     *,

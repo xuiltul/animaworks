@@ -5,15 +5,7 @@
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
 
-"""Priming layer - event-scoped context injected before agent execution.
-
-Automatic semantic recall (knowledge, episodes, facts, recent activity) is
-retired; agents use the manual memory search tools instead. What remains:
-
-- A: sender profile (human chat only)
-- E: pending tasks (chat, heartbeat, inbox and cron triggers)
-- recent outbound messages and pending human notifications
-"""
+"""Trigger-specific context, with no automatic recall or task queue scan."""
 
 from __future__ import annotations
 
