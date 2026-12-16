@@ -157,13 +157,7 @@ class CodexSDKExecutor(events.CodexEventsMixin, CLIStreamExecutor):
         codex_home: Path | None = None,
     ) -> None:
         super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
-        self._tool_registry = tool_registry or []
-        self._personal_tools = personal_tools or {}
         self._codex_home = codex_home or anima_dir / ".codex_home"
-
-    @property
-    def supports_streaming(self) -> bool:  # noqa: D102
-        return True
 
     def _format_stream_exception(self, error: Exception) -> tuple[str, str]:
         logger.exception("Codex execution failed after observed usage")

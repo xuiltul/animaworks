@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=5e6c94aff839f9b68ea7a011932c3c670fb2a9e4fa4545a24dd950be4cc830bc generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=370931fe14a62c6cffff01564e48904121aed34436c8fa6bb483ffbff44ba1c9 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 # 설정 참조
 
@@ -113,17 +113,6 @@
 | `consolidation.curator_auto_apply_enabled` | `bool` | `false` | — |
 | `consolidation.llm_model` | `str` | `"claude-sonnet-5-5"` | — |
 | `consolidation.llm_credential` | `str` | `""` | — |
-| `consolidation.episode_summary_max_input_bytes` | `int` | `204800` | 일일 에피소드 요약 LLM 호출마다의 최대 UTF-8 프롬프트 크기. |
-| `consolidation.episode_summary_backfill_days` | `int` | `7` | 처리되지 않은 일일 에피소드 활동을 이만큼의 로컬 일수만큼 거슬러 조회. |
-| `consolidation.episode_summary_backfill_max_days_per_run` | `int` | `1` | 한 번의 일일 통합 중 백필할 수 있는 최대 과거 일수 (어제는 별도). |
-| `consolidation.episode_summary_exclude_noop_cron` | `bool` | `true` | 일일 에피소드 요약 입력에서 '아무것도 하지 않은' cron 실행을 제외. |
-| `consolidation.episode_summary_input_profile` | `Literal['full', 'compact']` | `"compact"` | — |
-| `consolidation.episode_summary_cron_digest_min_runs` | `int` | `6` | — |
-| `consolidation.episode_summary_cron_digest_max_notable_runs` | `int` | `5` | — |
-| `consolidation.episode_summary_tool_use_max_bytes` | `int` | `300` | — |
-| `consolidation.episode_summary_bash_tool_use_max_bytes` | `int` | `120` | — |
-| `consolidation.episode_summary_error_tail_bytes` | `int` | `300` | — |
-| `consolidation.episode_summary_max_output_tokens` | `int` | `4096` | — |
 
 ### `helper_models`
 
@@ -131,31 +120,15 @@
 |---|---|---|---|
 | `helper_models` | `HelperModelsConfig` | `{HelperModelsConfig}` | 보조 LLM 호출별 모델, 인증 정보, 명시적 대체 후보, one-shot 방침. |
 | `helper_models.episode_summary` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.episode_summary.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
+| `helper_models.episode_summary.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary) use the Anima's own model unless this is set on the role. |
 | `helper_models.episode_summary.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.episode_summary.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.episode_summary.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
 | `helper_models.episode_summary.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
 | `helper_models.episode_summary.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
 | `helper_models.episode_summary.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
-| `helper_models.weekly_consolidation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.weekly_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.weekly_consolidation.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
-| `helper_models.weekly_consolidation.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
-| `helper_models.weekly_consolidation.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
-| `helper_models.weekly_consolidation.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.weekly_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
-| `helper_models.weekly_consolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
-| `helper_models.project_consolidation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.project_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.project_consolidation.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
-| `helper_models.project_consolidation.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
-| `helper_models.project_consolidation.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
-| `helper_models.project_consolidation.fallbacks.credential` | `str \| None` | `null` | 대체 모델의 인증 정보 이름. |
-| `helper_models.project_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | 이 역할의 one-shot 호출이 Claude Agent SDK로 대체되는 것을 허용합니다. Anima 자체 모델에서는 역할 자체가 false로 설정하지 않는 한 허용됩니다. |
-| `helper_models.project_consolidation.max_output_tokens` | `int \| None` | `null` | 이 역할이 수행하는 one-shot 호출의 최대 출력 토큰 수. |
 | `helper_models.asset_reconcile` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.asset_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
+| `helper_models.asset_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary) use the Anima's own model unless this is set on the role. |
 | `helper_models.asset_reconcile.credential` | `str \| None` | `null` | 기본 모델의 인증 정보 이름. |
 | `helper_models.asset_reconcile.fallbacks` | `list[HelperModelFallback]` | `[]` | 순서가 지정된 명시적 대체 모델. |
 | `helper_models.asset_reconcile.fallbacks.model` | `str` | `"—"` | 대체 모델 식별자. |
@@ -197,7 +170,6 @@
 | 키 | 유형 | 기본값 | 설명 |
 |---|---|---|---|
 | `prompt` | `PromptConfig` | `{PromptConfig}` | 시스템 프롬프트 및 프롬프트 구성 설정. |
-| `prompt.injection_size_warning_chars` | `int` | `2000` | — |
 | `prompt.identity_business_exclude_headings` | `list[str]` | `["外見","基本プロフィール","Appearance","Basic Profile"]` | — |
 | `prompt.system_prompt_target_tokens` | `int` | `6000` | — |
 | `prompt.system_prompt_ceiling_pct` | `float` | `0.35` | — |
@@ -556,7 +528,6 @@
 | `housekeeping.shortterm_retention_days` | `int` | `7` | — |
 | `housekeeping.shortterm_archive_retention_days` | `int` | `30` | — |
 | `housekeeping.shortterm_thread_gc_days` | `int` | `30` | — |
-| `housekeeping.facts_lock_stale_hours` | `int` | `24` | — |
 | `housekeeping.curator_report_retention_days` | `int` | `30` | — |
 | `housekeeping.task_results_retention_days` | `int` | `7` | — |
 | `housekeeping.tmp_retention_days` | `int` | `14` | — |

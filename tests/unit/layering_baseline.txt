@@ -20,7 +20,6 @@ core.llm.oneshot -> core.execution.engines.claude
 core.llm.oneshot -> core.execution.engines.codex.setup
 core.llm.oneshot -> core.execution.engines.codex.setup
 core.memory.conversation.compression -> core.prompt.context
-core.memory.maintenance.consolidation -> core.prompt.context
 core.memory.maintenance.housekeeping -> core.agent.prompt_log
 core.messaging.discord_webhooks -> core.integrations._anima_icon_url
 core.messaging.discord_webhooks -> core.integrations._discord_markdown

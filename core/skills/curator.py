@@ -6,12 +6,9 @@ from __future__ import annotations
 
 """Deterministic skill lifecycle curator."""
 
-import difflib
 import json
 import logging
-import re
-from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -47,22 +44,6 @@ class CuratorReplay:
 
     def state_for(self, skill_name: str) -> SkillLifecycleState:
         return self.states.get(skill_name, SkillLifecycleState.active)
-
-
-@dataclass(slots=True)
-class LifecycleSuggestion:
-    skill_name: str
-    suggested_state: SkillLifecycleState
-    reason: str
-    metric: float | int | str | None = None
-
-
-@dataclass(slots=True)
-class DuplicateCandidate:
-    skill_name: str
-    related_skill: str
-    score: float
-    signals: list[str] = field(default_factory=list)
 
 
 def is_unloadable_lifecycle_state(state: SkillLifecycleState | str | None) -> bool:
@@ -236,84 +217,6 @@ class SkillCurator:
     def restore_skill(self, skill_name: str, *, reason: str, actor: str = "curator") -> SkillCuratorEvent:
         return self.change_state(skill_name, SkillLifecycleState.active, reason=reason, actor=actor)
 
-    def suggest_lifecycle_transitions(
-        self,
-        skills: list[SkillMetadata],
-        *,
-        stale_days: int = 90,
-        archive_days: int = 180,
-    ) -> list[LifecycleSuggestion]:
-        from core.skills.usage import SkillUsageTracker, usage_ref_from_path
-
-        stats_by_name = SkillUsageTracker(self.anima_dir).get_all_stats()
-        now = datetime.now(UTC)
-        suggestions: list[LifecycleSuggestion] = []
-        for meta in skills:
-            if meta.is_procedure or is_unloadable_lifecycle_state(meta.lifecycle_state):
-                continue
-            if meta.pinned or meta.protected:
-                logger.info("Automatic skill curation skipped protected skill name=%s path=%s", meta.name, meta.path)
-                continue
-            if meta.path is not None:
-                from core.skills.ledger import automatic_skill_edit_allowed
-
-                if not automatic_skill_edit_allowed(meta.path):
-                    logger.info("Automatic skill curation skipped human-authored skill name=%s", meta.name)
-                    continue
-            stats = stats_by_name.get(
-                usage_ref_from_path(
-                    meta.path,
-                    name=meta.name,
-                    is_common=meta.is_common,
-                    is_procedure=meta.is_procedure,
-                )
-            ) or stats_by_name.get(meta.name)
-            success = stats.success_count if stats else meta.success_count
-            failure = stats.failure_count if stats else meta.failure_count
-            patch_count = stats.patch_count if stats else meta.patch_count
-            total = success + failure
-            is_probation = str(meta.promotion_status or "").lower() == "probation"
-            if is_probation and total >= 3 and failure / total >= 0.7:
-                suggestions.append(
-                    LifecycleSuggestion(
-                        meta.name, SkillLifecycleState.review, "probation_failure_rate_high", failure / total
-                    )
-                )
-                continue
-            if not is_probation and total and failure / total >= 0.7:
-                suggestions.append(
-                    LifecycleSuggestion(meta.name, SkillLifecycleState.review, "failure_rate_high", failure / total)
-                )
-                continue
-            if patch_count >= 5:
-                suggestions.append(
-                    LifecycleSuggestion(meta.name, SkillLifecycleState.review, "patch_count_consolidation", patch_count)
-                )
-                continue
-            last_used = _parse_time(stats.last_used_at if stats else None) or meta.last_used_at
-            if is_probation and last_used is None:
-                created_at = _parse_time(stats.created_at if stats else None)
-                if created_at is not None and (now - created_at.astimezone(UTC)).days >= stale_days:
-                    suggestions.append(
-                        LifecycleSuggestion(meta.name, SkillLifecycleState.archived, "probation_unused_90d", "never")
-                    )
-                continue
-            if last_used is None:
-                continue
-            age_days = (now - last_used.astimezone(UTC)).days
-            if is_probation and age_days >= stale_days:
-                suggestions.append(
-                    LifecycleSuggestion(meta.name, SkillLifecycleState.archived, "probation_unused_90d", age_days)
-                )
-                continue
-            if age_days >= archive_days:
-                suggestions.append(
-                    LifecycleSuggestion(meta.name, SkillLifecycleState.archived, "unused_180d", age_days)
-                )
-            elif age_days >= stale_days:
-                suggestions.append(LifecycleSuggestion(meta.name, SkillLifecycleState.stale, "unused_90d", age_days))
-        return suggestions
-
     def metadata_gaps(self, skills: list[SkillMetadata]) -> dict[str, list[str]]:
         """Report missing hints without ranking or reading skill bodies."""
         gaps = {}
@@ -328,26 +231,6 @@ class SkillCurator:
                 gaps[meta.name] = missing
         return gaps
 
-    def detect_duplicates(self, skills: list[SkillMetadata], *, min_score: float = 0.58) -> list[DuplicateCandidate]:
-        candidates: list[DuplicateCandidate] = []
-        active = [m for m in skills if not m.is_procedure and not is_unloadable_lifecycle_state(m.lifecycle_state)]
-        for i, left in enumerate(active):
-            for right in active[i + 1 :]:
-                signals: list[str] = []
-                name_score = difflib.SequenceMatcher(None, left.name.casefold(), right.name.casefold()).ratio()
-                if name_score >= 0.72:
-                    signals.append("name_path_similarity")
-                routing_score = _jaccard(_routing_terms(left), _routing_terms(right))
-                if routing_score >= 0.35:
-                    signals.append("routing_metadata_overlap")
-                desc_score = _jaccard(_tokens(left.description), _tokens(right.description))
-                if desc_score >= 0.35:
-                    signals.append("description_lexical_overlap")
-                score = round((name_score * 0.35) + (routing_score * 0.4) + (desc_score * 0.25), 4)
-                if signals and score >= min_score:
-                    candidates.append(DuplicateCandidate(left.name, right.name, score, signals))
-        return sorted(candidates, key=lambda c: c.score, reverse=True)
-
     def generate_report(self, skills: list[SkillMetadata]) -> dict[str, Any]:
         replay = self.replay_state()
         latest: dict[str, SkillCuratorEvent] = {}
@@ -361,12 +244,7 @@ class SkillCurator:
                 if event.event_type == "state_change_proposed"
             ],
             "states": {name: state.value for name, state in replay.states.items()},
-            "suggestions": [
-                asdict(s) | {"suggested_state": s.suggested_state.value}
-                for s in self.suggest_lifecycle_transitions(skills)
-            ],
             "metadata_gaps": self.metadata_gaps(skills),
-            "duplicates": [asdict(d) for d in self.detect_duplicates(skills)],
         }
 
     def _assert_can_restore(self, skill_name: str) -> None:
@@ -406,36 +284,3 @@ class SkillCurator:
         if proposal is None:
             return None
         return str(proposal.relative_to(self.anima_dir))
-
-
-def _parse_time(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
-
-
-def _tokens(text: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z0-9ぁ-んァ-ヶー一-龯々]{2,}", text.casefold()) if w not in {"skill", "tool"}}
-
-
-def _routing_terms(meta: SkillMetadata) -> set[str]:
-    values = [
-        *meta.use_when,
-        *meta.trigger_phrases,
-        *meta.domains,
-        *meta.tags,
-        *meta.routing.use_when,
-        *meta.routing.trigger_phrases,
-        *meta.routing.domains,
-    ]
-    return set().union(*(_tokens(v) for v in values)) if values else set()
-
-
-def _jaccard(left: set[str], right: set[str]) -> float:
-    if not left or not right:
-        return 0.0
-    return len(left & right) / len(left | right)

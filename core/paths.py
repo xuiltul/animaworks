@@ -217,12 +217,12 @@ def load_prompt(name: str, *, locale: str | None = None, **kwargs: object) -> st
     Templates use Python str.format_map() placeholders like {anima_dir}.
     Literal braces in templates should be doubled: {{ and }}.
 
-    Subdirectory paths are supported: ``load_prompt("memory/daily_consolidation")``
-    resolves to ``templates/{locale}/prompts/memory/daily_consolidation.md``.
+    Subdirectory paths are supported: ``load_prompt("memory/session_summary")``
+    resolves to ``templates/{locale}/prompts/memory/session_summary.md``.
 
     Args:
         name: Template file name without extension. May include subdirectory
-              (e.g. ``"behavior_rules"``, ``"memory/daily_consolidation"``).
+              (e.g. ``"behavior_rules"``, ``"memory/session_summary"``).
         locale: Override locale. If None, uses config.locale.
         **kwargs: Values to substitute into the template placeholders.
     """

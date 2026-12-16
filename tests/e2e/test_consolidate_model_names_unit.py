@@ -11,7 +11,7 @@ from __future__ import annotations
 """Unit tests for model-name consolidation (hardcoded defaults → config fallback).
 
 Verifies that all functions changed in the model-name consolidation refactor:
-  - Fall back to ``get_consolidation_llm_kwargs()["model"]`` when called with the
+  - Fall back to ``get_llm_kwargs_for_model("")["model"]`` when called with the
     default empty-string model parameter.
   - Honour an explicit model string when one is provided.
   - ``ContextTracker`` falls back to ``AnimaDefaults().model``.
@@ -71,12 +71,6 @@ def _assert_model_in_acompletion(mock_llm: AsyncMock, expected_model: str) -> No
     assert mock_llm.await_count >= 1, "litellm.acompletion was never called"
     call_kwargs = mock_llm.call_args_list[0].kwargs
     assert call_kwargs["model"] == expected_model, f"Expected model={expected_model!r}, got {call_kwargs['model']!r}"
-
-
-def _current_consolidation_helper_model() -> str:
-    from core.llm.oneshot import get_consolidation_llm_kwargs
-
-    return str(get_consolidation_llm_kwargs()["model"])
 
 
 # ══════════════════════════════════════════════════════════════════

@@ -13,8 +13,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from core.skills.pointer_rewriter import normalize_pointer_map
-from core.skills.pointer_rewriter import rewrite_skill_pointers_in_text as _rewrite_pointers
 from core.time_utils import now_iso
 
 
@@ -86,48 +84,6 @@ def collect_reference_rewrite_changes(
     return changes
 
 
-def apply_skill_pointer_rewrites(anima_dir: Path, pointer_map: dict[str, str]) -> list[ReferenceRewriteChange]:
-    """Rewrite exact legacy skill pointers in known state/reference files."""
-    normalized = normalize_pointer_map(pointer_map)
-    if not normalized:
-        return []
-
-    changes: list[ReferenceRewriteChange] = []
-    from core.tasks.queue import TaskQueueManager
-
-    def transform(record: dict[str, Any]) -> dict[str, Any]:
-        rewritten = json.loads(rewrite_skill_pointers_in_text(json.dumps(record, ensure_ascii=False), normalized))
-        # Original user text is evidence, not a mutable reference field.
-        rewritten["entry"]["original_instruction"] = record["entry"]["original_instruction"]
-        return rewritten
-
-    store = TaskQueueManager(anima_dir).store
-    for change in store.rewrite_references(anima_dir.name, transform):
-        changes.append(
-            ReferenceRewriteChange(
-                path=f"task_store/{change['task_id']}",
-                before=json.dumps(change["before"], ensure_ascii=False),
-                after=json.dumps(change["after"], ensure_ascii=False),
-            )
-        )
-    for path in _candidate_files(anima_dir):
-        if not path.is_file():
-            continue
-        before = path.read_text(encoding="utf-8")
-        after = rewrite_skill_pointers_in_text(before, normalized)
-        if after == before:
-            continue
-        path.write_text(after, encoding="utf-8")
-        changes.append(
-            ReferenceRewriteChange(
-                path=str(path.relative_to(anima_dir)),
-                before=before,
-                after=after,
-            )
-        )
-    return changes
-
-
 def rewrite_skill_references_in_text(text: str, skill_name: str, *, absorbed_into: str | None = None) -> str:
     """Rewrite YAML-ish and JSON skill references in a text blob."""
     stripped = text.lstrip()
@@ -155,11 +111,6 @@ def rewrite_skill_references_in_text(text: str, skill_name: str, *, absorbed_int
             out.append(json.dumps(rewritten, ensure_ascii=False) if line_changed else line)
         return "\n".join(out) + ("\n" if text.endswith("\n") else "") if changed else text
     return _rewrite_yamlish_text(text, skill_name, absorbed_into=absorbed_into)
-
-
-def rewrite_skill_pointers_in_text(text: str, pointer_map: dict[str, str]) -> str:
-    """Rewrite exact skill pointer strings without changing skill-name refs."""
-    return _rewrite_pointers(text, pointer_map)
 
 
 def _candidate_files(anima_dir: Path) -> list[Path]:

@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/config.md -->
-<!-- i18n: source-sha256=5e6c94aff839f9b68ea7a011932c3c670fb2a9e4fa4545a24dd950be4cc830bc generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=370931fe14a62c6cffff01564e48904121aed34436c8fa6bb483ffbff44ba1c9 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 # Configuration Reference
 
@@ -113,17 +113,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `consolidation.curator_auto_apply_enabled` | `bool` | `false` | — |
 | `consolidation.llm_model` | `str` | `"claude-sonnet-5-5"` | — |
 | `consolidation.llm_credential` | `str` | `""` | — |
-| `consolidation.episode_summary_max_input_bytes` | `int` | `204800` | Maximum UTF-8 prompt size for each daily episode-summary LLM call. |
-| `consolidation.episode_summary_backfill_days` | `int` | `7` | Look back this many local days for unprocessed daily episode activity. |
-| `consolidation.episode_summary_backfill_max_days_per_run` | `int` | `1` | Maximum older days to backfill during one daily consolidation (yesterday is separate). |
-| `consolidation.episode_summary_exclude_noop_cron` | `bool` | `true` | Exclude 'did nothing' cron executions from daily episode-summary input. |
-| `consolidation.episode_summary_input_profile` | `Literal['full', 'compact']` | `"compact"` | — |
-| `consolidation.episode_summary_cron_digest_min_runs` | `int` | `6` | — |
-| `consolidation.episode_summary_cron_digest_max_notable_runs` | `int` | `5` | — |
-| `consolidation.episode_summary_tool_use_max_bytes` | `int` | `300` | — |
-| `consolidation.episode_summary_bash_tool_use_max_bytes` | `int` | `120` | — |
-| `consolidation.episode_summary_error_tail_bytes` | `int` | `300` | — |
-| `consolidation.episode_summary_max_output_tokens` | `int` | `4096` | — |
 
 ### `helper_models`
 
@@ -131,31 +120,15 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 |---|---|---|---|
 | `helper_models` | `HelperModelsConfig` | `{HelperModelsConfig}` | Model, credentials, explicit fallback candidates, and one-shot policy for each auxiliary LLM call. |
 | `helper_models.episode_summary` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.episode_summary.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
+| `helper_models.episode_summary.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary) use the Anima's own model unless this is set on the role. |
 | `helper_models.episode_summary.credential` | `str \| None` | `null` | Credential name for the primary model. |
 | `helper_models.episode_summary.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
 | `helper_models.episode_summary.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
 | `helper_models.episode_summary.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
 | `helper_models.episode_summary.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
 | `helper_models.episode_summary.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-| `helper_models.weekly_consolidation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.weekly_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.weekly_consolidation.credential` | `str \| None` | `null` | Credential name for the primary model. |
-| `helper_models.weekly_consolidation.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
-| `helper_models.weekly_consolidation.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
-| `helper_models.weekly_consolidation.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
-| `helper_models.weekly_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
-| `helper_models.weekly_consolidation.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
-| `helper_models.project_consolidation` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.project_consolidation.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
-| `helper_models.project_consolidation.credential` | `str \| None` | `null` | Credential name for the primary model. |
-| `helper_models.project_consolidation.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
-| `helper_models.project_consolidation.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
-| `helper_models.project_consolidation.fallbacks.credential` | `str \| None` | `null` | Credential name for the fallback model. |
-| `helper_models.project_consolidation.allow_agent_sdk_fallback` | `bool` | `false` | Allow one-shot calls for this role to fall back to the Claude Agent SDK. On the Anima's own model it is allowed unless the role itself sets false. |
-| `helper_models.project_consolidation.max_output_tokens` | `int \| None` | `null` | Maximum output tokens for one-shot calls made by this role. |
 | `helper_models.asset_reconcile` | `HelperModelRole \| None` | `null` | — |
-| `helper_models.asset_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary, project/weekly consolidation) use the Anima's own model unless this is set on the role. |
+| `helper_models.asset_reconcile.model` | `str \| None` | `null` | Primary helper model identifier. Self roles (episode_summary) use the Anima's own model unless this is set on the role. |
 | `helper_models.asset_reconcile.credential` | `str \| None` | `null` | Credential name for the primary model. |
 | `helper_models.asset_reconcile.fallbacks` | `list[HelperModelFallback]` | `[]` | Ordered explicit fallback models. |
 | `helper_models.asset_reconcile.fallbacks.model` | `str` | `"—"` | Fallback model identifier. |
@@ -197,7 +170,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `prompt` | `PromptConfig` | `{PromptConfig}` | Configuration for the system prompt and prompt construction. |
-| `prompt.injection_size_warning_chars` | `int` | `2000` | — |
 | `prompt.identity_business_exclude_headings` | `list[str]` | `["外見","基本プロフィール","Appearance","Basic Profile"]` | — |
 | `prompt.system_prompt_target_tokens` | `int` | `6000` | — |
 | `prompt.system_prompt_ceiling_pct` | `float` | `0.35` | — |
@@ -556,7 +528,6 @@ Generated from the definitions of `AnimaWorksConfig`, per-anima `ModelConfig`, a
 | `housekeeping.shortterm_retention_days` | `int` | `7` | — |
 | `housekeeping.shortterm_archive_retention_days` | `int` | `30` | — |
 | `housekeeping.shortterm_thread_gc_days` | `int` | `30` | — |
-| `housekeeping.facts_lock_stale_hours` | `int` | `24` | — |
 | `housekeeping.curator_report_retention_days` | `int` | `30` | — |
 | `housekeeping.task_results_retention_days` | `int` | `7` | — |
 | `housekeeping.tmp_retention_days` | `int` | `14` | — |

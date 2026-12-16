@@ -11,7 +11,7 @@ Implementation is split into Mixin sub-modules for manageability:
 - ``_anima_messaging``  -- MessagingMixin (human chat, bootstrap, greet)
 - ``_anima_inbox``      -- InboxMixin (Anima-to-Anima inbox processing)
 - ``_anima_heartbeat``  -- HeartbeatMixin (heartbeat/cron prompt & cycle)
-- ``_anima_lifecycle``  -- LifecycleMixin (heartbeat orchestration, consolidation, cron)
+- ``_anima_lifecycle``  -- LifecycleMixin (heartbeat orchestration, cron)
 """
 
 import asyncio
@@ -113,7 +113,7 @@ class DigitalAnima(
 
         self._agent_progress_callback = _throttled_progress
 
-        # Locks: conversation / inbox / LLM background work (heartbeat, cron, consolidation).
+        # Locks: conversation / inbox / LLM background work (heartbeat, cron).
         # Root-side command crons use tracked subprocesses so distinct commands can overlap.
         # TaskExec is managed by worker slots and does not acquire this lock.
         self._conversation_locks: dict[str, asyncio.Lock] = {}

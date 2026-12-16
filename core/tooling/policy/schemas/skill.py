@@ -219,7 +219,7 @@ def _curator_skill_schemas() -> list[dict[str, Any]]:
     return [
         {
             "name": "curate_skills",
-            "description": "Generate a deterministic Skill Curator report: lifecycle suggestions, metadata gaps, and duplicates.",
+            "description": "List pending skill changes, lifecycle states and missing metadata.",
             "parameters": {
                 "type": "object",
                 "properties": {},

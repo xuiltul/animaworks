@@ -38,7 +38,6 @@ class TestHousekeepingConfig:
         assert cfg.shortterm_retention_days == 7
         assert cfg.shortterm_archive_retention_days == 30
         assert cfg.shortterm_thread_gc_days == 30
-        assert cfg.facts_lock_stale_hours == 24
         assert cfg.curator_report_retention_days == 30
         assert cfg.task_results_retention_days == 7
         assert cfg.tmp_retention_days == 14
@@ -68,7 +67,6 @@ class TestHousekeepingConfig:
             shortterm_retention_days=14,
             shortterm_archive_retention_days=60,
             shortterm_thread_gc_days=45,
-            facts_lock_stale_hours=12,
             curator_report_retention_days=21,
             tmp_retention_days=21,
             backup_retention_days=120,
@@ -88,7 +86,6 @@ class TestHousekeepingConfig:
         assert cfg.anima_log_total_max_size_mb == 100
         assert cfg.shortterm_archive_retention_days == 60
         assert cfg.shortterm_thread_gc_days == 45
-        assert cfg.facts_lock_stale_hours == 12
         assert cfg.curator_report_retention_days == 21
         assert cfg.tmp_retention_days == 21
         assert cfg.backup_retention_days == 120
@@ -386,17 +383,26 @@ class TestRotateDaemonLog:
 # ── _cleanup_cron_logs tests ───────────────────────────────────
 
 
+def _apply_rule(name, root, retention_days):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from core.memory.maintenance.housekeeping import _HOUSEKEEPING_RULES, _execute_housekeeping_rule
+
+    rule = next(rule for rule in _HOUSEKEEPING_RULES if rule.result_key == name)
+    config = SimpleNamespace(**{rule.settings[0]: retention_days})
+    return _execute_housekeeping_rule(replace(rule, root="data"), root, config, None)
+
+
 class TestCleanupCronLogs:
     """Test cron log cleanup."""
 
     def test_skips_when_dir_not_found(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_cron_logs
 
-        result = _cleanup_cron_logs(tmp_path / "nonexistent", 30)
+        result = _apply_rule("cron_logs", tmp_path / "nonexistent", 30)
         assert result["skipped"] is True
 
     def test_deletes_old_cron_logs(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_cron_logs
 
         cron_dir = tmp_path / "alice" / "state" / "cron_logs"
         cron_dir.mkdir(parents=True)
@@ -406,13 +412,12 @@ class TestCleanupCronLogs:
         (cron_dir / f"{old_date}.jsonl").write_text("{}\n")
         (cron_dir / f"{today}.jsonl").write_text("{}\n")
 
-        result = _cleanup_cron_logs(tmp_path, retention_days=30)
+        result = _apply_rule("cron_logs", tmp_path, retention_days=30)
         assert result["deleted_files"] == 1
         assert not (cron_dir / f"{old_date}.jsonl").exists()
         assert (cron_dir / f"{today}.jsonl").exists()
 
     def test_retention_never_exceeds_14_days(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_cron_logs
 
         cron_dir = tmp_path / "alice" / "state" / "cron_logs"
         cron_dir.mkdir(parents=True)
@@ -420,16 +425,15 @@ class TestCleanupCronLogs:
         old_path = cron_dir / f"{old_date}.jsonl"
         old_path.write_text("{}\n")
 
-        result = _cleanup_cron_logs(tmp_path, retention_days=30)
+        result = _apply_rule("cron_logs", tmp_path, retention_days=30)
 
         assert result["deleted_files"] == 1
         assert not old_path.exists()
 
     def test_skips_anima_without_cron_logs(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_cron_logs
 
         (tmp_path / "bob").mkdir()
-        result = _cleanup_cron_logs(tmp_path, retention_days=30)
+        result = _apply_rule("cron_logs", tmp_path, retention_days=30)
         assert result["deleted_files"] == 0
 
 
@@ -741,98 +745,6 @@ class TestCleanupShortterm:
         assert state_file.exists()  # kept for retry
 
 
-# ── _cleanup_facts_locks tests ─────────────────────────────────
-
-
-class TestCleanupFactsLocks:
-    """Test stale empty facts lock cleanup."""
-
-    def test_deletes_only_stale_empty_locks(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_facts_locks
-
-        facts_dir = tmp_path / "alice" / "facts"
-        facts_dir.mkdir(parents=True)
-        stale_empty = facts_dir / "stale.lock"
-        recent_empty = facts_dir / "recent.lock"
-        stale_nonempty = facts_dir / "nonempty.lock"
-        stale_empty.write_bytes(b"")
-        recent_empty.write_bytes(b"")
-        stale_nonempty.write_bytes(b"locked")
-        stale_time = time.time() - (25 * 3600)
-        recent_time = time.time() - 3600
-        os.utime(stale_empty, (stale_time, stale_time))
-        os.utime(recent_empty, (recent_time, recent_time))
-        os.utime(stale_nonempty, (stale_time, stale_time))
-
-        result = _cleanup_facts_locks(tmp_path, stale_hours=24)
-
-        assert result == {
-            "scanned_files": 3,
-            "deleted_files": 1,
-            "locked_files": 0,
-            "lock_failures": 0,
-        }
-        assert not stale_empty.exists()
-        assert recent_empty.exists()
-        assert stale_nonempty.exists()
-
-    def test_preserves_lock_held_by_another_file_descriptor(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_facts_locks
-        from core.platform.locks import acquire_file_lock
-
-        facts_dir = tmp_path / "alice" / "facts"
-        facts_dir.mkdir(parents=True)
-        held_lock = facts_dir / "held.lock"
-        held_lock.write_bytes(b"")
-        stale_time = time.time() - (25 * 3600)
-        os.utime(held_lock, (stale_time, stale_time))
-
-        with held_lock.open("r+b") as lock_handle:
-            acquire_file_lock(lock_handle, exclusive=True, blocking=False)
-            result = _cleanup_facts_locks(tmp_path, stale_hours=24)
-
-            assert held_lock.exists()
-            assert result["deleted_files"] == 0
-            assert result["locked_files"] == 1
-
-    @pytest.mark.parametrize("stale_hours", [0, -1])
-    def test_non_positive_stale_hours_skips_cleanup(self, tmp_path: Path, stale_hours: int):
-        from core.memory.maintenance.housekeeping import _cleanup_facts_locks
-
-        facts_dir = tmp_path / "alice" / "facts"
-        facts_dir.mkdir(parents=True)
-        stale_lock = facts_dir / "stale.lock"
-        stale_lock.write_bytes(b"")
-        old_time = time.time() - (90 * 3600)
-        os.utime(stale_lock, (old_time, old_time))
-
-        result = _cleanup_facts_locks(tmp_path, stale_hours=stale_hours)
-
-        assert stale_lock.exists()
-        assert result["skipped"] is True
-        assert result["reason"] == "stale_hours_must_be_positive"
-
-    def test_lock_unavailable_fails_closed(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-        from core.memory.maintenance.housekeeping import _cleanup_facts_locks
-
-        facts_dir = tmp_path / "alice" / "facts"
-        facts_dir.mkdir(parents=True)
-        stale_lock = facts_dir / "stale.lock"
-        stale_lock.write_bytes(b"")
-        old_time = time.time() - (25 * 3600)
-        os.utime(stale_lock, (old_time, old_time))
-
-        def fail_acquire(*args, **kwargs):  # noqa: ANN002, ANN003
-            raise OSError("locking unavailable")
-
-        monkeypatch.setattr("core.memory.maintenance.housekeeping.acquire_file_lock", fail_acquire)
-        result = _cleanup_facts_locks(tmp_path, stale_hours=24)
-
-        assert stale_lock.exists()
-        assert result["deleted_files"] == 0
-        assert result["lock_failures"] == 1
-
-
 # ── run_housekeeping integration test ──────────────────────────
 
 
@@ -899,7 +811,6 @@ class TestRunHousekeeping:
         assert "cron_logs" in results
         assert results["cron_logs"]["deleted_files"] == 1
         assert "shortterm" in results
-        assert "facts_locks" in results
         assert results["shortterm"]["deleted_files"] == 1
         assert "daemon_log" in results
         assert results["daemon_log"]["skipped"] is True
@@ -927,7 +838,6 @@ class TestRunHousekeeping:
         assert "frontend_logs" in results
         assert "cron_logs" in results
         assert "shortterm" in results
-        assert "facts_locks" in results
         assert "task_results" in results
         assert "codex_execution_logs" in results
         assert "codex_tmp" in results
@@ -1065,7 +975,6 @@ class TestCleanupTaskResults:
     """Tests for _cleanup_task_results."""
 
     def test_deletes_old_files(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_task_results
 
         results_dir = tmp_path / "alice" / "state" / "task_results"
         results_dir.mkdir(parents=True)
@@ -1078,26 +987,23 @@ class TestCleanupTaskResults:
         new_file = results_dir / "task_new.md"
         new_file.write_text("new result")
 
-        result = _cleanup_task_results(tmp_path, retention_days=7)
+        result = _apply_rule("task_results", tmp_path, retention_days=7)
         assert result["deleted_files"] == 1
         assert not old_file.exists()
         assert new_file.exists()
 
     def test_skips_missing_dir(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_task_results
 
-        result = _cleanup_task_results(tmp_path / "nonexistent", retention_days=7)
+        result = _apply_rule("task_results", tmp_path / "nonexistent", retention_days=7)
         assert result["skipped"] is True
 
     def test_skips_anima_without_task_results(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_task_results
 
         (tmp_path / "alice" / "state").mkdir(parents=True)
-        result = _cleanup_task_results(tmp_path, retention_days=7)
+        result = _apply_rule("task_results", tmp_path, retention_days=7)
         assert result["deleted_files"] == 0
 
     def test_cleans_multiple_animas(self, tmp_path: Path):
-        from core.memory.maintenance.housekeeping import _cleanup_task_results
 
         old_time = time.time() - (10 * 86400)
         for name in ("alice", "bob"):
@@ -1107,7 +1013,7 @@ class TestCleanupTaskResults:
             f.write_text("result")
             os.utime(f, (old_time, old_time))
 
-        result = _cleanup_task_results(tmp_path, retention_days=7)
+        result = _apply_rule("task_results", tmp_path, retention_days=7)
         assert result["deleted_files"] == 2
 
 

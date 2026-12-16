@@ -121,8 +121,6 @@ async def _exercise_semantic_operations(
     await writer.write_background_notification("task-2", "background result")
     await writer.write_bootstrap_state({"version": 1, "state": "running"})
     await writer.save_background_task("bg-1", {"task_id": "bg-1", "status": "running"})
-    await writer.set_consolidation_mode(True)
-    await writer.set_consolidation_mode(False)
     await writer.rotate_prompt_logs()
 
     (anima_dir / "HEARTBEAT.md").write_text("# Heartbeat\n", encoding="utf-8")

@@ -12,8 +12,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from core.memory.facts.keys import normalize_entity_key
-from core.memory.facts.store import fact_entity_names, iter_fact_records
+from core.memory.peer_profiles import normalize_entity_key
+from scripts.anima_merge.legacy_facts import fact_entity_names, iter_fact_records
 
 _ATTRIBUTION_FIELDS = frozenset(
     {
@@ -38,7 +38,7 @@ def estimate_probe_counts(source_dir: Path) -> dict[str, int]:
         "episodes": _count_files(source_dir / "episodes", "*.md"),
         "procedures": _count_files(source_dir / "procedures", "*.md"),
         "skills": _count_files(source_dir / "skills", "SKILL.md"),
-        "facts": min(3, sum(1 for _record in iter_fact_records(source_dir, include_expired=True))),
+        "facts": min(3, sum(1 for _record in iter_fact_records(source_dir))),
         "conversation_summary": 0,
         "entities": 0,
     }
@@ -52,7 +52,7 @@ def estimate_probe_counts(source_dir: Path) -> dict[str, int]:
             isinstance(value, dict) and bool(str(value.get("compressed_summary", "")).strip())
         )
     entities: set[str] = set()
-    for record in iter_fact_records(source_dir, include_expired=True):
+    for record in iter_fact_records(source_dir):
         entities.update(normalize_entity_key(name) for name in fact_entity_names(record))
     counts["entities"] = min(3, len(entities - {""}))
     return counts

@@ -21,10 +21,10 @@ from pathlib import Path
 from typing import Any
 
 from core.anima.factory import validate_anima_name
-from core.memory.facts.store import FactRecord, append_fact_records, iter_fact_records
 from core.platform.atomic_io import atomic_write_text
 from core.platform.locks import acquire_file_lock, release_file_lock
 from core.time_utils import now_iso, now_local
+from scripts.anima_merge.legacy_facts import FactRecord, append_fact_records, iter_fact_records
 
 from .journal import MergeJournal, MergePhase
 
@@ -264,9 +264,6 @@ class AnimaMergeService:
         dangerous: list[str] = []
         for anima_dir in (self.source_dir, self.target_dir):
             prefix = f"animas/{anima_dir.name}"
-            consolidation = anima_dir / "state" / ".consolidation_mode"
-            if consolidation.exists():
-                dangerous.append(f"{prefix}/state/.consolidation_mode")
             processing = anima_dir / "state" / "pending" / "processing"
             if processing.is_dir():
                 for path in _files(processing):
@@ -344,7 +341,7 @@ class AnimaMergeService:
         fact_ids = {
             record.fact_id
             for anima_dir in (self.source_dir, self.target_dir)
-            for record in iter_fact_records(anima_dir, include_expired=True)
+            for record in iter_fact_records(anima_dir)
         }
         categories["facts"] = len(fact_ids)
         conversation = self.target_dir / "state" / "conversation.json"
@@ -1020,12 +1017,12 @@ class AnimaMergeService:
         return artifacts
 
     def _merged_entity_keys(self) -> set[str]:
-        from core.memory.facts.keys import normalize_entity_key
-        from core.memory.facts.store import fact_entity_names
+        from core.memory.peer_profiles import normalize_entity_key
+        from scripts.anima_merge.legacy_facts import fact_entity_names
 
         return {
             normalize_entity_key(name)
-            for record in iter_fact_records(self.target_dir, include_expired=True)
+            for record in iter_fact_records(self.target_dir)
             for name in fact_entity_names(record)
         }
 
@@ -1072,7 +1069,7 @@ class AnimaMergeService:
                 if probe["category"] == "facts":
                     matched = any(
                         record.fact_id == probe["expected_fact_id"] and probe_query(record.text) == query
-                        for record in iter_fact_records(self.target_dir, include_expired=True)
+                        for record in iter_fact_records(self.target_dir)
                     )
                 else:
                     target = (self.target_dir / probe["target"]).resolve()
@@ -1109,8 +1106,8 @@ class AnimaMergeService:
         }
 
     def _build_memory_probes(self, journal: MergeJournal) -> list[dict[str, Any]]:
-        from core.memory.facts.keys import normalize_entity_key
-        from core.memory.facts.store import fact_entity_names
+        from core.memory.peer_profiles import normalize_entity_key
+        from scripts.anima_merge.legacy_facts import fact_entity_names
 
         from .verification import probe_query
 
@@ -1157,9 +1154,7 @@ class AnimaMergeService:
 
         appended_ids = artifacts.get("facts_appended_ids", [])
         appended = {str(value) for value in appended_ids if isinstance(value, str)}
-        source_facts = [
-            record for record in iter_fact_records(self.source_dir, include_expired=True) if record.fact_id in appended
-        ]
+        source_facts = [record for record in iter_fact_records(self.source_dir) if record.fact_id in appended]
         for record in source_facts[:3]:
             probes.append(
                 {
@@ -1292,7 +1287,7 @@ class AnimaMergeService:
     def _merge_facts(self, episode_mapping: dict[str, str]) -> dict[str, Any]:
         records: list[FactRecord] = []
         id_mapping: dict[str, str] = {}
-        for record in iter_fact_records(self.source_dir, include_expired=True):
+        for record in iter_fact_records(self.source_dir):
             mapped_episode = self._map_source_episode(record.source_episode, episode_mapping)
             data = record.to_dict()
             data["source_episode"] = mapped_episode

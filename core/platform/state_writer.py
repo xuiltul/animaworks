@@ -402,20 +402,6 @@ class LocalStateWriter:
 
         await self._run(str(path), _append)
 
-    async def set_consolidation_mode(self, active: bool) -> None:
-        if not isinstance(active, bool):
-            raise ValueError("consolidation mode must be boolean")
-        path = self.anima_dir / "state" / ".consolidation_mode"
-
-        def _set() -> None:
-            if active:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text("1", encoding="utf-8")
-            else:
-                path.unlink(missing_ok=True)
-
-        await self._run(str(path), _set)
-
     async def write_heartbeat_checkpoint(self, checkpoint: dict[str, Any]) -> None:
         path = self.anima_dir / "state" / "heartbeat_checkpoint.json"
         await self._run(
@@ -687,7 +673,6 @@ class LocalStateWriter:
             "log_prompt": self.log_prompt,
             "log_prompt_end": self.log_prompt_end,
             "rotate_prompt_logs": self.rotate_prompt_logs,
-            "set_consolidation_mode": self.set_consolidation_mode,
             "write_heartbeat_checkpoint": self.write_heartbeat_checkpoint,
             "clear_heartbeat_checkpoint": self.clear_heartbeat_checkpoint,
             "write_recovery_note": self.write_recovery_note,
@@ -865,9 +850,6 @@ class IpcStateWriter:
 
     async def rotate_prompt_logs(self) -> None:
         await self._write("rotate_prompt_logs")
-
-    async def set_consolidation_mode(self, active: bool) -> None:
-        await self._write("set_consolidation_mode", active=active)
 
     async def write_heartbeat_checkpoint(self, checkpoint: dict[str, Any]) -> None:
         await self._write("write_heartbeat_checkpoint", checkpoint=checkpoint)

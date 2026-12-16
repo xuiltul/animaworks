@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/api.md -->
-<!-- i18n: source-sha256=c223aa65ce118d7ef27dfbf50cf8c5c717e6e3eff35696b21d4c49980c62404a generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=060c2f612efff3d67e75b7bb56c2a3464da4e631a86ef14031371585d7935df2 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 # API 참조
 
@@ -216,8 +216,6 @@ FastAPI의 OpenAPI 정의, WebSocket 및 `server/app.py`에 직접 작성된 라
 | GET | `/api/animas/{name}/episodes/{date}` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | — | `server/routes/memory_routes.py:get_episode` |
 | GET | `/api/animas/{name}/knowledge` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | — | `server/routes/memory_routes.py:list_knowledge` |
 | GET | `/api/animas/{name}/knowledge/{topic}` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | — | `server/routes/memory_routes.py:get_knowledge` |
-| GET | `/api/animas/{name}/memory/connections` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | Return entity connections extracted from active facts. | `server/routes/memory_routes.py:memory_connections` |
-| GET | `/api/animas/{name}/memory/connections/entity` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | Return facts and related memory files for a single entity. | `server/routes/memory_routes.py:memory_connection_entity` |
 | GET | `/api/animas/{name}/memory/graph` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | Return the explicit-link memory graph for UI display. | `server/routes/memory_routes.py:memory_graph` |
 | GET | `/api/animas/{name}/memory/stats` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | Return memory storage statistics for an anima. | `server/routes/memory_routes.py:memory_stats` |
 | GET | `/api/animas/{name}/procedures` | 세션 필요(local_trust 또는 localhost 신뢰 적용 시 생략 가능) | — | `server/routes/memory_routes.py:list_procedures` |

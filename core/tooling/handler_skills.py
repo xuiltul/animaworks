@@ -742,7 +742,7 @@ class SkillsToolsMixin:
         return _json.dumps(entry.model_dump(), ensure_ascii=False, indent=2)
 
     def _handle_list_tasks(self: _SkillsToolsHost, args: dict[str, Any]) -> str:
-        from core.tasks.queue import TaskQueueManager, mark_executability
+        from core.tasks.queue import TaskQueueManager
 
         manager = TaskQueueManager(self._anima_dir, read_only=True)
         status = args.get("status")
@@ -811,7 +811,7 @@ class SkillsToolsMixin:
             if meta:
                 item["meta"] = meta
             result.append(item)
-        mark_executability(result, self._anima_dir, descriptor_set=snapshot.executable)
+        snapshot.mark_executability(result)
         return _json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
     # ── submit_tasks handler (DAG batch submission) ────────────

@@ -239,25 +239,7 @@ async def execute_background_contract(
     kind: str,
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-    """Execute a background-lane contract (consolidation or command tool)."""
-    if kind == "consolidation":
-        consolidation_type = str(payload.get("consolidation_type") or "daily")
-        project = payload.get("project")
-        deadline_s = payload.get("deadline_s")
-        kwargs = {"consolidation_type": consolidation_type}
-        if project is not None:
-            kwargs["project"] = project
-        if isinstance(deadline_s, (int, float)):
-            kwargs["deadline_s"] = float(deadline_s)
-        result = await anima.run_consolidation(**kwargs)
-        result_dict = result.model_dump(mode="json") if result is not None else {}
-        return {
-            "task_type": "consolidation",
-            "result": result_dict,
-            "success": bool(result is not None and getattr(result, "action", "completed") not in {"error", "failed"}),
-            "summary": (result.summary[:500] if result and result.summary else ""),
-            "duration_ms": result.duration_ms if result else 0,
-        }
+    """Execute a background-lane contract (command tool)."""
     if kind == "command":
         # Run a single pending command tool synchronously in the child.
         import subprocess
