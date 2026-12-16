@@ -8,7 +8,6 @@ from core.i18n import t
 from core.memory.priming import PrimingResult, format_priming_section
 from core.paths import load_prompt
 from core.prompt.builder import (
-    TIER_MICRO,
     _build_emotion_instruction,
     _build_group1,
     _build_group4,
@@ -62,9 +61,7 @@ def test_business_trigger_identity_omits_profile_but_chat_keeps_full_text(data_d
     identity = "## 基本プロフィール\nProfile\n## 外見\nAppearance\n## 役割\nRole"
     memory = SimpleNamespace(read_identity=lambda: identity, read_injection=lambda: "")
     with patch("core.config.load_config", return_value=_prompt_config()):
-        business = _sections_by_id(
-            _build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, False, {}, tier=TIER_MICRO)
-        )
+        business = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, False, {}))
         chat = _sections_by_id(
             _build_group1(
                 Path("/tmp/animas/alice"),
@@ -72,7 +69,6 @@ def test_business_trigger_identity_omits_profile_but_chat_keeps_full_text(data_d
                 memory,
                 False,
                 {},
-                tier=TIER_MICRO,
                 is_chat=True,
             )
         )
@@ -106,9 +102,7 @@ def test_unstructured_identity_is_retained_but_excluded_sections_stay_excluded()
 def test_injection_size_warning_is_only_added_for_consolidation() -> None:
     memory = SimpleNamespace(read_identity=lambda: "", read_injection=lambda: "oversized injection")
     with patch("core.config.load_config", return_value=_prompt_config(threshold=5)):
-        ordinary = _sections_by_id(
-            _build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, False, {}, tier=TIER_MICRO)
-        )
+        ordinary = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, False, {}))
         consolidation = _sections_by_id(
             _build_group1(
                 Path("/tmp/animas/alice"),
@@ -116,7 +110,6 @@ def test_injection_size_warning_is_only_added_for_consolidation() -> None:
                 memory,
                 False,
                 {},
-                tier=TIER_MICRO,
                 is_consolidation=True,
             )
         )
