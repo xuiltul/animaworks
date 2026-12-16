@@ -1,1 +1,1 @@
-获取任务队列列表。可按状态筛选。用于创建任务前（delegate_task / submit_tasks）和创建后的回读，以及 heartbeat 的进度确认。通过 summary 开头的 `[PR #N]` 等标记发现同一对象的重复。
+复用已知状态。用 task_ids 批量查询缺失的任务，或用 task_id 获取单项详情，包括已关闭的任务。waiting=false 排除等待项，waiting_ref 精确匹配对方名称或引用，updated_after 按 ISO 时间筛选更新。

@@ -808,13 +808,13 @@
     },
     "docs/en/reference/README.md": {
       "engine": "codex",
-      "generated": "2026-12-15",
+      "generated": "2026-12-16",
       "model": "gpt-6",
       "section_hashes": [
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "7c604f28cbe02cce87ead6959e342e5a38ee25bf5610ffbccdaa369aeda9947b",
+      "source_sha256": "1957ae3ae32f3fb53593e015dfddff09258266abb8674ffeb00b7b40200ee309",
       "statuses": [
         "translated"
       ],
@@ -1298,7 +1298,7 @@
     },
     "docs/en/reference/modules.md": {
       "engine": "codex",
-      "generated": "2026-12-15",
+      "generated": "2026-12-16",
       "model": "gpt-6",
       "section_hashes": [
         "634f8af831c4c84dc0818d00f302b452444ae5feac0e7795950d99440e29cc3a",
@@ -1308,15 +1308,15 @@
         "18909cfc681b6aac93aac8e22b62ad839fad82ee7b4671b605e498bedb8faa89",
         "b2e760d8e667d4b00034ffd5a47d8df7362251d9b3b48359f0f4b42fd66d308c",
         "b7a65b4e732d4db2a86f5bf826e2d6a9c33f2dd7dfffc6d413beee307a76ff23",
-        "76a9c82ee732bad2665128a55ae91acb38cd1c0ca4c480f0183cb751d02262a1",
-        "433752d981073ec4867859e7f6bddba83cf4eab84bf049ef2a4ac424860e70a7",
+        "609f8a77d0d45fc721145bac8bdba63a006d58d982c1ba314d3cac44d8fb6b2a",
+        "1de4724523554d573dc37fb94b3fa447c7778983c26707e9491f6e88933a1ae5",
         "8adb5ee73d2b5cce7dc58972e49f859cec2f49afb0cf6bb429550388f6b857bc",
         "810bafb84ae797e5cb2eecd2b73e7739ac144a116de206945dc099d88594da1b",
         "c8c08e94a17a0348575f3242a334530f6cea50ca364514ed53a44a2e1ca7097b",
         "740fc5f737b0cb929c7d803ba48f3e7be09333bcb2a36a9d8ddeabe92349c473",
         "252bf5183ffc86b550636f1867659fb64f56144899ff0a96fae09948d933a06c",
         "43e14a07b686b10cf2b1070d11b3026fc008ad4522e79633ccb4e6c5e7ed1456",
-        "7f2cae8a7961d1c39d87bb76f6df421deaf508bc5f9ed9914cc811b7e1dfb04e",
+        "437b5be22ed36fd2bda7ad4785cd7df3b179cdf13cc5297db58078c185464aed",
         "f0aecf721bef1a56db8b934ca24a6af4a9d498c1e42b9a24448caf1166fa0295",
         "e05594baf207eab670d3fb12a851c51089f8125cbf9e97c2dcc9848d49e34a43",
         "20b064913d1d6c8f89dd344fd5251d1b5a62c11860f2703273068d704e127dce",
@@ -1327,20 +1327,20 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "ad1d4fcd10a7a2acc4e2cb9122754a558193d9cc4eb3453376e2dbdebe9dae67",
+        "56d57828a971b6d8b14db3b6019342e0126f632537c559b8ef4513d21fb6d30e",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6fc81f217268d4e3622d0b72f6ef8cb9eda8e3b569a3be2e0ae5888ea5041640",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
         "291b5524f7f28aff94167cdc4c077d5649ed529f1558bcc868204ed1d07d2291",
         "c6400f78f340a783cc6a80d8a04a9d9bf8f5bcb1b895a413f389221a2d1b21f7",
-        "7d3e59d60a5472510a4dc9464f7c8326ca756c1f2a14634cffe5b6fe0358641b",
+        "669935cfc887118e8656acfdbd571f440fae1618abad7434e58242e7d35a7502",
         "1f62a5cf44fc1a2ebfdec75317352f64b83bc5b9a1f04f5260ca7c7929d8abbb",
         "73d84b1de0e287b60f29c7c3dfe4fded5c839013e83cc17f9384522abcaa72e3",
-        "be9810c19758597058ccd35e1c39f9f76229486469112544a26be66da58bb7b4",
+        "25544d43f3fa90514a917cc158149ecf0a483c81a64e8e81106409dbb87bbae1",
         "c9657669b40deb7705aa33a032a3d91638b44174edc8249cfd10250248abeb8c",
         "da733e8060b668f36d0de296db62a77b8ababed37e9b89f658006bf9a0571793",
         "e2900ed827fdee594bfd3f0636a86385d846704d906cb914bc336df196040f2a",
-        "6f757d763b51a015899ea2a24116b7c25a6889007e734348af81ae052c8ad187",
+        "05245285618852d6a247d20c439bd8905a77d9ec98f327a2ec50b09d777696b9",
         "9eee023cd949b9d9e18499bad8b0953db432714ef79c85d80ee24084f68b2ba2",
         "a8c714dd03990f730417451fafff0694468b4bed895d5f1703f2c4337f251115",
         "d19434603a6d95b011ca4be6eff8cf79946f11e4c8fae1ebe9c16eda0ea94352",
@@ -1348,7 +1348,7 @@
         "b314b61b2a21554c1db47d2d6907105460df07a45e45f1af82b83390f85bacf1",
         "0b24d27113aa2867d554a66d5dee8f46ee261b00e34ab5e3ba37be84973fa126",
         "7c860028e18269856299ae7a1fddf00d4206835f80197743c96a93cc50632a20",
-        "5b64559064d42d91b7e0cf1b676f53e5a75ad7395520a527ba83bd416add0293",
+        "f9e497ed47ecf3c754358e5c03a68df5593806504d6cae4509c5b7dc62f310e2",
         "9b2ed054aefd3a3495c75b4823919f498f15bb86abad69cf953c17d3c3136ec3",
         "18ee39c366a960e4b6ddfcf712b0223c257a641501b704145b38d609d9266901",
         "be41131dbd224012ea02f3af189695d451284f08c307f8271f7dbf34e90e5243",
@@ -1370,7 +1370,7 @@
         "5a23467be5c9b68cd19261def588969d88c004312bda6b942592dc801eea7c63"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "41311dbd7ad214537646c6501d89375f3a7207332a9e3ef60212649fefa8f03f",
+      "source_sha256": "6730d57a02f67bbc1c709d97b2f1e81c5894aaf3329dfc5a04ad66e8d29cbaa2",
       "statuses": [
         "translated",
         "translated",
@@ -2370,13 +2370,13 @@
     },
     "docs/ko/reference/README.md": {
       "engine": "codex",
-      "generated": "2026-12-15",
+      "generated": "2026-12-16",
       "model": "gpt-6",
       "section_hashes": [
         "69fc9f98d468132ae81b36ce8ae41796c64f9ad4f4c619ea31c4027e964babbe"
       ],
       "source": "docs/ja/reference/README.md",
-      "source_sha256": "7c604f28cbe02cce87ead6959e342e5a38ee25bf5610ffbccdaa369aeda9947b",
+      "source_sha256": "1957ae3ae32f3fb53593e015dfddff09258266abb8674ffeb00b7b40200ee309",
       "statuses": [
         "translated"
       ],
@@ -2860,7 +2860,7 @@
     },
     "docs/ko/reference/modules.md": {
       "engine": "codex",
-      "generated": "2026-12-15",
+      "generated": "2026-12-16",
       "model": "gpt-6",
       "section_hashes": [
         "634f8af831c4c84dc0818d00f302b452444ae5feac0e7795950d99440e29cc3a",
@@ -2870,15 +2870,15 @@
         "18909cfc681b6aac93aac8e22b62ad839fad82ee7b4671b605e498bedb8faa89",
         "b2e760d8e667d4b00034ffd5a47d8df7362251d9b3b48359f0f4b42fd66d308c",
         "b7a65b4e732d4db2a86f5bf826e2d6a9c33f2dd7dfffc6d413beee307a76ff23",
-        "76a9c82ee732bad2665128a55ae91acb38cd1c0ca4c480f0183cb751d02262a1",
-        "433752d981073ec4867859e7f6bddba83cf4eab84bf049ef2a4ac424860e70a7",
+        "609f8a77d0d45fc721145bac8bdba63a006d58d982c1ba314d3cac44d8fb6b2a",
+        "1de4724523554d573dc37fb94b3fa447c7778983c26707e9491f6e88933a1ae5",
         "8adb5ee73d2b5cce7dc58972e49f859cec2f49afb0cf6bb429550388f6b857bc",
         "810bafb84ae797e5cb2eecd2b73e7739ac144a116de206945dc099d88594da1b",
         "c8c08e94a17a0348575f3242a334530f6cea50ca364514ed53a44a2e1ca7097b",
         "740fc5f737b0cb929c7d803ba48f3e7be09333bcb2a36a9d8ddeabe92349c473",
         "252bf5183ffc86b550636f1867659fb64f56144899ff0a96fae09948d933a06c",
         "43e14a07b686b10cf2b1070d11b3026fc008ad4522e79633ccb4e6c5e7ed1456",
-        "7f2cae8a7961d1c39d87bb76f6df421deaf508bc5f9ed9914cc811b7e1dfb04e",
+        "437b5be22ed36fd2bda7ad4785cd7df3b179cdf13cc5297db58078c185464aed",
         "f0aecf721bef1a56db8b934ca24a6af4a9d498c1e42b9a24448caf1166fa0295",
         "e05594baf207eab670d3fb12a851c51089f8125cbf9e97c2dcc9848d49e34a43",
         "20b064913d1d6c8f89dd344fd5251d1b5a62c11860f2703273068d704e127dce",
@@ -2889,20 +2889,20 @@
         "7f5392aea8c93316e5d5e9f75dd512f6ee2c137ba860e644c3f7fab9ec81bfdd",
         "4500ef4e6b6cab710de7f8f0c488851a96aa90081638c8839819cba895d144a1",
         "26008facc81e864ef10000e3b08f04d5cee4ba145b021d946ae952bc5585bdae",
-        "ad1d4fcd10a7a2acc4e2cb9122754a558193d9cc4eb3453376e2dbdebe9dae67",
+        "56d57828a971b6d8b14db3b6019342e0126f632537c559b8ef4513d21fb6d30e",
         "3e886f5dad4fd80355dc9f01c039dde83c0f8b99a90b88e6009ab31f3d00ac5c",
         "6fc81f217268d4e3622d0b72f6ef8cb9eda8e3b569a3be2e0ae5888ea5041640",
         "5e8d7d48b997715272d9cfd12a581401e2b1e3e70ba095f08dcae08b47a67162",
         "291b5524f7f28aff94167cdc4c077d5649ed529f1558bcc868204ed1d07d2291",
         "c6400f78f340a783cc6a80d8a04a9d9bf8f5bcb1b895a413f389221a2d1b21f7",
-        "7d3e59d60a5472510a4dc9464f7c8326ca756c1f2a14634cffe5b6fe0358641b",
+        "669935cfc887118e8656acfdbd571f440fae1618abad7434e58242e7d35a7502",
         "1f62a5cf44fc1a2ebfdec75317352f64b83bc5b9a1f04f5260ca7c7929d8abbb",
         "73d84b1de0e287b60f29c7c3dfe4fded5c839013e83cc17f9384522abcaa72e3",
-        "be9810c19758597058ccd35e1c39f9f76229486469112544a26be66da58bb7b4",
+        "25544d43f3fa90514a917cc158149ecf0a483c81a64e8e81106409dbb87bbae1",
         "c9657669b40deb7705aa33a032a3d91638b44174edc8249cfd10250248abeb8c",
         "da733e8060b668f36d0de296db62a77b8ababed37e9b89f658006bf9a0571793",
         "e2900ed827fdee594bfd3f0636a86385d846704d906cb914bc336df196040f2a",
-        "6f757d763b51a015899ea2a24116b7c25a6889007e734348af81ae052c8ad187",
+        "05245285618852d6a247d20c439bd8905a77d9ec98f327a2ec50b09d777696b9",
         "9eee023cd949b9d9e18499bad8b0953db432714ef79c85d80ee24084f68b2ba2",
         "a8c714dd03990f730417451fafff0694468b4bed895d5f1703f2c4337f251115",
         "d19434603a6d95b011ca4be6eff8cf79946f11e4c8fae1ebe9c16eda0ea94352",
@@ -2910,7 +2910,7 @@
         "b314b61b2a21554c1db47d2d6907105460df07a45e45f1af82b83390f85bacf1",
         "0b24d27113aa2867d554a66d5dee8f46ee261b00e34ab5e3ba37be84973fa126",
         "7c860028e18269856299ae7a1fddf00d4206835f80197743c96a93cc50632a20",
-        "5b64559064d42d91b7e0cf1b676f53e5a75ad7395520a527ba83bd416add0293",
+        "f9e497ed47ecf3c754358e5c03a68df5593806504d6cae4509c5b7dc62f310e2",
         "9b2ed054aefd3a3495c75b4823919f498f15bb86abad69cf953c17d3c3136ec3",
         "18ee39c366a960e4b6ddfcf712b0223c257a641501b704145b38d609d9266901",
         "be41131dbd224012ea02f3af189695d451284f08c307f8271f7dbf34e90e5243",
@@ -2932,7 +2932,7 @@
         "5a23467be5c9b68cd19261def588969d88c004312bda6b942592dc801eea7c63"
       ],
       "source": "docs/ja/reference/modules.md",
-      "source_sha256": "41311dbd7ad214537646c6501d89375f3a7207332a9e3ef60212649fefa8f03f",
+      "source_sha256": "6730d57a02f67bbc1c709d97b2f1e81c5894aaf3329dfc5a04ad66e8d29cbaa2",
       "statuses": [
         "translated",
         "translated",
@@ -5514,20 +5514,18 @@
     },
     "templates/en/prompts/behavior_rules.md": {
       "engine": "codex",
-      "generated": "2026-12-15",
+      "generated": "2026-12-16",
       "model": "gpt-6",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "6f5530b95da24904528e619b339c3114c3104ab96c067b41b3b1712e11aa44c5",
-        "5d9f48ee02f6b3536993f7af062e09a7b063637fb41aa31d567f2473a0096119",
+        "fd7d5e8ad1d7c853468c51cc6cfa3c8a3417a96015a668f1b7a132381c30a944",
         "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "5ab6a1a026ca2baaec0bf2509fbe1e9eefb31ac51739a338850f60e9173dd302",
+      "source_sha256": "07ada6abb68c7475af1f01322105aab546e7feaeeb975a758b11be2bfe12bdb1",
       "statuses": [
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -5565,28 +5563,28 @@
       "translator_version": "2"
     },
     "templates/en/prompts/builder/heartbeat_tool_instruction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "3c2649e9a62f6cce7f44fe572fbd582613e3b4518d3fb13d6f08e225def5bf0d"
+        "c63b6a10847041da6d0b25bf986b6499a829ea14e168fb90f5163e962a11156d"
       ],
       "source": "templates/ja/prompts/builder/heartbeat_tool_instruction.md",
-      "source_sha256": "af361fba34fa2c3dc05480f98403bf01139c92e4787e7970d64c264f77014ecb",
+      "source_sha256": "eccf65d43ccfa3ca6c01ef4993e344d23bf32fbc1ddccbf0b69233dc0e4ee1fd",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/en/prompts/builder/human_notification.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "77755f261d857dcf7f019bc678df7861c6b30ab74f492e35e479b65ed773783c"
+        "a22cf3ed171241cfe94b552418db0b0353b0d7b8c18fda0c284859b9f6be0025"
       ],
       "source": "templates/ja/prompts/builder/human_notification.md",
-      "source_sha256": "a8b8b0cb5364e21f3f3e9e88fafdad838a3e52641f092975c9ff898ec68c33a6",
+      "source_sha256": "887040f4a818db1fa72c696301c1ffdd6eefe4ffed214f7ecdf35aa0528a141d",
       "statuses": [
         "translated"
       ],
@@ -5913,28 +5911,28 @@
       "translator_version": "2"
     },
     "templates/en/prompts/fragments/heartbeat_steps_full.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "c94cfc1715c29775317b24df0840e1aaf32debbf852fa8d31bb7f3ead5cb0691"
+        "4748915d8640efd4d6fbf1a9f07910647b75c5bbf9fecf01d6b8ebdd23443381"
       ],
       "source": "templates/ja/prompts/fragments/heartbeat_steps_full.md",
-      "source_sha256": "c740077754167f522256c73b52dca10fb5c6e721b49769ae031e69586e04733b",
+      "source_sha256": "dbf0ffbf2c92e84abd77e907e712424a56b400418d29880f2b07d54534411682",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/en/prompts/fragments/heartbeat_steps_lean.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "cadda56411d73ac73807771faa9bc84d7cb5c9e6fb1bb5803811bb61574a18ce"
+        "bfd6a3fee3c0e8f9da8cf7c5e9dcc9ed6bc0499ba3bc124572509a76b0fe8000"
       ],
       "source": "templates/ja/prompts/fragments/heartbeat_steps_lean.md",
-      "source_sha256": "91bc3f3e38c38917420c7dcb5b103aa26d5daa0bcce97011d35fe54cf2e5bfb9",
+      "source_sha256": "8a622d7cba74a4a7c84d89244deb804a66bd39412f942a34d4e42e4d5ab867b4",
       "statuses": [
         "translated"
       ],
@@ -5987,18 +5985,18 @@
       "translator_version": "2"
     },
     "templates/en/prompts/heartbeat.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
         "0ec61ee2860fb63a761e67958edcfc0fd96ac91d14e961515388b3ab1687f5f5",
         "acadb587bc9831eb91e6112cd06f4c4d21b37af7b1d5f101426f8e191d95c225",
         "b3f1ad917436141810657357216b27d9ccd8033513890be7c0940b0e77f5dc26",
         "8b1cbba9c9cea66515bc30f0ff3e000d237428d0ba8f520500af7aabd7181b30",
-        "cef54cd0f7720ae9dc38a53df05e2546ac8b932d226099688b398de266b68c94"
+        "b7574ca0d3496848019e8acd5597e9080e6819eac2abf8e172464e9a2c18c2d7"
       ],
       "source": "templates/ja/prompts/heartbeat.md",
-      "source_sha256": "8b0b167cada23d4ee1a4aa9db3e4983b1042ae476ccef37f6e55f1447d14dc26",
+      "source_sha256": "44941ed23d612b836fbd9eec9b4167317542c1f74c3e060f8c6ec91b182ce6cd",
       "statuses": [
         "translated",
         "translated",
@@ -6009,14 +6007,14 @@
       "translator_version": "2"
     },
     "templates/en/prompts/heartbeat_default_checklist.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "8a519450bb16d1000ddc78c1b18f0d89cdbbdb4ebdab75b1c0bdee17e0892f70"
+        "00846a7832c147b67df2414541dd6641c60bb1a6a7863819b2e76b65fefac627"
       ],
       "source": "templates/ja/prompts/heartbeat_default_checklist.md",
-      "source_sha256": "8e3a5d775094fcf4b3f10ff2425bd744168a566ba80d9a84f697d9866ffbe7a3",
+      "source_sha256": "fb58116e1e5b83f742b0589f6ce5c44931ec1e03a0e6467db1afd7e06fbca60d",
       "statuses": [
         "translated"
       ],
@@ -6339,9 +6337,9 @@
       "translator_version": "2"
     },
     "templates/en/prompts/task_exec.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
         "fa008f4d6d97487bbcba9c22649a97d32cf53335ae7c666b1ab14547010497a3",
         "c55138c503d84abb6edbbdda7f5085deb2517948ab16393b7846756f8069b8aa",
@@ -6351,10 +6349,10 @@
         "beeca12c0e933e31efadaf7d4622d3e8a8246f0e43b1dfe4d04be5b42284b450",
         "e2a4d5cba958eeb661988d8fe27a0aa12cae345c178a41d047b3c814a84f09ff",
         "4fdb2d688acda61c7cfd2b7bc944ef2805e0dd649e772295c2fea2ebd1caab08",
-        "6e7111a35e9b57c986ea559b34c56bff35ba4daf1736ca023f37f95c0bb97451"
+        "29396d7a2825731a8471b4b52467bb47d8bf1de21313d1b64cd2a33b0fbe7bef"
       ],
       "source": "templates/ja/prompts/task_exec.md",
-      "source_sha256": "83ef7ec653fd275f1edae39dc3af8ef109118622b776a1f8cdb65f31488d27bc",
+      "source_sha256": "2996c4e7aca6afb5f72ba779004743f9a285109898840fb39faa9d9b19c88473",
       "statuses": [
         "translated",
         "translated",
@@ -6495,14 +6493,14 @@
       "translator_version": "2"
     },
     "templates/en/prompts/tool_descriptions/call_human.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "a70109e9830652ed63f70c46086c0b95d356dd04b07126b7555b0d9205a2649a"
+        "bff1112d3fd77974cace2f13b6323bdb79264f96964f56f2a501b168f1e30705"
       ],
       "source": "templates/ja/prompts/tool_descriptions/call_human.md",
-      "source_sha256": "ebf933a44caafe4b03a7374f02bc14fdabc4ecb143b996bcfebbd4664543bead",
+      "source_sha256": "8e56ce37f1f5165f749204f597126606d19cc1bffc2ccce52facb4c50c9fba90",
       "statuses": [
         "translated"
       ],
@@ -6523,28 +6521,28 @@
       "translator_version": "2"
     },
     "templates/en/prompts/tool_descriptions/delegate_task.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "dd7aff078665094012c460beb092dd1248666f0d2322ec4a4a15d7d0f75c6980"
+        "404e109b46dfd8cb0d11ef13efe7cf1dd8b28a49489727f3e49411e250c95a13"
       ],
       "source": "templates/ja/prompts/tool_descriptions/delegate_task.md",
-      "source_sha256": "97cafb1a27984c404c5169d71c440e15252246fe7834e6df313f31b1a6c16286",
+      "source_sha256": "51b0334d9042ea4c0e5625eb98131b914742c2261670cf696777b1a788fd1dc7",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/en/prompts/tool_descriptions/list_tasks.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "2d32b15f149c58d22ea004c429b218b65d91d2071eb7df6bb38bf72b75f03466"
+        "f60fa7b494ddd71d84dc3b9110a7609194c720634206b3c0bd47806dc4443742"
       ],
       "source": "templates/ja/prompts/tool_descriptions/list_tasks.md",
-      "source_sha256": "0e9b29441730658ee9a974beccb1fe67fbf33dd1d31a9a2f80cd358299ff2027",
+      "source_sha256": "5d4e5e30a3a5e28dc5eb8f9bc4c1f2fc5c29a4f9fc8821eb32fc521a5397b275",
       "statuses": [
         "translated"
       ],
@@ -11176,20 +11174,18 @@
     },
     "templates/ko/prompts/behavior_rules.md": {
       "engine": "codex",
-      "generated": "2026-12-15",
+      "generated": "2026-12-16",
       "model": "gpt-6",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "6f5530b95da24904528e619b339c3114c3104ab96c067b41b3b1712e11aa44c5",
-        "5d9f48ee02f6b3536993f7af062e09a7b063637fb41aa31d567f2473a0096119",
+        "fd7d5e8ad1d7c853468c51cc6cfa3c8a3417a96015a668f1b7a132381c30a944",
         "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "5ab6a1a026ca2baaec0bf2509fbe1e9eefb31ac51739a338850f60e9173dd302",
+      "source_sha256": "07ada6abb68c7475af1f01322105aab546e7feaeeb975a758b11be2bfe12bdb1",
       "statuses": [
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -11227,28 +11223,28 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/builder/heartbeat_tool_instruction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "3c2649e9a62f6cce7f44fe572fbd582613e3b4518d3fb13d6f08e225def5bf0d"
+        "c63b6a10847041da6d0b25bf986b6499a829ea14e168fb90f5163e962a11156d"
       ],
       "source": "templates/ja/prompts/builder/heartbeat_tool_instruction.md",
-      "source_sha256": "af361fba34fa2c3dc05480f98403bf01139c92e4787e7970d64c264f77014ecb",
+      "source_sha256": "eccf65d43ccfa3ca6c01ef4993e344d23bf32fbc1ddccbf0b69233dc0e4ee1fd",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/ko/prompts/builder/human_notification.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "77755f261d857dcf7f019bc678df7861c6b30ab74f492e35e479b65ed773783c"
+        "a22cf3ed171241cfe94b552418db0b0353b0d7b8c18fda0c284859b9f6be0025"
       ],
       "source": "templates/ja/prompts/builder/human_notification.md",
-      "source_sha256": "a8b8b0cb5364e21f3f3e9e88fafdad838a3e52641f092975c9ff898ec68c33a6",
+      "source_sha256": "887040f4a818db1fa72c696301c1ffdd6eefe4ffed214f7ecdf35aa0528a141d",
       "statuses": [
         "translated"
       ],
@@ -11575,28 +11571,28 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/fragments/heartbeat_steps_full.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "c94cfc1715c29775317b24df0840e1aaf32debbf852fa8d31bb7f3ead5cb0691"
+        "4748915d8640efd4d6fbf1a9f07910647b75c5bbf9fecf01d6b8ebdd23443381"
       ],
       "source": "templates/ja/prompts/fragments/heartbeat_steps_full.md",
-      "source_sha256": "c740077754167f522256c73b52dca10fb5c6e721b49769ae031e69586e04733b",
+      "source_sha256": "dbf0ffbf2c92e84abd77e907e712424a56b400418d29880f2b07d54534411682",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/ko/prompts/fragments/heartbeat_steps_lean.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "cadda56411d73ac73807771faa9bc84d7cb5c9e6fb1bb5803811bb61574a18ce"
+        "bfd6a3fee3c0e8f9da8cf7c5e9dcc9ed6bc0499ba3bc124572509a76b0fe8000"
       ],
       "source": "templates/ja/prompts/fragments/heartbeat_steps_lean.md",
-      "source_sha256": "91bc3f3e38c38917420c7dcb5b103aa26d5daa0bcce97011d35fe54cf2e5bfb9",
+      "source_sha256": "8a622d7cba74a4a7c84d89244deb804a66bd39412f942a34d4e42e4d5ab867b4",
       "statuses": [
         "translated"
       ],
@@ -11649,18 +11645,18 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/heartbeat.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
         "0ec61ee2860fb63a761e67958edcfc0fd96ac91d14e961515388b3ab1687f5f5",
         "acadb587bc9831eb91e6112cd06f4c4d21b37af7b1d5f101426f8e191d95c225",
         "b3f1ad917436141810657357216b27d9ccd8033513890be7c0940b0e77f5dc26",
         "8b1cbba9c9cea66515bc30f0ff3e000d237428d0ba8f520500af7aabd7181b30",
-        "cef54cd0f7720ae9dc38a53df05e2546ac8b932d226099688b398de266b68c94"
+        "b7574ca0d3496848019e8acd5597e9080e6819eac2abf8e172464e9a2c18c2d7"
       ],
       "source": "templates/ja/prompts/heartbeat.md",
-      "source_sha256": "8b0b167cada23d4ee1a4aa9db3e4983b1042ae476ccef37f6e55f1447d14dc26",
+      "source_sha256": "44941ed23d612b836fbd9eec9b4167317542c1f74c3e060f8c6ec91b182ce6cd",
       "statuses": [
         "translated",
         "translated",
@@ -11671,14 +11667,14 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/heartbeat_default_checklist.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "8a519450bb16d1000ddc78c1b18f0d89cdbbdb4ebdab75b1c0bdee17e0892f70"
+        "00846a7832c147b67df2414541dd6641c60bb1a6a7863819b2e76b65fefac627"
       ],
       "source": "templates/ja/prompts/heartbeat_default_checklist.md",
-      "source_sha256": "8e3a5d775094fcf4b3f10ff2425bd744168a566ba80d9a84f697d9866ffbe7a3",
+      "source_sha256": "fb58116e1e5b83f742b0589f6ce5c44931ec1e03a0e6467db1afd7e06fbca60d",
       "statuses": [
         "translated"
       ],
@@ -12001,9 +11997,9 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/task_exec.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
         "fa008f4d6d97487bbcba9c22649a97d32cf53335ae7c666b1ab14547010497a3",
         "c55138c503d84abb6edbbdda7f5085deb2517948ab16393b7846756f8069b8aa",
@@ -12013,10 +12009,10 @@
         "beeca12c0e933e31efadaf7d4622d3e8a8246f0e43b1dfe4d04be5b42284b450",
         "e2a4d5cba958eeb661988d8fe27a0aa12cae345c178a41d047b3c814a84f09ff",
         "4fdb2d688acda61c7cfd2b7bc944ef2805e0dd649e772295c2fea2ebd1caab08",
-        "6e7111a35e9b57c986ea559b34c56bff35ba4daf1736ca023f37f95c0bb97451"
+        "29396d7a2825731a8471b4b52467bb47d8bf1de21313d1b64cd2a33b0fbe7bef"
       ],
       "source": "templates/ja/prompts/task_exec.md",
-      "source_sha256": "83ef7ec653fd275f1edae39dc3af8ef109118622b776a1f8cdb65f31488d27bc",
+      "source_sha256": "2996c4e7aca6afb5f72ba779004743f9a285109898840fb39faa9d9b19c88473",
       "statuses": [
         "translated",
         "translated",
@@ -12157,14 +12153,14 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/tool_descriptions/call_human.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "a70109e9830652ed63f70c46086c0b95d356dd04b07126b7555b0d9205a2649a"
+        "bff1112d3fd77974cace2f13b6323bdb79264f96964f56f2a501b168f1e30705"
       ],
       "source": "templates/ja/prompts/tool_descriptions/call_human.md",
-      "source_sha256": "ebf933a44caafe4b03a7374f02bc14fdabc4ecb143b996bcfebbd4664543bead",
+      "source_sha256": "8e56ce37f1f5165f749204f597126606d19cc1bffc2ccce52facb4c50c9fba90",
       "statuses": [
         "translated"
       ],
@@ -12185,28 +12181,28 @@
       "translator_version": "2"
     },
     "templates/ko/prompts/tool_descriptions/delegate_task.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "dd7aff078665094012c460beb092dd1248666f0d2322ec4a4a15d7d0f75c6980"
+        "404e109b46dfd8cb0d11ef13efe7cf1dd8b28a49489727f3e49411e250c95a13"
       ],
       "source": "templates/ja/prompts/tool_descriptions/delegate_task.md",
-      "source_sha256": "97cafb1a27984c404c5169d71c440e15252246fe7834e6df313f31b1a6c16286",
+      "source_sha256": "51b0334d9042ea4c0e5625eb98131b914742c2261670cf696777b1a788fd1dc7",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/ko/prompts/tool_descriptions/list_tasks.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "2d32b15f149c58d22ea004c429b218b65d91d2071eb7df6bb38bf72b75f03466"
+        "f60fa7b494ddd71d84dc3b9110a7609194c720634206b3c0bd47806dc4443742"
       ],
       "source": "templates/ja/prompts/tool_descriptions/list_tasks.md",
-      "source_sha256": "0e9b29441730658ee9a974beccb1fe67fbf33dd1d31a9a2f80cd358299ff2027",
+      "source_sha256": "5d4e5e30a3a5e28dc5eb8f9bc4c1f2fc5c29a4f9fc8821eb32fc521a5397b275",
       "statuses": [
         "translated"
       ],
@@ -16838,20 +16834,18 @@
     },
     "templates/zh/prompts/behavior_rules.md": {
       "engine": "codex",
-      "generated": "2026-12-15",
+      "generated": "2026-12-16",
       "model": "gpt-6",
       "section_hashes": [
         "3ea634a940f7931abdd09b943a0faae793376c7e42018e86e12c0e8ed815fd1c",
         "5247e2c2f543813ded5c25fa62606e3912efffe3bb7d578a3bca28a5017f90ba",
-        "6f5530b95da24904528e619b339c3114c3104ab96c067b41b3b1712e11aa44c5",
-        "5d9f48ee02f6b3536993f7af062e09a7b063637fb41aa31d567f2473a0096119",
+        "fd7d5e8ad1d7c853468c51cc6cfa3c8a3417a96015a668f1b7a132381c30a944",
         "58848700527ab97dfec9dd7f578e5014b28884554698ca4dec9b14561bd5698f",
         "c078f93fb07a47744b57096cd30a6b9c75fe6b47f5626f42f151052932799b5c"
       ],
       "source": "templates/ja/prompts/behavior_rules.md",
-      "source_sha256": "5ab6a1a026ca2baaec0bf2509fbe1e9eefb31ac51739a338850f60e9173dd302",
+      "source_sha256": "07ada6abb68c7475af1f01322105aab546e7feaeeb975a758b11be2bfe12bdb1",
       "statuses": [
-        "translated",
         "translated",
         "translated",
         "translated",
@@ -16889,28 +16883,28 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/builder/heartbeat_tool_instruction.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "3c2649e9a62f6cce7f44fe572fbd582613e3b4518d3fb13d6f08e225def5bf0d"
+        "c63b6a10847041da6d0b25bf986b6499a829ea14e168fb90f5163e962a11156d"
       ],
       "source": "templates/ja/prompts/builder/heartbeat_tool_instruction.md",
-      "source_sha256": "af361fba34fa2c3dc05480f98403bf01139c92e4787e7970d64c264f77014ecb",
+      "source_sha256": "eccf65d43ccfa3ca6c01ef4993e344d23bf32fbc1ddccbf0b69233dc0e4ee1fd",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/zh/prompts/builder/human_notification.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "77755f261d857dcf7f019bc678df7861c6b30ab74f492e35e479b65ed773783c"
+        "a22cf3ed171241cfe94b552418db0b0353b0d7b8c18fda0c284859b9f6be0025"
       ],
       "source": "templates/ja/prompts/builder/human_notification.md",
-      "source_sha256": "a8b8b0cb5364e21f3f3e9e88fafdad838a3e52641f092975c9ff898ec68c33a6",
+      "source_sha256": "887040f4a818db1fa72c696301c1ffdd6eefe4ffed214f7ecdf35aa0528a141d",
       "statuses": [
         "translated"
       ],
@@ -17237,28 +17231,28 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/fragments/heartbeat_steps_full.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017-abl",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "c94cfc1715c29775317b24df0840e1aaf32debbf852fa8d31bb7f3ead5cb0691"
+        "4748915d8640efd4d6fbf1a9f07910647b75c5bbf9fecf01d6b8ebdd23443381"
       ],
       "source": "templates/ja/prompts/fragments/heartbeat_steps_full.md",
-      "source_sha256": "c740077754167f522256c73b52dca10fb5c6e721b49769ae031e69586e04733b",
+      "source_sha256": "dbf0ffbf2c92e84abd77e907e712424a56b400418d29880f2b07d54534411682",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/zh/prompts/fragments/heartbeat_steps_lean.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "cadda56411d73ac73807771faa9bc84d7cb5c9e6fb1bb5803811bb61574a18ce"
+        "bfd6a3fee3c0e8f9da8cf7c5e9dcc9ed6bc0499ba3bc124572509a76b0fe8000"
       ],
       "source": "templates/ja/prompts/fragments/heartbeat_steps_lean.md",
-      "source_sha256": "91bc3f3e38c38917420c7dcb5b103aa26d5daa0bcce97011d35fe54cf2e5bfb9",
+      "source_sha256": "8a622d7cba74a4a7c84d89244deb804a66bd39412f942a34d4e42e4d5ab867b4",
       "statuses": [
         "translated"
       ],
@@ -17311,18 +17305,18 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/heartbeat.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
         "0ec61ee2860fb63a761e67958edcfc0fd96ac91d14e961515388b3ab1687f5f5",
         "acadb587bc9831eb91e6112cd06f4c4d21b37af7b1d5f101426f8e191d95c225",
         "b3f1ad917436141810657357216b27d9ccd8033513890be7c0940b0e77f5dc26",
         "8b1cbba9c9cea66515bc30f0ff3e000d237428d0ba8f520500af7aabd7181b30",
-        "cef54cd0f7720ae9dc38a53df05e2546ac8b932d226099688b398de266b68c94"
+        "b7574ca0d3496848019e8acd5597e9080e6819eac2abf8e172464e9a2c18c2d7"
       ],
       "source": "templates/ja/prompts/heartbeat.md",
-      "source_sha256": "8b0b167cada23d4ee1a4aa9db3e4983b1042ae476ccef37f6e55f1447d14dc26",
+      "source_sha256": "44941ed23d612b836fbd9eec9b4167317542c1f74c3e060f8c6ec91b182ce6cd",
       "statuses": [
         "translated",
         "translated",
@@ -17333,14 +17327,14 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/heartbeat_default_checklist.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "8a519450bb16d1000ddc78c1b18f0d89cdbbdb4ebdab75b1c0bdee17e0892f70"
+        "00846a7832c147b67df2414541dd6641c60bb1a6a7863819b2e76b65fefac627"
       ],
       "source": "templates/ja/prompts/heartbeat_default_checklist.md",
-      "source_sha256": "8e3a5d775094fcf4b3f10ff2425bd744168a566ba80d9a84f697d9866ffbe7a3",
+      "source_sha256": "fb58116e1e5b83f742b0589f6ce5c44931ec1e03a0e6467db1afd7e06fbca60d",
       "statuses": [
         "translated"
       ],
@@ -17663,9 +17657,9 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/task_exec.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
         "fa008f4d6d97487bbcba9c22649a97d32cf53335ae7c666b1ab14547010497a3",
         "c55138c503d84abb6edbbdda7f5085deb2517948ab16393b7846756f8069b8aa",
@@ -17675,10 +17669,10 @@
         "beeca12c0e933e31efadaf7d4622d3e8a8246f0e43b1dfe4d04be5b42284b450",
         "e2a4d5cba958eeb661988d8fe27a0aa12cae345c178a41d047b3c814a84f09ff",
         "4fdb2d688acda61c7cfd2b7bc944ef2805e0dd649e772295c2fea2ebd1caab08",
-        "6e7111a35e9b57c986ea559b34c56bff35ba4daf1736ca023f37f95c0bb97451"
+        "29396d7a2825731a8471b4b52467bb47d8bf1de21313d1b64cd2a33b0fbe7bef"
       ],
       "source": "templates/ja/prompts/task_exec.md",
-      "source_sha256": "83ef7ec653fd275f1edae39dc3af8ef109118622b776a1f8cdb65f31488d27bc",
+      "source_sha256": "2996c4e7aca6afb5f72ba779004743f9a285109898840fb39faa9d9b19c88473",
       "statuses": [
         "translated",
         "translated",
@@ -17819,14 +17813,14 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/tool_descriptions/call_human.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "a70109e9830652ed63f70c46086c0b95d356dd04b07126b7555b0d9205a2649a"
+        "bff1112d3fd77974cace2f13b6323bdb79264f96964f56f2a501b168f1e30705"
       ],
       "source": "templates/ja/prompts/tool_descriptions/call_human.md",
-      "source_sha256": "ebf933a44caafe4b03a7374f02bc14fdabc4ecb143b996bcfebbd4664543bead",
+      "source_sha256": "8e56ce37f1f5165f749204f597126606d19cc1bffc2ccce52facb4c50c9fba90",
       "statuses": [
         "translated"
       ],
@@ -17847,28 +17841,28 @@
       "translator_version": "2"
     },
     "templates/zh/prompts/tool_descriptions/delegate_task.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "dd7aff078665094012c460beb092dd1248666f0d2322ec4a4a15d7d0f75c6980"
+        "404e109b46dfd8cb0d11ef13efe7cf1dd8b28a49489727f3e49411e250c95a13"
       ],
       "source": "templates/ja/prompts/tool_descriptions/delegate_task.md",
-      "source_sha256": "97cafb1a27984c404c5169d71c440e15252246fe7834e6df313f31b1a6c16286",
+      "source_sha256": "51b0334d9042ea4c0e5625eb98131b914742c2261670cf696777b1a788fd1dc7",
       "statuses": [
         "translated"
       ],
       "translator_version": "2"
     },
     "templates/zh/prompts/tool_descriptions/list_tasks.md": {
-      "engine": "local",
-      "generated": "2026-11-29",
-      "model": "deepseek-v4.1-flash-1017",
+      "engine": "codex",
+      "generated": "2026-12-16",
+      "model": "gpt-6",
       "section_hashes": [
-        "2d32b15f149c58d22ea004c429b218b65d91d2071eb7df6bb38bf72b75f03466"
+        "f60fa7b494ddd71d84dc3b9110a7609194c720634206b3c0bd47806dc4443742"
       ],
       "source": "templates/ja/prompts/tool_descriptions/list_tasks.md",
-      "source_sha256": "0e9b29441730658ee9a974beccb1fe67fbf33dd1d31a9a2f80cd358299ff2027",
+      "source_sha256": "5d4e5e30a3a5e28dc5eb8f9bc4c1f2fc5c29a4f9fc8821eb32fc521a5397b275",
       "statuses": [
         "translated"
       ],
