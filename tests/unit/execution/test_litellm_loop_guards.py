@@ -15,11 +15,6 @@ import pytest
 pytestmark = pytest.mark.asyncio
 
 from core.exceptions import LLMAPIError
-from core.execution.reminder import (
-    msg_empty_response,
-    msg_tool_loop_halt,
-    msg_tool_loop_warning,
-)
 from core.schemas import ModelConfig
 from core.tooling.handler import ToolHandler
 from tests.helpers.mocks import make_litellm_response, make_tool_call
@@ -192,27 +187,14 @@ class TestInLoopRetry:
 
 
 class TestEmptyResponseRecovery:
-    async def test_reprompts_then_gives_up(self, executor):
+    async def test_empty_answer_fails_once(self, executor):
         empty = make_litellm_response(content="", tool_calls=None)
         mock = AsyncMock(side_effect=[empty, empty, empty])
         with patch("litellm.acompletion", mock):
             result = await executor.execute("test", system_prompt="sys")
-        assert mock.call_count == 3
-        assert result.text == "Unable to generate a final response. Please try again."
-        assert result.truncated is True
-
-    async def test_recovers_after_reprompt(self, executor):
-        empty = make_litellm_response(content="", tool_calls=None)
-        final = make_litellm_response(content="Recovered", tool_calls=None)
-        mock = AsyncMock(side_effect=[empty, final])
-        with patch("litellm.acompletion", mock):
-            result = await executor.execute("test", system_prompt="sys")
-        assert mock.call_count == 2
-        assert "Recovered" in result.text
-        assert result.truncated is False
-        # The reprompt reminder was injected into the 2nd call's history
-        reprompt = msg_empty_response()
-        assert any(m.get("role") == "user" and reprompt in str(m.get("content")) for m in _messages_of_call(mock, 1))
+        assert mock.call_count == 1
+        assert result.error and result.reason == "empty_response"
+        assert result.truncated
 
     async def test_thinking_only_response_counts_as_empty(self, executor):
         thinking_only = make_litellm_response(content="<think>pondering...</think>", tool_calls=None)
@@ -220,8 +202,8 @@ class TestEmptyResponseRecovery:
         mock = AsyncMock(side_effect=[thinking_only, final])
         with patch("litellm.acompletion", mock):
             result = await executor.execute("test", system_prompt="sys")
-        assert mock.call_count == 2
-        assert "Answer" in result.text
+        assert mock.call_count == 1
+        assert result.error
 
 
 # ── Runaway guard ────────────────────────────────────────────
@@ -232,42 +214,24 @@ class TestRunawayGuard:
         tc = make_tool_call("Grep", {"query": "same"})
         return make_litellm_response(content="", tool_calls=[tc])
 
-    async def test_warn_reminder_at_three_consecutive(self, executor):
+    async def test_no_reminder_at_three_consecutive(self, executor):
         responses = [self._identical_tool_resp() for _ in range(3)]
         responses.append(make_litellm_response(content="Done", tool_calls=None))
         mock = AsyncMock(side_effect=responses)
         with patch("litellm.acompletion", mock):
             result = await executor.execute("test", system_prompt="sys")
         assert "Done" in result.text
-        warning = msg_tool_loop_warning(tool_names="Grep", count=3)
-        assert any(warning in str(m.get("content")) for m in _messages_of_call(mock, 3))
+        assert "<system-reminder>" not in str(_messages_of_call(mock, 3))
 
-    async def test_halt_at_five_consecutive_forces_finalization(self, executor):
+    async def test_halt_at_five_consecutive_without_another_request(self, executor):
         responses = [self._identical_tool_resp() for _ in range(5)]
         responses.append(make_litellm_response(content="Summary of work", tool_calls=None))
         mock = AsyncMock(side_effect=responses)
         with patch("litellm.acompletion", mock):
             result = await executor.execute("test", system_prompt="sys")
-        assert mock.call_count == 6
-        assert "Summary of work" in result.text
-        # Final call: tools stripped, halt reminder present
-        last_kwargs = mock.call_args_list[5].kwargs
-        assert "tools" not in last_kwargs
-        halt_msg = msg_tool_loop_halt(count=5)
-        assert any(halt_msg in str(m.get("content")) for m in last_kwargs["messages"])
-        # Only 4 tool executions happened (the 5th batch was blocked)
-        assert len(result.tool_call_records) == 4
-
-    async def test_tool_call_after_halt_finalizes_immediately(self, executor):
-        """If the model keeps calling tools after HALT (e.g. Bedrock keeps
-        toolConfig), the loop finalizes instead of burning iterations."""
-        responses = [self._identical_tool_resp() for _ in range(7)]
-        mock = AsyncMock(side_effect=responses)
-        with patch("litellm.acompletion", mock):
-            result = await executor.execute("test", system_prompt="sys")
-        # 5 identical (halt at 5th, blocked) + 1 post-halt tool call → finalize
-        assert mock.call_count == 6
-        assert result.truncated is True
+        assert mock.call_count == 5
+        assert result.error and result.reason == "runaway_halt"
+        assert result.truncated
         assert len(result.tool_call_records) == 4
 
     async def test_varied_calls_do_not_trigger_guard(self, executor):
@@ -280,23 +244,7 @@ class TestRunawayGuard:
         with patch("litellm.acompletion", mock):
             result = await executor.execute("test", system_prompt="sys")
         assert "Done" in result.text
-        warning_fragment = msg_tool_loop_warning(tool_names="Grep", count=3)
-        for i in range(5):
-            assert not any(warning_fragment in str(m.get("content")) for m in _messages_of_call(mock, i))
-
-    async def test_runaway_grace_turn_is_tool_free(self, executor):
-        responses = [self._identical_tool_resp() for _ in range(5)]
-        responses.append(make_litellm_response(content="Runaway summary", tool_calls=None))
-        mock = AsyncMock(side_effect=responses)
-        with patch("litellm.acompletion", mock):
-            result = await executor.execute(
-                "test",
-                system_prompt="sys",
-            )
-        assert result.text == "Runaway summary"
-        assert result.truncated is True
-        assert mock.call_count == 6
-        assert "tools" not in mock.call_args_list[-1].kwargs
+        assert mock.call_count == 5
 
 
 # ── Streaming: retry only before first yield ─────────────────

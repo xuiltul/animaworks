@@ -23,7 +23,6 @@ from core.execution.base import (
     ExecutionResult,
     StreamDisconnectedError,
 )
-from core.execution.reminder import msg_tool_loop_warning
 from core.memory.conversation.shortterm import ShortTermMemory
 from core.prompt.context import ContextTracker
 from core.schemas import ModelConfig
@@ -597,11 +596,10 @@ class TestA2StreamingRunawayGuard:
             )
 
         done = next(event for event in events if event["type"] == "done")
-        assert done["full_text"] == "Final answer"
+        assert done["stop_kind"] == "runaway_halt"
         assert done["truncated"] is True
-        assert len(calls) == 6
+        assert len(calls) == 5
         assert process_count == 4
-        assert "tools" not in calls[-1]
         activity_entries = [
             json.loads(line)
             for path in (litellm_executor._anima_dir / "activity_log").glob("*.jsonl")
@@ -643,11 +641,10 @@ class TestA2StreamingRunawayGuard:
         done = next(event for event in events if event["type"] == "done")
         assert done["full_text"] == "Done"
         assert process_count == 3
-        warning = msg_tool_loop_warning(tool_names="Grep", count=3)
-        assert any(warning in str(message.get("content", "")) for message in calls[-1]["messages"])
+        assert "<system-reminder>" not in str(calls[-1]["messages"])
 
     async def test_interleaved_cycle_halts_via_window(self, ollama_executor) -> None:
-        from core.execution.loop_guards import RunawayGuard
+        from core.execution.engines.litellm.loop_guards import RunawayGuard
 
         class SmallWindowGuard(RunawayGuard):
             def __init__(self) -> None:
@@ -692,10 +689,9 @@ class TestA2StreamingRunawayGuard:
             )
 
         done = next(event for event in events if event["type"] == "done")
-        assert done["full_text"] == "Cycle summary"
-        assert mock_acompletion.call_count == 6
+        assert done["stop_kind"] == "runaway_halt"
+        assert mock_acompletion.call_count == 5
         assert process_count == 4
-        assert "tools" not in mock_acompletion.call_args_list[-1].kwargs
 
     async def test_more_than_two_hundred_unique_calls_are_not_halted(self, ollama_executor) -> None:
         tracker = MagicMock(spec=ContextTracker)
@@ -756,10 +752,9 @@ class TestA2StreamingRunawayGuard:
                 )
             )
         done = next(event for event in events if event["type"] == "done")
-        assert done["full_text"] == "Grace answer"
+        assert done["stop_kind"] == "runaway_halt"
         assert done["truncated"] is True
-        assert mock_acompletion.call_count == 6
-        assert "tools" not in mock_acompletion.call_args_list[-1].kwargs
+        assert mock_acompletion.call_count == 5
 
     async def test_empty_final_response_returns_explicit_error(self, ollama_executor) -> None:
         tracker = MagicMock(spec=ContextTracker)
@@ -780,7 +775,7 @@ class TestA2StreamingRunawayGuard:
         assert done["full_text"] == "Unable to generate a final response. Please try again."
         assert done["truncated"] is True
 
-    async def test_empty_final_response_is_reprompted_once(self, ollama_executor) -> None:
+    async def test_empty_final_response_fails_without_reprompt(self, ollama_executor) -> None:
         tracker = MagicMock(spec=ContextTracker)
         empty = _make_litellm_a2_response(content="", tool_calls=None)
         final = _make_litellm_a2_response(content="Recovered answer", tool_calls=None)
@@ -797,11 +792,11 @@ class TestA2StreamingRunawayGuard:
                 )
             )
         done = next(event for event in events if event["type"] == "done")
-        assert done["full_text"] == "Recovered answer"
-        assert done["truncated"] is False
-        assert mock_acompletion.call_count == 2
+        assert done["stop_kind"] == "empty_response"
+        assert done["truncated"] is True
+        assert mock_acompletion.call_count == 1
 
-    async def test_empty_streamed_answer_is_reprompted_once(self, litellm_executor) -> None:
+    async def test_empty_streamed_answer_fails_without_reprompt(self, litellm_executor) -> None:
         tracker = MagicMock(spec=ContextTracker)
         streams = [
             [FakeStreamChunk(finish_reason="stop")],
@@ -825,10 +820,9 @@ class TestA2StreamingRunawayGuard:
                 )
             )
         done = next(event for event in events if event["type"] == "done")
-        assert done["full_text"] == "Recovered answer"
-        assert done["truncated"] is False
-        assert len(calls) == 2
-        assert calls[1]["messages"][-1]["role"] == "user"
+        assert done["stop_kind"] == "empty_response"
+        assert done["truncated"] is True
+        assert len(calls) == 1
 
 
 class TestA2TokenLevelErrorRaisesStreamDisconnected:

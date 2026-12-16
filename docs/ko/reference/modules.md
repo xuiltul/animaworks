@@ -299,10 +299,10 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution.events` | 255 | — |
 | `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
-| `core.execution.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
+| `core.execution.engines.litellm.loop_guards` | 411 | In-loop guard mechanisms for the self-hosted execution loops (Mode A/B). |
 | `core.execution.mcp_env` | 32 | — |
 | `core.execution.process_runner` | 184 | — |
-| `core.execution.reminder` | 128 | — |
+| `core.execution.engines.litellm.reminder` | 128 | — |
 | `core.execution.session.board_reply` | 100 | — |
 | `core.execution.session.engine_session` | 160 | — |
 | `core.execution.session.session_context` | 117 | — |

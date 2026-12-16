@@ -133,18 +133,11 @@
     },
     {
       "type": "text_delta",
-      "text": "Runaway summary"
-    },
-    {
-      "type": "context_update",
-      "context_usage_ratio": 0.000109375,
-      "input_tokens": 14,
-      "context_window": 128000,
-      "threshold": 0.6728
+      "text": "Unable to generate a final response. Please try again."
     },
     {
       "type": "done",
-      "full_text": "Runaway summary",
+      "full_text": "Unable to generate a final response. Please try again.",
       "result_message": null,
       "tool_call_records": [
         {
@@ -177,8 +170,8 @@
         }
       ],
       "usage": {
-        "input_tokens": 64,
-        "output_tokens": 16,
+        "input_tokens": 50,
+        "output_tokens": 10,
         "cache_read_tokens": 0,
         "cache_write_tokens": 0
       },

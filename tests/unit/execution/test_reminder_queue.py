@@ -4,10 +4,10 @@ from __future__ import annotations
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Unit tests for core.execution.reminder — SystemReminderQueue."""
+"""Unit tests for core.execution.engines.litellm.reminder — SystemReminderQueue."""
 
 
-from core.execution.reminder import SystemReminderQueue
+from core.execution.engines.litellm.reminder import SystemReminderQueue
 
 # ── Push and Drain ────────────────────────────────────────────
 

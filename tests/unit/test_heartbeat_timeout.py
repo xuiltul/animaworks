@@ -74,7 +74,7 @@ class TestModeASoftTimeout:
 
     @pytest.fixture()
     def mock_reminder_queue(self):
-        from core.execution.reminder import SystemReminderQueue
+        from core.execution.engines.litellm.reminder import SystemReminderQueue
 
         return SystemReminderQueue()
 
