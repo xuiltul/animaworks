@@ -312,13 +312,11 @@ class FrontConversation:
         record_user: bool = True,
         record: bool = True,
         tools: list[dict[str, Any]] | None = None,
-        tool_choice: str | None = None,
         keep_history: bool = True,
         max_tokens: int | None = None,
         temperature: float | None = None,
         drain_results: bool = True,
         should_stop: Callable[[], bool] | None = None,
-        memory_page: int = 0,
         defer_record: bool = False,
     ) -> AsyncIterator[str]:
         """Stream one front-lane turn, yielding text deltas without transport work."""
@@ -347,10 +345,9 @@ class FrontConversation:
                 tool_executor=self.ask_anima,
                 tool_executors={
                     "ask_anima": lambda args: self.ask_anima(str(args.get("request", ""))),
-                    "read_memory": lambda args: self.read_memory(args, page=memory_page),
+                    "read_memory": self.read_memory,
                     **{name: run for name, (_, run) in self._extra_tools.items()},
                 },
-                tool_choice=tool_choice,
                 keep_history=keep_history,
                 max_tokens=max_tokens,
                 temperature=temperature,

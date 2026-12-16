@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=6730d57a02f67bbc1c709d97b2f1e81c5894aaf3329dfc5a04ad66e8d29cbaa2 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=f10e93f139e344b7530b3b9c00c1b13bfd7185b7e580f30e1655aecf058907c2 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 # 모듈 목록
 
@@ -50,7 +50,7 @@
 | `cli.commands.server` | 891 | — |
 | `cli.commands.skills` | 211 | — |
 | `cli.commands.supervisor_cmd` | 91 | — |
-| `cli.commands.task_cmd` | 667 | — |
+| `cli.commands.task_cmd` | 677 | — |
 | `cli.commands.task_store_cmd` | 259 | Operator-only, cohort-scoped task migration and current-state export. |
 | `cli.commands.timeline` | 81 | — |
 | `cli.commands.tmp_cmd` | 173 | — |
@@ -134,7 +134,7 @@ LLM 에이전트의 실행, 대화 제어, 엔진 연동.
 | `core.agent.agent_core` | 325 | — |
 | `core.agent.cycle` | 1369 | — |
 | `core.agent.executor_factory` | 169 | — |
-| `core.agent.priming` | 155 | — |
+| `core.agent.priming` | 154 | — |
 | `core.agent.prompt_log` | 151 | — |
 | `core.agent.session_compactor` | 359 | Manual session compaction and context-limit handoff. |
 
@@ -145,7 +145,7 @@ Digital Anima의 라이프사이클과 런타임 객체.
 | 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.anima` | 23 | — |
-| `core.anima._mixin_protocols (비공개)` | 120 | Structural host protocols for the compositional mixins. |
+| `core.anima._mixin_protocols (비공개)` | 118 | Structural host protocols for the compositional mixins. |
 | `core.anima.admin` | 103 | — |
 | `core.anima.asset_reconciler` | 792 | — |
 | `core.anima.bootstrap_state` | 592 | — |
@@ -155,13 +155,13 @@ Digital Anima의 라이프사이클과 런타임 객체.
 | `core.anima.export` | 234 | Export an Anima workspace in OpenClaw or Hermes Agent layout. |
 | `core.anima.factory` | 876 | Anima creation factory: create new Digital Animas from templates, blank, or MD files. |
 | `core.anima.heartbeat` | 958 | — |
-| `core.anima.heartbeat_inputs` | 522 | — |
+| `core.anima.heartbeat_inputs` | 579 | — |
 | `core.anima.heartbeat_pacing` | 192 | — |
 | `core.anima.image_artifacts` | 219 | — |
-| `core.anima.inbox` | 1127 | — |
+| `core.anima.inbox` | 1166 | — |
 | `core.anima.inbox_overflow` | 100 | — |
-| `core.anima.initiatives` | 476 | — |
-| `core.anima.lifecycle` | 1545 | — |
+| `core.anima.initiatives` | 472 | — |
+| `core.anima.lifecycle` | 656 | — |
 | `core.anima.messaging` | 1284 | — |
 | `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
@@ -214,7 +214,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
 | `core.config.resolver` | 152 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1406 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.schemas` | 1374 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -275,9 +275,9 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution._tool_summary (비공개)` | 97 | — |
 | `core.execution.base` | 923 | — |
 | `core.execution.busy_probe` | 99 | 자체 호스팅 폴백 모델(vLLM ``/metrics`` 또는 llm-gate)을 위한 혼잡 프로브. |
-| `core.execution.cli_stream` | 326 | — |
+| `core.execution.cli_stream` | 441 | — |
 | `core.execution.engine_base` | 76 | — |
-| `core.execution.engines.agy.executor` | 795 | — |
+| `core.execution.engines.agy.executor` | 704 | — |
 | `core.execution.engines.claude._sdk_hooks (비공개)` | 502 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
 | `core.execution.engines.claude._sdk_options（非公開）` | 560 | — |
@@ -287,11 +287,11 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution.engines.claude._sdk_stream（非公開）` | 502 | — |
 | `core.execution.engines.claude.executor` | 767 | — |
 | `core.execution.engines.codex.events` | 664 | — |
-| `core.execution.engines.codex.executor` | 844 | — |
+| `core.execution.engines.codex.executor` | 838 | — |
 | `core.execution.engines.codex.setup` | 964 | — |
-| `core.execution.engines.cursor.executor` | 682 | — |
-| `core.execution.engines.gemini.executor` | 461 | — |
-| `core.execution.engines.grok.executor` | 1033 | — |
+| `core.execution.engines.cursor.executor` | 584 | — |
+| `core.execution.engines.gemini.executor` | 445 | — |
+| `core.execution.engines.grok.executor` | 1011 | — |
 | `core.execution.engines.litellm._litellm_context (비공개)` | 521 | — |
 | `core.execution.engines.litellm._litellm_tools（非公開）` | 404 | — |
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
@@ -301,7 +301,7 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
 | `core.execution.mcp_env` | 32 | — |
-| `core.execution.process_runner` | 184 | — |
+| `core.execution.process_runner` | 194 | — |
 | `core.execution.session.board_reply` | 100 | — |
 | `core.execution.session.engine_session` | 160 | — |
 | `core.execution.session.session_context` | 117 | — |
@@ -408,18 +408,18 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 
 | 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
-| `core.i18n` | 135 | Lightweight i18n support for runtime strings. |
+| `core.i18n` | 125 | Lightweight i18n support for runtime strings. |
 | `core.i18n.strings.communication` | 46 | Domain-specific i18n strings. |
 | `core.i18n.strings.company` | 18 | Localized strings for company management. |
-| `core.i18n.strings.config` | 840 | Domain-specific i18n strings. |
+| `core.i18n.strings.config` | 828 | Domain-specific i18n strings. |
 | `core.i18n.strings.discord` | 28 | — |
 | `core.i18n.strings.execution` | 152 | Domain-specific i18n strings. |
 | `core.i18n.strings.handler` | 862 | Domain-specific i18n strings (handler part 1). |
 | `core.i18n.strings.handler_ext` | 415 | Domain-specific i18n strings (handler part 2). |
-| `core.i18n.strings.lifecycle` | 214 | Domain-specific i18n strings. |
-| `core.i18n.strings.memory` | 281 | Domain-specific i18n strings. |
+| `core.i18n.strings.lifecycle` | 234 | Domain-specific i18n strings. |
+| `core.i18n.strings.memory` | 277 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 508 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 502 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -427,8 +427,8 @@ Slack, Discord, Chatwork의 공통 전송 클라이언트 및 토큰 해석.
 | `core.i18n.strings.supervisor` | 140 | Domain-specific i18n strings. |
 | `core.i18n.strings.tmp` | 74 | — |
 | `core.i18n.strings.tooling` | 175 | Domain-specific i18n strings (tool prompts and tooling). |
-| `core.i18n.strings.tooling_schema` | 529 | Domain-specific i18n strings (schema.*). |
-| `core.i18n.strings.tooling_schema_ext` | 249 | Domain-specific i18n strings (schema.* part 2). |
+| `core.i18n.strings.tooling_schema` | 532 | Domain-specific i18n strings (schema.*). |
+| `core.i18n.strings.tooling_schema_ext` | 244 | Domain-specific i18n strings (schema.* part 2). |
 | `core.i18n.strings.vault` | 103 | Domain-specific i18n strings for vault and 1Password operations. |
 | `core.i18n.strings.zoom` | 239 | — |
 
@@ -547,7 +547,7 @@ LLM 오류 분류, 레이트 제어, 리트라이의 공통 기능.
 | `core.llm.guard.error_classifier` | 819 | Centralized LLM API error classification for coordinated recovery. |
 | `core.llm.guard.rate_guard` | 341 | Cross-process LLM rate guard (fleet-wide circuit breaker). |
 | `core.llm.helper_completion` | 145 | — |
-| `core.llm.oneshot` | 990 | Shared LLM helper utilities for memory-management modules. |
+| `core.llm.oneshot` | 959 | Shared LLM helper utilities for memory-management modules. |
 
 ## `core.llm.guard`
 
@@ -564,7 +564,7 @@ Model Context Protocol 서버와 클라이언트.
 | 모듈 | 행 수 | docstring 1행째 |
 |---|---:|---|
 | `core.mcp` | 0 | — |
-| `core.mcp.server` | 732 | — |
+| `core.mcp.server` | 677 | — |
 
 ## `core.memory`
 
@@ -582,23 +582,16 @@ Model Context Protocol 서버와 클라이언트.
 | `core.memory.conversation.prompt` | 270 | Prompt building functions for conversation memory. |
 | `core.memory.conversation.shortterm` | 313 | Short-term memory (단기 기억) management. |
 | `core.memory.conversation.state_update` | 55 | State update functions for conversation memory finalization. |
-| `core.memory.conversation.streaming_journal` | 473 | — |
-| `core.memory.facts.connections` | 544 | — |
-| `core.memory.facts.keys` | 17 | Read legacy entity aliases without building an index. |
-| `core.memory.facts.observability` | 41 | — |
-| `core.memory.facts.store` | 460 | — |
+| `core.memory.conversation.streaming_journal` | 472 | — |
 | `core.memory.frontmatter` | 430 | — |
 | `core.memory.importance` | 44 | — |
 | `core.memory.io` | 59 | — |
-| `core.memory.maintenance.activity_compaction` | 479 | — |
-| `core.memory.maintenance.consolidation` | 842 | — |
 | `core.memory.maintenance.cron_logger` | 159 | — |
-| `core.memory.maintenance.cron_noop` | 325 | — |
-| `core.memory.maintenance.housekeeping` | 1864 | — |
-| `core.memory.maintenance.hygiene` | 75 | — |
+| `core.memory.maintenance.cron_noop` | 312 | — |
+| `core.memory.maintenance.housekeeping` | 1737 | — |
 | `core.memory.maintenance.resolution_tracker` | 60 | — |
-| `core.memory.manager` | 588 | — |
-| `core.memory.peer_profiles` | 37 | — |
+| `core.memory.manager` | 584 | — |
+| `core.memory.peer_profiles` | 45 | — |
 | `core.memory.priming.channel_a` | 37 | — |
 | `core.memory.priming.channel_e` | 130 | — |
 | `core.memory.priming.constants` | 13 | — |
@@ -618,14 +611,6 @@ Model Context Protocol 서버와 클라이언트.
 | 모듈 | 줄 수 | 독스트링 첫 줄 |
 |---|---:|---|
 | `core.memory.conversation` | 23 | — |
-
-## `core.memory.facts`
-
-—
-
-| 모듈 | 줄 수 | 독스트링 첫 줄 |
-|---|---:|---|
-| `core.memory.facts` | 37 | — |
 
 ## `core.memory.maintenance`
 
@@ -676,7 +661,7 @@ anima 간 및 외부와의 메시지 전달.
 | `core.migrations.registry` | 149 | — |
 | `core.migrations.standard_files_rollback` | 161 | Rollback support for the standard workspace-file migration (A2). |
 | `core.migrations.steps` | 1466 | Migration step implementations for AnimaWorks runtime data. |
-| `core.migrations.template_sync` | 144 | — |
+| `core.migrations.template_sync` | 143 | — |
 | `core.migrations.tracker` | 157 | — |
 
 ## `core.notification`
@@ -757,7 +742,7 @@ Twilio 전화 채널의 음성 합성, 통화 상태, Webhook 관리.
 | `core.platform.process_role` | 68 | Low-level environment access for process-role metadata. |
 | `core.platform.processing_lease` | 344 | — |
 | `core.platform.scratch` | 99 | — |
-| `core.platform.state_writer` | 1038 | — |
+| `core.platform.state_writer` | 1020 | — |
 | `core.platform.status_store` | 60 | — |
 | `core.platform.subprocess_entries` | 22 | — |
 | `core.platform.tasks` | 35 | — |
@@ -770,7 +755,7 @@ Twilio 전화 채널의 음성 합성, 통화 상태, Webhook 관리.
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 933 | — |
+| `core.prompt.builder` | 795 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 391 | — |
@@ -790,13 +775,13 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.runtime.ipc` | 508 | IPC communication layer using JSON Lines over a platform-specific transport. |
 | `core.runtime.ipc_v2` | 414 | Persistent duplex IPC v2 used between an Anima main and task runners. |
 | `core.runtime.process_role` | 25 | Process role metadata shared by AnimaWorks process entry points. |
-| `core.runtime.runner` | 1262 | Child process entry point for Anima subprocess. |
+| `core.runtime.runner` | 1227 | Child process entry point for Anima subprocess. |
 | `core.runtime.schedule_parser` | 484 | — |
 | `core.runtime.scheduler_manager` | 1080 | APScheduler management for heartbeat and cron tasks. |
 | `core.runtime.state_writer` | 27 | — |
 | `core.runtime.streaming_handler` | 445 | Streaming IPC message handler. |
-| `core.runtime.task_runner` | 1101 | Disposable task runner entry point. |
-| `core.runtime.task_runner_supervisor` | 1458 | Anima-main-side lifecycle manager for disposable task runner processes. |
+| `core.runtime.task_runner` | 1083 | Disposable task runner entry point. |
+| `core.runtime.task_runner_supervisor` | 1432 | Anima-main-side lifecycle manager for disposable task runner processes. |
 | `core.runtime.transport` | 240 | Transport helpers for IPC server/client communication. |
 
 ## `core.skills`
@@ -806,11 +791,11 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | 모듈 | 줄 수 | docstring 첫 줄 |
 |---|---:|---|
 | `core.skills` | 20 | — |
-| `core.skills.activation` | 459 | — |
+| `core.skills.activation` | 458 | — |
 | `core.skills.activation_render` | 56 | — |
 | `core.skills.activation_state` | 89 | — |
 | `core.skills.cron_context` | 251 | — |
-| `core.skills.curator` | 432 | — |
+| `core.skills.curator` | 286 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
@@ -823,14 +808,11 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.skills.migration.openclaw` | 269 | — |
 | `core.skills.migration.report` | 125 | — |
 | `core.skills.models` | 384 | — |
-| `core.skills.pointer_rewriter` | 221 | — |
 | `core.skills.policy` | 84 | — |
-| `core.skills.promotion` | 583 | — |
+| `core.skills.promotion` | 568 | — |
 | `core.skills.promotion_approval` | 85 | — |
 | `core.skills.promotion_utils` | 148 | — |
-| `core.skills.reference_rewriter` | 422 | — |
-| `core.skills.router` | 504 | — |
-| `core.skills.router_metadata` | 85 | — |
+| `core.skills.reference_rewriter` | 373 | — |
 | `core.skills.sources.github` | 152 | — |
 | `core.skills.sources.local` | 81 | — |
 | `core.skills.sources.url` | 51 | — |
@@ -865,12 +847,12 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tasks.background` | 521 | — |
 | `core.tasks.board.board_actions` | 260 | — |
 | `core.tasks.board.housekeeping` | 188 | — |
-| `core.tasks.board.models` | 39 | Pydantic models for the single TaskBoard view (read straight from TaskStore). |
+| `core.tasks.board.models` | 44 | Pydantic models for the single TaskBoard view (read straight from TaskStore). |
 | `core.tasks.board.notices` | 120 | — |
 | `core.tasks.board.readiness` | 31 | Read-only boundary between legacy task files and canonical execution. |
-| `core.tasks.board.tasks` | 1632 | Durable execution records; the single source of truth for the TaskBoard. |
-| `core.tasks.board.view` | 119 | Single TaskBoard view built directly from the canonical TaskStore. |
-| `core.tasks.dispatch` | 539 | — |
+| `core.tasks.board.tasks` | 1671 | Durable execution records; the single source of truth for the TaskBoard. |
+| `core.tasks.board.view` | 169 | Single TaskBoard view built directly from the canonical TaskStore. |
+| `core.tasks.dispatch` | 547 | — |
 | `core.tasks.external.collector` | 211 | Multi-source external tasks collector with per-source fault isolation. |
 | `core.tasks.external.models` | 47 | Data models for the external tasks snapshot store. |
 | `core.tasks.external.sources.chatwork` | 228 | Chatwork external tasks collector (open my-tasks + unreplied To). |
@@ -878,9 +860,9 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tasks.external.sources.gmail` | 124 | Gmail external tasks collector (unread inbox, last 7 days). |
 | `core.tasks.external.sources.slack` | 184 | Slack external tasks collector (unreplied mentions via message cache). |
 | `core.tasks.external.store` | 51 | Atomic JSON snapshot store for external tasks. |
-| `core.tasks.pending_executor` | 1702 | Execute claimed TaskStore work in background lanes. |
-| `core.tasks.queue` | 516 | — |
-| `core.tasks.waiting` | 90 | — |
+| `core.tasks.pending_executor` | 1696 | Execute claimed TaskStore work in background lanes. |
+| `core.tasks.queue` | 489 | — |
+| `core.tasks.waiting` | 117 | — |
 | `core.tasks.wake` | 70 | Cross-process wake fan-out for the PendingTaskExecutor. |
 
 ## `core.tasks.board`
@@ -929,9 +911,9 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.handler` | 873 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
-| `core.tooling.handler_comms` | 1048 | — |
+| `core.tooling.handler_comms` | 1050 | — |
 | `core.tooling.handler_create_anima` | 101 | — |
-| `core.tooling.handler_delegation` | 310 | — |
+| `core.tooling.handler_delegation` | 313 | — |
 | `core.tooling.handler_exec` | 374 | — |
 | `core.tooling.handler_files` | 914 | — |
 | `core.tooling.handler_heartbeat` | 197 | — |
@@ -957,10 +939,10 @@ anima 메인의 런타임 컴포넌트, 프로세스 간 통신, 작업 실행.
 | `core.tooling.policy.schemas.session_todo` | 62 | — |
 | `core.tooling.policy.schemas.skill` | 306 | — |
 | `core.tooling.policy.schemas.supervisor` | 348 | — |
-| `core.tooling.policy.schemas.task` | 280 | — |
+| `core.tooling.policy.schemas.task` | 277 | — |
 | `core.tooling.policy.schemas.workspace` | 46 | — |
 | `core.tooling.policy.submit_tasks` | 102 | — |
-| `core.tooling.policy.surface` | 263 | — |
+| `core.tooling.policy.surface` | 232 | — |
 | `core.tooling.policy.tool_content` | 42 | — |
 | `core.tooling.skill_creator` | 120 | — |
 | `core.tooling.skill_promotion_tool` | 176 | — |
@@ -992,7 +974,7 @@ LLM 사용량 및 비용 기록·집계.
 |---|---:|---|
 | `core.usage` | 1 | 토큰 사용량 계산 및 Anima별 토큰 예산. |
 | `core.usage.token_budget` | 73 | — |
-| `core.usage.token_usage` | 605 | — |
+| `core.usage.token_usage` | 607 | — |
 
 ## `core.voice`
 
@@ -1003,12 +985,12 @@ LLM 사용량 및 비용 기록·집계.
 | `core.voice` | 7 | 음성 채팅 서브시스템 — STT, TTS, 세션 오케스트레이션. |
 | `core.voice.audio_codec` | 183 | — |
 | `core.voice.emotion_style` | 141 | — |
-| `core.voice.front` | 400 | 음성 프론트 레인 — 로컬 LLM을 통한 경량 음성 우선 채팅 경로. |
-| `core.voice.front_conversation` | 706 | Transport-agnostic front-lane conversation and delegation handling. |
+| `core.voice.front` | 393 | 음성 프론트 레인 — 로컬 LLM을 통한 경량 음성 우선 채팅 경로. |
+| `core.voice.front_conversation` | 703 | Transport-agnostic front-lane conversation and delegation handling. |
 | `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | 스트리밍 TTS를 위한 일본어 인식 문장 분할. |
-| `core.voice.session` | 2244 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
+| `core.voice.session` | 2150 | 음성 세션 — STT -> Chat -> TTS 오케스트레이션. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | 음성 STT — faster-whisper를 통한 인메모리 PCM 전사. |
@@ -1053,7 +1035,7 @@ LLM 사용량 및 비용 기록·집계.
 | `server.gateways` | 1 | Inbound chat/meeting gateways (Slack, Discord, Zoom, GitHub) run by the server. |
 | `server.gateways.discord_channel_sync` | 278 | — |
 | `server.gateways.discord_gateway` | 753 | — |
-| `server.gateways.github_gateway` | 534 | — |
+| `server.gateways.github_gateway` | 583 | — |
 | `server.gateways.slack_channel_sync` | 515 | — |
 | `server.gateways.slack_interactive` | 239 | — |
 | `server.gateways.slack_socket` | 1269 | — |
@@ -1085,17 +1067,17 @@ LLM 사용량 및 비용 기록·집계.
 | `server.routes.config_routes` | 450 | — |
 | `server.routes.external_tasks` | 261 | — |
 | `server.routes.hub` | 102 | — |
-| `server.routes.internal` | 1407 | — |
+| `server.routes.internal` | 1401 | — |
 | `server.routes.logs_routes` | 217 | — |
 | `server.routes.media_proxy` | 186 | — |
-| `server.routes.memory_routes` | 438 | — |
+| `server.routes.memory_routes` | 356 | — |
 | `server.routes.phone` | 419 | — |
 | `server.routes.phone_stream` | 258 | — |
 | `server.routes.sessions` | 951 | — |
 | `server.routes.setup` | 604 | — |
 | `server.routes.skills` | 132 | — |
 | `server.routes.system` | 1201 | — |
-| `server.routes.taskboard` | 237 | — |
+| `server.routes.taskboard` | 295 | — |
 | `server.routes.timeline` | 249 | — |
 | `server.routes.usage_routes` | 844 | — |
 | `server.routes.users` | 299 | — |

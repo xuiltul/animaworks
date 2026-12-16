@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: ccd2d8dfae26f0a28101f2520d53e53494e00313d8abb7625763c6ba510d3ebf -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 549a06782bf08039ddf8e9dd4acd5f54422bb09e3c21d58a37aad53c8a4680f3 -->
 
 # モジュール一覧
 
@@ -134,7 +134,7 @@ LLM エージェントの実行、会話制御、エンジン連携。
 | `core.agent.agent_core` | 325 | — |
 | `core.agent.cycle` | 1369 | — |
 | `core.agent.executor_factory` | 169 | — |
-| `core.agent.priming` | 155 | — |
+| `core.agent.priming` | 154 | — |
 | `core.agent.prompt_log` | 151 | — |
 | `core.agent.session_compactor` | 359 | Manual session compaction and context-limit handoff. |
 
@@ -419,7 +419,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.i18n.strings.lifecycle` | 234 | Domain-specific i18n strings. |
 | `core.i18n.strings.memory` | 277 | Domain-specific i18n strings. |
 | `core.i18n.strings.migrate` | 124 | — |
-| `core.i18n.strings.misc` | 484 | Domain-specific i18n strings. |
+| `core.i18n.strings.misc` | 502 | Domain-specific i18n strings. |
 | `core.i18n.strings.misc_routes` | 21 | Domain-specific i18n strings (legacy route modules). |
 | `core.i18n.strings.models` | 70 | Localized CLI messages for model inspection. |
 | `core.i18n.strings.phone` | 127 | — |
@@ -755,7 +755,7 @@ Twilio 電話チャネルの音声合成、通話状態、Webhook 管理。
 |---|---:|---|
 | `core.prompt` | 1 | Prompt construction package; import specific modules directly. |
 | `core.prompt.assembler` | 307 | — |
-| `core.prompt.builder` | 916 | — |
+| `core.prompt.builder` | 795 | — |
 | `core.prompt.context` | 490 | Context window usage tracker. |
 | `core.prompt.messaging` | 150 | — |
 | `core.prompt.org_context` | 391 | — |
@@ -791,11 +791,11 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `core.skills` | 20 | — |
-| `core.skills.activation` | 459 | — |
+| `core.skills.activation` | 458 | — |
 | `core.skills.activation_render` | 56 | — |
 | `core.skills.activation_state` | 89 | — |
 | `core.skills.cron_context` | 251 | — |
-| `core.skills.curator` | 277 | — |
+| `core.skills.curator` | 286 | — |
 | `core.skills.guard` | 430 | — |
 | `core.skills.hub` | 551 | — |
 | `core.skills.hub_storage` | 63 | — |
@@ -813,8 +813,6 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.skills.promotion_approval` | 85 | — |
 | `core.skills.promotion_utils` | 148 | — |
 | `core.skills.reference_rewriter` | 373 | — |
-| `core.skills.router` | 468 | — |
-| `core.skills.router_metadata` | 85 | — |
 | `core.skills.sources.github` | 152 | — |
 | `core.skills.sources.local` | 81 | — |
 | `core.skills.sources.url` | 51 | — |
@@ -987,12 +985,12 @@ LLM 利用量とコストの記録・集計。
 | `core.voice` | 7 | Voice chat subsystem — STT, TTS, and session orchestration. |
 | `core.voice.audio_codec` | 183 | — |
 | `core.voice.emotion_style` | 141 | — |
-| `core.voice.front` | 400 | Voice front lane — lightweight speech-first chat path via a local LLM. |
-| `core.voice.front_conversation` | 706 | Transport-agnostic front-lane conversation and delegation handling. |
+| `core.voice.front` | 393 | Voice front lane — lightweight speech-first chat path via a local LLM. |
+| `core.voice.front_conversation` | 703 | Transport-agnostic front-lane conversation and delegation handling. |
 | `core.voice.meeting` | 1059 | — |
 | `core.voice.meeting_speakers` | 237 | — |
 | `core.voice.sentence_splitter` | 92 | Japanese-aware sentence splitting for streaming TTS. |
-| `core.voice.session` | 2244 | Voice session — STT -> Chat -> TTS orchestration. |
+| `core.voice.session` | 2150 | Voice session — STT -> Chat -> TTS orchestration. |
 | `core.voice.session_factory` | 68 | — |
 | `core.voice.speech_text` | 338 | — |
 | `core.voice.stt` | 145 | Voice STT — in-memory PCM transcription via faster-whisper. |

@@ -26,7 +26,7 @@ def test_pending_tasks_heading_stays_with_protected_payload(tmp_path, monkeypatc
     monkeypatch.setattr("core.prompt.builder._build_resolved_approvals_section", lambda *_args: "")
     monkeypatch.setattr("core.prompt.builder._build_resolution_registry_section", lambda *_args: "")
 
-    sections = _build_group3(tmp_path, memory, 1.0, priming, "a", False, False, False, {}, {})
+    sections = _build_group3(tmp_path, memory, 1.0, priming, False, False, {})
     protected = next(section.content for section in sections if section.id == "pending_tasks")
     recall = next(section.content for section in sections if section.id == "sender_profile")
 
@@ -49,7 +49,7 @@ def test_orphan_pending_tasks_heading_is_removed(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr("core.prompt.builder._build_resolved_approvals_section", lambda *_args: "")
     monkeypatch.setattr("core.prompt.builder._build_resolution_registry_section", lambda *_args: "")
 
-    sections = _build_group3(tmp_path, memory, 1.0, priming, "a", False, False, False, {}, {})
+    sections = _build_group3(tmp_path, memory, 1.0, priming, False, False, {})
     assert all(t("priming.pending_tasks_header") not in section.content for section in sections)
 
 

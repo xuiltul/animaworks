@@ -86,7 +86,7 @@ class _FakeCycle(CycleMixin, PrimingMixin):
 
 
 def _simple_prompt_result():
-    return SimpleNamespace(system_prompt="system")
+    return "system"
 
 
 @pytest.mark.asyncio

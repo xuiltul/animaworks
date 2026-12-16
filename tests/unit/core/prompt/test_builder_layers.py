@@ -44,7 +44,7 @@ def _build(
         execution_mode="s",
         trigger=trigger,
         context_window=200_000,
-    ).system_prompt
+    )
 
 
 def test_trigger_shared_behavior_rules(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -114,7 +114,7 @@ def test_large_recall_does_not_evict_resident_rules_tasks_or_human_notifications
         trigger="chat",
         context_window=200_000,
         event_context=priming,
-    ).system_prompt
+    )
     for preserved in (
         "ROLE_SAFETY",
         "PENDING_REQUEST",
@@ -134,7 +134,7 @@ def test_permission_source_survives_even_an_infeasible_context_ceiling(data_dir:
     monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
     monkeypatch.setattr(builder, "_discover_other_animas", lambda _path: [])
     result = builder.build_system_prompt(memory, execution_mode="c", trigger="chat", context_window=4000)
-    assert permissions in result.system_prompt
+    assert permissions in result
 
 
 def test_cli_duplication_and_skill_creator_are_removed(
@@ -157,7 +157,7 @@ def test_communication_rules_are_injected_once(
     memory = _memory(anima_dir)
     monkeypatch.setattr(builder, "get_data_dir", lambda: data_dir)
 
-    prompt = builder.build_system_prompt(memory, execution_mode="s", trigger="chat").system_prompt
+    prompt = builder.build_system_prompt(memory, execution_mode="s", trigger="chat")
 
     assert prompt.count("**経路**:") == 1
     assert prompt.count('`ping_subordinate(name="<Anima名>")`') == 1
@@ -179,7 +179,7 @@ def test_placeholder_vision_is_not_injected(vision: str) -> None:
     memory.read_company_vision.return_value = vision
     memory.read_specialty_prompt.return_value = ""
 
-    sections = builder._build_group2(memory, "", False, False, {})
+    sections = builder._build_group2(memory, "", False, {})
 
     assert "vision" not in {section.id for section in sections}
 
@@ -192,7 +192,7 @@ def test_substantive_vision_is_injected() -> None:
     memory.read_company_vision_summary.return_value = None
     memory.read_specialty_prompt.return_value = ""
 
-    sections = builder._build_group2(memory, "", False, False, {})
+    sections = builder._build_group2(memory, "", False, {})
 
     assert next(section.content for section in sections if section.id == "vision") == vision
 
@@ -206,7 +206,7 @@ def test_company_vision_summary_includes_full_vision_pointer() -> None:
     )
     memory.read_specialty_prompt.return_value = ""
 
-    sections = builder._build_group2(memory, "", False, False, {})
+    sections = builder._build_group2(memory, "", False, {})
 
     content = next(section.content for section in sections if section.id == "vision")
     assert content == (

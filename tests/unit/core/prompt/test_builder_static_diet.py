@@ -54,24 +54,15 @@ def _build_minimal_prompt(memory, data_dir: Path, trigger: str) -> str:
         patch("core.prompt.builder._build_group6", return_value=[]),
         patch("core.skills.SkillIndex", return_value=SimpleNamespace(all_skills=[])),
     ):
-        return build_system_prompt(memory, trigger=trigger, context_window=8000).system_prompt
+        return build_system_prompt(memory, trigger=trigger, context_window=8000)
 
 
 def test_business_trigger_identity_omits_profile_but_chat_keeps_full_text(data_dir: Path, tmp_path: Path) -> None:
     identity = "## 基本プロフィール\nProfile\n## 外見\nAppearance\n## 役割\nRole"
     memory = SimpleNamespace(read_identity=lambda: identity, read_injection=lambda: "")
     with patch("core.config.load_config", return_value=_prompt_config()):
-        business = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, False, {}))
-        chat = _sections_by_id(
-            _build_group1(
-                Path("/tmp/animas/alice"),
-                Path("/tmp/data"),
-                memory,
-                False,
-                {},
-                is_chat=True,
-            )
-        )
+        business = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, {}))
+        chat = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, {}, is_chat=True))
 
     assert "## 外見" not in business["identity"]
     assert "## 基本プロフィール" not in business["identity"]
@@ -102,7 +93,7 @@ def test_unstructured_identity_is_retained_but_excluded_sections_stay_excluded()
 def test_injection_has_no_maintenance_warning() -> None:
     memory = SimpleNamespace(read_identity=lambda: "", read_injection=lambda: "oversized injection")
     with patch("core.config.load_config", return_value=_prompt_config(threshold=5)):
-        ordinary = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, False, {}))
+        ordinary = _sections_by_id(_build_group1(Path("/tmp/animas/alice"), Path("/tmp/data"), memory, {}))
 
     assert "injection_size_warning" not in ordinary
 
@@ -126,21 +117,7 @@ def test_prompt_warning_uses_actual_trigger_classification(data_dir: Path, tmp_p
 def test_mode_s_tool_guides_are_compact_and_keep_safety_constraints(data_dir: Path, tmp_path: Path) -> None:
     anima_dir = tmp_path / "animas" / "alice"
     anima_dir.mkdir(parents=True)
-    groups = _build_group4(
-        anima_dir,
-        data_dir,
-        SimpleNamespace(anima_dir=anima_dir),
-        1.0,
-        "s",
-        False,
-        False,
-        False,
-        False,
-        None,
-        None,
-        {},
-        {},
-    )
+    groups = _build_group4(anima_dir, "s", False, False, None, None, {})
     content = _sections_by_id(groups)
     guide = content["tool_guides"]
 
@@ -157,21 +134,7 @@ def test_mode_s_tool_guides_are_compact_and_keep_safety_constraints(data_dir: Pa
 def test_memory_guide_is_under_500_and_hints_are_merged(data_dir: Path, tmp_path: Path) -> None:
     anima_dir = tmp_path / "animas" / "alice"
     anima_dir.mkdir(parents=True)
-    groups = _build_group4(
-        anima_dir,
-        data_dir,
-        SimpleNamespace(anima_dir=anima_dir),
-        1.0,
-        "s",
-        False,
-        False,
-        False,
-        False,
-        None,
-        None,
-        {},
-        {},
-    )
+    groups = _build_group4(anima_dir, "s", False, False, None, None, {})
     content = _sections_by_id(groups)
 
     assert len(content["memory_guide"]) <= 500
@@ -197,19 +160,8 @@ def test_emotion_and_human_notification_guidance_meet_size_limits() -> None:
 
 def test_external_tool_categories_are_one_line_and_direct_hint_is_mode_specific(data_dir: Path) -> None:
     anima_dir = Path("/tmp/animas/alice")
-    arguments = (
-        anima_dir,
-        data_dir,
-        SimpleNamespace(anima_dir=anima_dir),
-        1.0,
-        "s",
-        False,
-        False,
-        False,
-        False,
-    )
-    mode_s = _sections_by_id(_build_group4(*arguments, ["calendar", "slack"], None, {}, {}))
-    mode_b = _sections_by_id(_build_group4(*arguments[:4], "b", *arguments[5:], ["calendar", "slack"], None, {}, {}))
+    mode_s = _sections_by_id(_build_group4(anima_dir, "s", False, False, ["calendar", "slack"], None, {}))
+    mode_b = _sections_by_id(_build_group4(anima_dir, "b", False, False, ["calendar", "slack"], None, {}))
 
     assert mode_s["external_tools"].splitlines()[0].endswith("calendar, slack")
     assert len(mode_s["external_tools"].splitlines()) == 2
@@ -252,19 +204,8 @@ def test_own_personal_tools_are_counted_not_listed(data_dir: Path, tmp_path: Pat
     common = tmp_path / "common_tools" / "obsidian_note.py"
     common.parent.mkdir()
     common.write_text("", encoding="utf-8")
-    arguments = (
-        anima_dir,
-        data_dir,
-        SimpleNamespace(anima_dir=anima_dir),
-        1.0,
-        "s",
-        False,
-        False,
-        False,
-        False,
-    )
     personal = {"one_off_pdf": str(own), "obsidian_note": str(common)}
-    content = _sections_by_id(_build_group4(*arguments, ["slack"], personal, {}, {}))["external_tools"]
+    content = _sections_by_id(_build_group4(anima_dir, "s", False, False, ["slack"], personal, {}))["external_tools"]
 
     assert "one_off_pdf" not in content
     assert "obsidian_note, slack" in content
@@ -276,17 +217,6 @@ def test_only_personal_tools_still_render_count(data_dir: Path, tmp_path: Path) 
     (anima_dir / "tools").mkdir(parents=True)
     own = anima_dir / "tools" / "mine.py"
     own.write_text("", encoding="utf-8")
-    arguments = (
-        anima_dir,
-        data_dir,
-        SimpleNamespace(anima_dir=anima_dir),
-        1.0,
-        "b",
-        False,
-        False,
-        False,
-        False,
-    )
-    content = _sections_by_id(_build_group4(*arguments, [], {"mine": str(own)}, {}, {}))["external_tools"]
+    content = _sections_by_id(_build_group4(anima_dir, "b", False, False, [], {"mine": str(own)}, {}))["external_tools"]
 
     assert content.strip() == t("builder.external_tools.personal_count", count=1)

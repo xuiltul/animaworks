@@ -94,8 +94,8 @@ class TestPendingHumanNotificationsInjection:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications=notifications),
             )
-        assert "Pending Human Notifications" in result.system_prompt
-        assert "192.168.1.100" in result.system_prompt
+        assert "Pending Human Notifications" in result
+        assert "192.168.1.100" in result
 
     def test_heartbeat_includes_notifications(self, tmp_path):
         memory = _mock_memory(tmp_path)
@@ -110,7 +110,7 @@ class TestPendingHumanNotificationsInjection:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications=notifications),
             )
-        assert "Pending Human Notifications" in result.system_prompt
+        assert "Pending Human Notifications" in result
 
     def test_cron_excludes_notifications(self, tmp_path):
         memory = _mock_memory(tmp_path)
@@ -125,7 +125,7 @@ class TestPendingHumanNotificationsInjection:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications=notifications),
             )
-        assert "Pending Human Notifications" not in result.system_prompt
+        assert "Pending Human Notifications" not in result
 
     def test_inbox_excludes_notifications(self, tmp_path):
         """Inbox is isolated from chat pending-human notification context."""
@@ -141,7 +141,7 @@ class TestPendingHumanNotificationsInjection:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications=notifications),
             )
-        assert "Pending Human Notifications" not in result.system_prompt
+        assert "Pending Human Notifications" not in result
 
     def test_task_excludes_notifications(self, tmp_path):
         memory = _mock_memory(tmp_path)
@@ -156,7 +156,7 @@ class TestPendingHumanNotificationsInjection:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications=notifications),
             )
-        assert "Pending Human Notifications" not in result.system_prompt
+        assert "Pending Human Notifications" not in result
 
     def test_empty_notifications_no_section(self, tmp_path):
         memory = _mock_memory(tmp_path)
@@ -170,4 +170,4 @@ class TestPendingHumanNotificationsInjection:
                 context_window=200_000,
                 event_context=EventContext(pending_human_notifications=""),
             )
-        assert "Pending Human Notifications" not in result.system_prompt
+        assert "Pending Human Notifications" not in result

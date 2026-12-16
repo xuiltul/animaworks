@@ -77,7 +77,7 @@ class TestSinglePromptBudget:
         agent = _make_agent(tmp_path)
         context = SystemPromptContext(None, "a", "hello", "chat", 32000)
         with patch("core.agent.priming.build_system_prompt") as build:
-            build.return_value = MagicMock(system_prompt="ok")
+            build.return_value = "ok"
             agent._compose_system_prompt(context)
         build.assert_called_once()
         assert build.call_args.kwargs["system_budget"] == 25600 - estimate_tokens(
@@ -107,7 +107,7 @@ class TestSinglePromptBudget:
             execution_mode="a",
             trigger="chat",
             context_window=16_000,
-        ).system_prompt
+        )
         assert "MANDATORY_IDENTITY_END" in built
         assert "REQUIRES_HUMAN_APPROVAL" in built
         assert "DO_NOT_DUPLICATE_TASK" in built

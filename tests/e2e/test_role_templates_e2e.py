@@ -366,7 +366,7 @@ class TestSpecialtyPromptInjection:
         invalidate_cache()
 
         result = build_system_prompt(memory)
-        prompt = result.system_prompt
+        prompt = result
 
         # Read files to find their unique content markers
         injection_content = memory.read_injection()

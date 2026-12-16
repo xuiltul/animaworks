@@ -21,7 +21,6 @@ while delegating implementation details to the submodules above.
 
 import logging
 import re
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
@@ -49,7 +48,6 @@ from core.prompt.org_context import (
     _is_mcp_mode,
 )
 from core.prompt.sections import (
-    _load_fallback_strings,
     _load_section_strings,
 )
 from core.time_utils import now_local
@@ -88,35 +86,28 @@ def _read_default_workspace(anima_dir: Path) -> str:
     return t("builder.default_workspace_unresolved", alias=alias)
 
 
-@dataclass
-class BuildResult:
-    """Result of system prompt building."""
-
-    system_prompt: str
-
-    def __str__(self) -> str:
-        return self.system_prompt
-
-    def __len__(self) -> int:
-        return len(self.system_prompt)
-
-    def encode(self, encoding: str = "utf-8") -> bytes:
-        return self.system_prompt.encode(encoding)
-
-    def __contains__(self, item: str) -> bool:
-        return item in self.system_prompt
-
-    def __add__(self, other: str) -> str:
-        return self.system_prompt + other
-
-    def __radd__(self, other: str) -> str:
-        return other + self.system_prompt
-
-    def index(self, sub: str, *args: int) -> int:
-        return self.system_prompt.index(sub, *args)
-
-    def count(self, sub: str, *args: int) -> int:
-        return self.system_prompt.count(sub, *args)
+class _Sections(list[SectionEntry]):
+    def add(
+        self,
+        c: str,
+        sid: str,
+        pri: int = 2,
+        kind: str = "rigid",
+        *,
+        trim_from: Literal["head", "tail"] = "tail",
+        budget_group: Literal["framework", "recall"] = "framework",
+    ) -> None:
+        if c and c.strip():
+            self.append(
+                SectionEntry(
+                    id=sid,
+                    priority=pri,
+                    kind=kind,
+                    content=c,
+                    trim_from=trim_from,
+                    budget_group=budget_group,
+                )
+            )
 
 
 # ── Per-group section builders ────────────────────────────────
@@ -172,33 +163,27 @@ def _build_group1(
     pd: Path,
     data_dir: Path,
     memory: MemoryManager,
-    is_task: bool,
     _ss: dict[str, str],
     *,
-    is_heartbeat: bool = False,
     is_chat: bool = False,
     is_inbox: bool = False,
 ) -> list[SectionEntry]:
     """Group 1: Environment, identity, injection, and behaviour rules."""
-    out: list[SectionEntry] = []
+    out = _Sections()
 
-    def _add(c: str, sid: str, pri: int = 2, kind: str = "rigid") -> None:
-        if c and c.strip():
-            out.append(SectionEntry(id=sid, priority=pri, kind=kind, content=c))
-
-    _add(_ss.get("group1_header", "# 1. Environment and Action Rules"), "group1_header", 1)
+    out.add(_ss.get("group1_header", "# 1. Environment and Action Rules"), "group1_header", 1)
 
     dw = _read_default_workspace(pd)
     if dw:
-        _add(dw, "default_workspace", 2)
-        _add(
+        out.add(dw, "default_workspace", 2)
+        out.add(
             load_prompt("builder/repo_work_rules", data_dir=data_dir),
             "repo_work_rules",
             2,
         )
 
     if is_chat:
-        _add(load_prompt("environment", data_dir=data_dir, anima_name=pd.name), "environment", 2)
+        out.add(load_prompt("environment", data_dir=data_dir, anima_name=pd.name), "environment", 2)
 
     if is_chat:
         identity = memory.read_identity()
@@ -223,15 +208,15 @@ def _build_group1(
                 )
                 if voice:
                     identity += "\n" + voice[:120]
-    _add(identity, "identity", 1)
+    out.add(identity, "identity", 1)
 
     injection = memory.read_injection()
     if injection:
-        _add(injection, "injection", 1)
+        out.add(injection, "injection", 1)
 
     _br = load_prompt_text("behavior_rules")
     if _br:
-        _add(_br, "behavior_rules", 2)
+        out.add(_br, "behavior_rules", 2)
 
     return out
 
@@ -265,20 +250,15 @@ def _build_group2(
     memory: MemoryManager,
     permissions: str,
     is_background_auto: bool,
-    is_task: bool,
     _ss: dict[str, str],
 ) -> list[SectionEntry]:
     """Group 2: Bootstrap, vision, specialty, permissions."""
-    out: list[SectionEntry] = []
+    out = _Sections()
 
-    def _add(c: str, sid: str, pri: int = 2, kind: str = "rigid") -> None:
-        if c and c.strip():
-            out.append(SectionEntry(id=sid, priority=pri, kind=kind, content=c))
-
-    _add(_ss.get("group2_header", "# 2. Yourself"), "group2_header", 1)
+    out.add(_ss.get("group2_header", "# 2. Yourself"), "group2_header", 1)
     b = memory.read_bootstrap()
     if b:
-        _add(b, "bootstrap", 3)
+        out.add(b, "bootstrap", 3)
     if not is_background_auto:
         summary_info = memory.read_company_vision_summary()
         if isinstance(summary_info, tuple) and len(summary_info) == 2:
@@ -286,16 +266,16 @@ def _build_group2(
             summary = summary.strip()
             if summary:
                 reference = t("memory.company_vision_summary_reference", path=reference_path)
-                _add(f"{summary}\n{reference}", "vision", 3)
+                out.add(f"{summary}\n{reference}", "vision", 3)
         else:
             v = memory.read_company_vision()
             if v and not _is_placeholder_vision(v):
-                _add(v, "vision", 3)
+                out.add(v, "vision", 3)
         sp = memory.read_specialty_prompt()
         if sp:
-            _add(sp, "specialty", 3)
+            out.add(sp, "specialty", 3)
     if permissions:
-        _add(permissions, "permissions", 1)
+        out.add(permissions, "permissions", 1)
     return out
 
 
@@ -446,43 +426,19 @@ def _build_group3(
     memory: MemoryManager,
     scale: float,
     event_context: EventContext | None,
-    execution_mode: str,
     is_heartbeat: bool,
     is_chat: bool,
-    is_task: bool,
     _ss: dict[str, str],
-    _fs: dict[str, str],
     *,
     shortterm_text: str = "",
 ) -> list[SectionEntry]:
     """Group 3: Current state, resolutions, priming, notifications, recent tools."""
-    out: list[SectionEntry] = []
+    out = _Sections()
 
-    def _add(
-        c: str,
-        sid: str,
-        pri: int = 2,
-        kind: str = "rigid",
-        *,
-        trim_from: Literal["head", "tail"] = "tail",
-        budget_group: Literal["framework", "recall"] = "framework",
-    ) -> None:
-        if c and c.strip():
-            out.append(
-                SectionEntry(
-                    id=sid,
-                    priority=pri,
-                    kind=kind,
-                    content=c,
-                    trim_from=trim_from,
-                    budget_group=budget_group,
-                )
-            )
-
-    _add(_ss.get("group3_header", "# 6. Current Situation"), "group3_header", 1)
+    out.add(_ss.get("group3_header", "# 6. Current Situation"), "group3_header", 1)
 
     current_time = now_local().strftime("%Y-%m-%d %H:%M (%Z)")
-    _add(f"{_ss.get('current_time_label', '**Current time**:')} {current_time}", "current_time", 1)
+    out.add(f"{_ss.get('current_time_label', '**Current time**:')} {current_time}", "current_time", 1)
 
     _state_max = int(_CURRENT_STATE_MAX_CHARS * scale) if is_chat else 400
     state = memory.read_current_state()
@@ -495,30 +451,30 @@ def _build_group3(
     elif state:
         state_content = f"{_ss.get('current_state_header', '## Current State')}\n\n{state}"
     if state_content:
-        _add(state_content, "current_state", 2, "elastic", trim_from="head")
+        out.add(state_content, "current_state", 2, "elastic", trim_from="head")
 
     # Deterministic safety net: remind anima to close resolved approval blockers
     try:
         resolved_block = _build_resolved_approvals_section(pd.name, _ss)
         if resolved_block:
-            _add(resolved_block, "resolved_approvals", 1, "rigid")
+            out.add(resolved_block, "resolved_approvals", 1, "rigid")
     except Exception:
         logger.debug("Failed to inject resolved approvals section", exc_info=True)
 
     resolution_block = _build_resolution_registry_section(pd, memory)
     if resolution_block:
-        _add(resolution_block, "resolution_registry", 2, "rigid")
+        out.add(resolution_block, "resolution_registry", 2, "rigid")
 
     if event_context:
         for source, block in event_blocks(event_context):
             if source == "sender_profile":
-                _add(block, source, 2, "elastic", budget_group="recall")
+                out.add(block, source, 2, "elastic", budget_group="recall")
             else:
-                _add(block, source, 1, "rigid")
+                out.add(block, source, 1, "rigid")
         if (is_chat or is_heartbeat) and event_context.pending_human_notifications:
-            _add(event_context.pending_human_notifications, "pending_human_notifications", 1, "rigid")
+            out.add(event_context.pending_human_notifications, "pending_human_notifications", 1, "rigid")
     if shortterm_text:
-        _add(shortterm_text, "shortterm", 3, "elastic", trim_from="head")
+        out.add(shortterm_text, "shortterm", 3, "elastic", trim_from="head")
     return out
 
 
@@ -540,31 +496,21 @@ def _host_tool_line(execution_mode: str) -> str:
 
 def _build_group4(
     pd: Path,
-    data_dir: Path,
-    memory: MemoryManager,
-    scale: float,
     execution_mode: str,
     is_heartbeat: bool,
-    is_background_auto: bool,
     is_chat: bool,
-    is_task: bool,
     tool_registry: list[str] | None,
     personal_tools: dict[str, str] | None,
     _ss: dict[str, str],
-    _fs: dict[str, str],
     thread_id: str = "default",
 ) -> list[SectionEntry]:
     """Group 4: Memory guide, common knowledge, tool guides."""
-    out: list[SectionEntry] = []
+    out = _Sections()
 
-    def _add(c: str, sid: str, pri: int = 2, kind: str = "rigid") -> None:
-        if c and c.strip():
-            out.append(SectionEntry(id=sid, priority=pri, kind=kind, content=c))
-
-    _add(_ss.get("group4_header", "# 3. Memory and Capabilities"), "group4_header", 1)
+    out.add(_ss.get("group4_header", "# 3. Memory and Capabilities"), "group4_header", 1)
 
     mg = load_prompt("memory_guide", anima_dir=pd.resolve()).strip()
-    _add(mg + "\n" + t("builder.skill_discovery"), "memory_guide", 2)
+    out.add(mg + "\n" + t("builder.skill_discovery"), "memory_guide", 2)
 
     # ── Tool guides ───
     if is_heartbeat:
@@ -572,7 +518,7 @@ def _build_group4(
             hb_tool = load_prompt("builder/heartbeat_tool_instruction")
         except FileNotFoundError:
             hb_tool = t("builder.heartbeat_tool_fallback")
-        _add(hb_tool, "tool_guides", 2)
+        out.add(hb_tool, "tool_guides", 2)
     elif _is_mcp_mode(execution_mode):
         sb = load_guide("s_builtin").strip()
         sm = load_guide("s_mcp").strip()
@@ -581,14 +527,14 @@ def _build_group4(
             host_line = _host_tool_line(execution_mode)
             if host_line:
                 g = host_line + "\n\n" + g
-            _add(g, "tool_guides", 2)
+            out.add(g, "tool_guides", 2)
     else:
         ns = load_guide("non_s").strip()
         if ns:
             host_line = _host_tool_line(execution_mode)
             if host_line:
                 ns = host_line + "\n\n" + ns
-            _add(ns, "tool_guides", 2)
+            out.add(ns, "tool_guides", 2)
 
     if not is_heartbeat and (tool_registry or personal_tools):
         own_tools_dir = (pd / "tools").resolve()
@@ -601,7 +547,7 @@ def _build_group4(
                 et = f"{et}\n{own_line}" if et else own_line
             if _is_mcp_mode(execution_mode) or execution_mode == "a":
                 et += "\n" + t("builder.external_tools.direct")
-            _add(et, "external_tools", 2)
+            out.add(et, "external_tools", 2)
 
     if is_chat:
         try:
@@ -610,7 +556,7 @@ def _build_group4(
             active_context = build_active_skill_context(pd, thread_id=thread_id)
             rendered_active = active_context.render()
             if rendered_active:
-                _add(rendered_active, "active_skills", 1, "elastic")
+                out.add(rendered_active, "active_skills", 1, "elastic")
         except Exception:
             logger.debug("Skipped active skill context injection", exc_info=True)
 
@@ -619,40 +565,32 @@ def _build_group4(
 
 def _build_group5(
     pd: Path,
-    memory: MemoryManager,
     other_animas: list[str],
     execution_mode: str,
     is_background_auto: bool,
-    is_inbox: bool,
-    is_task: bool,
     _ss: dict[str, str],
-    _fs: dict[str, str],
 ) -> list[SectionEntry]:
     """Group 5: Org context, messaging, human notification."""
-    out: list[SectionEntry] = []
+    out = _Sections()
 
-    def _add(c: str, sid: str, pri: int = 2, kind: str = "rigid") -> None:
-        if c and c.strip():
-            out.append(SectionEntry(id=sid, priority=pri, kind=kind, content=c))
-
-    _add(_ss.get("group5_header", "# 4. Organization and Communication"), "group5_header", 1)
+    out.add(_ss.get("group5_header", "# 4. Organization and Communication"), "group5_header", 1)
 
     oc = _build_org_context(pd.name, other_animas, execution_mode, compact=is_background_auto)
     if oc:
-        _add(oc, "org_context", 2)
+        out.add(oc, "org_context", 2)
     msg = (
         t("builder.direct_message")
         if is_background_auto
         else _build_messaging_section(pd, other_animas, execution_mode)
     )
-    _add(msg, "messaging", 2)
+    out.add(msg, "messaging", 2)
     try:
         from core.config import load_config as _lc
 
         cfg = _lc()
         pcfg = cfg.animas.get(pd.name)
         if (pcfg is None or pcfg.supervisor is None) and cfg.human_notification.enabled:
-            _add(_build_human_notification_guidance(execution_mode), "human_notification", 4)
+            out.add(_build_human_notification_guidance(execution_mode), "human_notification", 4)
     except Exception:
         logger.debug("Skipped human notification guidance injection", exc_info=True)
     return out
@@ -662,24 +600,19 @@ def _build_group6(
     execution_mode: str,
     is_chat: bool,
     is_background_auto: bool,
-    is_task: bool,
     _ss: dict[str, str],
 ) -> list[SectionEntry]:
     """Group 6: Emotion, reflection, Codex response requirement."""
-    out: list[SectionEntry] = []
+    out = _Sections()
 
-    def _add(c: str, sid: str, pri: int = 2, kind: str = "rigid") -> None:
-        if c and c.strip():
-            out.append(SectionEntry(id=sid, priority=pri, kind=kind, content=c))
-
-    _add(_ss.get("group6_header", "# 5. Meta Settings"), "group6_header", 1)
+    out.add(_ss.get("group6_header", "# 5. Meta Settings"), "group6_header", 1)
 
     if is_chat:
         ei = _build_emotion_instruction()
         if ei:
-            _add(ei, "emotion_instruction", 4)
+            out.add(ei, "emotion_instruction", 4)
     if execution_mode == "c" and not is_background_auto:
-        _add(t("builder.c_response_requirement"), "c_response_requirement", 2)
+        out.add(t("builder.c_response_requirement"), "c_response_requirement", 2)
     return out
 
 
@@ -692,33 +625,29 @@ def build_system_prompt(
     personal_tools: dict[str, str] | None = None,
     event_context: EventContext | None = None,
     execution_mode: str = "s",
-    message: str = "",
     *,
     trigger: str = "",
     context_window: int = 200_000,
     system_budget: int | None = None,
     thread_id: str = "default",
     shortterm_text: str = "",
-) -> BuildResult:
+) -> str:
     """Construct the full system prompt from Markdown files."""
     pd = memory.anima_dir
     data_dir = get_data_dir()
     budget = _compute_system_budget(context_window, system_budget)
     scale = min(context_window / _REFERENCE_WINDOW, 1.0)
     _ss = _load_section_strings()
-    _fs = _load_fallback_strings()
 
     from core.execution.session.session_types import (
         SESSION_TYPE_HEARTBEAT,
         SESSION_TYPE_INBOX,
-        SESSION_TYPE_TASK,
         resolve_runtime_session_type,
         trigger_uses_chat_session,
     )
 
     session_type = resolve_runtime_session_type(trigger)
     is_heartbeat = session_type == SESSION_TYPE_HEARTBEAT
-    is_task = session_type == SESSION_TYPE_TASK
     is_inbox = session_type == SESSION_TYPE_INBOX
     is_chat = trigger_uses_chat_session(trigger)
     is_background_auto = not is_chat
@@ -727,64 +656,14 @@ def build_system_prompt(
 
     permissions = memory.read_permissions()
 
-    group1 = _build_group1(
-        pd,
-        data_dir,
-        memory,
-        is_task,
-        _ss,
-        is_heartbeat=is_heartbeat,
-        is_chat=is_chat,
-        is_inbox=is_inbox,
-    )
-    group2 = _build_group2(memory, permissions, is_background_auto, is_task, _ss)
-    group3 = _build_group3(
-        pd,
-        memory,
-        scale,
-        event_context,
-        execution_mode,
-        is_heartbeat,
-        is_chat,
-        is_task,
-        _ss,
-        _fs,
-        shortterm_text=shortterm_text,
-    )
+    group1 = _build_group1(pd, data_dir, memory, _ss, is_chat=is_chat, is_inbox=is_inbox)
+    group2 = _build_group2(memory, permissions, is_background_auto, _ss)
+    group3 = _build_group3(pd, memory, scale, event_context, is_heartbeat, is_chat, _ss, shortterm_text=shortterm_text)
     g4 = _build_group4(
-        pd,
-        data_dir,
-        memory,
-        scale,
-        execution_mode,
-        is_heartbeat,
-        is_background_auto,
-        is_chat,
-        is_task,
-        tool_registry,
-        personal_tools,
-        _ss,
-        _fs,
-        thread_id=thread_id,
+        pd, execution_mode, is_heartbeat, is_chat, tool_registry, personal_tools, _ss, thread_id=thread_id
     )
-    group5 = _build_group5(
-        pd,
-        memory,
-        other_animas,
-        execution_mode,
-        is_background_auto,
-        is_inbox,
-        is_task,
-        _ss,
-        _fs,
-    )
-    group6 = _build_group6(
-        execution_mode,
-        is_chat,
-        is_background_auto,
-        is_task,
-        _ss,
-    )
+    group5 = _build_group5(pd, other_animas, execution_mode, is_background_auto, _ss)
+    group6 = _build_group6(execution_mode, is_chat, is_background_auto, _ss)
 
     # Keep dynamic state after the cacheable instructions.
     sections = group1 + group2 + g4 + group5 + group6 + group3
@@ -801,7 +680,7 @@ def build_system_prompt(
         budget.ceiling,
         context_window,
     )
-    return BuildResult(system_prompt=prompt)
+    return prompt
 
 
 _VOICE_FRONT_EMOTION_NAMES = "neutral/smile/laugh/troubled/surprised/thinking/embarrassed"

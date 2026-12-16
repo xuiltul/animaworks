@@ -421,6 +421,24 @@ STRINGS: dict[str, dict[str, str]] = {
         "ja": "アーカイブ済",
         "en": "archived",
     },
+    "voice.idle_first": {
+        "ja": "しばらく会話が途切れたので、流れに合う軽い一言を1文だけ。会話前なら短く挨拶する。返事を求めたり引き止めたりしない。",
+        "en": "After this pause, offer one brief remark that fits the conversation, or greet the user if it hasn't started. Don't ask for a reply or pressure them to stay.",
+        "ko": "대화가 잠시 끊겼으니 흐름에 맞는 짧은 한마디를 하세요. 대화 전이면 가볍게 인사하세요. 대답을 요구하거나 붙잡지 마세요.",
+        "zh": "对话暂停了一会儿，顺着话题简短说一句。若尚未交谈，简单问好。不要要求回应或挽留。",
+    },
+    "voice.idle_later": {
+        "ja": "独り言モード。前と違う話題で自然な雑感を2文以内で話す。質問や作業の依頼・実行はしない。具体的な記憶に触れるなら read_memory で確認した事実だけを使い、人名や出来事を創作しない。",
+        "en": "Share a different passing thought in at most two sentences. Don't ask questions, request work or take action. Only mention memories verified with read_memory. Never invent people or events.",
+        "ko": "다른 주제로 자연스럽게 두 문장 이내로 혼잣말을 하세요. 질문이나 작업 요청, 실행은 하지 마세요. 기억은 read_memory로 확인한 사실만 말하고 인명이나 사건을 꾸며내지 마세요.",
+        "zh": "换个话题，用一两句话自然地自言自语。不要提问、委托或执行任务。提及记忆时只说 read_memory 核实的事实，不编造人名或事件。",
+    },
+    "voice.idle_topics": {
+        "ja": "すでに話した話題: {topics}",
+        "en": "Topics already covered: {topics}",
+        "ko": "이미 이야기한 주제: {topics}",
+        "zh": "已聊过的话题: {topics}",
+    },
     "voice.stt_failed": {
         "ja": "音声認識に失敗しました",
         "en": "Speech recognition failed",

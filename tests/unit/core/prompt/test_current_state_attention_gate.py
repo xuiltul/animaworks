@@ -25,18 +25,7 @@ def _memory(anima_dir: Path, state: str) -> MagicMock:
 
 def _current_state_entries(anima_dir: Path, state: str):
     memory = _memory(anima_dir, state)
-    return _build_group3(
-        anima_dir,
-        memory,
-        1.0,
-        None,
-        "s",
-        False,
-        True,
-        False,
-        _SS,
-        _FS,
-    )
+    return _build_group3(anima_dir, memory, 1.0, None, False, True, _SS)
 
 
 def test_stale_current_state_body_is_injected(tmp_path: Path) -> None:

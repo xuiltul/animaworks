@@ -7,9 +7,7 @@ from __future__ import annotations
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
 
-"""Tests for M4/M5/M6: BuildResult, error detection, double-count prevention,
-and bugfix: pending procedures persistence + streaming retry BuildResult extraction.
-"""
+"""Tests for error detection and double counting."""
 
 from pathlib import Path
 
@@ -18,34 +16,6 @@ from core.memory.conversation.memory import (
     _RESOLVED_PATTERN,
     ConversationTurn,
 )
-from core.prompt.builder import BuildResult
-
-# ── BuildResult tests ──────────────────────────────────────
-
-
-class TestBuildResult:
-    """Test BuildResult backward compatibility and structure."""
-
-    def test_str_returns_system_prompt(self) -> None:
-        result = BuildResult(system_prompt="hello world")
-        assert str(result) == "hello world"
-
-    def test_len_returns_prompt_length(self) -> None:
-        result = BuildResult(system_prompt="abc")
-        assert len(result) == 3
-
-    def test_encode_returns_bytes(self) -> None:
-        result = BuildResult(system_prompt="日本語テスト")
-        encoded = result.encode("utf-8")
-        assert isinstance(encoded, bytes)
-        assert "日本語テスト".encode() == encoded
-
-    def test_dk_metadata_fields_removed(self) -> None:
-        result = BuildResult(system_prompt="test")
-        assert not hasattr(result, "injected_procedures")
-        assert not hasattr(result, "injected_knowledge_files")
-        assert not hasattr(result, "overflow_files")
-
 
 # ── Error detection pattern tests ─────────────────────────
 
@@ -223,38 +193,3 @@ class TestDoubleCountPrevention:
             old_id = handler.session_id
             handler.reset_session_id()
             assert handler.session_id != old_id
-
-
-# ── Streaming retry BuildResult extraction test ──────────
-
-
-class TestStreamingRetryBuildResultExtraction:
-    """Test bugfix: streaming retry path extracts .system_prompt from BuildResult."""
-
-    def test_build_result_not_passed_as_str(self) -> None:
-        """BuildResult is NOT a str — passing it where str is expected would fail."""
-        result = BuildResult(system_prompt="test prompt")
-        # BuildResult should not be a str subclass
-        assert not isinstance(result, str)
-        # But str() should work via __str__
-        assert str(result) == "test prompt"
-
-    def test_system_prompt_attribute_is_str(self) -> None:
-        """BuildResult.system_prompt is always a plain str."""
-        result = BuildResult(system_prompt="test prompt")
-        assert isinstance(result.system_prompt, str)
-        assert result.system_prompt == "test prompt"
-
-    def test_build_result_add_returns_str(self) -> None:
-        """BuildResult + str should return str (for inject_shortterm compatibility)."""
-        result = BuildResult(system_prompt="hello")
-        combined = result + " world"
-        assert isinstance(combined, str)
-        assert combined == "hello world"
-
-    def test_build_result_radd_returns_str(self) -> None:
-        """str + BuildResult should return str."""
-        result = BuildResult(system_prompt="world")
-        combined = "hello " + result
-        assert isinstance(combined, str)
-        assert combined == "hello world"

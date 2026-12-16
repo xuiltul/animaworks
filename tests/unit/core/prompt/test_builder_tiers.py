@@ -11,7 +11,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from core.prompt.builder import (
-    BuildResult,
     build_system_prompt,
 )
 
@@ -65,7 +64,7 @@ class TestBuildSystemPromptTiers:
         data_dir: Path,
         context_window: int,
         **memory_kwargs,
-    ) -> BuildResult:
+    ) -> str:
         memory = _make_mock_memory(tmp_path, data_dir, **memory_kwargs)
 
         def _load_prompt_section(name: str, *args: object, **kwargs: object) -> str:
@@ -130,7 +129,7 @@ class TestBuildSystemPromptTiers:
                 execution_mode="a",
                 context_window=200_000,
             )
-        assert len(small.system_prompt) <= len(large.system_prompt)
+        assert len(small) <= len(large)
 
     # T2: all group2 components present at standard+ windows
     def test_t2_contains_all_group2_components(self, tmp_path, data_dir):
@@ -146,8 +145,8 @@ class TestBuildSystemPromptTiers:
 def test_common_instructions_at_all_windows(tmp_path, data_dir, window):
     memory = _make_mock_memory(tmp_path, data_dir)
     result = build_system_prompt(memory, context_window=window, trigger="chat")
-    assert memory.read_identity() in result.system_prompt
-    assert memory.read_injection() in result.system_prompt
+    assert memory.read_identity() in result
+    assert memory.read_injection() in result
 
 
 class TestDefaultContextWindowBackwardCompat:
@@ -158,7 +157,7 @@ class TestDefaultContextWindowBackwardCompat:
         with patch("core.prompt.builder.load_prompt", return_value="section"):
             result_default = build_system_prompt(memory, execution_mode="a")
             result_explicit = build_system_prompt(memory, execution_mode="a", context_window=200_000)
-        assert result_default.system_prompt == result_explicit.system_prompt
+        assert result_default == result_explicit
 
 
 class TestDistilledKnowledgeRemovedForAllTiers:

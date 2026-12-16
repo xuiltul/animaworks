@@ -75,9 +75,7 @@ def _memory(anima_dir: Path) -> MagicMock:
 @pytest.mark.parametrize("mode", ["a", "s", "c"])
 @pytest.mark.parametrize("trigger", ["message:human", "task:release", "inbox", "cron:daily", "heartbeat"])
 def test_skills_are_discovered_on_demand(anima: Path, mode: str, trigger: str) -> None:
-    result = build_system_prompt(
-        _memory(anima), message="verify quasar release manifest", execution_mode=mode, trigger=trigger
-    ).system_prompt
+    result = build_system_prompt(_memory(anima), execution_mode=mode, trigger=trigger)
     assert "skills/" in result
     assert "rg" in result and "read_memory_file" in result
     assert "read_memory_file" in result

@@ -18,7 +18,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.execution.base import StreamDisconnectedError
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 
 # ── Helpers ───────────────────────────────────────────────────
@@ -60,12 +59,8 @@ def _make_agent(anima_dir: Path, model: str = "claude-sonnet-4-6"):
     return agent
 
 
-def _build_result_mock() -> MagicMock:
-    """Build a mock BuildResult for build_system_prompt."""
-    result = MagicMock(spec=BuildResult)
-    result.system_prompt = "mocked system prompt"
-    result.event_context = ""
-    return result
+def _build_result_mock() -> str:
+    return "mocked system prompt"
 
 
 @pytest.fixture(autouse=True)
