@@ -10,7 +10,7 @@ async def test_heartbeat_cycle_has_isolated_runtime_metadata(make_agent_core):
     with patch_agent_sdk(response_text="HEARTBEAT_OK"):
         agent = make_agent_core(name="runtime-hb", model="claude-sonnet-4-6")
         agent._sdk_available = True
-        agent._run_priming = AsyncMock(return_value=("", []))
+        agent._collect_event_context = AsyncMock(return_value=None)
 
         result = await agent.run_cycle("heartbeat prompt", trigger="heartbeat")
 
@@ -36,7 +36,7 @@ async def test_streaming_cycle_done_carries_runtime_metadata(make_agent_core):
     with patch_agent_sdk_streaming(text_deltas=["HEART", "BEAT"]):
         agent = make_agent_core(name="runtime-stream", model="claude-sonnet-4-6")
         agent._sdk_available = True
-        agent._run_priming = AsyncMock(return_value=("", []))
+        agent._collect_event_context = AsyncMock(return_value=None)
 
         events = []
         async for chunk in agent.run_cycle_streaming(

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.priming import PrimingEngine
+from core.memory.priming import channel_e
 from core.tasks.queue import TaskQueueManager
 
 pytestmark = pytest.mark.e2e
@@ -37,7 +37,9 @@ async def test_taskboard_separates_results_from_queue_end_to_end(tmp_path: Path)
     (results_dir / "hidden1234.md").write_text("hidden completed result", encoding="utf-8")
     (results_dir / "visible-result.md").write_text("fresh completed result", encoding="utf-8")
 
-    output = await PrimingEngine(anima_dir)._channel_e_pending_tasks()
+    output = await channel_e.channel_e_pending_tasks(
+        anima_dir,
+    )
 
     assert "ship visible work" not in output
     assert "pending archive task" not in output

@@ -22,6 +22,7 @@ from contextlib import aclosing
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
+from time import monotonic
 from typing import Any
 
 from core.exceptions import LLMAPIError
@@ -64,7 +65,6 @@ from core.execution.engines.litellm.loop_guards import (
     record_runaway_event,
     tool_call_signature,
 )
-from core.execution.engines.litellm.reminder import SystemReminderQueue
 from core.execution.events import (
     context_update_event,
     done_event,
@@ -77,6 +77,7 @@ from core.execution.events import (
     thinking_start_event,
     tool_start_event,
 )
+from core.llm.guard import rate_guard
 from core.llm.guard.backoff import decorrelated_jitter
 from core.llm.guard.error_classifier import (
     FailoverReason,
@@ -85,7 +86,6 @@ from core.llm.guard.error_classifier import (
     litellm_realm_of,
     provider_family_of,
 )
-from core.llm.guard.rate_guard import get_rate_guard
 from core.memory import MemoryManager
 from core.memory.conversation.shortterm import ShortTermMemory
 from core.prompt.context import ContextTracker
@@ -194,7 +194,7 @@ class ToolLoop:
         family = provider_family_of(executor._model_config.model)
         self.guard_key = guard_key(family, litellm_realm_of(executor._model_config.model))
         self.classify = partial(classify_llm_error, provider_family=family)
-        self.rate_guard = get_rate_guard()
+        self.rate_guard = rate_guard.get_rate_guard()
         label = "A ollama stream" if isinstance(adapter, IterationCall) else "A stream" if streaming else "A"
         self.on_llm_error = _make_rate_guard_reporter(self.rate_guard, self.guard_key, label)
 
@@ -209,13 +209,6 @@ class ToolLoop:
 
     async def run(self) -> AsyncGenerator[dict[str, Any], None]:
         """Yield the shared loop's events, translating stream failures once."""
-        try:
-            async for event in self._run():
-                yield event
-        finally:
-            self.executor.reminder_queue.drain_sync()
-
-    async def _run(self):
         if self.streaming:
             executor_name = "A-ollama-stream" if isinstance(self.adapter, IterationCall) else "A-stream"
             async with stream_error_boundary(self.response_text, executor_name=executor_name):
@@ -391,6 +384,9 @@ class ToolLoop:
         return assistant_message
 
     async def _run_turns(self) -> AsyncGenerator[dict[str, Any], None]:
+        # Per-run deadline: never carry a Heartbeat signal into parallel chats.
+        timeout = self.executor._hb_soft_timeout_s if self.trigger == "heartbeat" else 0
+        deadline = monotonic() + timeout if timeout else None
         iteration = -1
         while True:
             iteration += 1
@@ -683,7 +679,7 @@ class ToolLoop:
                                 )
                             )
 
-                empty_final = not full_text.strip() or (not self.streaming and not iter_text.strip())
+                empty_final = not full_text.strip() or not iter_text.strip()
                 if empty_final:
                     record_finalization_failure(
                         self.executor._anima_dir,
@@ -794,12 +790,14 @@ class ToolLoop:
                     self.tool_records.append(event["record"])
                 yield event
 
-            reminder = self.executor.reminder_queue.drain_sync()
-            if reminder:
+            if deadline is not None and monotonic() >= deadline:
+                from core.i18n import t
+
+                deadline = None
                 self.messages.append(
                     {
                         "role": "user",
-                        "content": SystemReminderQueue.format_reminder(reminder),
+                        "content": f"<system-reminder>\n{t('reminder.hb_time_limit')}\n</system-reminder>",
                     }
                 )
 
@@ -821,15 +819,9 @@ class LiteLLMExecutor(ToolProcessingMixin, ContextMixin, BaseExecutor):
         interrupt_event: asyncio.Event | None = None,
     ) -> None:
         super().__init__(model_config, anima_dir, interrupt_event=interrupt_event)
-        self.reminder_queue = SystemReminderQueue()
         self._tool_handler = tool_handler
         self._tool_registry = tool_registry
         self._personal_tools = personal_tools or {}
-
-    def on_heartbeat_soft_timeout(self) -> None:
-        from core.i18n import t
-
-        self.reminder_queue.push_sync(t("reminder.hb_time_limit"))
 
     @property
     def _is_ollama_model(self) -> bool:

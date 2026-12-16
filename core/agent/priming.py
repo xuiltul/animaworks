@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.agent.prompt_log import _PROMPT_HARD_LIMIT_BYTES, _PROMPT_SOFT_LIMIT_BYTES
-from core.memory.priming.result import PrimingResult
+from core.memory.priming.result import EventContext
 from core.prompt.builder import build_system_prompt
 from core.text.tokens import estimate_tokens
 
@@ -26,12 +26,11 @@ logger = logging.getLogger("animaworks.agent")
 class SystemPromptContext:
     """Inputs shared by every system-prompt rebuild in an agent cycle."""
 
-    priming_section: PrimingResult | None
+    event_context: EventContext | None
     execution_mode: str
     message: str
     trigger: str
     context_window: int
-    pending_human_notifications: str = ""
     thread_id: str = "default"
     shortterm_text: str = ""
 
@@ -50,13 +49,12 @@ class PrimingMixin:
             self.memory,
             tool_registry=self._tool_registry,
             personal_tools=self._personal_tools,
-            priming_section=context.priming_section,
+            event_context=context.event_context,
             execution_mode=context.execution_mode,
             message=context.message,
             trigger=context.trigger,
             context_window=context.context_window,
             system_budget=max(0, limit - reserved),
-            pending_human_notifications=context.pending_human_notifications,
             thread_id=context.thread_id,
             shortterm_text=context.shortterm_text,
         )
@@ -65,15 +63,12 @@ class PrimingMixin:
             raise ExecutionError(t("agent.context_cannot_fit_safely", estimated=estimated, limit=limit))
         return result
 
-    async def _run_priming(self, trigger: str) -> tuple[PrimingResult, str]:
+    async def _collect_event_context(self, trigger: str) -> EventContext:
         from core.execution.session.session_types import resolve_runtime_session_type
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import collect_event_context
 
         sender = trigger.partition(":")[2] if trigger.startswith("message:") else "human"
-        result = await PrimingEngine(self.anima_dir).prime_memories(
-            sender, channel=resolve_runtime_session_type(trigger)
-        )
-        return result, result.pending_human_notifications
+        return await collect_event_context(self.anima_dir, sender, channel=resolve_runtime_session_type(trigger))
 
     # ── Context window overrides ─────────────────────────────
 
@@ -137,12 +132,14 @@ class PrimingMixin:
             system_prompt = system_prompt.replace("\x00", "")
             prompt = prompt.replace("\x00", "")
 
-        total = len(system_prompt.encode("utf-8")) + len(prompt.encode("utf-8"))
+        system_bytes = len(system_prompt.encode("utf-8"))
+        user_bytes = len(prompt.encode("utf-8"))
+        total = system_bytes + user_bytes
         logger.info(
             "Pre-flight prompt size: %d bytes (system=%d, user=%d)",
             total,
-            len(system_prompt.encode("utf-8")),
-            len(prompt.encode("utf-8")),
+            system_bytes,
+            user_bytes,
         )
 
         if total <= _PROMPT_HARD_LIMIT_BYTES:

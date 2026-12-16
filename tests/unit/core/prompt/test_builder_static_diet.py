@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from core.i18n import t
-from core.memory.priming import PrimingResult, format_priming_section
+from core.memory.priming import EventContext, format_priming_section
 from core.paths import load_prompt
 from core.prompt.builder import (
     _build_emotion_instruction,
@@ -252,9 +252,9 @@ def test_static_prompt_templates_meet_size_budgets_in_all_locales() -> None:
 
 
 def test_empty_priming_has_no_headers_or_subheaders() -> None:
-    assert format_priming_section(PrimingResult()) == ""
-    assert format_priming_section(PrimingResult(sender_profile=" \n\t")) == ""
-    assert format_priming_section(PrimingResult(pending_human_notifications="notice")) == ""
+    assert format_priming_section(EventContext()) == ""
+    assert format_priming_section(EventContext(sender_profile=" \n\t")) == ""
+    assert format_priming_section(EventContext(pending_human_notifications="notice")) == ""
 
 
 def test_own_personal_tools_are_counted_not_listed(data_dir: Path, tmp_path: Path) -> None:

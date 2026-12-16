@@ -204,19 +204,25 @@ class TestExecuteSimple:
             result = await executor.execute("test")
         assert result.result_message is None
 
-    async def test_final_drain_does_not_append_system_reminder_to_response(self, executor):
-        """Undelivered system-reminders must not leak into user-facing response text."""
-        executor.reminder_queue.push_sync("出力がmax_tokensで途切れた")
-        resp = make_litellm_response(content="User-facing answer", tool_calls=None)
-        mock = AsyncMock(side_effect=[resp])
+    @pytest.mark.parametrize(
+        ("trigger", "timeout", "expected"), [("heartbeat", 30, 1), ("heartbeat", 0, 0), ("chat", 30, 0)]
+    )
+    async def test_deadline_signal_is_local_to_heartbeat(self, executor, trigger, timeout, expected):
+        executor._hb_soft_timeout_s = timeout
+
+        def tool(query):
+            return make_litellm_response(content="", tool_calls=[make_tool_call("Grep", {"query": query})])
+
+        final = make_litellm_response(content="Final answer", tool_calls=None)
+        mock = AsyncMock(side_effect=[tool("a"), tool("b"), final])
         _install_litellm_mock(mock)
-        with patch("litellm.acompletion", mock):
-            result = await executor.execute("test prompt", system_prompt="sys")
-        assert result.text == "User-facing answer"
-        assert "<system-reminder>" not in result.text
-        assert "max_tokens" not in result.text
-        # Queue is drained (not left pending for a nonexistent next turn).
-        assert executor.reminder_queue.drain_formatted() is None
+        with (
+            patch("litellm.acompletion", mock),
+            patch("core.execution.engines.litellm.executor.monotonic", side_effect=[0, 31, 32]),
+        ):
+            result = await executor.execute("test", system_prompt="sys", trigger=trigger)
+        assert result.text == "Final answer"
+        assert str(mock.call_args.kwargs["messages"]).count("<system-reminder>") == expected
 
 
 # ── execute() — tool call loop ───────────────────────────────

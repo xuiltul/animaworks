@@ -530,14 +530,11 @@ class _FakeCycle(CycleMixin, PrimingMixin):
     def _load_context_window_overrides(self):
         return {}
 
-    async def _run_priming(self, *args, **kwargs):
-        return "", ""
+    async def _collect_event_context(self, *args, **kwargs):
+        return None
 
     def _get_retriever(self):
         return None
-
-    def _fit_prompt_to_context_window(self, system_prompt, *args, **kwargs):
-        return system_prompt
 
     def _load_stream_retry_config(self):
         return {

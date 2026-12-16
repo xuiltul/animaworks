@@ -27,7 +27,7 @@ class TestPrimingOutboundSectionE2E:
 
     @pytest.mark.asyncio
     async def test_priming_outbound_section_e2e(self, tmp_path: Path) -> None:
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import outbound
 
         anima_dir = _make_anima_dir(tmp_path, "alice")
         (anima_dir / "knowledge").mkdir(exist_ok=True)
@@ -53,7 +53,9 @@ class TestPrimingOutboundSectionE2E:
         ]
         log_file.write_text("\n".join(entries) + "\n", encoding="utf-8")
 
-        result = await PrimingEngine(anima_dir)._collect_recent_outbound()
+        result = await outbound.collect_recent_outbound(
+            anima_dir,
+        )
 
         assert "直近のアウトバウンド行動" in result
         assert "#general に投稿済み" in result
@@ -64,7 +66,7 @@ class TestPrimingOutboundSectionE2E:
 
     @pytest.mark.asyncio
     async def test_priming_outbound_section_old_entries_excluded(self, tmp_path: Path) -> None:
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import outbound
 
         anima_dir = _make_anima_dir(tmp_path, "alice")
         (anima_dir / "knowledge").mkdir(exist_ok=True)
@@ -80,17 +82,21 @@ class TestPrimingOutboundSectionE2E:
             encoding="utf-8",
         )
 
-        result = await PrimingEngine(anima_dir)._collect_recent_outbound()
+        result = await outbound.collect_recent_outbound(
+            anima_dir,
+        )
 
         assert result == ""
 
     @pytest.mark.asyncio
     async def test_priming_outbound_section_empty_log(self, tmp_path: Path) -> None:
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import outbound
 
         anima_dir = _make_anima_dir(tmp_path, "alice")
         (anima_dir / "knowledge").mkdir(exist_ok=True)
 
-        result = await PrimingEngine(anima_dir)._collect_recent_outbound()
+        result = await outbound.collect_recent_outbound(
+            anima_dir,
+        )
 
         assert result == ""

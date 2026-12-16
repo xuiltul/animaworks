@@ -7,15 +7,16 @@ from __future__ import annotations
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
 
-"""PrimingEngine - orchestrator for event-scoped priming (A, E, outbound, notifications)."""
+"""Collect only the sources relevant to an event."""
 
 import asyncio
 import logging
+from collections.abc import Awaitable
 from pathlib import Path
 
 from core.memory.priming import channel_a, channel_e, outbound
 from core.memory.priming.items import ItemizedMemory, select_within_budget
-from core.memory.priming.result import PrimingResult
+from core.memory.priming.result import EventContext
 from core.memory.priming.utils import truncate_head, truncate_tail
 
 logger = logging.getLogger("animaworks.priming")
@@ -28,91 +29,69 @@ PENDING_TASK_TRIGGERS = frozenset({"heartbeat"})
 SENDER_PROFILE_TRIGGERS = frozenset({"chat"})
 
 
-class PrimingEngine:
-    """Event-scoped priming engine (no automatic semantic search).
+def _is_human_sender(anima_dir: Path, sender_name: str) -> bool:
+    """Return False for anima senders (sibling directories of this anima)."""
+    name = (sender_name or "").strip()
+    if not name:
+        return False
+    try:
+        return not (anima_dir.parent / name).is_dir()
+    except OSError:
+        return True
 
-    A. Sender profile (file references; human chat only)
-    E. Overflow and task results (Heartbeat only)
-    Recent outbound + pending human notifications (safeguards)
+
+async def collect_event_context(
+    anima_dir: Path,
+    sender_name: str = "human",
+    channel: str = "chat",
+    max_tokens: int | None = None,
+) -> EventContext:
+    """Collect event-scoped context for one run.
+
+    Pending human notifications are retained independently of the budget.
     """
+    from core.config import load_config
+    from core.config.schemas import PrimingConfig
 
-    def __init__(self, anima_dir: Path) -> None:
-        self.anima_dir = anima_dir
+    try:
+        config = load_config().priming
+    except Exception:
+        logger.warning("Using default event limits", exc_info=True)
+        config = PrimingConfig()
+    token_budget = config.max_tokens if max_tokens is None else max_tokens
+    calls: dict[str, Awaitable[str]] = {}
+    if channel in outbound.HUMAN_NOTIFICATION_CHANNELS:
+        calls["pending_human_notifications"] = outbound.collect_pending_human_notifications(anima_dir, channel=channel)
+    if channel in {"heartbeat", "inbox"}:
+        calls["outbound"] = outbound.collect_recent_outbound(anima_dir)
+    if channel in SENDER_PROFILE_TRIGGERS and _is_human_sender(anima_dir, sender_name):
+        calls["sender_profile"] = channel_a.channel_a_sender_profile(anima_dir, sender_name)
+    if channel in PENDING_TASK_TRIGGERS:
+        # Heartbeat already builds its queue and digest from one snapshot.
+        # Keep result and overflow notices on that channel.
+        calls["task_notices"] = channel_e.channel_e_pending_tasks(anima_dir)
 
-    def _is_human_sender(self, sender_name: str) -> bool:
-        """Return False for anima senders (sibling directories of this anima)."""
-        name = (sender_name or "").strip()
-        if not name:
-            return False
+    if not calls:
+        return EventContext()
+
+    async def read(name: str, source: Awaitable[str]) -> str:
         try:
-            return not (self.anima_dir.parent / name).is_dir()
-        except OSError:
-            return True
-
-    async def prime_memories(
-        self,
-        sender_name: str = "human",
-        channel: str = "chat",
-        max_tokens: int | None = None,
-    ) -> PrimingResult:
-        """Collect event-scoped context for one run.
-
-        Pending human notifications are retained independently of the budget.
-        """
-        from core.config import load_config
-        from core.config.schemas import PrimingConfig
-
-        try:
-            config = load_config().priming
+            return await asyncio.wait_for(source, timeout=config.channel_timeout_seconds)
         except Exception:
-            logger.warning("Using default event limits", exc_info=True)
-            config = PrimingConfig()
-        token_budget = config.max_tokens if max_tokens is None else max_tokens
-        calls: list[tuple[str, object]] = []
-        if channel in outbound.HUMAN_NOTIFICATION_CHANNELS:
-            calls.append(("pending_human_notifications", self._collect_pending_human_notifications(channel=channel)))
-        if channel in {"heartbeat", "inbox"}:
-            calls.append(("outbound", self._collect_recent_outbound()))
-        if channel in SENDER_PROFILE_TRIGGERS and self._is_human_sender(sender_name):
-            calls.append(("A", self._channel_a_sender_profile(sender_name)))
-        if channel in PENDING_TASK_TRIGGERS:
-            # Heartbeat already builds its queue and digest from one snapshot.
-            # Keep result and overflow notices on that channel.
-            calls.append(("E", self._channel_e_pending_tasks()))
+            logger.warning("Event source %s unavailable", name, exc_info=True)
+            return ""
 
-        if not calls:
-            return PrimingResult()
-
-        async def read(name, source):
-            try:
-                return await asyncio.wait_for(source, timeout=config.channel_timeout_seconds)
-            except Exception:
-                logger.warning("Event source %s unavailable", name, exc_info=True)
-                return ""
-
-        values = await asyncio.gather(*(read(name, coro) for name, coro in calls))
-        data = dict(zip((name for name, _ in calls), values, strict=True))
-        tasks = data.get("E", "")
-        budget = min(token_budget, _BUDGET_PENDING_TASKS)
-        if isinstance(tasks, ItemizedMemory):
-            tasks = channel_e.render_task_notices(select_within_budget(tasks.items, budget))
-        else:
-            tasks = truncate_head(tasks, budget)
-        return PrimingResult(
-            sender_profile=data.get("A", ""),
-            pending_tasks=tasks,
-            recent_outbound=truncate_tail(data.get("outbound", ""), _BUDGET_RECENT_OUTBOUND),
-            pending_human_notifications=data.get("pending_human_notifications", ""),
-        )
-
-    async def _channel_a_sender_profile(self, sender_name: str) -> str:
-        return await channel_a.channel_a_sender_profile(self.anima_dir, sender_name)
-
-    async def _channel_e_pending_tasks(self) -> str:
-        return await channel_e.channel_e_pending_tasks(self.anima_dir)
-
-    async def _collect_recent_outbound(self, max_entries: int = 3) -> str:
-        return await outbound.collect_recent_outbound(self.anima_dir, max_entries=max_entries)
-
-    async def _collect_pending_human_notifications(self, *, channel: str = "") -> str:
-        return await outbound.collect_pending_human_notifications(self.anima_dir, channel=channel)
+    values = await asyncio.gather(*(read(name, coro) for name, coro in calls.items()))
+    data = dict(zip(calls, values, strict=True))
+    tasks = data.get("task_notices", "")
+    budget = min(token_budget, _BUDGET_PENDING_TASKS)
+    if isinstance(tasks, ItemizedMemory):
+        tasks = channel_e.render_task_notices(select_within_budget(tasks.items, budget))
+    else:
+        tasks = truncate_head(tasks, budget)
+    return EventContext(
+        sender_profile=data.get("sender_profile", ""),
+        pending_tasks=tasks,
+        recent_outbound=truncate_tail(data.get("outbound", ""), _BUDGET_RECENT_OUTBOUND),
+        pending_human_notifications=data.get("pending_human_notifications", ""),
+    )

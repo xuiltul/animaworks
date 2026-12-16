@@ -13,6 +13,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from core.memory.priming import EventContext
 from core.prompt.builder import build_system_prompt
 
 _MOCK_SECTIONS = (
@@ -167,7 +168,7 @@ class TestInboxPromptIsolation:
                 execution_mode="a",
                 trigger="inbox:alice",
                 context_window=200_000,
-                pending_human_notifications="notify human now",
+                event_context=EventContext(pending_human_notifications="notify human now"),
             )
         assert "notify human now" not in result.system_prompt
 
@@ -181,7 +182,7 @@ class TestInboxPromptIsolation:
                 execution_mode="a",
                 trigger="message:alice",
                 context_window=200_000,
-                pending_human_notifications="notify human now",
+                event_context=EventContext(pending_human_notifications="notify human now"),
             )
         assert "notify human now" in result.system_prompt
 

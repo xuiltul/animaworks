@@ -637,12 +637,12 @@ class TestCurrentStateEmphasis:
         mm.skills_dir = anima_dir / "skills"
         mm.state_dir = anima_dir / "state"
 
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import collect_event_context
         from core.prompt.builder import build_system_prompt
 
         assert activity.recent(days=1)
-        priming_result = await PrimingEngine(anima_dir).prime_memories(channel="heartbeat")
-        result = build_system_prompt(mm, trigger="heartbeat", priming_section=priming_result)
+        priming_result = await collect_event_context(anima_dir, channel="heartbeat")
+        result = build_system_prompt(mm, trigger="heartbeat", event_context=priming_result)
         assert "Found 3 errors in production logs" not in result.system_prompt
 
         invalidate_cache()

@@ -535,7 +535,7 @@ class CycleMixin:
             active_model_config.model,
             overrides=self._load_context_window_overrides(),
         )
-        priming_section, pending_human_notifications = await self._run_priming(trigger)
+        event_context = await self._collect_event_context(trigger)
 
         session_type = resolve_runtime_session_type(trigger)
         uses_chat_session = trigger_uses_chat_session(trigger)
@@ -573,12 +573,11 @@ class CycleMixin:
             session_last_ratio=session_state.last_ratio if session_state is not None else 0.0,
         )
         prompt_context = SystemPromptContext(
-            priming_section=priming_section,
+            event_context=event_context,
             execution_mode=mode,
             message=prompt,
             trigger=trigger,
             context_window=context_window,
-            pending_human_notifications=pending_human_notifications,
             thread_id=thread_id,
             shortterm_text=shortterm_text,
         )

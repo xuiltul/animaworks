@@ -41,7 +41,7 @@ def _mock_rate_guard():
     guard.blocked_remaining.return_value = 0.0
     guard.config.default_block_seconds = 60
     guard.config.quota_block_seconds = 1800
-    with patch("core.execution.engines.litellm.executor.get_rate_guard", return_value=guard):
+    with patch("core.llm.guard.rate_guard.get_rate_guard", return_value=guard):
         yield guard
 
 

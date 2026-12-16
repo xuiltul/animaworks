@@ -38,7 +38,7 @@ def _make_agent(anima_dir: Path):
 def _build_result() -> MagicMock:
     result = MagicMock(spec=BuildResult)
     result.system_prompt = "system prompt"
-    result.priming_section = ""
+    result.event_context = ""
     return result
 
 
@@ -62,7 +62,7 @@ def _common_patches(mode: str):
             return_value={"checkpoint_enabled": False, "retry_max": 2, "retry_delay_s": 0.0},
         ),
         patch("core.agent.cycle._save_prompt_log"),
-        patch("core.agent.agent_core.AgentCore._run_priming", new_callable=AsyncMock, return_value=("", "")),
+        patch("core.agent.agent_core.AgentCore._collect_event_context", new_callable=AsyncMock, return_value=None),
     )
 
 

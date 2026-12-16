@@ -85,7 +85,7 @@ class TestDistilledKnowledgeApisRemoved:
 
 class TestPrimingSignature:
     def test_prime_memories_signature_has_no_overflow_files(self) -> None:
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import collect_event_context
 
-        params = inspect.signature(PrimingEngine.prime_memories).parameters
+        params = inspect.signature(collect_event_context).parameters
         assert "overflow_files" not in params

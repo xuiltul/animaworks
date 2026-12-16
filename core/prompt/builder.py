@@ -30,7 +30,7 @@ from core.i18n import t
 from core.memory import MemoryManager
 from core.memory.conversation.shortterm import ShortTermMemory
 from core.memory.priming.format import event_blocks
-from core.memory.priming.result import PrimingResult
+from core.memory.priming.result import EventContext
 from core.paths import get_data_dir, load_prompt, load_prompt_text
 from core.prompt.assembler import (
     _REFERENCE_WINDOW,
@@ -460,8 +460,7 @@ def _build_group3(
     pd: Path,
     memory: MemoryManager,
     scale: float,
-    priming_section: PrimingResult | None,
-    pending_human_notifications: str,
+    event_context: EventContext | None,
     execution_mode: str,
     is_heartbeat: bool,
     is_chat: bool,
@@ -525,15 +524,14 @@ def _build_group3(
     if resolution_block:
         _add(resolution_block, "resolution_registry", 2, "rigid")
 
-    if priming_section:
-        for source, block in event_blocks(priming_section):
+    if event_context:
+        for source, block in event_blocks(event_context):
             if source == "sender_profile":
                 _add(block, source, 2, "elastic", budget_group="recall")
             else:
                 _add(block, source, 1, "rigid")
-    # Keep aligned with priming.outbound.HUMAN_NOTIFICATION_CHANNELS.
-    if pending_human_notifications and (is_chat or is_heartbeat):
-        _add(pending_human_notifications, "pending_human_notifications", 1, "rigid")
+        if (is_chat or is_heartbeat) and event_context.pending_human_notifications:
+            _add(event_context.pending_human_notifications, "pending_human_notifications", 1, "rigid")
     if shortterm_text:
         _add(shortterm_text, "shortterm", 3, "elastic", trim_from="head")
     return out
@@ -707,14 +705,13 @@ def build_system_prompt(
     memory: MemoryManager,
     tool_registry: list[str] | None = None,
     personal_tools: dict[str, str] | None = None,
-    priming_section: PrimingResult | None = None,
+    event_context: EventContext | None = None,
     execution_mode: str = "s",
     message: str = "",
     *,
     trigger: str = "",
     context_window: int = 200_000,
     system_budget: int | None = None,
-    pending_human_notifications: str = "",
     thread_id: str = "default",
     shortterm_text: str = "",
 ) -> BuildResult:
@@ -762,8 +759,7 @@ def build_system_prompt(
         pd,
         memory,
         scale,
-        priming_section,
-        pending_human_notifications,
+        event_context,
         execution_mode,
         is_heartbeat,
         is_chat,

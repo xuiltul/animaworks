@@ -10,85 +10,14 @@ from __future__ import annotations
 """Tests for config-thread-safety-cleanup issue fixes.
 
 Covers:
-- reminder.py push_sync/drain_sync are thread-safe
 - resolution_tracker.read_resolutions() uses tail-only parsing
 """
 
 import json
-import threading
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
-
-@pytest.mark.unit
-class TestReminderSyncThreadSafety:
-    """push_sync and drain_sync are protected by threading.Lock."""
-
-    def test_push_sync_thread_safe(self):
-        """Multiple threads can push_sync without data corruption."""
-        from core.execution.engines.litellm.reminder import SystemReminderQueue
-
-        q = SystemReminderQueue(max_size=100)
-        errors = []
-
-        def push_items(start: int):
-            try:
-                for i in range(50):
-                    q.push_sync(f"item-{start}-{i}")
-            except Exception as e:
-                errors.append(e)
-
-        threads = [threading.Thread(target=push_items, args=(t,)) for t in range(4)]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
-
-        assert not errors
-        result = q.drain_sync()
-        assert result is not None
-        items = result.split("\n\n")
-        assert len(items) <= 100
-        assert len(items) > 0
-
-    def test_drain_sync_thread_safe(self):
-        """Multiple threads draining simultaneously don't lose or duplicate items."""
-        from core.execution.engines.litellm.reminder import SystemReminderQueue
-
-        q = SystemReminderQueue(max_size=100)
-        for i in range(20):
-            q.push_sync(f"item-{i}")
-
-        results = []
-        lock = threading.Lock()
-
-        def drain():
-            r = q.drain_sync()
-            if r is not None:
-                with lock:
-                    results.append(r)
-
-        threads = [threading.Thread(target=drain) for _ in range(4)]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
-
-        assert len(results) == 1
-        items = results[0].split("\n\n")
-        assert len(items) == 20
-
-    def test_has_sync_lock_attribute(self):
-        """SystemReminderQueue has a _sync_lock (threading.Lock)."""
-        from core.execution.engines.litellm.reminder import SystemReminderQueue
-
-        q = SystemReminderQueue()
-        assert hasattr(q, "_sync_lock")
-        import _thread
-
-        assert isinstance(q._sync_lock, _thread.LockType)
 
 
 @pytest.mark.unit

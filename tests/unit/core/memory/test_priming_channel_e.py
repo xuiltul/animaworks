@@ -1,4 +1,4 @@
-"""Unit tests for PrimingEngine pending-task channel (E) and trigger gating."""
+"""Unit tests for event context pending-task channel (E) and trigger gating."""
 # AnimaWorks - Digital Anima Framework
 # Copyright (C) 2026 AnimaWorks Authors
 # SPDX-License-Identifier: Apache-2.0
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.priming import PrimingEngine, PrimingResult
+from core.memory.priming import EventContext, channel_a, channel_e, collect_event_context, outbound
 
 
 @pytest.fixture
@@ -22,24 +22,25 @@ def temp_anima_dir():
         yield anima_dir
 
 
-class TestPrimingResultPendingTasks:
+class TestEventContextPendingTasks:
     def test_pending_tasks_field(self):
-        result = PrimingResult(pending_tasks="test tasks")
+        result = EventContext(pending_tasks="test tasks")
         assert result.pending_tasks == "test tasks"
 
     def test_is_empty_with_pending_tasks(self):
-        result = PrimingResult(pending_tasks="task")
+        result = EventContext(pending_tasks="task")
         assert not result.is_empty()
 
     def test_total_chars_includes_pending(self):
-        result = PrimingResult(pending_tasks="12345")
+        result = EventContext(pending_tasks="12345")
         assert result.total_chars() >= 5
 
 
 class TestChannelEPendingTasks:
     async def test_channel_e_no_tasks(self, temp_anima_dir):
-        engine = PrimingEngine(temp_anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            temp_anima_dir,
+        )
         assert result == ""
 
     async def test_channel_e_with_tasks(self, temp_anima_dir):
@@ -52,8 +53,9 @@ class TestChannelEPendingTasks:
             assignee="rin",
             summary="Test summary",
         )
-        engine = PrimingEngine(temp_anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            temp_anima_dir,
+        )
         assert "🔴 HIGH" not in result
         assert "Test summary" not in result
 
@@ -64,8 +66,9 @@ class TestChannelEPendingTasks:
 
     async def test_empty_overflow_dir(self, temp_anima_dir):
         (temp_anima_dir / "state" / "overflow_inbox").mkdir(parents=True)
-        engine = PrimingEngine(temp_anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            temp_anima_dir,
+        )
         assert "overflow_inbox" not in result
 
     async def test_overflow_files_shown(self, temp_anima_dir):
@@ -76,8 +79,9 @@ class TestChannelEPendingTasks:
                 f"---\nfrom: sender{i}\n---\ntest message {i}",
                 encoding="utf-8",
             )
-        engine = PrimingEngine(temp_anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            temp_anima_dir,
+        )
         assert "3" in result
         assert "overflow_inbox" in result
         assert "read_memory_file" in result
@@ -91,8 +95,9 @@ class TestChannelEPendingTasks:
                 f"---\nfrom: sender{i}\n---\nmsg",
                 encoding="utf-8",
             )
-        engine = PrimingEngine(temp_anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            temp_anima_dir,
+        )
         assert "未処理メッセージ 8件" in result
         assert "read_memory_file" in result
         assert "archive_memory_file" in result
@@ -104,8 +109,9 @@ class TestChannelEPendingTasks:
         overflow_dir.mkdir(parents=True)
         (overflow_dir / "not_a_message.txt").write_text("ignored")
         (overflow_dir / "actual.md").write_text("---\nfrom: a\n---\nmsg")
-        engine = PrimingEngine(temp_anima_dir)
-        result = await engine._channel_e_pending_tasks()
+        result = await channel_e.channel_e_pending_tasks(
+            temp_anima_dir,
+        )
         assert "1 " in result or "1件" in result
 
     async def test_prime_memories_skips_queue_and_preserves_heartbeat_overflow(self, temp_anima_dir, monkeypatch):
@@ -119,15 +125,14 @@ class TestChannelEPendingTasks:
             summary="Important task summary",
         )
 
-        engine = PrimingEngine(temp_anima_dir)
-        monkeypatch.setattr(engine, "_collect_recent_outbound", _empty_text)
-        monkeypatch.setattr(engine, "_collect_pending_human_notifications", lambda **kwargs: _empty_text())
-        result = await engine.prime_memories(sender_name="test", channel="inbox")
+        monkeypatch.setattr(outbound, "collect_recent_outbound", _empty_text)
+        monkeypatch.setattr(outbound, "collect_pending_human_notifications", _empty_text)
+        result = await collect_event_context(temp_anima_dir, sender_name="test", channel="inbox")
         assert "Important task" not in result.pending_tasks
         overflow = temp_anima_dir / "state" / "overflow_inbox"
         overflow.mkdir()
         (overflow / "1.md").touch()
-        heartbeat = await engine.prime_memories(sender_name="test", channel="heartbeat")
+        heartbeat = await collect_event_context(temp_anima_dir, sender_name="test", channel="heartbeat")
         assert "Important task" not in heartbeat.pending_tasks
         assert "未処理メッセージ" in heartbeat.pending_tasks
 
@@ -142,30 +147,32 @@ async def test_pending_tasks_skipped_for_irrelevant_trigger(temp_anima_dir, monk
     TaskQueueManager(temp_anima_dir).add_task(
         source="human", original_instruction="Important task", assignee="test", summary="Important task summary"
     )
-    engine = PrimingEngine(temp_anima_dir)
-    monkeypatch.setattr(engine, "_collect_recent_outbound", _empty_text)
-    monkeypatch.setattr(engine, "_collect_pending_human_notifications", lambda **kwargs: _empty_text())
-    result = await engine.prime_memories(sender_name="test", channel="task")
+    monkeypatch.setattr(outbound, "collect_recent_outbound", _empty_text)
+    monkeypatch.setattr(outbound, "collect_pending_human_notifications", _empty_text)
+    result = await collect_event_context(temp_anima_dir, sender_name="test", channel="task")
     assert result.pending_tasks == ""
 
 
 async def test_sender_profile_only_for_human_chat(temp_anima_dir, monkeypatch):
-    engine = PrimingEngine(temp_anima_dir)
     calls: list[str] = []
 
-    async def profile(sender_name: str) -> str:
+    async def profile(anima_dir, sender_name: str) -> str:
         calls.append(sender_name)
         return "profile"
 
-    monkeypatch.setattr(engine, "_channel_a_sender_profile", profile)
-    monkeypatch.setattr(engine, "_collect_recent_outbound", _empty_text)
-    monkeypatch.setattr(engine, "_collect_pending_human_notifications", lambda **kwargs: _empty_text())
+    monkeypatch.setattr(channel_a, "channel_a_sender_profile", profile)
+    monkeypatch.setattr(outbound, "collect_recent_outbound", _empty_text)
+    monkeypatch.setattr(outbound, "collect_pending_human_notifications", _empty_text)
     (temp_anima_dir.parent / "peer").mkdir()
 
-    assert (await engine.prime_memories(sender_name="operator", channel="chat")).sender_profile == "profile"
-    assert (await engine.prime_memories(sender_name="peer", channel="chat")).sender_profile == ""
-    assert (await engine.prime_memories(sender_name="operator", channel="inbox")).sender_profile == ""
-    assert (await engine.prime_memories(sender_name="operator", channel="heartbeat")).sender_profile == ""
+    assert (
+        await collect_event_context(temp_anima_dir, sender_name="operator", channel="chat")
+    ).sender_profile == "profile"
+    assert (await collect_event_context(temp_anima_dir, sender_name="peer", channel="chat")).sender_profile == ""
+    assert (await collect_event_context(temp_anima_dir, sender_name="operator", channel="inbox")).sender_profile == ""
+    assert (
+        await collect_event_context(temp_anima_dir, sender_name="operator", channel="heartbeat")
+    ).sender_profile == ""
     assert calls == ["operator"]
 
 
@@ -182,27 +189,23 @@ async def test_sender_profile_only_for_human_chat(temp_anima_dir, monkeypatch):
 async def test_context_reads_are_scoped_to_trigger(temp_anima_dir, channel, expected, monkeypatch):
     from unittest.mock import AsyncMock
 
-    engine = PrimingEngine(temp_anima_dir)
     sources = {
-        "profile": "_channel_a_sender_profile",
-        "notifications": "_collect_pending_human_notifications",
-        "outbound": "_collect_recent_outbound",
-        "results": "_channel_e_pending_tasks",
+        "profile": (channel_a, "channel_a_sender_profile"),
+        "notifications": (outbound, "collect_pending_human_notifications"),
+        "outbound": (outbound, "collect_recent_outbound"),
+        "results": (channel_e, "channel_e_pending_tasks"),
     }
-    for name in sources.values():
-        monkeypatch.setattr(engine, name, AsyncMock(return_value=""))
-    await engine.prime_memories(sender_name="human", channel=channel)
-    assert {key for key, name in sources.items() if getattr(engine, name).await_count} == expected
-    if channel == "heartbeat":
-        engine._channel_e_pending_tasks.assert_awaited_once_with()
+    for module, name in sources.values():
+        monkeypatch.setattr(module, name, AsyncMock(return_value=""))
+    await collect_event_context(temp_anima_dir, sender_name="human", channel=channel)
+    assert {key for key, (module, name) in sources.items() if getattr(module, name).await_count} == expected
 
 
 async def test_source_failure_does_not_lose_notifications(temp_anima_dir, monkeypatch):
     from unittest.mock import AsyncMock
 
-    engine = PrimingEngine(temp_anima_dir)
-    monkeypatch.setattr(engine, "_collect_pending_human_notifications", AsyncMock(return_value="keep"))
-    monkeypatch.setattr(engine, "_channel_a_sender_profile", AsyncMock(side_effect=OSError()))
-    result = await engine.prime_memories(channel="chat")
+    monkeypatch.setattr(outbound, "collect_pending_human_notifications", AsyncMock(return_value="keep"))
+    monkeypatch.setattr(channel_a, "channel_a_sender_profile", AsyncMock(side_effect=OSError()))
+    result = await collect_event_context(temp_anima_dir, channel="chat")
     assert result.pending_human_notifications == "keep"
     assert not result.sender_profile

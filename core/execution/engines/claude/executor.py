@@ -307,7 +307,6 @@ class AgentSDKExecutor(SDKOptionsMixin, BaseExecutor):
             "total_result_bytes": 0,
             "system_prompt_tokens": estimate_tokens(system_prompt),
             "user_prompt_tokens": estimate_tokens(prompt),
-            "last_context_tokens": 0,
             "trigger": trigger,
             "start_time": time.monotonic(),
             "hb_soft_warned": False,

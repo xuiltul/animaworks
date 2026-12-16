@@ -108,16 +108,16 @@ class TestPostChannelPerRunGuard:
         assert t("handler.channel_post_success", channel="general") in result2
 
 
-# ── Priming outbound section (via PrimingEngine) ────────────
+# ── Priming outbound section (via event context) ────────────
 
 
 class TestCollectRecentOutbound:
-    """PrimingEngine._collect_recent_outbound のユニットテスト。"""
+    """outbound.collect_recent_outbound のユニットテスト。"""
 
     @pytest.mark.asyncio
     async def test_collect_recent_outbound_with_entries(self, tmp_path: Path) -> None:
         """エントリありで正しいフォーマットのセクションを生成する。"""
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import outbound
 
         anima_dir = tmp_path / "animas" / "alice"
         (anima_dir / "activity_log").mkdir(parents=True)
@@ -138,8 +138,9 @@ class TestCollectRecentOutbound:
         ]
         log_file.write_text("\n".join(entries) + "\n", encoding="utf-8")
 
-        engine = PrimingEngine(anima_dir)
-        result = await engine._collect_recent_outbound()
+        result = await outbound.collect_recent_outbound(
+            anima_dir,
+        )
 
         assert "直近のアウトバウンド行動" in result
         assert "#general に投稿済み" in result
@@ -148,12 +149,13 @@ class TestCollectRecentOutbound:
     @pytest.mark.asyncio
     async def test_collect_recent_outbound_empty(self, tmp_path: Path) -> None:
         """エントリなしで空文字列を返す。"""
-        from core.memory.priming import PrimingEngine
+        from core.memory.priming import outbound
 
         anima_dir = tmp_path / "animas" / "alice"
         (anima_dir / "activity_log").mkdir(parents=True)
         (anima_dir / "knowledge").mkdir(parents=True)
 
-        engine = PrimingEngine(anima_dir)
-        result = await engine._collect_recent_outbound()
+        result = await outbound.collect_recent_outbound(
+            anima_dir,
+        )
         assert result == ""
