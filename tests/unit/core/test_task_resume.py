@@ -153,3 +153,32 @@ def test_cli_resume_maps_to_update_tool(anima_dir, monkeypatch, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["task_id"] == "task-one"
     assert out["status"] == "pending"
+
+
+def test_completion_updates_status_and_result_in_one_write(anima_dir):
+    publish_tasks(anima_dir, [payload()])
+    manager = TaskQueueManager(anima_dir)
+    with manager.store.transaction() as db:
+        changes = db.total_changes
+        result = update_task(manager, "task-one", "done", summary="verified")
+        assert db.total_changes - changes == 1
+    assert result == manager.get_task_by_id("task-one")
+    assert result.status == "done"
+    assert result.meta["result_note"] == "verified"
+
+
+def test_late_completion_cannot_change_cancelled_result(anima_dir):
+    publish_tasks(anima_dir, [payload()])
+    manager = TaskQueueManager(anima_dir)
+    cancelled = manager.update_status("task-one", "cancelled", summary="withdrawn")
+    assert update_task(manager, "task-one", "done", summary="late") is None
+    assert manager.get_task_by_id("task-one") == cancelled
+
+
+def test_resume_and_wait_tracks_already_completed_dependency(anima_dir):
+    publish_tasks(anima_dir, [payload(), payload("prior")])
+    manager = TaskQueueManager(anima_dir)
+    manager.update_status("prior", "done")
+    result = update_task(manager, "task-one", "pending", resume=True, waiting_for={"kind": "task", "ref": "prior"})
+    assert result == manager.get_task_by_id("task-one")
+    assert "waiting_for" not in result.meta

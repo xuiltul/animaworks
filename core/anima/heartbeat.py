@@ -66,7 +66,7 @@ def _build_stale_task_scoreboard(anima_dir: Path, name: str, tasks: list[TaskEnt
         now = now_local()
         rows: list[tuple[bool, float, str]] = []
         if tasks is None:
-            tasks = TaskQueueManager(anima_dir, read_only=True).get_all_active()
+            tasks = TaskQueueManager(anima_dir, read_only=True).get_pending()
         for task in tasks:
             if task.status == "delegated" or task.meta.get("waiting_for"):
                 continue
