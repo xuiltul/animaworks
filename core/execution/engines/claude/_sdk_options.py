@@ -32,7 +32,6 @@ if TYPE_CHECKING:
 
 from core.execution.engines.claude._sdk_hooks import (
     _build_post_tool_hook,
-    _build_pre_compact_hook,
     _build_pre_tool_hook,
 )
 from core.execution.engines.claude._sdk_session import (
@@ -512,18 +511,6 @@ class SDKOptionsMixin:
                                         on_task_intercepted=self._make_pending_executor_wake_callback(),
                                         has_subordinates=_has_subs,
                                         task_cwd=self._task_cwd,
-                                    )
-                                ],
-                            )
-                        ],
-                        "PreCompact": [
-                            HookMatcher(
-                                matcher="auto",
-                                hooks=[
-                                    _build_pre_compact_hook(
-                                        self._anima_dir,
-                                        session_stats=session_stats,
-                                        context_window=_cw,
                                     )
                                 ],
                             )

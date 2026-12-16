@@ -331,8 +331,6 @@ class TestAgentSDKExecutor:
                 "result_message": result_message,
                 "replied_to_from_transcript": {"alice"},
                 "tool_call_records": [streamed_record],
-                "force_chain": True,
-                "task_compact_requested": True,
                 "usage": {
                     "input_tokens": 11,
                     "output_tokens": 12,
@@ -348,8 +346,6 @@ class TestAgentSDKExecutor:
         assert result.result_message is result_message
         assert result.replied_to_from_transcript == {"alice"}
         assert result.tool_call_records == [ToolCallRecord(**streamed_record)]
-        assert result.force_chain is True
-        assert result.task_compact_requested is True
         assert result.usage == TokenUsage(11, 12, 13, 14)
 
     async def test_execute_retries_failed_resume_with_fresh_session(self, model_config, anima_dir):

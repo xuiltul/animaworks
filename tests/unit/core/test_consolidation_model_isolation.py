@@ -546,7 +546,7 @@ class _FakeCycle(CycleMixin, PrimingMixin):
             "retry_delay_s": 0,
         }
 
-    async def _preflight_size_check(self, system_prompt, prompt, conv_memory, **kwargs):
+    async def _preflight_size_check(self, system_prompt, prompt, **kwargs):
         return system_prompt, prompt
 
     @staticmethod

@@ -69,69 +69,20 @@ class TestEstimateToolOverhead:
         assert overhead_a == min(50 * 150, 20000)
 
 
-class TestFitPromptBudgetShrink:
-    """Test _fit_prompt_to_context_window uses budget shrinking."""
-
-    def test_prompt_that_fits_is_unchanged(self, tmp_path: Path):
-        agent = _make_agent(tmp_path)
-        original = "Short prompt"
-        result = agent._fit_prompt_to_context_window(
-            original,
-            "user msg",
-            200_000,
-            priming_section="",
-            mode="a",
-            trigger="chat",
-        )
-        assert result == original
-
-    def test_oversized_prompt_gets_shrunk(self, tmp_path: Path):
-        """When prompt exceeds budget, it should be rebuilt with smaller budget."""
-        agent = _make_agent(tmp_path)
-        large_prompt = "x" * 100_000
-        with (
-            patch.object(agent, "memory") as mock_memory,
-            patch("core.agent.priming.build_system_prompt") as mock_build,
-        ):
-            mock_build.return_value = MagicMock(system_prompt="small result")
-            mock_memory.anima_dir = tmp_path
-            result = agent._fit_prompt_to_context_window(
-                large_prompt,
-                "user msg",
-                32_000,
-                priming_section="",
-                mode="a",
-                trigger="chat",
-            )
-        assert mock_build.called or len(result) < len(large_prompt)
-
-    def test_all_shrink_passes_preserve_protected_context(self, tmp_path: Path):
-        """Even the last shrink must pass typed recall and human decisions through."""
-        from core.exceptions import ExecutionError
+class TestSinglePromptBudget:
+    def test_one_build_reserves_message_and_tool_space(self, tmp_path):
+        from core.agent.priming import SystemPromptContext
+        from core.text.tokens import estimate_tokens
 
         agent = _make_agent(tmp_path)
-        from core.memory.priming import PrimingResult
-
-        priming = PrimingResult(pending_tasks="REQUIRES_HUMAN_APPROVAL DO_NOT_DUPLICATE_TASK")
+        context = SystemPromptContext(None, "a", "hello", "chat", 32000)
         with patch("core.agent.priming.build_system_prompt") as build:
-            build.return_value = MagicMock(system_prompt="REQUIRED_AUTHORITY " * 20_000)
-            with pytest.raises(ExecutionError):
-                agent._fit_prompt_to_context_window(
-                    "large " * 20_000,
-                    "user instruction",
-                    16_000,
-                    priming_section=priming,
-                    pending_human_notifications="HUMAN_SAYS_STOP",
-                    shortterm_text="AUTHORIZED_SCOPE_ONLY",
-                    mode="a",
-                    trigger="chat",
-                )
-        assert build.call_count == 3
-        for call in build.call_args_list:
-            assert call.kwargs["priming_section"] == priming
-            assert call.kwargs["pending_human_notifications"] == "HUMAN_SAYS_STOP"
-            assert call.kwargs["shortterm_text"] == "AUTHORIZED_SCOPE_ONLY"
-        agent._executor.execute.assert_not_called()
+            build.return_value = MagicMock(system_prompt="ok")
+            agent._compose_system_prompt(context)
+        build.assert_called_once()
+        assert build.call_args.kwargs["system_budget"] == 25600 - estimate_tokens(
+            "hello"
+        ) - agent._estimate_tool_overhead("a")
 
     def test_real_builder_overflow_fails_instead_of_truncating_authority(self, data_dir, make_anima):
         """Exercise the final AgentCore fit, not just the section allocator."""
@@ -160,17 +111,11 @@ class TestFitPromptBudgetShrink:
         assert "REQUIRES_HUMAN_APPROVAL" in built
         assert "DO_NOT_DUPLICATE_TASK" in built
         assert "HUMAN_SAYS_STOP" in built
-        with (
-            pytest.raises(ExecutionError),
-        ):
-            agent._fit_prompt_to_context_window(
-                built,
-                "user instruction",
-                16_000,
-                priming_section=priming,
-                pending_human_notifications="HUMAN_SAYS_STOP",
-                mode="a",
-                trigger="chat",
+        from core.agent.priming import SystemPromptContext
+
+        with pytest.raises(ExecutionError):
+            agent._compose_system_prompt(
+                SystemPromptContext(priming, "a", "user instruction", "chat", 16000, "HUMAN_SAYS_STOP")
             )
         assert (anima_dir / "IDENTITY.md").read_text(encoding="utf-8") == identity
         agent._executor.execute.assert_not_called()

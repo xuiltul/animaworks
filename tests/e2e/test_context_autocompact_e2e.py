@@ -41,10 +41,9 @@ _mock_types.HookContext = dict
 sys.modules.setdefault("claude_agent_sdk", _mock_sdk)
 sys.modules.setdefault("claude_agent_sdk.types", _mock_types)
 
-from core.execution.base import ExecutionResult  # noqa: E402
 from core.execution.engines.claude._sdk_hooks import _CONTEXT_AUTOCOMPACT_SAFETY, _build_pre_tool_hook  # noqa: E402
 from core.execution.engines.claude.executor import _tool_result_content_len  # noqa: E402
-from core.prompt.context import CHARS_PER_TOKEN, ContextTracker  # noqa: E402
+from core.prompt.context import CHARS_PER_TOKEN  # noqa: E402
 
 # ── Fixtures ─────────────────────────────────────────────────
 
@@ -361,96 +360,6 @@ class TestSessionStatsAccumulation:
 
 
 # ---------------------------------------------------------------------------
-# Test 3: force_chain flag flows through the full chain
-# ---------------------------------------------------------------------------
-
-
-class TestForceChainPropagation:
-    """Test the force_chain flag flows through the full chain.
-
-    Note: The PreToolUse hook no longer sets force_chain=True (observation-only
-    behavior). However, the propagation logic in agent.py and ContextTracker
-    still exists for potential future use or other triggers. These tests verify
-    that the propagation mechanism itself works correctly.
-    """
-
-    def test_execution_result_force_chain_accessible(self):
-        """ExecutionResult with force_chain=True is accessible."""
-        result = ExecutionResult(text="response", force_chain=True)
-        assert result.force_chain is True
-
-    def test_execution_result_force_chain_default_false(self):
-        """ExecutionResult defaults force_chain to False."""
-        result = ExecutionResult(text="response")
-        assert result.force_chain is False
-
-    def test_context_tracker_threshold_hit_triggers_exceeded(self):
-        """force_threshold() makes threshold_exceeded return True."""
-        tracker = ContextTracker(model="claude-sonnet-4-6", threshold=0.5)
-        assert tracker.threshold_exceeded is False
-
-        tracker.force_threshold()
-        assert tracker.threshold_exceeded is True
-
-    def test_force_chain_propagation_logic(self):
-        """The agent.py logic: if force_chain and not exceeded -> force_threshold()."""
-        # Simulate the agent.py logic from lines ~937-942
-        result = ExecutionResult(text="response", force_chain=True)
-        tracker = ContextTracker(model="claude-sonnet-4-6", threshold=0.5)
-
-        # Before: threshold not exceeded
-        assert not tracker.threshold_exceeded
-
-        # Apply the agent.py logic
-        if result.force_chain and not tracker.threshold_exceeded:
-            tracker.force_threshold()
-
-        # After: threshold is now exceeded
-        assert tracker.threshold_exceeded is True
-
-    def test_force_chain_false_does_not_affect_tracker(self):
-        """When force_chain is False, tracker state is unchanged."""
-        result = ExecutionResult(text="response", force_chain=False)
-        tracker = ContextTracker(model="claude-sonnet-4-6", threshold=0.5)
-
-        if result.force_chain and not tracker.threshold_exceeded:
-            tracker.force_threshold()
-
-        assert tracker.threshold_exceeded is False
-
-    def test_already_exceeded_not_double_set(self):
-        """When threshold is already exceeded, force_chain=True is a no-op."""
-        result = ExecutionResult(text="response", force_chain=True)
-        tracker = ContextTracker(model="claude-sonnet-4-6", threshold=0.5)
-
-        # Simulate threshold already hit via normal usage
-        tracker.force_threshold()
-        assert tracker.threshold_exceeded is True
-
-        # force_chain logic: condition `not tracker.threshold_exceeded` is False
-        # so force_threshold should NOT be called (it's already True)
-        if result.force_chain and not tracker.threshold_exceeded:
-            # This branch should NOT execute
-            tracker._threshold_hit = False  # would break if reached
-
-        # Still True (the branch was skipped)
-        assert tracker.threshold_exceeded is True
-
-    def test_context_tracker_reset_clears_threshold(self):
-        """ContextTracker.reset() clears threshold set by force_threshold()."""
-        tracker = ContextTracker(model="claude-sonnet-4-6", threshold=0.5)
-        tracker.force_threshold()
-        assert tracker.threshold_exceeded is True
-
-        tracker.reset()
-        assert tracker.threshold_exceeded is False
-
-
-# ---------------------------------------------------------------------------
-# Test 4: Boundary conditions with various context window sizes
-# ---------------------------------------------------------------------------
-
-
 class TestAutoCompactBoundaryConditions:
     """Test edge cases with various context window sizes and model configs."""
 
