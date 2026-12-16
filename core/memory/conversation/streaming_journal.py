@@ -412,8 +412,7 @@ class StreamingJournal:
         """Persist recovered orphan content to an episode file.
 
         Saves the recovered text to ``episodes/{date}_recovered-{hhmmss}.md``
-        (date-prefixed so daily consolidation can glob it) so the data is
-        not permanently lost.
+        so an interrupted turn remains available for direct inspection.
         """
         episodes_dir = self._anima_dir / "episodes"
         episodes_dir.mkdir(parents=True, exist_ok=True)

@@ -89,11 +89,6 @@ def _populate_cleanup_case(root: Path, *, now: datetime) -> list[Path]:
     _write_file(root, "animas/alice/shortterm/chat/stale-thread/old.json", b"old thread", age_days=31)
     _write_file(root, "animas/alice/shortterm/chat/active-thread/current_session_chat.json", b"keep")
 
-    # A stale facts lock is deletable only when empty and not held by another process.
-    _write_file(root, "animas/alice/facts/stale.lock", b"", age_days=2)
-    _write_file(root, "animas/alice/facts/recent.lock", b"")
-    _write_file(root, "animas/alice/facts/nonempty.lock", b"locked", age_days=2)
-
     # Size/copytruncate rotations, including existing numbered generations.
     _write_file(root, "logs/server-daemon.log", b"D" * (1024 * 1024 + 1))
     _write_file(root, "logs/server-daemon.log.1", b"daemon gen 1")
@@ -307,7 +302,6 @@ async def test_housekeeping_matches_pre_refactor_file_and_rotation_results(
         shortterm_retention_days=7,
         shortterm_archive_retention_days=30,
         shortterm_thread_gc_days=30,
-        facts_lock_stale_hours=24,
         curator_report_retention_days=30,
         task_results_retention_days=7,
         tmp_retention_days=14,
