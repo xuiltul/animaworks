@@ -427,22 +427,7 @@ class TaskStore:
         return entry
 
     def read(self, anima: str, *, archived: bool = False) -> dict[str, TaskEntry]:
-        if not self.has_database:
-            return {}
-        with self.reader() as db:
-            rows = db.execute(
-                "SELECT entry_json FROM tasks WHERE anima=?" + ("" if archived else " AND archived=0"), (anima,)
-            ).fetchall()
-            result = {entry.task_id: entry for row in rows if (entry := TaskEntry(**json.loads(row[0])))}
-            aliases = db.execute(
-                "SELECT a.alias, a.anima, a.task_id, t.entry_json FROM task_aliases a "
-                "JOIN tasks t ON t.anima=a.anima AND t.task_id=a.task_id WHERE a.viewer=?"
-                + ("" if archived else " AND t.archived=0"),
-                (anima,),
-            ).fetchall()
-            for row in aliases:
-                result[row["alias"]] = self._visible_entry(row["entry_json"], anima, row["anima"], row["alias"])
-            return result
+        return self.read_selection(anima, None, archived=archived)[0]
 
     def apply(self, anima: str, event: dict[str, Any]) -> TaskEntry | None:
         """Compatibility entry/update API; merges within the write transaction."""
@@ -502,36 +487,66 @@ class TaskStore:
         if not self.has_database:
             return None
         with self.reader() as db:
-            owner, resolved = self._resolve(db, anima, task_id)
-            row = db.execute(
-                "SELECT entry_json,archived FROM tasks WHERE anima=? AND task_id=?", (owner, resolved)
-            ).fetchone()
-            if row is None or (row["archived"] and not include_archived):
-                return None
-            return self._visible_entry(row["entry_json"], anima, owner, task_id)
+            return self._lookup(db, anima, task_id, include_archived)[0]
 
-    def read_selection(self, anima: str, ids: list[str] | None) -> tuple[dict[str, TaskEntry], set[str]]:
-        """Read the rows and execution flags from one consistent snapshot."""
+    def _lookup(
+        self,
+        db: sqlite3.Connection,
+        anima: str,
+        task_id: str,
+        include_archived: bool,
+    ) -> tuple[TaskEntry | None, bool]:
+        owner, resolved = self._resolve(db, anima, task_id)
+        row = db.execute(
+            "SELECT entry_json, archived, input_json IS NOT NULL FROM tasks WHERE anima=? AND task_id=?",
+            (owner, resolved),
+        ).fetchone()
+        if row is None or (row[1] and not include_archived):
+            return None, False
+        return self._visible_entry(row[0], anima, owner, task_id), bool(owner == anima and row[2] and not row[1])
+
+    def read_selection(
+        self,
+        anima: str,
+        ids: list[str] | None,
+        *,
+        archived: bool = False,
+    ) -> tuple[dict[str, TaskEntry], set[str]]:
+        """Fetch owned entries and input availability together. Explicit IDs also see archived tasks."""
         if not self.has_database:
             return {}, set()
         with self.reader() as db:
+            query = "SELECT task_id, entry_json, input_json IS NOT NULL AND archived=0 AS executable FROM tasks t WHERE anima=?"
+            params = [anima]
+            if ids is not None:
+                # Alias precedence matches _resolve even if an owned task shares the ID.
+                query += " AND task_id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM task_aliases WHERE viewer=? AND alias=t.task_id)"
+                params.extend((_json(ids), anima))
+            elif not archived:
+                query += " AND archived=0"
+            entries: dict[str, TaskEntry] = {}
+            executable: set[str] = set()
+            for key, raw, runnable in db.execute(query, params):
+                entries[key] = TaskEntry.model_validate_json(raw)
+                if runnable:
+                    executable.add(key)
             if ids is None:
-                return self.read(anima), self.executable_ids(anima)
-            # Fetch owned rows in one statement. A viewer's alias takes precedence
-            # even when a local task has the same ID (see _resolve).
-            rows = db.execute(
-                "SELECT task_id,entry_json,input_json IS NOT NULL AND archived=0 AS executable "
-                "FROM tasks t WHERE anima=? AND task_id IN (SELECT value FROM json_each(?)) "
-                "AND NOT EXISTS (SELECT 1 FROM task_aliases WHERE viewer=? AND alias=t.task_id)",
-                (anima, _json(ids), anima),
-            ).fetchall()
-            entries = {row["task_id"]: TaskEntry(**json.loads(row["entry_json"])) for row in rows}
-            executable = {row["task_id"] for row in rows if row["executable"]}
-            for key in ids:
-                if key not in entries and (entry := self.get(anima, key)) is not None:
-                    entries[key] = entry
-                    if entry.status in {"pending", "in_progress"}:
-                        executable.update(self.executable_ids(anima, ids=[entry.task_id]))
+                for key, owner, raw in db.execute(
+                    "SELECT a.alias, a.anima, t.entry_json FROM task_aliases a "
+                    "JOIN tasks t ON t.anima=a.anima AND t.task_id=a.task_id WHERE a.viewer=?"
+                    + ("" if archived else " AND t.archived=0"),
+                    (anima,),
+                ):
+                    entries[key] = self._visible_entry(raw, anima, owner, key)
+                    executable.discard(key)
+            else:
+                for key in ids:
+                    if key not in entries:
+                        entry, runnable = self._lookup(db, anima, key, True)
+                        if entry:
+                            entries[key] = entry
+                            if runnable:
+                                executable.add(entry.task_id)
             return entries, executable
 
     def acquire_lease(self, anima: str, task_id: str, holder: str, ttl_seconds: int) -> dict[str, str] | None:
@@ -1045,17 +1060,6 @@ class TaskStore:
                 (anima,),
             ).fetchall()
             return [json.loads(row[0]) for row in rows]
-
-    def executable_ids(self, anima: str, *, ids: list[str] | None = None) -> set[str]:
-        if not self.has_database or ids == []:
-            return set()
-        query = "SELECT task_id FROM tasks WHERE anima=? AND input_json IS NOT NULL AND archived=0"
-        args = [anima]
-        if ids is not None:
-            query += " AND task_id IN (SELECT value FROM json_each(?))"
-            args.append(_json(ids))
-        with self.reader() as db:
-            return {row[0] for row in db.execute(query, args)}
 
     def claim(
         self, anima: str, task_id: str, identity: dict[str, Any], *, max_active: int = 1
