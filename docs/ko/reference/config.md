@@ -77,8 +77,8 @@
 | `anima_defaults.credential` | `str` | `"anthropic"` | — |
 | `anima_defaults.context_threshold` | `float` | `0.5` | — |
 | `anima_defaults.context_absolute_ceiling` | `float` | `0.75` | — |
-| `anima_defaults.task_compaction_tokens` | `int` | `0` | Codex 자동 압축 기준값. 0이면 기본값을 사용합니다. |
-| `anima_defaults.task_compaction_max` | `int` | `6` | 이전 설정으로 현재는 사용하지 않습니다. Claude SDK가 자동으로 압축합니다. |
+| `anima_defaults.task_compaction_tokens` | `int` | `0` | — |
+| `anima_defaults.task_compaction_max` | `int` | `6` | — |
 | `anima_defaults.max_session_age_hours` | `float` | `24.0` | — |
 | `anima_defaults.conversation_history_threshold` | `float` | `0.3` | — |
 | `anima_defaults.execution_mode` | `str \| None` | `null` | None = 모델에서 자동 감지 |
@@ -742,8 +742,8 @@
 | `model` | `str` | `"claude-sonnet-5-5"` | anima의 주 모델. |
 | `speciality` | `str \| None` | `null` | — |
 | `supervisor` | `str \| None` | `null` | 상위 supervisor anima의 이름. |
-| `task_compaction_max` | `int` | `6` | 이전 설정으로 현재는 사용하지 않습니다. Claude SDK가 자동으로 압축합니다. |
-| `task_compaction_tokens` | `int` | `0` | Codex 자동 압축 기준값. 0이면 기본값을 사용합니다. |
+| `task_compaction_max` | `int` | `6` | — |
+| `task_compaction_tokens` | `int` | `0` | — |
 | `thinking` | `bool \| None` | `null` | — |
 | `thinking_effort` | `str \| None` | `null` | — |
 | `token_budget_monthly` | `int \| None` | `null` | — |

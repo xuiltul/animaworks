@@ -1,5 +1,5 @@
 <!-- 自動翻訳ファイル・編集禁止 (AUTO-TRANSLATED, DO NOT EDIT). 正本: docs/ja/reference/modules.md -->
-<!-- i18n: source-sha256=41311dbd7ad214537646c6501d89375f3a7207332a9e3ef60212649fefa8f03f generated=2026-12-15 engine=codex model=gpt-6 translator=2 -->
+<!-- i18n: source-sha256=6730d57a02f67bbc1c709d97b2f1e81c5894aaf3329dfc5a04ad66e8d29cbaa2 generated=2026-12-16 engine=codex model=gpt-6 translator=2 -->
 
 # Module List
 
@@ -296,10 +296,10 @@ Tool execution, command execution, and safety controls.
 | `core.execution.engines.litellm._litellm_tools（非公開）` | 404 | — |
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 926 | — |
+| `core.execution.engines.litellm.loop_guards` | 307 | Transport retry and runaway detection for LiteLLM. |
 | `core.execution.events` | 253 | — |
 | `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
-| `core.execution.engines.litellm.loop_guards` | 307 | Transport retry and runaway detection for LiteLLM. |
 | `core.execution.mcp_env` | 32 | — |
 | `core.execution.process_runner` | 184 | — |
 | `core.execution.session.board_reply` | 100 | — |
@@ -641,7 +641,7 @@ Storage, search, and organization of conversation and episode memory.
 
 | Module | Lines | First line of docstring |
 |---|---:|---|
-| `core.memory.priming` | 28 | Trigger-specific context without automatic recall or task queue scans. |
+| `core.memory.priming` | 28 | Trigger-specific context, with no automatic recall or task queue scan. |
 
 ## `core.messaging`
 

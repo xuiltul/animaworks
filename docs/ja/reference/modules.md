@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 16cf3d6cbd485ed4e4c0958c1dc63cc67eaf891cf230f3fb55550c1aeabe2e4a -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: e4772d0129d1e49ffbca446cc44eda2b9aac98890d007aa3ed5e8d2187041315 -->
 
 # モジュール一覧
 
@@ -296,10 +296,10 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.engines.litellm._litellm_tools（非公開）` | 404 | — |
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 926 | — |
+| `core.execution.engines.litellm.loop_guards` | 307 | Transport retry and runaway detection for LiteLLM. |
 | `core.execution.events` | 253 | — |
 | `core.execution.fallback_activity` | 296 | Activity-log integration for ephemeral runtime model fallback. |
 | `core.execution.github_identity` | 162 | GitHub identity resolution for executor environments. |
-| `core.execution.engines.litellm.loop_guards` | 307 | Transport retry and runaway detection for LiteLLM. |
 | `core.execution.mcp_env` | 32 | — |
 | `core.execution.process_runner` | 184 | — |
 | `core.execution.session.board_reply` | 100 | — |
@@ -641,7 +641,7 @@ Model Context Protocol サーバーとクライアント。
 
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
-| `core.memory.priming` | 28 | Trigger-specific context without automatic recall or task queue scans. |
+| `core.memory.priming` | 28 | Trigger-specific context, with no automatic recall or task queue scan. |
 
 ## `core.messaging`
 
