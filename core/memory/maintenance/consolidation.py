@@ -304,105 +304,36 @@ class ConsolidationEngine:
     # ── Episode Collection ─────────────────────────────────────
 
     def _collect_recent_episodes(self, hours: int = 24) -> list[dict[str, str]]:
-        """Collect episode entries from the past N hours.
-
-        Supports both standard (YYYY-MM-DD.md) and suffixed
-        (YYYY-MM-DD_xxx.md) episode filenames.  Files without
-        ``## HH:MM — Title`` headers are treated as single entries
-        using the file's mtime for timestamp.
-
-        Args:
-            hours: Number of hours to look back
-
-        Returns:
-            List of episode entries, each with 'date', 'time', 'content'
-        """
-        cutoff = now_local() - timedelta(hours=hours)
-        entries: list[dict[str, str]] = []
-
-        # Check today and yesterday's episode files
-        for day_offset in range(2):
-            target_date = now_local().date() - timedelta(days=day_offset)
-            episode_files = sorted(self.episodes_dir.glob(f"{target_date}*.md"))
-
-            for episode_file in episode_files:
+        """Read recent project episodes, keeping distinct entries even when their introductions match."""
+        now = now_local()
+        cutoff = now - timedelta(hours=hours)
+        entries: dict[str, dict[str, str]] = {}
+        for offset in range((now.date() - cutoff.date()).days + 1):
+            day = now.date() - timedelta(days=offset)
+            for path in sorted(self.episodes_dir.glob(f"{day}*.md")):
                 try:
-                    content = episode_file.read_text(encoding="utf-8")
+                    text = path.read_text(encoding="utf-8")
+                    matches = list(re.finditer(r"^## (\d{2}:\d{2})\s*—\s*(.+?)(?=^##|\Z)", text, re.M | re.S))
+                    if not matches:
+                        modified = ensure_aware(datetime.fromtimestamp(path.stat().st_mtime))
+                        if modified >= cutoff and text.strip():
+                            entries.setdefault(
+                                text.strip(), dict(date=str(day), time=modified.strftime("%H:%M"), content=text.strip())
+                            )
+                        continue
                 except OSError:
-                    logger.warning("Failed to read episode file %s", episode_file, exc_info=True)
+                    logger.warning("Failed to read episode file %s", path, exc_info=True)
                     continue
-
-                # Parse episode entries (format: ## HH:MM — Title)
-                found_entries = list(
-                    re.finditer(
-                        r"^## (\d{2}:\d{2})\s*—\s*(.+?)(?=^##|\Z)",
-                        content,
-                        re.MULTILINE | re.DOTALL,
-                    )
-                )
-
-                if found_entries:
-                    for match in found_entries:
-                        time_str = match.group(1)
-                        entry_content = match.group(2).strip()
-
-                        # Parse timestamp
-                        try:
-                            entry_dt = ensure_aware(
-                                datetime.strptime(
-                                    f"{target_date} {time_str}",
-                                    "%Y-%m-%d %H:%M",
-                                )
-                            )
-
-                            # Only include if within time window
-                            if entry_dt >= cutoff:
-                                entries.append(
-                                    {
-                                        "date": str(target_date),
-                                        "time": time_str,
-                                        "content": entry_content,
-                                    }
-                                )
-                        except ValueError:
-                            logger.warning(
-                                "Failed to parse episode timestamp: %s %s",
-                                target_date,
-                                time_str,
-                            )
-                else:
-                    # Fallback: treat entire file as a single entry using mtime
-                    file_mtime = ensure_aware(
-                        datetime.fromtimestamp(
-                            episode_file.stat().st_mtime,
-                        )
-                    )
-                    if file_mtime >= cutoff:
-                        entries.append(
-                            {
-                                "date": str(target_date),
-                                "time": file_mtime.strftime("%H:%M"),
-                                "content": content.strip(),
-                            }
-                        )
-
-        # Deduplicate by content prefix (first 200 chars)
-        seen: set[str] = set()
-        unique_entries: list[dict[str, str]] = []
-        for entry in entries:
-            dedup_key = entry["content"][:200].strip()
-            if dedup_key not in seen:
-                seen.add(dedup_key)
-                unique_entries.append(entry)
-        entries = unique_entries
-
-        # Sort by datetime (newest first)
-        entries.sort(
-            key=lambda e: datetime.strptime(f"{e['date']} {e['time']}", "%Y-%m-%d %H:%M"),
-            reverse=True,
-        )
-
-        return entries
+                for match in matches:
+                    stamp, body = match.groups()
+                    try:
+                        timestamp = ensure_aware(datetime.fromisoformat(f"{day}T{stamp}"))
+                    except ValueError:
+                        logger.warning("Invalid episode timestamp: %s %s", day, stamp)
+                        continue
+                    if timestamp >= cutoff and body.strip():
+                        entries.setdefault(body.strip(), dict(date=str(day), time=stamp, content=body.strip()))
+        return sorted(entries.values(), key=lambda e: (e["date"], e["time"]), reverse=True)
 
     # ── Activity Log Collection ──────────────────────────────────
 
@@ -530,47 +461,6 @@ class ConsolidationEngine:
         # For longer content, use indented block
         indented = "\n".join(f"  {line}" for line in text.split("\n"))
         return f"{header}:\n{indented}"
-
-    def count_recent_activity_entries(
-        self,
-        hours: int = 24,
-        *,
-        since: datetime | None = None,
-        until: datetime | None = None,
-    ) -> int:
-        """Count activity-log entries eligible for daily consolidation."""
-        try:
-            from core.activity.logger import ActivityLogger
-
-            activity = ActivityLogger(self.anima_dir)
-            if since is not None or until is not None:
-                entries = activity._load_entries(since=since, until=until)
-            else:
-                entries = activity.recent(
-                    days=max(1, (hours + 23) // 24),
-                    limit=10_000,
-                )
-        except Exception:
-            logger.debug("Failed to count activity entries", exc_info=True)
-            return 0
-
-        cutoff = None if since is not None or until is not None else now_local() - timedelta(hours=hours)
-        count = 0
-        for entry in entries:
-            if entry.type in ("tool_result", "tool_use") and self._is_excluded_tool(entry):
-                continue
-            try:
-                ts = ensure_aware(datetime.fromisoformat(entry.ts))
-                if since is not None and ts < since:
-                    continue
-                if until is not None and ts >= until:
-                    continue
-                if cutoff is not None and ts < cutoff:
-                    continue
-            except (ValueError, TypeError):
-                pass
-            count += 1
-        return count
 
     def collect_activity_chunks(
         self,
