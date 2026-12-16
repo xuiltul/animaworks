@@ -9,8 +9,6 @@ from __future__ import annotations
 import logging
 import sqlite3
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -35,7 +33,6 @@ _VALID_STATUSES = frozenset({"pending", "in_progress", "delegated", "done", "can
 # Statuses that can no longer be set, but may still appear in old jsonl rows
 # written before this teardown. _load_all() remaps them to "pending" on read.
 _RETIRED_STATUSES = frozenset({"blocked", "failed"})
-_TERMINAL_STATUSES = frozenset({"done", "cancelled"})
 _ACTIVE_STATUSES = frozenset({"pending", "in_progress", "delegated"})
 
 # Valid task sources
@@ -143,16 +140,9 @@ class TaskQueueManager:
             self._store = TaskStore.open(task_database_path(self.anima_dir), read_only=self._read_only)
         return self._store
 
-    def delegated_task_target(self, task_id: str) -> tuple[str, str] | None:
-        """Return the owner and canonical ID when *task_id* is a foreign alias."""
-        target = self.store.alias_target(self.anima_dir.name, task_id)
-        if target is None or target[0] == self.anima_dir.name:
-            return None
-        return target
-
     def assert_task_update_owner(self, task_id: str, status: str) -> tuple[str, str] | None:
         """Reject delegated task updates by the viewer, allowing cancellation."""
-        target = self.delegated_task_target(task_id)
+        target = self.store.alias_target(self.anima_dir.name, task_id)
         if target is not None and status != "cancelled":
             raise TaskOwnedByOther(target[0])
         return target
@@ -266,7 +256,7 @@ class TaskQueueManager:
             task_id=task_id,
             status=status,
         )
-        self._append(entry.model_dump())
+        self._apply(entry.model_dump())
         logger.info(
             "Task added: id=%s source=%s assignee=%s summary=%s",
             entry.task_id,
@@ -283,49 +273,7 @@ class TaskQueueManager:
         *,
         summary: str | None = None,
     ) -> TaskEntry | None:
-        """Update the status of an existing task.
-
-        Applies the update atomically to the canonical task record.
-        Returns the updated task or None if not found.
-        """
-        self.assert_task_update_owner(task_id, status)
-        if status in _RETIRED_STATUSES:
-            raise ValueError(
-                f"Status {status!r} was retired: use 'cancelled' and message the requester with the reason."
-            )
-        if status not in _VALID_STATUSES:
-            logger.warning("Invalid task status: %s", status)
-            return None
-
-        task = self.store.get(self.anima_dir.name, task_id, include_archived=False)
-        if task is None:
-            logger.warning("Task not found: %s", task_id)
-            return None
-        # A cancel must stick: a runner that was still executing when the
-        # cancel landed must not flip the task to done/blocked afterwards.
-        # Only an explicit re-queue (pending) may leave cancelled.
-        if task.status == "cancelled" and status not in ("cancelled", "pending"):
-            logger.warning("Task %s is cancelled; refusing status=%s", task_id, status)
-            return None
-
-        now = now_iso()
-        update: dict[str, Any] = {
-            "task_id": task_id,
-            "status": status,
-            "updated_at": now,
-            "_event": "update",
-        }
-        if summary is not None:
-            update["summary"] = summary
-        self._append(update)
-
-        # Return reconstructed entry
-        task = self.get_task_by_id(task_id)
-        if task is None or task.status != status:
-            return None
-        logger.info("Task updated: id=%s status=%s", task_id, status)
-
-        return task
+        return self.update(task_id, status=status, summary=summary)
 
     def update_meta(
         self,
@@ -334,26 +282,29 @@ class TaskQueueManager:
         *,
         summary: str | None = None,
     ) -> TaskEntry | None:
-        """Merge task metadata and append a durable update event."""
-        task = self.store.get(self.anima_dir.name, task_id, include_archived=False)
-        if task is None:
-            logger.warning("Task not found: %s", task_id)
+        return self.update(task_id, meta_patch=meta_patch, summary=summary)
+
+    def update(
+        self,
+        task_id: str,
+        *,
+        status: str | None = None,
+        summary: str | None = None,
+        meta_patch: dict[str, Any] | None = None,
+    ) -> TaskEntry | None:
+        """Apply all fields once and return the snapshot from that write."""
+        if status in _RETIRED_STATUSES:
+            raise ValueError(
+                f"Status {status!r} was retired: use 'cancelled' and message the requester with the reason."
+            )
+        if status is not None and status not in _VALID_STATUSES:
+            logger.warning("Invalid task status: %s", status)
             return None
-
-        now = now_iso()
-        update: dict[str, Any] = {
-            "task_id": task_id,
-            "meta": meta_patch,
-            "updated_at": now,
-            "_event": "update",
-        }
-        if summary is not None:
-            update["summary"] = summary
-        self._append(update)
-
-        task = self.get_task_by_id(task_id)
-        logger.info("Task metadata updated: id=%s keys=%s", task_id, sorted(meta_patch))
-        return task
+        fields = {"status": status, "summary": summary, "meta": meta_patch}
+        update = {k: v for k, v in fields.items() if v is not None}
+        with self.store.transaction():
+            self.assert_task_update_owner(task_id, status or "")
+            return self._apply({"task_id": task_id, "_event": "update", "updated_at": now_iso(), **update})
 
     def load_active_tasks(self) -> dict[str, TaskEntry]:
         """Load all non-terminal tasks from a consistent database snapshot.
@@ -376,14 +327,8 @@ class TaskQueueManager:
             return read_tasks_via_server(self.anima_dir.name, include_archived=include_archived)
 
     def get_pending(self) -> list[TaskEntry]:
-        """Return tasks with status 'pending' or 'in_progress'."""
-        tasks = self._load_all()
-        return [t for t in tasks.values() if t.status in ("pending", "in_progress")]
-
-    def get_all_active(self) -> list[TaskEntry]:
-        """Return all non-terminal tasks (pending, in_progress)."""
-        tasks = self._load_all()
-        return [t for t in tasks.values() if t.status in ("pending", "in_progress")]
+        """Tasks owned here, excluding delegated work."""
+        return [task for task in self.list_tasks() if task.status != "delegated"]
 
     def list_tasks(self, status: str | None = None) -> list[TaskEntry]:
         """List tasks, optionally filtered by status.
@@ -441,9 +386,7 @@ class TaskQueueManager:
         return TaskListSnapshot(entries, executable, ids is None, revision)
 
     def get_delegated_tasks(self) -> list[TaskEntry]:
-        """Return tasks with status 'delegated'."""
-        tasks = self._load_all()
-        return [t for t in tasks.values() if t.status == "delegated"]
+        return self.list_tasks("delegated")
 
     def get_task_by_id(self, task_id: str) -> TaskEntry | None:
         """Look up a single task by its ID."""
@@ -559,23 +502,8 @@ class TaskQueueManager:
 
     # ── Internal ─────────────────────────────────────────────────
 
-    @contextmanager
-    def _locked_queue(self) -> Iterator[None]:
-        with self.store.transaction():
-            yield
-
-    def _append(self, data: dict[str, Any]) -> None:
-        """Apply a durable update, preserving the persistence-error contract."""
+    def _apply(self, data: dict[str, Any]) -> TaskEntry | None:
         try:
-            with self._locked_queue():
-                self._append_unlocked(data)
+            return self.store.apply(self.anima_dir.name, data)
         except (OSError, sqlite3.Error) as exc:
-            raise TaskPersistenceError(str(exc)) from exc
-
-    def _append_unlocked(self, data: dict[str, Any]) -> None:
-        """Apply an update inside the current SQLite transaction."""
-        try:
-            self.store.apply(self.anima_dir.name, data)
-        except OSError as exc:
-            logger.exception("Failed to append to task queue")
             raise TaskPersistenceError(str(exc)) from exc

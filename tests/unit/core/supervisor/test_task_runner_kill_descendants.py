@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 from types import SimpleNamespace
 
@@ -29,7 +30,11 @@ def _job_for(proc: subprocess.Popen) -> TaskRunnerJob:
 def test_kill_job_group_reaches_new_session_descendants() -> None:
     # Grandchild in its own session (like codex-linux-sandbox), outside the job pgid.
     proc = subprocess.Popen(
-        ["bash", "-c", "setsid bash -c 'echo $$; exec sleep 300' & wait"],
+        [
+            sys.executable,
+            "-c",
+            "import subprocess; child = subprocess.Popen(['sleep','300'], start_new_session=True); print(child.pid, flush=True); child.wait()",
+        ],
         start_new_session=True,
         stdout=subprocess.PIPE,
         text=True,

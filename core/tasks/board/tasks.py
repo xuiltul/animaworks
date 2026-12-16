@@ -23,7 +23,7 @@ from typing import Any
 
 from core.platform.env import get_env
 from core.schemas import TaskEntry
-from core.tasks.waiting import github_wait_key
+from core.tasks.waiting import github_wait_key, is_wakeable
 from core.time_utils import now_iso
 
 logger = logging.getLogger(__name__)
@@ -415,6 +415,17 @@ class TaskStore:
             )
             return [(row["task_id"], row["token"]) for row in rows if isinstance(row["token"], str)]
 
+    @staticmethod
+    def _visible_entry(raw: str, viewer: str, owner: str, task_id: str) -> TaskEntry:
+        """Project an owner's entry identically for list, lookup and update."""
+        entry = TaskEntry.model_validate_json(raw)
+        if owner != viewer:
+            entry.meta.update(delegated_to=owner, delegated_task_id=entry.task_id, delegated_status=entry.status)
+            entry.task_id = task_id
+            if entry.status in {"pending", "in_progress"}:
+                entry.status = "delegated"
+        return entry
+
     def read(self, anima: str, *, archived: bool = False) -> dict[str, TaskEntry]:
         if not self.has_database:
             return {}
@@ -430,21 +441,10 @@ class TaskStore:
                 (anima,),
             ).fetchall()
             for row in aliases:
-                entry = TaskEntry(**json.loads(row["entry_json"]))
-                delegated_status = entry.status
-                entry.task_id = row["alias"]
-                if entry.status in {"pending", "in_progress"}:
-                    entry.status = "delegated"
-                entry.meta = {
-                    **entry.meta,
-                    "delegated_to": row["anima"],
-                    "delegated_task_id": row["task_id"],
-                    "delegated_status": delegated_status,
-                }
-                result[entry.task_id] = entry
+                result[row["alias"]] = self._visible_entry(row["entry_json"], anima, row["anima"], row["alias"])
             return result
 
-    def apply(self, anima: str, event: dict[str, Any]) -> None:
+    def apply(self, anima: str, event: dict[str, Any]) -> TaskEntry | None:
         """Compatibility entry/update API; merges within the write transaction."""
         with self.transaction() as db:
             owner, task_id = self._resolve(db, anima, str(event["task_id"]))
@@ -454,8 +454,8 @@ class TaskStore:
                 if not existing or existing["current_attempt"] != identity["token"]:
                     raise ValueError("Stale task attempt cannot change the current task")
             if event.get("_event") == "update":
-                if not existing:
-                    return
+                if not existing or existing["archived"]:
+                    return None
                 entry = json.loads(existing["entry_json"])
                 new_status = event.get("status", entry["status"])
                 if entry["status"] == "cancelled" and new_status == "pending" and existing["current_attempt"]:
@@ -470,15 +470,16 @@ class TaskStore:
                 if new_status != "pending":
                     entry.setdefault("meta", {}).pop("waiting_for", None)
                     db.execute("DELETE FROM task_waits WHERE anima=? AND task_id=?", (owner, task_id))
+                raw = _json(entry)
                 db.execute(
-                    "UPDATE tasks SET entry_json=?, archived=0, ready=CASE WHEN ? IN ('done','cancelled') "
+                    "UPDATE tasks SET entry_json=?, ready=CASE WHEN ? IN ('done','cancelled') "
                     "THEN 0 ELSE ready END WHERE anima=? AND task_id=?",
-                    (_json(entry), new_status, owner, task_id),
+                    (raw, new_status, owner, task_id),
                 )
                 if new_status in _TERMINAL_STATUSES:
                     db.execute("DELETE FROM task_leases WHERE anima=? AND task_id=?", (owner, task_id))
                     self._satisfy_task_waits(db, owner, task_id)
-                return
+                return self._visible_entry(raw, anima, owner, str(event["task_id"]))
             entry = TaskEntry(**{key: value for key, value in event.items() if key != "_event"})
             target = entry.meta.get("delegated_to")
             child_id = entry.meta.get("delegated_task_id")
@@ -507,19 +508,7 @@ class TaskStore:
             ).fetchone()
             if row is None or (row["archived"] and not include_archived):
                 return None
-            entry = TaskEntry(**json.loads(row["entry_json"]))
-            # 受け側フォールバック（owner == anima のまま resolved だけが変わる）では self-delegated にしない。
-            if owner != anima:
-                entry.meta = {
-                    **entry.meta,
-                    "delegated_to": owner,
-                    "delegated_task_id": resolved,
-                    "delegated_status": entry.status,
-                }
-                entry.task_id = task_id
-                if entry.status in {"pending", "in_progress"}:
-                    entry.status = "delegated"
-            return entry
+            return self._visible_entry(row["entry_json"], anima, owner, task_id)
 
     def read_selection(self, anima: str, ids: list[str] | None) -> tuple[dict[str, TaskEntry], set[str]]:
         """Read the rows and execution flags from one consistent snapshot."""
@@ -890,26 +879,19 @@ class TaskStore:
         with self.transaction() as db:
             db.execute("DELETE FROM task_waits WHERE anima=? AND task_id=?", (anima, task_id))
             db.execute("UPDATE tasks SET ready=0 WHERE anima=? AND task_id=?", (anima, task_id))
-            kind = str(waiting_for["kind"])
+            if not is_wakeable(waiting_for):
+                return
+            kind = waiting_for["kind"]
+            ref_anima, ref_id = None, waiting_for.get("ref")
             if kind == "task":
-                try:
-                    ref_anima, ref_task_id = self._resolve(db, anima, str(waiting_for["ref"]))
-                except ValueError:
-                    # A task may still be submitted by the time the wait is
-                    # satisfied; keep the declaration addressable until then.
-                    ref_anima, ref_task_id = anima, str(waiting_for["ref"])
-                db.execute(
-                    "INSERT INTO task_waits(anima,task_id,kind,ref_anima,ref_task_id,until,created_at) "
-                    "VALUES(?,?,?,?,?,?,?)",
-                    (anima, task_id, kind, ref_anima, ref_task_id, None, now_iso()),
-                )
+                ref_anima, ref_id = self._resolve(db, anima, waiting_for["ref"])
+            db.execute(
+                "INSERT INTO task_waits(anima,task_id,kind,ref_anima,ref_task_id,until,created_at) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (anima, task_id, kind, ref_anima, ref_id, waiting_for.get("until"), now_iso()),
+            )
+            if kind == "task":
                 self._wake_if_ref_ended(db, anima, task_id)
-            elif kind == "time" or (kind == "external" and waiting_for["ref"].startswith("job:")):
-                db.execute(
-                    "INSERT INTO task_waits(anima,task_id,kind,ref_anima,ref_task_id,until,created_at) "
-                    "VALUES(?,?,?,?,?,?,?)",
-                    (anima, task_id, kind, None, waiting_for.get("ref"), str(waiting_for["until"]), now_iso()),
-                )
 
     def clear_waiting_for(self, anima: str, task_id: str) -> bool:
         """Remove both the declaration and its wake row, keeping other meta."""

@@ -179,11 +179,7 @@ def persist_task_update(
             raise ValueError("scope_note must be a non-empty string")
         note = scope_note.strip()
     with manager.store.transaction():
-        delegated_target = manager.delegated_task_target(task_id)
-        if note is not None and delegated_target is not None:
-            raise TaskOwnedByOther(delegated_target[0])
         if status is not None:
-            delegated_target = manager.assert_task_update_owner(task_id, status)
             if resume and status != "pending":
                 raise ValueError("resume requires status='pending'")
             if status in {"blocked", "failed"}:
@@ -203,26 +199,28 @@ def persist_task_update(
             current = manager.get_task_by_id(task_id)
             if current is None:
                 return None
+            if owner := manager.store.alias_target(actor, task_id):
+                raise TaskOwnedByOther(owner[0])
             notes = current.meta.get("scope_notes")
             updated_notes = list(notes) if isinstance(notes, list) else []
             updated_notes.append({"note": note, "at": now_iso()})
             patch["scope_notes"] = updated_notes
-        entry = manager.update_meta(task_id, patch, summary=summary) if patch else None
-        if patch and entry is None:
+        if normalized_wait is not None and not resume:
+            patch["waiting_for"] = normalized_wait
+        entry = manager.update(task_id, status=status, meta_patch=patch or None, summary=summary)
+        if entry is None:
             return None
-        if status is not None:
-            entry = manager.update_status(task_id, status, summary=summary)
-            if entry is None:
-                return None
         if resume:
             entry = manager.store.resume(actor, task_id)
         if normalized_wait is not None:
-            # Apply the declaration after the status transition/resume so a
-            # move out of a terminal state cannot clear the row it just wrote.
-            entry = manager.update_meta(task_id, {"waiting_for": normalized_wait})
-            if entry is None:
-                return None
-            manager.store.set_waiting_for(actor, task_id, normalized_wait)
+            if resume:
+                entry = manager.update_meta(task_id, {"waiting_for": normalized_wait})
+            manager.store.set_waiting_for(actor, entry.task_id, normalized_wait)
+            # A completed dependency may already have woken the waiter.
+            if normalized_wait["kind"] == "task":
+                entry = manager.get_task_by_id(task_id)
+        if status == "cancelled":
+            delegated_target = manager.store.alias_target(actor, task_id)
 
     if note is not None and entry is not None:
         payload = manager.store.get_input(actor, task_id)
