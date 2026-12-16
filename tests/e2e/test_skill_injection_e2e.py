@@ -84,9 +84,9 @@ class TestSkillCatalogE2E:
             patch("core.prompt.builder._discover_other_animas", return_value=[]),
             patch("core.prompt.builder._build_messaging_section", return_value=""),
         ):
-            result = build_system_prompt(memory, message="cron設定をして")
+            result = build_system_prompt(memory)
 
-        prompt = result.system_prompt
+        prompt = result
         assert "SECRET" not in prompt
 
     def test_empty_skills_no_table(self, tmp_path: Path):
@@ -102,13 +102,13 @@ class TestSkillCatalogE2E:
             patch("core.prompt.builder._discover_other_animas", return_value=[]),
             patch("core.prompt.builder._build_messaging_section", return_value=""),
         ):
-            result = build_system_prompt(memory, message="おはよう")
+            result = build_system_prompt(memory)
 
-        prompt = result.system_prompt
+        prompt = result
         assert "| 名前 | 種別 | 概要 |" not in prompt
 
     def test_build_result_has_no_injected_procedures_field(self, tmp_path: Path):
-        """BuildResult no longer tracks prompt-injected procedures."""
+        """The prompt no longer tracks prompt-injected procedures."""
         anima_dir = tmp_path / "animas" / "alice"
         anima_dir.mkdir(parents=True)
 
@@ -127,6 +127,6 @@ class TestSkillCatalogE2E:
             patch("core.prompt.builder._discover_other_animas", return_value=[]),
             patch("core.prompt.builder._build_messaging_section", return_value=""),
         ):
-            result = build_system_prompt(memory, message="cron設定をして")
+            result = build_system_prompt(memory)
 
         assert not hasattr(result, "injected_procedures")

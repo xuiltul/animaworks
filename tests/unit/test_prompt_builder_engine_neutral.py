@@ -57,7 +57,7 @@ def _build(memory, mode: str, anima_dir) -> str:
     """Build the system prompt for a given execution mode using a neutral tool guide."""
     with patch("core.prompt.builder.load_guide", return_value=_NEUTRAL_GUIDE):
         result = build_system_prompt(memory, execution_mode=mode)
-    return result.system_prompt
+    return result
 
 
 @pytest.fixture

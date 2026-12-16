@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from core.execution.base import BaseExecutor, ExecutionResult
-from core.prompt.builder import BuildResult
 from core.schemas import ModelConfig
 from tests.unit.core.test_agent import _make_agent
 
@@ -34,10 +33,9 @@ async def test_blocking_error_runs_fallback_model(tmp_path: Path):
     )
     agent = _make_agent(anima_dir, model=primary_config.model, resolved_mode="D")
     agent.model_config = primary_config
-    agent._run_priming = AsyncMock(return_value=("", ""))
+    agent._collect_event_context = AsyncMock(return_value=None)
     agent._preflight_size_check = AsyncMock(return_value=("system", "prompt"))
     agent._load_context_window_overrides = lambda: {}
-    agent._fit_prompt_to_context_window = lambda system_prompt, prompt, *_args, **_kwargs: system_prompt
     agent._executor = _SequenceExecutor(
         anima_dir,
         primary_config,
@@ -49,7 +47,7 @@ async def test_blocking_error_runs_fallback_model(tmp_path: Path):
     agent._create_executor = MagicMock(return_value=fallback_executor)
 
     with (
-        patch("core.agent.priming.build_system_prompt", return_value=BuildResult(system_prompt="system")),
+        patch("core.agent.priming.build_system_prompt", return_value="system"),
         patch("core.agent.cycle._save_prompt_log"),
         patch("core.agent.cycle._save_prompt_log_end"),
         patch("core.agent.cycle._log_session_token_usage"),

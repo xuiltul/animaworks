@@ -22,6 +22,7 @@ from contextlib import aclosing
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
+from time import monotonic
 from typing import Any
 
 from core.exceptions import LLMAPIError
@@ -55,6 +56,15 @@ from core.execution.engines.litellm._llm_call import (
     StreamingCall,
     load_ollama_total_timeout,
 )
+from core.execution.engines.litellm.loop_guards import (
+    FINAL_RESPONSE_ERROR_TEXT,
+    LlmCallInterrupted,
+    RunawayGuard,
+    call_llm_with_retry,
+    record_finalization_failure,
+    record_runaway_event,
+    tool_call_signature,
+)
 from core.execution.events import (
     context_update_event,
     done_event,
@@ -67,26 +77,7 @@ from core.execution.events import (
     thinking_start_event,
     tool_start_event,
 )
-from core.execution.loop_guards import (
-    FINAL_RESPONSE_ERROR_TEXT,
-    EmptyResponseTracker,
-    LlmCallInterrupted,
-    RunawayGuard,
-    call_llm_with_retry,
-    record_finalization_failure,
-    record_runaway_event,
-    strip_tool_protocol_messages,
-    tool_call_signature,
-)
-from core.execution.reminder import (
-    SystemReminderQueue,
-    msg_context_threshold,
-    msg_empty_response,
-    msg_final_iteration,
-    msg_output_truncated,
-    msg_tool_loop_halt,
-    msg_tool_loop_warning,
-)
+from core.llm.guard import rate_guard
 from core.llm.guard.backoff import decorrelated_jitter
 from core.llm.guard.error_classifier import (
     FailoverReason,
@@ -95,7 +86,6 @@ from core.llm.guard.error_classifier import (
     litellm_realm_of,
     provider_family_of,
 )
-from core.llm.guard.rate_guard import get_rate_guard
 from core.memory import MemoryManager
 from core.memory.conversation.shortterm import ShortTermMemory
 from core.prompt.context import ContextTracker
@@ -198,17 +188,13 @@ class ToolLoop:
         self.response_text: list[str] = []
         self.tool_records: list[ToolCallRecord] = []
         self.usage = TokenUsage()
-        self.empty_responses = EmptyResponseTracker()
         self.repetition = RepetitionDetector()
         self.runaway = RunawayGuard()
-        self.force_final = False
-        self.final_reminder_sent = False
-        self.finalization_failed = False
 
         family = provider_family_of(executor._model_config.model)
         self.guard_key = guard_key(family, litellm_realm_of(executor._model_config.model))
         self.classify = partial(classify_llm_error, provider_family=family)
-        self.rate_guard = get_rate_guard()
+        self.rate_guard = rate_guard.get_rate_guard()
         label = "A ollama stream" if isinstance(adapter, IterationCall) else "A stream" if streaming else "A"
         self.on_llm_error = _make_rate_guard_reporter(self.rate_guard, self.guard_key, label)
 
@@ -306,14 +292,7 @@ class ToolLoop:
                     context_window=self.tracker.context_window,
                     threshold=self.tracker.threshold,
                 )
-            if self.tracker.threshold_exceeded:
-                try:
-                    ratio = float(self.tracker.usage_ratio)
-                except (TypeError, ValueError):
-                    ratio = 0.0
-                self.executor.reminder_queue.push_sync(msg_context_threshold(ratio=ratio))
-
-            if not self.streaming and not self.force_final:
+            if not self.streaming:
                 current_text = ""
                 # The blocking path records the latest assistant content for
                 # threshold handoff before tool-call parsing mutates it.
@@ -405,6 +384,9 @@ class ToolLoop:
         return assistant_message
 
     async def _run_turns(self) -> AsyncGenerator[dict[str, Any], None]:
+        # Per-run deadline: never carry a Heartbeat signal into parallel chats.
+        timeout = self.executor._hb_soft_timeout_s if self.trigger == "heartbeat" else 0
+        deadline = monotonic() + timeout if timeout else None
         iteration = -1
         while True:
             iteration += 1
@@ -440,19 +422,8 @@ class ToolLoop:
                     )
                 return
 
-            is_final_iteration = self.force_final
-            iter_tools = [] if is_final_iteration else self.tools
-            if is_final_iteration and not self.final_reminder_sent:
-                self.final_reminder_sent = True
-                self.messages.append(
-                    {
-                        "role": "user",
-                        "content": SystemReminderQueue.format_reminder(msg_final_iteration()),
-                    }
-                )
-                logger.info("A final iteration=%d: tools removed", iteration)
-
-            iteration_messages = strip_tool_protocol_messages(self.messages) if is_final_iteration else self.messages
+            iter_tools = self.tools
+            iteration_messages = self.messages
             iter_kwargs = await self.executor._preflight_clamp_with_compaction(
                 self.llm_kwargs,
                 iteration_messages,
@@ -638,9 +609,6 @@ class ToolLoop:
                     yield text_delta_event(iter_text)
 
             context_event = await self._account_usage(usage_data)
-            if result is not None and result.finish_reason == "length":
-                self.executor.reminder_queue.push_sync(msg_output_truncated())
-
             if repetition_detected:
                 self.response_text.append(iter_text)
                 if context_event is not None:
@@ -648,8 +616,8 @@ class ToolLoop:
                 full_text = join_answer_parts(self.response_text)
                 yield self._done(
                     full_text,
-                    stop_kind="runaway_halt" if is_final_iteration else "normal",
-                    truncated=is_final_iteration,
+                    stop_kind="runaway_halt",
+                    truncated=True,
                 )
                 return
 
@@ -675,66 +643,6 @@ class ToolLoop:
                         yield self._trailing_event(update)
                     continue
 
-                if not self.streaming:
-                    final_text = iter_text
-                    if EmptyResponseTracker.is_empty(final_text, has_tool_calls=False):
-                        if is_final_iteration:
-                            record_finalization_failure(
-                                self.executor._anima_dir,
-                                mode="A",
-                                reason="empty_grace_response",
-                            )
-                            logger.error("A grace turn returned no answer at iteration=%d", iteration)
-                            yield self._done(
-                                self._salvage_text(mode="A"),
-                                stop_kind="runaway_halt",
-                                truncated=True,
-                            )
-                            return
-                        if self.empty_responses.should_reprompt():
-                            raw_content = getattr(result.message, "content", None) or "" if result else ""
-                            self.messages.append({"role": "assistant", "content": raw_content})
-                            self.messages.append(
-                                {
-                                    "role": "user",
-                                    "content": SystemReminderQueue.format_reminder(msg_empty_response()),
-                                }
-                            )
-                            logger.info(
-                                "A empty response at iteration=%d; reprompting (%d used)",
-                                iteration,
-                                self.empty_responses.reprompts_used,
-                            )
-                            if context_event is not None:
-                                yield context_event
-                            continue
-                        logger.warning("A empty response persisted after reprompts at iteration=%d", iteration)
-                        record_finalization_failure(
-                            self.executor._anima_dir,
-                            mode="A",
-                            reason="empty_response_after_reprompts",
-                        )
-                        yield self._done(
-                            self._salvage_text(mode="A"),
-                            stop_kind="empty_response",
-                            truncated=True,
-                        )
-                        return
-
-                    if final_text:
-                        self.response_text.append(final_text)
-                    if context_event is not None:
-                        yield context_event
-                    self.executor.reminder_queue.drain_formatted()
-                    yield self._done(
-                        join_answer_parts(self.response_text),
-                        stop_kind="runaway_halt" if is_final_iteration else "normal",
-                        truncated=is_final_iteration,
-                    )
-                    return
-
-                # Streaming paths return one explicit error answer for an
-                # empty final turn; unlike execute(), they do not reprompt.
                 if iter_text:
                     self.response_text.append(iter_text)
                 full_text = join_answer_parts(self.response_text)
@@ -771,34 +679,14 @@ class ToolLoop:
                                 )
                             )
 
-                empty_final = not full_text.strip()
-                if empty_final and not is_final_iteration and self.empty_responses.should_reprompt():
-                    # Thinking models sometimes stop inside the reasoning block
-                    # and leave no answer; reprompt like execute() does.
-                    if context_event is not None:
-                        yield context_event
-                    for event in post_cleanup_events:
-                        yield event
-                    self.messages.append({"role": "assistant", "content": ""})
-                    self.messages.append(
-                        {
-                            "role": "user",
-                            "content": SystemReminderQueue.format_reminder(msg_empty_response()),
-                        }
-                    )
-                    logger.info(
-                        "A stream empty answer at iteration=%d; reprompting (%d used)",
-                        iteration,
-                        self.empty_responses.reprompts_used,
-                    )
-                    continue
+                empty_final = not full_text.strip() or not iter_text.strip()
                 if empty_final:
                     record_finalization_failure(
                         self.executor._anima_dir,
-                        mode="A ollama stream" if isinstance(self.adapter, IterationCall) else "A stream",
-                        reason="empty_grace_response" if is_final_iteration else "empty_final_response",
+                        mode="A" if not self.streaming else "A stream",
+                        reason="empty_final_response",
                     )
-                    logger.error("A stream returned no answer at iteration=%d", iteration)
+                    logger.error("A returned no answer at iteration=%d", iteration)
                     full_text = FINAL_RESPONSE_ERROR_TEXT
 
                 if context_event is not None:
@@ -807,38 +695,13 @@ class ToolLoop:
                     yield self._trailing_event(update)
                 for event in post_cleanup_events:
                     yield event
-                if empty_final:
+                if empty_final and self.streaming:
                     yield text_delta_event(full_text)
                 yield self._done(
                     full_text,
-                    stop_kind=("runaway_halt" if is_final_iteration else "empty_response" if empty_final else "normal"),
-                    truncated=is_final_iteration or empty_final,
+                    stop_kind="empty_response" if empty_final else "normal",
+                    truncated=empty_final or bool(result and result.finish_reason == "length"),
                 )
-                return
-
-            if is_final_iteration:
-                self.finalization_failed = True
-                record_finalization_failure(
-                    self.executor._anima_dir,
-                    mode="A ollama stream"
-                    if isinstance(self.adapter, IterationCall)
-                    else "A stream"
-                    if self.streaming
-                    else "A",
-                    reason="tool_call_during_grace_turn",
-                )
-                logger.error("A grace turn returned tool calls at iteration=%d", iteration)
-                if context_event is not None:
-                    yield context_event
-                for update in trailing_updates:
-                    if update.kind == "trailing_thinking":
-                        yield thinking_delta_event(update.text)
-                    else:
-                        yield text_delta_event(update.text)
-                full_text = self._salvage_text(mode="A stream" if self.streaming else "A")
-                if self.streaming and not self.response_text:
-                    yield text_delta_event(full_text)
-                yield self._done(full_text, stop_kind="runaway_halt", truncated=True)
                 return
 
             turn_signature = tuple(tool_call_signature(call["name"], call["arguments"]) for call in parsed_calls)
@@ -864,28 +727,18 @@ class ToolLoop:
                     count=count,
                     tool_names=tool_names,
                 )
-                self.force_final = True
-                self.final_reminder_sent = True
-                self.messages.append(
-                    {
-                        "role": "user",
-                        "content": SystemReminderQueue.format_reminder(msg_tool_loop_halt(count=count)),
-                    }
-                )
                 if context_event is not None:
                     yield context_event
                 for update in trailing_updates:
-                    if update.kind == "trailing_thinking":
-                        yield thinking_delta_event(update.text)
-                    else:
-                        yield text_delta_event(update.text)
-                continue
+                    yield self._trailing_event(update)
+                full_text = self._salvage_text(mode="A")
+                if self.streaming and not self.response_text:
+                    yield text_delta_event(full_text)
+                yield self._done(full_text, stop_kind="runaway_halt", truncated=True)
+                return
 
             if decision == RunawayGuard.WARN:
                 count = self.runaway.repetition_count
-                self.executor.reminder_queue.push_sync(
-                    msg_tool_loop_warning(tool_names=", ".join(tool_names), count=count)
-                )
                 logger.warning("A runaway tool loop warning at iteration=%d (count=%d)", iteration, count)
                 record_runaway_event(
                     self.executor._anima_dir,
@@ -937,12 +790,14 @@ class ToolLoop:
                     self.tool_records.append(event["record"])
                 yield event
 
-            reminder = self.executor.reminder_queue.drain_sync()
-            if reminder:
+            if deadline is not None and monotonic() >= deadline:
+                from core.i18n import t
+
+                deadline = None
                 self.messages.append(
                     {
                         "role": "user",
-                        "content": SystemReminderQueue.format_reminder(reminder),
+                        "content": f"<system-reminder>\n{t('reminder.hb_time_limit')}\n</system-reminder>",
                     }
                 )
 
@@ -1020,7 +875,10 @@ class LiteLLMExecutor(ToolProcessingMixin, ContextMixin, BaseExecutor):
         records = [ToolCallRecord(**record) for record in serialized_records]
         usage_data = terminal.get("usage")
         usage = TokenUsage(**usage_data) if usage_data is not None else None
+        failure = terminal.get("stop_kind") in {"empty_response", "runaway_halt"}
         return ExecutionResult(
+            error=failure,
+            reason=terminal["stop_kind"] if failure else "",
             text=terminal["full_text"],
             tool_call_records=records,
             usage=usage,

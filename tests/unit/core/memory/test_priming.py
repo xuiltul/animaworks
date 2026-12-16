@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from core.memory.priming import PrimingEngine, format_priming_section
+from core.memory.priming import collect_event_context, format_priming_section
 from core.time_utils import today_local
 
 
@@ -100,15 +100,14 @@ def temp_shared_dir():
 @pytest.mark.asyncio
 async def test_priming_chat_loads_sender_profile(temp_anima_dir, temp_shared_dir):
     """Human chat loads the sender profile; no semantic recall is attached."""
-    engine = PrimingEngine(temp_anima_dir)
 
     from unittest.mock import patch
 
     with patch("core.paths.get_shared_dir", return_value=temp_shared_dir):
-        result = await engine.prime_memories(sender_name="山田", channel="chat")
+        result = await collect_event_context(temp_anima_dir, sender_name="山田", channel="chat")
 
-    assert "山田さんのプロファイル" in result.sender_profile
-    assert "Slack" in result.sender_profile
+    assert "山田/index.md" in result.sender_profile
+    assert "Slack" not in result.sender_profile
     assert 0 < result.estimated_tokens() < 2500
     assert not hasattr(result, "recent_activity")
     assert not hasattr(result, "related_knowledge")
@@ -116,22 +115,20 @@ async def test_priming_chat_loads_sender_profile(temp_anima_dir, temp_shared_dir
 
 @pytest.mark.asyncio
 async def test_priming_background_triggers_skip_sender_profile(temp_anima_dir, temp_shared_dir):
-    engine = PrimingEngine(temp_anima_dir)
 
     from unittest.mock import patch
 
     with patch("core.paths.get_shared_dir", return_value=temp_shared_dir):
         for channel in ("heartbeat", "inbox", "cron", "task"):
-            result = await engine.prime_memories(sender_name="山田", channel=channel)
+            result = await collect_event_context(temp_anima_dir, sender_name="山田", channel=channel)
             assert not result.sender_profile
 
 
 @pytest.mark.asyncio
 async def test_priming_empty_result(temp_anima_dir, temp_shared_dir):
     """Unknown sender with nothing pending primes nothing."""
-    engine = PrimingEngine(temp_anima_dir)
 
-    result = await engine.prime_memories(sender_name="unknown_user", channel="heartbeat")
+    result = await collect_event_context(temp_anima_dir, sender_name="unknown_user", channel="heartbeat")
 
     assert not result.sender_profile
     assert result.is_empty()
@@ -139,13 +136,12 @@ async def test_priming_empty_result(temp_anima_dir, temp_shared_dir):
 
 def test_format_priming_section():
     """Test priming result formatting."""
-    from core.memory.priming import PrimingResult
+    from core.memory.priming import EventContext
 
-    result = PrimingResult(sender_profile="テストユーザーのプロファイル", pending_tasks="- [t1] task")
+    result = EventContext(sender_profile="テストユーザーのプロファイル", pending_tasks="- [t1] task")
 
     formatted = format_priming_section(result, sender_name="テストユーザー")
 
-    assert "あなたが思い出していること" in formatted
-    assert "テストユーザー について" in formatted
+    assert 'source="sender_profile"' in formatted
     assert "テストユーザーのプロファイル" in formatted
     assert "task" in formatted

@@ -11,7 +11,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.execution.base import ExecutionResult
-from core.prompt.builder import BuildResult
 from core.schemas import CycleResult, ModelConfig
 
 # ── Helper to construct AgentCore with mocked dependencies ─
@@ -278,7 +277,7 @@ class TestRunCycle:
         agent._executor.execute = AsyncMock(return_value=ExecutionResult(text="", error=True, reason="quota_exhausted"))
 
         with (
-            patch("core.agent.priming.build_system_prompt", return_value=BuildResult(system_prompt="sysprompt")),
+            patch("core.agent.priming.build_system_prompt", return_value="sysprompt"),
             patch("core.agent.cycle.ShortTermMemory") as shortterm,
         ):
             shortterm.return_value.has_pending.return_value = False
@@ -295,7 +294,7 @@ class TestRunCycle:
         mock_result.usage = None
         agent._executor.execute = AsyncMock(return_value=mock_result)
 
-        mock_build_result = BuildResult(system_prompt="sysprompt")
+        mock_build_result = "sysprompt"
         with (
             patch("core.agent.priming.build_system_prompt", return_value=mock_build_result),
             patch("core.prompt.builder.inject_shortterm", return_value="sysprompt"),
@@ -316,7 +315,7 @@ class TestRunCycle:
         mock_result.usage = None
         agent._executor.execute = AsyncMock(return_value=mock_result)
 
-        mock_build_result = BuildResult(system_prompt="sysprompt")
+        mock_build_result = "sysprompt"
         with (
             patch("core.agent.priming.build_system_prompt", return_value=mock_build_result),
             patch("core.prompt.builder.inject_shortterm", return_value="sysprompt"),
@@ -344,7 +343,7 @@ class TestRunCycle:
         mock_result.result_message.session_id = "sess-1"
         agent._executor.execute = AsyncMock(return_value=mock_result)
 
-        mock_build_result = BuildResult(system_prompt="sysprompt")
+        mock_build_result = "sysprompt"
         with (
             patch("core.agent.priming.build_system_prompt", return_value=mock_build_result),
             patch("core.prompt.builder.inject_shortterm", return_value="sysprompt"),

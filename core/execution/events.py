@@ -70,8 +70,6 @@ class StreamEvent(TypedDict, total=False):
     stop_kind: str
     truncated: bool
     error: bool
-    force_chain: bool
-    task_compact_requested: bool
     session_rotation_pending: bool
     replied_to_from_transcript: Any
     context_update: Any

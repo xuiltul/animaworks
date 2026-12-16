@@ -172,8 +172,6 @@ def _serialise_result(result) -> dict:
         "error": result.error,
         "reason": result.reason,
         "session_rotation_pending": result.session_rotation_pending,
-        "force_chain": result.force_chain,
-        "task_compact_requested": result.task_compact_requested,
         "session_id": (
             getattr(result.result_message, "session_id", None) if result.result_message is not None else None
         ),

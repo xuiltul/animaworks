@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
+from core.memory.priming import channel_e, collect_event_context, outbound
 from core.memory.priming.constants import (
     _DEFAULT_MAX_PRIMING_TOKENS,
 )
-from core.memory.priming.engine import PrimingEngine
 from core.text.tokens import estimate_tokens, truncate_to_tokens
 
 
@@ -65,7 +65,6 @@ async def test_prime_memories_keeps_japanese_channels_within_token_budgets(
 ) -> None:
     anima_dir = tmp_path / "animas" / "mei"
     (anima_dir / "state").mkdir(parents=True)
-    engine = PrimingEngine(anima_dir)
 
     async def empty(*args, **kwargs):
         return ""
@@ -73,11 +72,11 @@ async def test_prime_memories_keeps_japanese_channels_within_token_budgets(
     async def tasks(*args, **kwargs):
         return "タスクの説明です。\n" * 400
 
-    monkeypatch.setattr(engine, "_channel_e_pending_tasks", tasks)
-    monkeypatch.setattr(engine, "_collect_recent_outbound", empty)
-    monkeypatch.setattr(engine, "_collect_pending_human_notifications", empty)
+    monkeypatch.setattr(channel_e, "channel_e_pending_tasks", tasks)
+    monkeypatch.setattr(outbound, "collect_recent_outbound", empty)
+    monkeypatch.setattr(outbound, "collect_pending_human_notifications", empty)
 
-    result = await engine.prime_memories(channel="heartbeat")
+    result = await collect_event_context(anima_dir, channel="heartbeat")
 
     assert result.pending_tasks
     assert estimate_tokens(result.pending_tasks) <= _DEFAULT_MAX_PRIMING_TOKENS

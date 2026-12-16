@@ -10,7 +10,6 @@ from unittest.mock import MagicMock, patch
 
 from core.prompt.assembler import _normalize_headings
 from core.prompt.builder import (
-    BuildResult,
     _build_messaging_section,
     _build_org_context,
     _discover_other_animas,
@@ -258,8 +257,8 @@ class TestBuildSystemPrompt:
 
         with patch("core.prompt.builder.load_prompt", return_value="prompt section"):
             result = build_system_prompt(memory)
-            assert isinstance(result, BuildResult)
-            assert isinstance(result.system_prompt, str)
+            assert isinstance(result, str)
+            assert isinstance(result, str)
             assert len(result) > 0
 
     def test_includes_identity(self, tmp_path, data_dir):
@@ -311,7 +310,7 @@ class TestBuildSystemPrompt:
         with patch("core.prompt.builder.load_prompt", return_value="prompt"):
             result = build_system_prompt(memory)
 
-        prompt = result.system_prompt
+        prompt = result
         assert "IDENTITY_MARKER\n\nSOUL_MARKER" in prompt
         assert prompt.index("IDENTITY_MARKER") < prompt.index("SOUL_MARKER") < prompt.index("AGENTS_MARKER")
 
@@ -354,7 +353,7 @@ class TestBuildSystemPrompt:
             patch("core.paths.get_common_skills_dir", return_value=data_dir / "common_skills"),
         ):
             result = build_system_prompt(memory)
-            prompt = result.system_prompt
+            prompt = result
             assert "スキルと手順書" not in prompt
             assert "skills/coding/SKILL.md: Write code" not in prompt
             # Common skills are found with read_memory_file, not listed.
@@ -779,7 +778,7 @@ class TestAssemblyWithTags:
 
         with patch("core.prompt.builder.load_prompt", side_effect=_mock_load_prompt_with_builder()):
             result = build_system_prompt(memory)
-            prompt = result.system_prompt
+            prompt = result
 
         assert "<group_1" in prompt
         assert "</group_1>" in prompt
@@ -811,7 +810,7 @@ class TestAssemblyWithTags:
 
         with patch("core.prompt.builder.load_prompt", side_effect=_mock_load_prompt_with_builder()):
             result = build_system_prompt(memory)
-            prompt = result.system_prompt
+            prompt = result
 
         assert '<section name="identity">' in prompt
         assert "</section>" in prompt
@@ -840,7 +839,7 @@ class TestAssemblyWithTags:
 
         with patch("core.prompt.builder.load_prompt", side_effect=_mock_load_prompt_with_builder()):
             result = build_system_prompt(memory)
-            prompt = result.system_prompt
+            prompt = result
 
         for line in prompt.split("\n"):
             stripped = line.lstrip()
@@ -874,4 +873,4 @@ class TestAssemblyWithTags:
         with patch("core.prompt.builder.load_prompt", side_effect=_mock_load_prompt_with_builder()):
             result = build_system_prompt(memory)
 
-        assert "\n\n---\n\n" not in result.system_prompt
+        assert "\n\n---\n\n" not in result

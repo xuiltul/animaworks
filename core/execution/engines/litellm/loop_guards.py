@@ -5,25 +5,7 @@
 # This file is part of AnimaWorks core/server, licensed under Apache-2.0.
 # See LICENSE for the full license text.
 
-"""In-loop guard mechanisms for the self-hosted execution loops (Mode A/B).
-
-Three mechanisms selectively ported from the Hermes agent loop (behavioral
-reference: ``~/vendor/hermes-agent/agent/conversation_loop.py`` /
-``tool_guardrails.py``; see ``docs/issues/20260703_hermes-04``):
-
-  - :func:`call_llm_with_retry` — transient-error retry *inside* the loop so
-    a single 429/529 at iteration N does not discard all accumulated tool work.
-  - :class:`EmptyResponseTracker` — bounded re-prompting when the model
-    returns neither content nor tool calls instead of accepting an empty
-    final response.
-  - :class:`RunawayGuard` — consecutive and sliding-window tool-call
-    repetition detection that warns, then forces finalization, before
-    additional tools are called.
-
-This module is stdlib-only by design: the error classifier, backoff function,
-and rate-guard callbacks from Issue 02 are injected by callers rather than
-imported here, so the coupling stays at the single integration point.
-"""
+"""Transport retry and runaway detection for LiteLLM."""
 
 from __future__ import annotations
 
@@ -38,11 +20,10 @@ from typing import Any
 
 logger = logging.getLogger("animaworks.execution.loop_guards")
 
-# Retry / reprompt / runaway bounds.  Module constants, not config: these are
+# Retry / runaway bounds.  Module constants, not config: these are
 # conservative Hermes-equivalent defaults and every path is additionally
 # bounded so detection remains cheap during long-running sessions.
 MAX_LLM_RETRIES = 3
-EMPTY_RESPONSE_REPROMPT_LIMIT = 2
 RUNAWAY_WARN_THRESHOLD = 3
 RUNAWAY_HALT_THRESHOLD = 5
 RUNAWAY_WINDOW_SIZE = 20
@@ -161,36 +142,6 @@ async def call_llm_with_retry(
     raise RuntimeError("call_llm_with_retry exited without result")  # pragma: no cover
 
 
-class EmptyResponseTracker:
-    """Bounded re-prompt budget for empty (no content, no tool call) responses."""
-
-    def __init__(self, limit: int = EMPTY_RESPONSE_REPROMPT_LIMIT) -> None:
-        self._limit = limit
-        self._count = 0
-
-    @staticmethod
-    def is_empty(text: str | None, has_tool_calls: bool) -> bool:
-        """True when the response carries neither visible text nor tool calls.
-
-        ``text`` must be the *visible* content — callers strip thinking tags
-        first so a thinking-only response counts as empty.
-        """
-        if has_tool_calls:
-            return False
-        return not (text or "").strip()
-
-    def should_reprompt(self) -> bool:
-        """Consume one reprompt slot; False once the budget is exhausted."""
-        if self._count >= self._limit:
-            return False
-        self._count += 1
-        return True
-
-    @property
-    def reprompts_used(self) -> int:
-        return self._count
-
-
 def tool_call_signature(tool_name: str, args: Mapping[str, Any] | None) -> str:
     """Canonical signature for one tool call: name + sorted-key JSON args hash."""
     try:
@@ -199,58 +150,6 @@ def tool_call_signature(tool_name: str, args: Mapping[str, Any] | None) -> str:
         canonical = repr(sorted((args or {}).items(), key=lambda kv: str(kv[0])))
     digest = hashlib.sha256(canonical.encode("utf-8", errors="replace")).hexdigest()[:16]
     return f"{tool_name}:{digest}"
-
-
-def strip_tool_protocol_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Flatten structured tool history for a strictly tool-free grace call.
-
-    Some providers reject a request that omits tool definitions while the
-    history still contains structured tool calls/results.  Finalization only
-    needs the gathered context, so preserve that context as plain text and
-    remove protocol-specific fields.
-    """
-    flattened: list[dict[str, Any]] = []
-    for message in messages:
-        role = message.get("role")
-        if role == "tool":
-            tool_name = message.get("name") or "tool"
-            flattened.append(
-                {
-                    "role": "user",
-                    "content": f"[Result from {tool_name}]\n{message.get('content') or ''}",
-                }
-            )
-            continue
-
-        copied = dict(message)
-        tool_calls = copied.pop("tool_calls", None)
-        copied.pop("tool_call_id", None)
-        if tool_calls:
-            names = [str(call.get("function", {}).get("name", "tool")) for call in tool_calls if isinstance(call, dict)]
-            content = copied.get("content") or ""
-            suffix = f"[Tools used: {', '.join(names) or 'tool'}]"
-            copied["content"] = f"{content}\n{suffix}".strip()
-            copied.pop("thinking_blocks", None)
-        flattened.append(copied)
-
-    merged: list[dict[str, Any]] = []
-    for message in flattened:
-        if not merged or merged[-1].get("role") != message.get("role") or message.get("role") == "system":
-            merged.append(message)
-            continue
-        previous = merged[-1]
-        previous_content = previous.get("content") or ""
-        current_content = message.get("content") or ""
-        if isinstance(previous_content, list):
-            if isinstance(current_content, list):
-                previous["content"] = [*previous_content, *current_content]
-            else:
-                previous["content"] = [*previous_content, {"type": "text", "text": str(current_content)}]
-        elif isinstance(current_content, list):
-            previous["content"] = [{"type": "text", "text": str(previous_content)}, *current_content]
-        else:
-            previous["content"] = f"{previous_content}\n\n{current_content}".strip()
-    return merged
 
 
 class RunawayGuard:
@@ -392,7 +291,6 @@ def record_finalization_failure(anima_dir: Path, *, mode: str, reason: str) -> N
 
 
 __all__ = [
-    "EMPTY_RESPONSE_REPROMPT_LIMIT",
     "FINAL_RESPONSE_ERROR_TEXT",
     "MAX_LLM_RETRIES",
     "RUNAWAY_HALT_THRESHOLD",
@@ -400,12 +298,10 @@ __all__ = [
     "RUNAWAY_WINDOW_SIZE",
     "RUNAWAY_WINDOW_WARN_THRESHOLD",
     "RUNAWAY_WARN_THRESHOLD",
-    "EmptyResponseTracker",
     "LlmCallInterrupted",
     "RunawayGuard",
     "call_llm_with_retry",
     "record_finalization_failure",
     "record_runaway_event",
-    "strip_tool_protocol_messages",
     "tool_call_signature",
 ]

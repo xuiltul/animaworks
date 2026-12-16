@@ -12,12 +12,10 @@ are resolved at runtime via MRO when mixed into ``AgentCore``.
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from core.memory.conversation.memory import ConversationMemory
+from typing import Any
 
 from core.agent.prompt_log import _PROMPT_HARD_LIMIT_BYTES, _PROMPT_SOFT_LIMIT_BYTES
+from core.memory.priming.result import EventContext
 from core.prompt.builder import build_system_prompt
 from core.text.tokens import estimate_tokens
 
@@ -28,103 +26,48 @@ logger = logging.getLogger("animaworks.agent")
 class SystemPromptContext:
     """Inputs shared by every system-prompt rebuild in an agent cycle."""
 
-    priming_section: str
+    event_context: EventContext | None
     execution_mode: str
     message: str
     trigger: str
     context_window: int
-    pending_human_notifications: str = ""
     thread_id: str = "default"
     shortterm_text: str = ""
-    harness_profile: str = "full"
 
 
 class PrimingMixin:
-    """Mixin: priming (auto-recall), context fitting, pre-flight size check."""
+    """Mixin: event context, context fitting, pre-flight size check."""
 
-    def _compose_system_prompt(self, context: SystemPromptContext, **overrides: Any):
-        """Build a system prompt from shared cycle inputs plus explicit overrides."""
-        kwargs: dict[str, Any] = {
-            "tool_registry": self._tool_registry,
-            "personal_tools": self._personal_tools,
-            "priming_section": context.priming_section,
-            "execution_mode": context.execution_mode,
-            "message": context.message,
-            "trigger": context.trigger,
-            "context_window": context.context_window,
-            "pending_human_notifications": context.pending_human_notifications,
-            "thread_id": context.thread_id,
-            "shortterm_text": context.shortterm_text,
-            "harness_profile": context.harness_profile,
-        }
-        kwargs.update(overrides)
-        return build_system_prompt(self.memory, **kwargs)
+    def _compose_system_prompt(self, context: SystemPromptContext):
+        """Reserve input space once. Never discard mandatory sections to fit."""
+        from core.exceptions import ExecutionError
+        from core.i18n import t
 
-    async def _run_priming(
-        self,
-        prompt: str,
-        trigger: str,
-        *,
-        message_intent: str = "",
-        prompt_tier: str = "full",
-        model_config=None,
-    ) -> tuple[str, str]:
-        """Collect only event context. Message text never initiates a memory search.
+        limit = int(context.context_window * 0.8)
+        reserved = estimate_tokens(context.message) + self._estimate_tool_overhead(context.execution_mode)
+        result = build_system_prompt(
+            self.memory,
+            tool_registry=self._tool_registry,
+            personal_tools=self._personal_tools,
+            event_context=context.event_context,
+            execution_mode=context.execution_mode,
+            trigger=context.trigger,
+            context_window=context.context_window,
+            system_budget=max(0, limit - reserved),
+            thread_id=context.thread_id,
+            shortterm_text=context.shortterm_text,
+        )
+        estimated = estimate_tokens(result) + reserved
+        if estimated > limit:
+            raise ExecutionError(t("agent.context_cannot_fit_safely", estimated=estimated, limit=limit))
+        return result
 
-        Args:
-            prompt: The user message (may include conversation history)
-            trigger: Trigger type (e.g., "message:yamada")
-            prompt_tier: Prompt tier for budget control
-                ("full"/"standard"/"light"/"minimal"/"micro").
-
-        Returns:
-            Tuple of (priming_section, pending_human_notifications).
-        """
+    async def _collect_event_context(self, trigger: str) -> EventContext:
         from core.execution.session.session_types import resolve_runtime_session_type
-        from core.memory.priming import PrimingEngine, format_priming_section
-        from core.prompt.builder import TIER_STANDARD
+        from core.memory.priming import collect_event_context
 
-        channel = resolve_runtime_session_type(trigger)
-        sender_name = "human"
-        if trigger.startswith("message:"):
-            sender_name = trigger.split(":", 1)[1]
-        elif trigger.startswith("inbox:"):
-            senders = trigger.split(":", 1)[1]
-            sender_name = senders.split(",")[0].strip() or "human"
-
-        try:
-            from core.memory.priming.policy import resolve_priming_policy
-
-            policy = resolve_priming_policy()
-            if not hasattr(self, "_priming_engine"):
-                from core.paths import get_shared_dir
-
-                self._priming_engine = PrimingEngine(self.anima_dir, get_shared_dir())
-
-            result = await self._priming_engine.prime_memories(
-                sender_name,
-                channel=channel,
-                max_tokens=min(policy.max_tokens, 1000) if prompt_tier == TIER_STANDARD else policy.max_tokens,
-            )
-
-            pending_notifications = result.pending_human_notifications
-
-            if result.is_empty():
-                logger.debug("Priming: No memories found")
-                return ("", pending_notifications)
-
-            formatted = format_priming_section(result, sender_name)
-            logger.info(
-                "Priming: Retrieved %d tokens of memories (tier=%s)",
-                result.estimated_tokens(),
-                prompt_tier,
-            )
-
-            return (formatted, pending_notifications)
-
-        except Exception:
-            logger.exception("Priming failed; continuing without primed memories")
-            return ("", "")
+        sender = trigger.partition(":")[2] if trigger.startswith("message:") else "human"
+        return await collect_event_context(self.anima_dir, sender, channel=resolve_runtime_session_type(trigger))
 
     # ── Context window overrides ─────────────────────────────
 
@@ -174,120 +117,9 @@ class PrimingMixin:
         per_schema = self._TOKENS_PER_MCP_SCHEMA if mode in ("s", "c", "x", "y") else self._TOKENS_PER_TOOL_SCHEMA
         return min(max(len(registry) * per_schema, self._MIN_TOOL_OVERHEAD), self._MAX_TOOL_OVERHEAD)
 
-    def _fit_prompt_to_context_window(
-        self,
-        system_prompt: str,
-        prompt: str,
-        context_window: int,
-        *,
-        priming_section: str,
-        mode: str,
-        trigger: str,
-        pending_human_notifications: str = "",
-        thread_id: str = "default",
-        shortterm_text: str = "",
-        harness_profile: str = "full",
-    ) -> str:
-        """Ensure system prompt fits context window, shrinking budget if needed.
-
-        Estimates total token consumption and rebuilds the system prompt
-        with progressively smaller system_budget until it fits within 80%
-        of the context window.
-
-        Returns the (possibly rebuilt) system prompt. If mandatory context
-        still cannot fit, raise ExecutionError instead of stripping authority
-        boundaries, human decisions, or durable task context.
-        """
-        from core.prompt.builder import _compute_system_budget
-
-        tool_overhead = self._estimate_tool_overhead(mode)
-        prompt_tokens = estimate_tokens(prompt)
-        estimated_tokens = estimate_tokens(system_prompt) + prompt_tokens + tool_overhead
-        max_input_tokens = int(context_window * 0.80)
-
-        if estimated_tokens <= max_input_tokens:
-            return system_prompt
-
-        original_budget = _compute_system_budget(context_window)
-        logger.warning(
-            "Estimated prompt %d tokens exceeds context limit %d "
-            "(target=%d, ceiling=%d, context_window=%d); attempting budget shrink",
-            estimated_tokens,
-            max_input_tokens,
-            original_budget.target,
-            original_budget.ceiling,
-            context_window,
-        )
-
-        best_prompt = system_prompt
-        for shrink in (0.75, 0.50, 0.25):
-            reduced_budget = int(original_budget.target * shrink)
-            build_result = self._compose_system_prompt(
-                SystemPromptContext(
-                    priming_section=priming_section,
-                    execution_mode=mode,
-                    message=prompt,
-                    trigger=trigger,
-                    context_window=context_window,
-                    pending_human_notifications=pending_human_notifications,
-                    thread_id=thread_id,
-                    shortterm_text=shortterm_text,
-                    harness_profile=harness_profile,
-                ),
-                system_budget=reduced_budget,
-            )
-            best_prompt = build_result.system_prompt
-            new_estimated = estimate_tokens(best_prompt) + prompt_tokens + tool_overhead
-            if new_estimated <= max_input_tokens:
-                logger.warning(
-                    "Prompt budget shrunk: %d -> %d tokens (estimated %d -> %d tokens, limit %d)",
-                    original_budget.target,
-                    reduced_budget,
-                    estimated_tokens,
-                    new_estimated,
-                    max_input_tokens,
-                )
-                return best_prompt
-
-        from core.exceptions import ExecutionError
-        from core.i18n import t
-
-        logger.error(
-            "Mandatory prompt context cannot safely fit: estimated=%d limit=%d context_window=%d",
-            new_estimated,
-            max_input_tokens,
-            context_window,
-        )
-        raise ExecutionError(
-            t(
-                "agent.context_cannot_fit_safely",
-                estimated=new_estimated,
-                limit=max_input_tokens,
-            )
-        )
-
-    # ── Pre-flight prompt size check ─────────────────────────
-
-    async def _preflight_size_check(
-        self,
-        system_prompt: str,
-        prompt: str,
-        conv_memory: ConversationMemory | None,
-        *,
-        priming_section: str,
-        mode: str,
-        message: str,
-        trigger: str = "",
-        context_window: int = 200_000,
-        pending_human_notifications: str = "",
-        thread_id: str = "default",
-        shortterm_text: str = "",
-        harness_profile: str = "full",
-    ) -> tuple[str, str]:
-        """Check combined prompt size and shrink if necessary.
-
-        Returns (system_prompt, prompt).
-        """
+    @staticmethod
+    async def _preflight_size_check(system_prompt: str, prompt: str) -> tuple[str, str]:
+        """Sanitize process inputs without rewriting conversation history."""
         # NUL bytes (e.g. a state file truncated by an unclean shutdown) make
         # CLI engines fail to spawn on every cycle, so drop them here.
         if "\x00" in system_prompt or "\x00" in prompt:
@@ -299,58 +131,23 @@ class PrimingMixin:
             system_prompt = system_prompt.replace("\x00", "")
             prompt = prompt.replace("\x00", "")
 
-        total = len(system_prompt.encode("utf-8")) + len(prompt.encode("utf-8"))
+        system_bytes = len(system_prompt.encode("utf-8"))
+        user_bytes = len(prompt.encode("utf-8"))
+        total = system_bytes + user_bytes
         logger.info(
             "Pre-flight prompt size: %d bytes (system=%d, user=%d)",
             total,
-            len(system_prompt.encode("utf-8")),
-            len(prompt.encode("utf-8")),
+            system_bytes,
+            user_bytes,
         )
 
-        if total <= _PROMPT_SOFT_LIMIT_BYTES:
-            return system_prompt, prompt
-
-        # ── Stage 1: Force conversation compression for chat only ──────────
-        if conv_memory is not None:
-            logger.warning(
-                "Prompt size %d exceeds soft limit %d; forcing conversation compression",
-                total,
-                _PROMPT_SOFT_LIMIT_BYTES,
-            )
-            try:
-                await conv_memory._compress()
-                prompt = conv_memory.build_chat_prompt(message, "human")
-                system_prompt = self._compose_system_prompt(
-                    SystemPromptContext(
-                        priming_section=priming_section,
-                        execution_mode=mode,
-                        message=prompt,
-                        trigger=trigger,
-                        context_window=context_window,
-                        pending_human_notifications=pending_human_notifications,
-                        thread_id=thread_id,
-                        shortterm_text=shortterm_text,
-                        harness_profile=harness_profile,
-                    )
-                ).system_prompt
-            except Exception:
-                logger.exception("Forced compression failed")
-        else:
-            logger.warning(
-                "Prompt size %d exceeds soft limit %d; skipping conversation compression for non-chat trigger=%s",
-                total,
-                _PROMPT_SOFT_LIMIT_BYTES,
-                trigger,
-            )
-
-        total = len(system_prompt.encode("utf-8")) + len(prompt.encode("utf-8"))
-        logger.info("Post-compression prompt size: %d bytes", total)
-
         if total <= _PROMPT_HARD_LIMIT_BYTES:
+            if total > _PROMPT_SOFT_LIMIT_BYTES:
+                logger.warning("Large executor input: %d bytes", total)
             return system_prompt, prompt
 
         logger.warning(
-            "Prompt size %d still exceeds hard limit %d after compression; continuing with the configured executor",
+            "Prompt size %d exceeds hard limit %d; continuing with the configured executor",
             total,
             _PROMPT_HARD_LIMIT_BYTES,
         )

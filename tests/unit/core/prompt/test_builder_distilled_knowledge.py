@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from core.prompt.builder import BuildResult, build_system_prompt
+from core.prompt.builder import build_system_prompt
 
 
 def _make_mock_memory(anima_dir: Path, data_dir: Path) -> MagicMock:
@@ -77,19 +77,19 @@ class TestDKPromptInjectionRemoved:
         with patch("core.prompt.builder._build_org_context", return_value=""):
             result = build_system_prompt(memory)
 
-        assert isinstance(result, BuildResult)
-        assert "dk_procedures" not in result.system_prompt
-        assert "dk_knowledge" not in result.system_prompt
-        assert "Docker deploy steps" not in result.system_prompt
-        assert "Python language overview" not in result.system_prompt
-        assert "FULL_PROC_BODY" not in result.system_prompt
-        assert "FULL_KNOWLEDGE_BODY" not in result.system_prompt
+        assert isinstance(result, str)
+        assert "dk_procedures" not in result
+        assert "dk_knowledge" not in result
+        assert "Docker deploy steps" not in result
+        assert "Python language overview" not in result
+        assert "FULL_PROC_BODY" not in result
+        assert "FULL_KNOWLEDGE_BODY" not in result
         memory.collect_distilled_knowledge_separated.assert_not_called()
 
     def test_build_result_contains_only_system_prompt(self) -> None:
-        result = BuildResult(system_prompt="hello")
+        result = "hello"
 
-        assert result.system_prompt == "hello"
+        assert result == "hello"
         assert not hasattr(result, "injected_procedures")
         assert not hasattr(result, "injected_knowledge_files")
         assert not hasattr(result, "overflow_files")

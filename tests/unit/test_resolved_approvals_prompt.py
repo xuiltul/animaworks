@@ -183,17 +183,7 @@ class TestResolvedApprovalsInGroup3:
             ),
         ):
             sections = _build_group3(
-                anima_dir,
-                memory,
-                scale=1.0,
-                priming_section="",
-                pending_human_notifications="",
-                execution_mode="s",
-                is_heartbeat=True,
-                is_chat=False,
-                is_task=False,
-                _ss=_ss,
-                _fs=_fs,
+                anima_dir, memory, scale=1.0, event_context=None, is_heartbeat=True, is_chat=False, _ss=_ss
             )
 
         by_id = {s.id: s for s in sections}
@@ -233,17 +223,7 @@ class TestResolvedApprovalsInGroup3:
             ),
         ):
             sections = _build_group3(
-                anima_dir,
-                memory,
-                scale=1.0,
-                priming_section="",
-                pending_human_notifications="",
-                execution_mode="s",
-                is_heartbeat=True,
-                is_chat=False,
-                is_task=False,
-                _ss=_ss,
-                _fs=_fs,
+                anima_dir, memory, scale=1.0, event_context=None, is_heartbeat=True, is_chat=False, _ss=_ss
             )
 
         assert all(s.id != "resolved_approvals" for s in sections)

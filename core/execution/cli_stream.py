@@ -355,8 +355,6 @@ class CLIStreamExecutor(BaseExecutor):
             truncated=self._stream_result_truncated(final_event),
             error=bool(error_message or final_event.get("error", False)),
             reason=error_reason or str(final_event.get("reason") or ""),
-            force_chain=bool(final_event.get("force_chain", False)),
-            task_compact_requested=bool(final_event.get("task_compact_requested", False)),
         )
 
 

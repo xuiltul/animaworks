@@ -8,7 +8,7 @@ from __future__ import annotations
 # See LICENSE for the full license text.
 
 
-"""Mode S PreToolUse / PreCompact hook factories, and subordinate path
+"""Mode S PreToolUse / PostToolUse hook factories, and subordinate path
 management.
 
 Depends on ``_sdk_security``, ``_sdk_stream``, and ``_sdk_session`` within
@@ -148,11 +148,7 @@ def _build_pre_tool_hook(
 ) -> Callable:
     """Build a PreToolUse hook with security checks, output guards, and tool logging.
 
-    When *session_stats* is provided the hook also performs mid-session
-    context budget observation and compaction-blocked detection.  If
-    ``compaction_blocked`` is set by the PreCompact hook, this hook
-    returns ``continue_=False`` to end the session and trigger AnimaWorks
-    session chaining via ``force_chain``.
+    SDK context compaction is native and does not interrupt tools.
     """
     from claude_agent_sdk.types import (
         HookContext,
@@ -366,42 +362,6 @@ def _build_pre_tool_hook(
                     should_log=False,
                 )
 
-        # ── Task context compaction — end the current SDK turn for same-session resume ──
-        if session_stats is not None and str(session_stats.get("trigger", "")).startswith("task:"):
-            compaction_limit = session_stats.get("task_compaction_tokens", 0)
-            compaction_count = session_stats.get("task_compaction_count", 0)
-            compaction_max = session_stats.get("task_compaction_max", 0)
-            context_tokens = session_stats.get("last_context_tokens", 0)
-            if (
-                isinstance(compaction_limit, int)
-                and compaction_limit > 0
-                and isinstance(compaction_count, int)
-                and isinstance(compaction_max, int)
-                and compaction_count < compaction_max
-                and isinstance(context_tokens, int)
-                and context_tokens >= compaction_limit
-            ):
-                session_stats["task_compact_requested"] = True
-                logger.info(
-                    "Task context threshold reached (task_id=%s, tokens=%d, threshold=%d, next_compaction=%d/%d)",
-                    str(session_stats.get("trigger", "")).removeprefix("task:"),
-                    context_tokens,
-                    compaction_limit,
-                    compaction_count + 1,
-                    compaction_max,
-                )
-                return _finish(SyncHookJSONOutput(continue_=False), should_log=False)
-
-        # ── Compaction blocked — end session for AnimaWorks chaining ──
-        if session_stats is not None and session_stats.get("compaction_blocked"):
-            session_stats["compaction_blocked"] = False
-            session_stats["force_chain"] = True
-            logger.info(
-                "Compaction was blocked by PreCompact — ending session for AnimaWorks session chaining (anima=%s)",
-                anima_dir.name,
-            )
-            return _finish(SyncHookJSONOutput(continue_=False), should_log=False)
-
         # ── Context budget observation ──
         if session_stats is not None:
             session_stats["tool_call_count"] += 1
@@ -473,90 +433,6 @@ def _build_pre_tool_hook(
         return _finish(SyncHookJSONOutput())
 
     return _pre_tool_hook
-
-
-def _build_pre_compact_hook(
-    anima_dir: Path,
-    *,
-    session_stats: dict[str, Any] | None = None,
-    context_window: int = 200_000,
-) -> Callable:
-    """Build a PreCompact hook that blocks SDK auto-compact.
-
-    Blocks automatic compaction and sets ``compaction_blocked`` flag in
-    *session_stats* so the next PreToolUse hook returns ``continue_=False``,
-    triggering AnimaWorks session chaining instead of SDK's built-in
-    context summarization.
-
-    Manual compaction (trigger="manual") is excluded via matcher="auto"
-    in _sdk_options.py and always allowed through.
-
-    Safety valve: if estimated context exceeds 95% of context_window,
-    compaction is allowed through (Recovery case -- blocking would fail
-    the API request).
-    """
-    _RECOVERY_THRESHOLD = 0.95
-
-    from claude_agent_sdk.types import HookContext, SyncHookJSONOutput
-
-    async def _pre_compact_hook(
-        input_data: dict,
-        tool_use_id: str | None,
-        context: HookContext,
-    ) -> SyncHookJSONOutput:
-        trigger = input_data.get("trigger", "unknown")
-        logger.info(
-            "SDK auto-compact triggered: trigger=%s anima=%s",
-            trigger,
-            anima_dir.name,
-        )
-        if session_stats is not None:
-            estimated_tokens = (
-                session_stats["system_prompt_tokens"]
-                + session_stats["user_prompt_tokens"]
-                + session_stats["total_result_bytes"] // CHARS_PER_TOKEN
-            )
-            if estimated_tokens > context_window * _RECOVERY_THRESHOLD:
-                logger.warning(
-                    "Context near limit (%.1f%%) \u2014 allowing SDK compaction as recovery",
-                    estimated_tokens / context_window * 100,
-                )
-                _log_compaction_event(anima_dir, trigger, blocked=False)
-                return SyncHookJSONOutput()
-
-        if session_stats is not None:
-            session_stats["compaction_blocked"] = True
-        logger.info(
-            "Blocking SDK auto-compact for %s \u2014 AnimaWorks session chaining will handle",
-            anima_dir.name,
-        )
-        _log_compaction_event(anima_dir, trigger, blocked=True)
-        return SyncHookJSONOutput(
-            decision="block",
-            reason="AnimaWorks session chaining handles context management. Session will end on next tool call.",
-        )
-
-    return _pre_compact_hook
-
-
-def _log_compaction_event(anima_dir: Path, trigger: str, *, blocked: bool) -> None:
-    """Record compaction event to activity log."""
-    try:
-        from core.activity.logger import ActivityLogger
-
-        activity = ActivityLogger(anima_dir)
-        action = "blocked" if blocked else "allowed"
-        activity.log(
-            event_type="tool_use",
-            content=f"SDK context compaction ({trigger}) \u2014 {action}",
-            summary=f"auto-compact:{trigger}:{action}",
-            meta={"trigger": trigger, "blocked": blocked},
-        )
-    except Exception:
-        logger.debug("Failed to write compaction activity log", exc_info=True)
-
-
-# ── PostToolUse: knowledge frontmatter ──────────────────
 
 
 def _build_post_tool_hook(anima_dir: Path) -> Callable:

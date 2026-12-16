@@ -26,7 +26,7 @@ from unittest.mock import patch
 
 import pytest
 
-from core.memory.priming import PrimingEngine
+from core.memory.priming import collect_event_context
 from core.time_utils import now_jst
 
 # Try to import optional dependencies
@@ -181,15 +181,14 @@ async def test_memory_usage_baseline(anima_dir_with_data, memory_tracker):
     - Final memory increase is within acceptable range
     """
     with patch("core.paths.get_shared_dir", return_value=anima_dir_with_data.parent / "shared"):
-        engine = PrimingEngine(anima_dir_with_data)
-
         # Reset memory tracker
         memory_tracker.reset()
         initial_mem = memory_tracker.current_usage_mb()
 
         # Run 100 priming operations
         for _ in range(100):
-            await engine.prime_memories(
+            await collect_event_context(
+                anima_dir_with_data,
                 sender_name="system",
                 channel="chat",
             )
@@ -241,25 +240,23 @@ async def test_concurrent_priming(tmp_path):
 
         anima_dirs.append(anima_dir)
 
-    # Create engines
-    engines = [PrimingEngine(anima_dir) for anima_dir in anima_dirs]
-
     # Run concurrent priming
-    async def prime_one(engine, index):
-        return await engine.prime_memories(
+    async def prime_one(anima_dir):
+        return await collect_event_context(
+            anima_dir,
             sender_name="system",
             channel="chat",
         )
 
     start = time.perf_counter()
-    results = await asyncio.gather(*[prime_one(engine, i) for i, engine in enumerate(engines)])
+    results = await asyncio.gather(*[prime_one(path) for path in anima_dirs])
     end = time.perf_counter()
 
     total_time = end - start
 
     print("\n=== Concurrent Priming ===")
     print(f"Total time: {total_time * 1000:.2f} ms")
-    print(f"Average per anima: {total_time / len(engines) * 1000:.2f} ms")
+    print(f"Average per anima: {total_time / len(anima_dirs) * 1000:.2f} ms")
 
     # Verify all completed successfully
     assert len(results) == 10
@@ -284,14 +281,13 @@ async def test_priming_latency_percentiles(anima_dir_with_data):
     - Ensures consistent performance
     """
     with patch("core.paths.get_shared_dir", return_value=anima_dir_with_data.parent / "shared"):
-        engine = PrimingEngine(anima_dir_with_data)
-
         latencies = []
 
         # Run 100 priming operations
         for _ in range(100):
             start = time.perf_counter()
-            await engine.prime_memories(
+            await collect_event_context(
+                anima_dir_with_data,
                 sender_name="system",
                 channel="chat",
             )
@@ -335,11 +331,10 @@ async def test_empty_cache_vs_warm_cache(anima_dir_with_data):
     - Cache improves performance
     """
     with patch("core.paths.get_shared_dir", return_value=anima_dir_with_data.parent / "shared"):
-        engine = PrimingEngine(anima_dir_with_data)
-
         # Cold cache run
         start = time.perf_counter()
-        await engine.prime_memories(
+        await collect_event_context(
+            anima_dir_with_data,
             sender_name="system",
             channel="chat",
         )
@@ -350,7 +345,8 @@ async def test_empty_cache_vs_warm_cache(anima_dir_with_data):
         warm_times = []
         for _ in range(10):
             start = time.perf_counter()
-            await engine.prime_memories(
+            await collect_event_context(
+                anima_dir_with_data,
                 sender_name="system",
                 channel="chat",
             )
@@ -380,13 +376,12 @@ async def test_budget_allocation_performance(anima_dir_with_data):
     - Budget affects processing time
     """
     with patch("core.paths.get_shared_dir", return_value=anima_dir_with_data.parent / "shared"):
-        engine = PrimingEngine(anima_dir_with_data)
-
         # Small budget
         small_budget_times = []
         for _ in range(20):
             start = time.perf_counter()
-            await engine.prime_memories(
+            await collect_event_context(
+                anima_dir_with_data,
                 sender_name="system",
                 channel="chat",
                 max_tokens=500,
@@ -398,7 +393,8 @@ async def test_budget_allocation_performance(anima_dir_with_data):
         large_budget_times = []
         for _ in range(20):
             start = time.perf_counter()
-            await engine.prime_memories(
+            await collect_event_context(
+                anima_dir_with_data,
                 sender_name="system",
                 channel="chat",
                 max_tokens=3000,

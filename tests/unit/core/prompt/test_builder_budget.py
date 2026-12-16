@@ -221,7 +221,7 @@ class TestBudgetIntegration:
         from core.text.tokens import estimate_tokens
 
         # XML boundary tags add a small amount beyond section-content accounting.
-        assert estimate_tokens(result.system_prompt) <= budget.ceiling + 500, (
+        assert estimate_tokens(result) <= budget.ceiling + 500, (
             f"Prompt exceeds ceiling {budget.ceiling} tokens at cw={context_window}"
         )
 
@@ -246,7 +246,7 @@ class TestBudgetIntegration:
         # Should be very similar in content (may differ slightly due to budget)
         # 128K budget = 83200, 200K budget = 130000, but with small mock sections
         # both include everything
-        assert abs(len(r128.system_prompt) - len(r200.system_prompt)) < 100
+        assert abs(len(r128) - len(r200)) < 100
 
     def test_system_budget_parameter(self, tmp_path: Path, data_dir: Path):
         """Explicit system_budget reduces prompt size."""
@@ -259,7 +259,7 @@ class TestBudgetIntegration:
                 context_window=200_000,
                 system_budget=3000,
             )
-        assert len(constrained.system_prompt) <= len(full.system_prompt)
+        assert len(constrained) <= len(full)
 
     def test_no_rigid_section_truncated(self, tmp_path: Path, data_dir: Path):
         """No rigid section should appear partially in the output."""
@@ -275,5 +275,5 @@ class TestBudgetIntegration:
                 context_window=8_000,
             )
         # If identity appears at all, it must be complete
-        if "UNIQUE_IDENTITY_MARKER" in result.system_prompt:
-            assert "UNIQUE_IDENTITY_MARKER_FULL_TEXT" in result.system_prompt
+        if "UNIQUE_IDENTITY_MARKER" in result:
+            assert "UNIQUE_IDENTITY_MARKER_FULL_TEXT" in result

@@ -31,7 +31,21 @@ from core.voice.tts_base import TTSConfig
 from tests.unit.voice_transport_test_utils import MockVoiceTransport
 
 INITIAL_DELAY = VoiceConfig().proactive_initial_delay_sec
-PROACTIVE_PROMPT = build_proactive_prompt(0)
+
+
+@pytest.fixture(autouse=True)
+def _voice_locale(monkeypatch):
+    monkeypatch.setattr("core.paths._get_locale", lambda: "ja")
+
+
+@pytest.mark.parametrize(
+    "locale, marker", [("ja", "すでに話した"), ("en", "Topics already"), ("ko", "이미 이야기한"), ("zh", "已聊过")]
+)
+def test_idle_prompts_follow_locale(locale, marker):
+    with patch("core.paths._get_locale", return_value=locale):
+        text = build_proactive_prompt(2, ["Python"])
+        assert marker in text and "Python" in text and "read_memory" in text
+        assert "read_memory" not in build_proactive_prompt(0)
 
 
 def _audio_frames() -> bytes:
@@ -188,8 +202,9 @@ class TestProactiveTurn:
         _ready_to_fire(sess)
         sess._ensure_idle_watcher()
         await asyncio.wait_for(fired.wait(), timeout=2.0)
-        assert log and PROACTIVE_PROMPT in log
+        assert log and build_proactive_prompt(0) in log
         assert calls[0]["tools"] == [READ_MEMORY_TOOL]
+        assert "tool_choice" not in calls[0]
         task = sess._idle_watcher
         sess._idle_watcher = None
         task.cancel()
@@ -207,11 +222,9 @@ class TestProactivePrompt:
         assert "read_memory" in later
         assert "独り言モード" in later
 
-    def test_fourth_later_prompt_requests_older_memory(self) -> None:
-        fourth = build_proactive_prompt(4)
-
-        assert "read_memory" in fourth
-        assert "少し前の記憶" in fourth
+    def test_later_turns_do_not_rotate_a_script(self) -> None:
+        assert build_proactive_prompt(1) == build_proactive_prompt(8)
+        assert "創作しない" in build_proactive_prompt(2)
 
 
 # ── Fire-guards ───────────────────────────────────────────────
@@ -352,7 +365,7 @@ class TestProactiveRecording:
         with patch("core.memory.conversation.memory.ConversationMemory", return_value=mock_conv):
             await sess._run_front_turn(
                 sess._front_lane,
-                PROACTIVE_PROMPT,
+                build_proactive_prompt(0),
                 "human",
                 True,
                 record_user=False,
@@ -380,7 +393,7 @@ class TestProactiveRecording:
         ):
             ok = await sess._run_front_turn(
                 sess._front_lane,
-                PROACTIVE_PROMPT,
+                build_proactive_prompt(0),
                 "human",
                 True,
                 record_user=False,
@@ -526,7 +539,7 @@ class TestProactiveConcurrency:
         with patch("core.memory.conversation.memory.ConversationMemory", return_value=MagicMock()):
             ok = await sess._run_front_turn(
                 sess._front_lane,
-                PROACTIVE_PROMPT,
+                build_proactive_prompt(0),
                 "human",
                 True,
                 record_user=False,
@@ -560,7 +573,7 @@ class TestProactiveConcurrency:
         async def _run() -> bool:
             return await sess._run_front_turn(
                 lane,
-                PROACTIVE_PROMPT,
+                build_proactive_prompt(0),
                 "human",
                 True,
                 record_user=False,
@@ -603,7 +616,7 @@ class TestEmptyTurnAndDiscard:
         with patch("core.memory.conversation.memory.ConversationMemory", return_value=mock_conv):
             ok = await sess._run_front_turn(
                 lane,
-                PROACTIVE_PROMPT,
+                build_proactive_prompt(0),
                 "human",
                 True,
                 record_user=False,
@@ -680,13 +693,3 @@ def test_wav_seconds_parses_duration() -> None:
     assert _wav_seconds(buf.getvalue()) == pytest.approx(0.5)
     assert _wav_seconds(b"not wav") is None
     assert _wav_seconds(b"") is None
-
-
-def test_zakkan_corner_rotates_seed_and_skips_memory_hint() -> None:
-    first = build_proactive_prompt(3)
-    second = build_proactive_prompt(8)
-
-    assert "ツールは使わない" in first and "ツールは使わない" in second
-    assert "今回のお題は「今の時間帯」" in first
-    assert "今回のお題は「今の季節や天気」" in second
-    assert "少し前の記憶" not in second

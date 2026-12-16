@@ -24,10 +24,9 @@ def _models() -> dict:
 def _anima(tmp_path: Path, model: str, stream) -> tuple[HeartbeatMixin, SimpleNamespace]:
     (tmp_path / "state").mkdir(exist_ok=True)
     model_config = SimpleNamespace(model=model)
-    reminder_queue = MagicMock()
     agent = SimpleNamespace(
         model_config=model_config,
-        _executor=SimpleNamespace(reminder_queue=reminder_queue),
+        _executor=SimpleNamespace(),
         reset_reply_tracking=MagicMock(),
         reset_posted_channels=MagicMock(),
         reset_read_paths=MagicMock(),
@@ -180,5 +179,5 @@ async def test_soft_timeout_zero_never_pushes_wrap_up(tmp_path: Path) -> None:
     anima, agent = _anima(tmp_path, "claude-opus-5-5", stream)
     ticks = iter([0.0, 5000.0, 5000.0, 5000.0, 5000.0])
     with patch("core.anima.heartbeat.time", SimpleNamespace(monotonic=lambda: next(ticks, 5000.0))):
-        await _run_cycle(anima, _config(soft_timeout_seconds=0))
-    agent._executor.reminder_queue.push_sync.assert_not_called()
+        result = await _run_cycle(anima, _config(soft_timeout_seconds=0))
+    assert result.summary == "done"

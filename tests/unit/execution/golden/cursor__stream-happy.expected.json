@@ -16,8 +16,8 @@
     },
     {
       "type": "tool_end",
-      "tool_name": "Read",
       "tool_id": "",
+      "tool_name": "Read",
       "result": "",
       "is_error": false
     },
@@ -29,7 +29,6 @@
       "type": "done",
       "full_text": "Context before the tool call.\n\nFinal answer after the tool call.",
       "result_message": null,
-      "replied_to_from_transcript": [],
       "tool_call_records": [
         {
           "tool_name": "Read",
@@ -40,9 +39,10 @@
         }
       ],
       "usage": null,
-      "session_rotation_pending": false,
+      "stop_kind": "normal",
       "truncated": false,
-      "stop_kind": "normal"
+      "replied_to_from_transcript": [],
+      "session_rotation_pending": false
     }
   ],
   "result": null,
