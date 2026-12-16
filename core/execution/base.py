@@ -600,12 +600,6 @@ class ExecutionResult:
         result_message: Provider-specific metadata (e.g. ResultMessage
             from Claude Agent SDK).  Used for session chaining in S mode.
         tool_call_records: Tool calls made during this execution session.
-        force_chain: When True, AgentCore should force session chaining
-            regardless of the ContextTracker state.  Set by the S executor
-            when PreCompact blocks SDK auto-compact and the subsequent
-            PreToolUse returns ``continue_=False``.
-        task_compact_requested: When True, a task hit its configured context
-            limit and should be compacted then resumed in the same SDK session.
         usage: Token usage for this session.  Populated by each executor.
         truncated: True when execution ended through runaway-guard
             finalization, external interruption, or another abnormal path
@@ -616,8 +610,6 @@ class ExecutionResult:
     result_message: SessionResultLike | None = field(default=None, repr=False)
     replied_to_from_transcript: set[str] = field(default_factory=set)
     tool_call_records: list[ToolCallRecord] = field(default_factory=list)
-    force_chain: bool = False
-    task_compact_requested: bool = False
     usage: TokenUsage | None = None
     session_rotation_pending: bool = False
     truncated: bool = False

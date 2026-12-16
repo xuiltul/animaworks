@@ -41,7 +41,6 @@ except ModuleNotFoundError:
     sys.modules["claude_agent_sdk"] = _mock_sdk
     sys.modules["claude_agent_sdk.types"] = _mock_types
 
-from core.execution.base import ExecutionResult  # noqa: E402
 from core.execution.engines.claude._sdk_hooks import _build_pre_tool_hook  # noqa: E402
 from core.execution.engines.claude._sdk_session import _CONTEXT_AUTOCOMPACT_SAFETY  # noqa: E402
 from core.execution.engines.claude._sdk_stream import _tool_result_content_len  # noqa: E402
@@ -328,28 +327,6 @@ class TestPreToolHookContextBudget:
         # remaining = budget exactly -> not < budget -> should NOT trigger
         assert result.get("continue_") is not False
         assert session_stats["force_chain"] is False
-
-
-# ── ExecutionResult.force_chain default ──────────────────────
-
-
-class TestExecutionResultForceChain:
-    """Test the force_chain field on ExecutionResult."""
-
-    def test_default_is_false(self):
-        """ExecutionResult() has force_chain=False by default."""
-        result = ExecutionResult(text="hello")
-        assert result.force_chain is False
-
-    def test_explicit_true(self):
-        """ExecutionResult(force_chain=True) works correctly."""
-        result = ExecutionResult(text="hello", force_chain=True)
-        assert result.force_chain is True
-
-    def test_explicit_false(self):
-        """ExecutionResult(force_chain=False) is explicitly False."""
-        result = ExecutionResult(text="hello", force_chain=False)
-        assert result.force_chain is False
 
 
 # ── _tool_result_content_len with various block types ────────

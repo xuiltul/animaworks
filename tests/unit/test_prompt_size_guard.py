@@ -148,9 +148,7 @@ class TestPreflightSizeCheck:
         agent = _make_agent(tmp_path, resolved_mode="S")
         agent._run_priming = AsyncMock(return_value=("", ""))
         agent._load_context_window_overrides = MagicMock(return_value={})
-        agent._fit_prompt_to_context_window = MagicMock(
-            side_effect=lambda system_prompt, *args, **kwargs: system_prompt
-        )
+        agent._load_context_window_overrides = MagicMock(return_value={agent.model_config.model: 2000000})
         agent._executor.execute = AsyncMock(return_value=ExecutionResult(text="continued"))
         oversized_system_prompt = "x" * 1_200_001
 
