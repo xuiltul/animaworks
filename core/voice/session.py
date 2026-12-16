@@ -124,108 +124,26 @@ class _VoiceTurnTiming:
     filler: str = ""
 
 
-# Silence-triggered monologue. Modelled on AI-VTuber solo-talk routines:
-# rotate through fixed "corners" so consecutive turns differ in kind, and
-# hand the model an explicit block-list of what it already said — feeding
-# recent output back only as history makes small models loop on one topic.
-_MONOLOGUE_FIRST_JA = (
-    "（システム: ユーザーがしばらく黙っている。これまでの会話の流れを踏まえて、"
-    "続きを促すか、関連する軽い一言を短く1文だけ話しかけて。新しい重い話題は振らない。"
-    "会話がまだ無ければ時間帯に合った軽い挨拶をして。引き止めや罪悪感を誘う言い方は禁止）",
-)
-_MONOLOGUE_CORNERS_JA = (
-    # a. today's recap — pick one event, react to it
-    "コーナー「今日の振り返り」: read_memory を query 空で呼んで最近の出来事を読み、"
-    "その中から一つだけ選んで、それについて感じたことを話す。",
-    # b. dig into a proper noun
-    "コーナー「記憶の深掘り」: 気になる固有名詞や案件名を一つ決めて read_memory にその語を渡し、"
-    "背景や経緯を思い出して「そういえば…」と語る。",
-    # c. no tool — feelings, season, own habits
-    "コーナー「雑感」: ツールは使わない。今の時間帯・季節・自分の性格や癖・最近の気分について、"
-    "配信者の雑談のように軽く話す。",
-    # d. trivia from procedures / knowledge
-    "コーナー「豆知識」: read_memory に「手順」か「メモ」か気になる語を渡して、"
-    "手順や知識ノートから意外な一件を掘り出し、豆知識として紹介する。",
-    # e. what to do when the user is back — no asking
-    "コーナー「次にやりたいこと」: read_memory を query 空で呼んで、"
-    "戻ってきたら一緒にやりたいことを一つ独り言でつぶやく（返事は求めない）。",
-)
-_MONOLOGUE_FRAME_JA = (
-    "（システム: ユーザーは席を外しているか作業中で返事はない。独り言モード。{corner} "
-    "配信者の一人喋りのように、状況→感想→ひとこと落ち、の流れで2文以内。冒頭の絵文字や"
-    "出だしの言い回しも毎回変える。話し言葉で、"
-    "「〜が未完了です」のような報告調は禁止。read_memory を使ったときは、その結果に"
-    "書いてあることだけを話す。人名・案件名・出来事を創作しない。結果が薄ければ"
-    "「特に何もない日」として雑感にする。ユーザーに質問しない、引き止めない、"
-    "返事を求めない。作業の依頼や実行はしない。{blocklist}）",
-    "すでに話した話題（同じ話題・同じ固有名詞・同じ言い回しは使わない）: {topics}。",
-    "少し前の記憶や、手順・知識の中から意外なものを掘り出して。",
-    "今回のお題は「{seed}」。いまは{now}。",
-    "%H時%M分",
-)
-# The no-tool corner gets an explicit sub-topic that rotates per visit;
-# otherwise its prompt is byte-identical every time and a small model drifts
-# to the same persona hobby (IDENTITY.md) on every pass.
-_MONOLOGUE_ZAKKAN_SEEDS_JA = (
-    "今の時間帯",
-    "今の季節や天気",
-    "最近の気分",
-    "自分の癖や性格",
-    "好きな食べ物や飲み物",
-    "休みの日の過ごし方",
-    "最近ちょっと気になっていること",
-)
-# Which corner reads memory (index-aligned with ``_MONOLOGUE_CORNERS_JA``).
-# Those turns force the tool call — small models otherwise skip it and invent
-# "memories" instead.
-_MONOLOGUE_CORNER_USES_MEMORY = (True, True, False, True, True)
-# Two spoken sentences; also caps the damage when a small model degenerates.
 MONOLOGUE_MAX_TOKENS = 160
-# Hotter than a user turn: with no history, a cool model re-derives the same
-# line from the same memory page every time.
 MONOLOGUE_TEMPERATURE = 0.9
-# Content words only (kanji / katakana / ASCII runs). Hiragana carries the
-# phrasing, and a small model imitates any phrasing it is shown.
-_MONOLOGUE_TOPIC_RE = re.compile(r"[\u30a0-\u30ff\u4e00-\u9fff]{2,}|[A-Za-z0-9_]{3,}")
-
-
-def proactive_turn_uses_memory(count: int) -> bool:
-    """True when the monologue corner for ``count`` must start with read_memory."""
-    if count == 0:
-        return False
-    return _MONOLOGUE_CORNER_USES_MEMORY[(count - 1) % len(_MONOLOGUE_CORNERS_JA)]
 
 
 def build_proactive_prompt(count: int, recent: list[str] | tuple[str, ...] = ()) -> str:
-    """Build the silence-triggered prompt for the current monologue count.
-
-    ``count == 0`` is the conversational nudge; later counts rotate through
-    ``_MONOLOGUE_CORNERS_JA`` and carry ``recent`` (snippets of what was
-    already said) as an explicit block-list.
-    """
+    """Give the model conversational context, leaving topic and tool use optional."""
     if count == 0:
-        return _MONOLOGUE_FIRST_JA[0]
-    idx = (count - 1) % len(_MONOLOGUE_CORNERS_JA)
-    corner = _MONOLOGUE_CORNERS_JA[idx]
-    if not _MONOLOGUE_CORNER_USES_MEMORY[idx]:
-        visit = (count - 1) // len(_MONOLOGUE_CORNERS_JA)
-        seed = _MONOLOGUE_ZAKKAN_SEEDS_JA[visit % len(_MONOLOGUE_ZAKKAN_SEEDS_JA)]
-        # The system prompt is static (prefix cache); the only clock the
-        # model has is this line, otherwise it guesses "午後十時" at 15:30.
-        now = datetime.datetime.now().strftime(_MONOLOGUE_FRAME_JA[4])
-        corner += _MONOLOGUE_FRAME_JA[3].format(seed=seed, now=now)
-    elif count >= 4:
-        corner += _MONOLOGUE_FRAME_JA[2]
-    # Topic words only — quoting the previous line verbatim (emoji included)
-    # makes a small model imitate it instead of avoiding it.
-    entries: list[str] = []
-    for said in recent:
-        words = list(dict.fromkeys(_MONOLOGUE_TOPIC_RE.findall(said)))[:4]
-        if words:
-            entries.append(" ".join(words))
-    topics = "／".join(entries)
-    blocklist = _MONOLOGUE_FRAME_JA[1].format(topics=topics) if topics else ""
-    return _MONOLOGUE_FRAME_JA[0].format(corner=corner, blocklist=blocklist)
+        return (
+            "（しばらく会話が途切れたので、流れに合う軽い一言を1文だけ。"
+            "会話前なら短く挨拶する。返事を求めたり引き止めたりしない。）"
+        )
+    prompt = (
+        "（独り言モード。前と違う話題で自然な雑感を2文以内で話す。質問や作業の依頼・実行はしない。"
+        "具体的な記憶に触れるなら read_memory で確認した事実だけを使い、人名や出来事を創作しない。）"
+    )
+    # Keep recent topics out of persistent chat history.
+    topics = [word for text in recent for word in re.findall(r"[ァ-ヿ一-鿿A-Za-z0-9_]{2,}", text)]
+    if topics:
+        prompt += "すでに話した話題: " + "、".join(dict.fromkeys(topics))
+    return prompt
 
 
 def _wav_seconds(data: bytes) -> float | None:
@@ -760,6 +678,7 @@ class VoiceSession:
         # A real user turn resets the proactive state so the next silence
         # period begins with the conversational first prompt again.
         self._proactive_count = 0
+        self._monologue_log.clear()
         self._proactive_delay = float(getattr(self._voice_config, "proactive_initial_delay_sec", 10.0))
         if self._channel == "phone":
             await self._cut_off_playing_reply()
@@ -1570,7 +1489,6 @@ class VoiceSession:
                         record_user=False,
                         record=False,
                         tools=[READ_MEMORY_TOOL],
-                        tool_choice="required" if proactive_turn_uses_memory(self._proactive_count) else None,
                         keep_history=False,
                         max_tokens=MONOLOGUE_MAX_TOKENS,
                         temperature=MONOLOGUE_TEMPERATURE,
@@ -1650,7 +1568,6 @@ class VoiceSession:
         record_user: bool = True,
         record: bool = True,
         tools: list | None = None,
-        tool_choice: str | None = None,
         keep_history: bool = True,
         max_tokens: int | None = None,
         temperature: float | None = None,
@@ -1675,13 +1592,11 @@ class VoiceSession:
                     record_user=record_user,
                     record=record,
                     tools=tools,
-                    tool_choice=tool_choice,
                     keep_history=keep_history,
                     max_tokens=max_tokens,
                     temperature=temperature,
                     drain_results=drain_results,
                     should_stop=lambda: self._interrupted,
-                    memory_page=self._proactive_count // len(_MONOLOGUE_CORNERS_JA),
                     defer_record=True,
                 ):
                     if not self._interrupted:
@@ -1735,10 +1650,7 @@ class VoiceSession:
 
     def _read_memory(self, args: dict) -> str:
         """Compatibility wrapper for the FrontConversation read_memory tool."""
-        return self._front_conversation.read_memory(
-            args,
-            page=self._proactive_count // len(_MONOLOGUE_CORNERS_JA),
-        )
+        return self._front_conversation.read_memory(args)
 
     def _ask_anima(self, request: str) -> str:
         """Compatibility wrapper for the FrontConversation ask_anima tool."""
