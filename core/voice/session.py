@@ -131,18 +131,12 @@ MONOLOGUE_TEMPERATURE = 0.9
 def build_proactive_prompt(count: int, recent: list[str] | tuple[str, ...] = ()) -> str:
     """Give the model conversational context, leaving topic and tool use optional."""
     if count == 0:
-        return (
-            "（しばらく会話が途切れたので、流れに合う軽い一言を1文だけ。"
-            "会話前なら短く挨拶する。返事を求めたり引き止めたりしない。）"
-        )
-    prompt = (
-        "（独り言モード。前と違う話題で自然な雑感を2文以内で話す。質問や作業の依頼・実行はしない。"
-        "具体的な記憶に触れるなら read_memory で確認した事実だけを使い、人名や出来事を創作しない。）"
-    )
+        return t("voice.idle_first")
+    prompt = t("voice.idle_later")
     # Keep recent topics out of persistent chat history.
-    topics = [word for text in recent for word in re.findall(r"[ァ-ヿ一-鿿A-Za-z0-9_]{2,}", text)]
+    topics = [word for text in recent for word in re.findall(r"[ァ-ヿ一-鿿가-힣A-Za-z0-9_]{2,}", text)]
     if topics:
-        prompt += "すでに話した話題: " + "、".join(dict.fromkeys(topics))
+        prompt += "\n" + t("voice.idle_topics", topics=", ".join(dict.fromkeys(topics)))
     return prompt
 
 
