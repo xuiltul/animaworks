@@ -3,39 +3,6 @@ from __future__ import annotations
 """Tests for consolidation merge candidate detection and prompt injection."""
 
 
-# ── _find_merge_candidates ──────────────────────────────
-
-
-# ── Format helpers ──────────────────────────────
-
-
-class TestFormatHelpers:
-    """Tests for _format_knowledge_list and _format_merge_candidates."""
-
-    def test_format_knowledge_list_empty(self) -> None:
-        from core.anima.lifecycle import _format_knowledge_list
-
-        result = _format_knowledge_list([])
-        assert "knowledgeファイルなし" in result
-
-    def test_format_knowledge_list_with_data(self) -> None:
-        from core.anima.lifecycle import _format_knowledge_list
-
-        files = [
-            {
-                "path": "topic.md",
-                "confidence": 0.8,
-                "created_at": "2026-03-01T00:00:00",
-            }
-        ]
-        result = _format_knowledge_list(files)
-        assert "topic.md" in result
-        assert "0.8" in result
-
-
-# ── builder.py trigger ──────────────────────────────
-
-
 class TestBuilderConsolidationTrigger:
     """Test that consolidation trigger is handled as background_auto."""
 

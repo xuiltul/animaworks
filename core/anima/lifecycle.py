@@ -101,18 +101,6 @@ def _agent_session_context(owner: Any, lane: str = "background"):
 # ── Consolidation prompt helpers ─────────────────────────────────
 
 
-def _format_knowledge_list(files: list[dict[str, Any]]) -> str:
-    """Format knowledge files into a concise list for prompt injection."""
-    if not files:
-        return "（knowledgeファイルなし / No knowledge files）"
-    lines: list[str] = []
-    for f in files:
-        conf = f.get("confidence", "?")
-        created = str(f.get("created_at", "?"))[:10]
-        lines.append(f"- {f['path']} [conf={conf}, created={created}]")
-    return "\n".join(lines)
-
-
 def _format_hygiene_section(
     report: dict[str, list[dict[str, Any]]],
     *,
@@ -405,24 +393,37 @@ async def _complete_episode_prompt(
         if result and result.strip():
             return result, ""
         failures.append(f"{model_config.model}:empty response")
-    if len(model_configs) == 1:
-        model_config = model_configs[0]
-        try:
-            retry_result = await one_shot_completion(
-                prompt,
-                model=model_config.model,
-                credential=model_config.credential or "",
-                max_tokens=max_output_tokens,
-                allow_agent_sdk_fallback=allow_agent_sdk_fallback,
-            )
-        except Exception as exc:
-            failures.append(f"{model_config.model}:retry {type(exc).__name__}")
-        else:
-            if retry_result and retry_result.strip():
-                return retry_result, ""
-            failures.append(f"{model_config.model}:retry empty response")
     reason = "; ".join(failures) or "no usable model configured"
     return None, reason[:240].replace("\n", " ")
+
+
+async def _run_archive_review(
+    owner: _LifecycleHost, prompt: str, helper_model: Any, cfg: Any, period: str, started: float
+) -> CycleResult:
+    """Run an explicitly requested project or weekly review on the background lane."""
+    candidates = _consolidation_model_configs(owner.memory.read_model_config(), helper_model, cfg)
+    agent = _agent_for_lane(owner, "background")
+    trigger = f"consolidation:{period}"
+    async with _agent_session_context(owner, "background"):
+        if hasattr(owner, "_get_interrupt_event"):
+            interrupt = owner._get_interrupt_event("_background")
+            interrupt.clear()
+            agent.set_interrupt_event(interrupt)
+        if hasattr(agent, "_tool_handler"):
+            agent._tool_handler.set_session_origin(ORIGIN_SYSTEM)
+        result = await _run_agent_with_helper_fallbacks(
+            agent, prompt, candidates, trigger=trigger, thread_id=f"consolidation-{period}", message_intent="request"
+        )
+    summary = result.summary or ""
+    interrupted = _project_consolidation_was_interrupted(result)
+    if interrupted:
+        summary += f"\n\n[TRUNCATED] {'Project' if period == 'daily' else 'Weekly'} consolidation was interrupted; partial outputs were kept."
+    return CycleResult(
+        trigger=trigger,
+        action="truncated" if interrupted else "completed",
+        summary=summary,
+        duration_ms=int((time.monotonic() - started) * 1000),
+    )
 
 
 class LifecycleMixin:
@@ -773,13 +774,11 @@ class LifecycleMixin:
         older_pending = [day for day in reversed(dates[1:]) if day in pending_by_date]
         selected_dates.extend(older_pending[:max_backfill_days])
         if not selected_dates:
-            import time as _time
-
             return CycleResult(
                 trigger="consolidation:daily",
                 action="skipped",
                 summary=t("anima.no_episodes_today"),
-                duration_ms=int((_time.monotonic() - start_mono) * 1000),
+                duration_ms=int((time.monotonic() - start_mono) * 1000),
             )
         if older_pending:
             logger.info(
@@ -939,13 +938,11 @@ class LifecycleMixin:
             if stopped_early:
                 break
 
-        import time as _time
-
         return CycleResult(
             trigger="consolidation:daily",
             action="completed" if episode_summaries else "skipped",
             summary=("\n\n".join(episode_summaries) if episode_summaries else t("anima.no_episodes_today")),
-            duration_ms=int((_time.monotonic() - start_mono) * 1000),
+            duration_ms=int((time.monotonic() - start_mono) * 1000),
         )
 
     async def _run_daily_consolidation(
@@ -958,13 +955,12 @@ class LifecycleMixin:
         activity_log. When an engine has a project, consolidate its recent
         project episodes into project knowledge with the Anima's tool loop.
         """
-        import time as _time
 
         from core.config import load_config
         from core.config.helper_models import resolve_helper_model
 
         cfg = load_config()
-        start_mono = _time.monotonic()
+        start_mono = time.monotonic()
         project = getattr(engine, "project", None)
         anima_dir = getattr(self, "anima_dir", None)
 
@@ -986,7 +982,7 @@ class LifecycleMixin:
                 trigger="consolidation:daily",
                 action="skipped",
                 summary=t("anima.no_episodes_today"),
-                duration_ms=int((_time.monotonic() - start_mono) * 1000),
+                duration_ms=int((time.monotonic() - start_mono) * 1000),
             )
         episodes_summary = "\n\n".join(f"## {e['date']} {e['time']}\n{e['content']}" for e in episodes)
 
@@ -1008,63 +1004,19 @@ class LifecycleMixin:
                 "Do not use or modify memory outside this project archive."
             )
 
-        base_model_config = self.memory.read_model_config()
-        consolidation_model_configs = _consolidation_model_configs(base_model_config, helper_model, cfg)
-        consolidation_model_config = consolidation_model_configs[0]
-        logger.info(
-            "[%s] Project consolidation: knowledge update with consolidation model=%s",
-            self.name,
-            consolidation_model_config.model,
-        )
-
-        agent = _agent_for_lane(self, "background")
-        async with _agent_session_context(self, "background"):
-            if hasattr(self, "_get_interrupt_event"):
-                self._get_interrupt_event("_background").clear()
-                agent.set_interrupt_event(self._get_interrupt_event("_background"))
-            if hasattr(agent, "_tool_handler"):
-                agent._tool_handler.set_session_origin(ORIGIN_SYSTEM)
-            try:
-                result = await _run_agent_with_helper_fallbacks(
-                    agent,
-                    prompt,
-                    consolidation_model_configs,
-                    trigger="consolidation:daily",
-                    thread_id="consolidation-daily",
-                    message_intent="request",
-                )
-            except TimeoutError:
-                logger.warning(
-                    "consolidation_timeout anima=%s phase=project type=daily",
-                    self.name,
-                )
-                raise
-
-        summary = result.summary or ""
-        truncated = _project_consolidation_was_interrupted(result)
-        if truncated:
-            summary += "\n\n[TRUNCATED] Project consolidation was interrupted; partial outputs were kept."
-
-        elapsed_ms = int((_time.monotonic() - start_mono) * 1000)
-        return CycleResult(
-            trigger="consolidation:daily",
-            action="truncated" if truncated else "completed",
-            summary=summary,
-            duration_ms=elapsed_ms,
-        )
+        return await _run_archive_review(self, prompt, helper_model, cfg, "daily", start_mono)
 
     async def _run_weekly_consolidation(
         self: _LifecycleHost,
         engine: Any,
     ) -> CycleResult:
         """Execute weekly consolidation with the configured consolidation model."""
-        import time as _time
 
         from core.config import load_config
         from core.config.helper_models import resolve_helper_model
 
         cfg = load_config()
-        start_mono = _time.monotonic()
+        start_mono = time.monotonic()
         project = getattr(engine, "project", None)
         helper_model = resolve_helper_model("weekly_consolidation", getattr(self, "anima_dir", None), config=cfg)
 
@@ -1091,39 +1043,7 @@ class LifecycleMixin:
                 "Do not use or modify memory outside this project archive."
             )
 
-        base_model_config = self.memory.read_model_config()
-        consolidation_model_configs = _consolidation_model_configs(base_model_config, helper_model, cfg)
-        consolidation_model_config = consolidation_model_configs[0]
-        logger.info(
-            "[%s] Weekly consolidation: knowledge extraction with consolidation model=%s",
-            self.name,
-            consolidation_model_config.model,
-        )
-        agent = _agent_for_lane(self, "background")
-        async with _agent_session_context(self, "background"):
-            if hasattr(self, "_get_interrupt_event"):
-                self._get_interrupt_event("_background").clear()
-                agent.set_interrupt_event(self._get_interrupt_event("_background"))
-            if hasattr(agent, "_tool_handler"):
-                agent._tool_handler.set_session_origin(ORIGIN_SYSTEM)
-            result = await _run_agent_with_helper_fallbacks(
-                agent,
-                prompt,
-                consolidation_model_configs,
-                trigger="consolidation:weekly",
-                thread_id="consolidation-weekly",
-                message_intent="request",
-            )
-
-        summary = result.summary or ""
-
-        elapsed_ms = int((_time.monotonic() - start_mono) * 1000)
-        return CycleResult(
-            trigger="consolidation:weekly",
-            action="completed",
-            summary=summary,
-            duration_ms=elapsed_ms,
-        )
+        return await _run_archive_review(self, prompt, helper_model, cfg, "weekly", start_mono)
 
     async def run_cron_task(
         self: _LifecycleHost,

@@ -320,3 +320,16 @@ async def test_daily_episode_failure_logs_date_and_reason() -> None:
     assert warning.call_args.args[0].startswith("[%s] Episode summary failed date=%s")
     assert target.isoformat() in warning.call_args.args
     assert "empty response" in warning.call_args.args[-1]
+
+
+@pytest.mark.asyncio
+async def test_empty_summary_does_not_repeat_the_same_model():
+    from types import SimpleNamespace
+
+    from core.anima.lifecycle import _complete_episode_prompt
+
+    completion = AsyncMock(return_value="")
+    with patch("core.llm.oneshot.one_shot_completion", completion):
+        result, reason = await _complete_episode_prompt("input", [SimpleNamespace(model="only", credential="")])
+    completion.assert_awaited_once()
+    assert result is None and "empty response" in reason

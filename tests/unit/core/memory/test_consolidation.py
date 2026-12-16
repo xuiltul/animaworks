@@ -206,7 +206,7 @@ class TestEpisodeCollectionGlobAndFallback:
         assert len(entries) == 0
 
     def test_dedup_identical_content(self, consolidation_engine):
-        """Duplicate entries (same first 200 chars) are deduplicated to one."""
+        """Duplicate entries (same full content) are deduplicated to one."""
         today = now_jst().date()
         shared_body = "重複テスト内容: " + "A" * 200
 
@@ -228,6 +228,14 @@ class TestEpisodeCollectionGlobAndFallback:
 
         # Only one entry should survive deduplication
         assert len(entries) == 1
+
+    def test_same_prefix_different_outcomes(self, consolidation_engine):
+        today = now_jst().date()
+        prefix = "A" * 250
+        path = consolidation_engine.episodes_dir / f"{today}.md"
+        path.write_text(f"## 10:00 — {prefix} first\n## 10:01 — {prefix} second\n")
+        entries = consolidation_engine._collect_recent_episodes()
+        assert [e["content"] for e in entries] == [prefix + " second", prefix + " first"]
 
     def test_dedup_different_content(self, consolidation_engine):
         """Entries with different content (first 200 chars) are both kept."""
