@@ -765,7 +765,8 @@ def _zone_for(name: str | None) -> tzinfo | None:
     if not name:
         return None
     normalized = "/".join("_".join(p.capitalize() for p in seg.split("_")) for seg in name.split("/"))
-    for candidate in (name, normalized):
+    # On case-insensitive filesystems a noncanonical key also loads successfully.
+    for candidate in (normalized, name) if name.islower() else (name, normalized):
         try:
             return ZoneInfo(candidate)
         except Exception:  # noqa: BLE001 - unknown zone falls back to local

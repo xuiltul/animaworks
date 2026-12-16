@@ -13,18 +13,28 @@ import signal
 import subprocess
 from typing import Any
 
+from core.execution.engine_base import GRACEFUL_KILL_WAIT_SECONDS
+
 logger = logging.getLogger("animaworks.execution.process_runner")
 
 
 class ProcessRunner:
     """Spawn, drain stderr from, and terminate one engine child process."""
 
-    def __init__(self, *, graceful_timeout: float = 3.0, drain_stderr: bool = True) -> None:
+    def __init__(self, *, graceful_timeout: float = GRACEFUL_KILL_WAIT_SECONDS, drain_stderr: bool = True) -> None:
         self.graceful_timeout = graceful_timeout
         self._drain_stderr_enabled = drain_stderr
         self.process: asyncio.subprocess.Process | None = None
         self._stderr_task: asyncio.Task[bytes] | None = None
         self._pgid: int | None = None
+
+    async def start_stream(self, *command: str, **kwargs: Any) -> asyncio.subprocess.Process:
+        """Capture the protocol stream and drain diagnostics concurrently."""
+        return await self.start(*command, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, **kwargs)
+
+    async def finish_stream(self) -> str:
+        await self.close()
+        return (await self.stderr()).decode("utf-8", errors="replace")
 
     async def start(self, *command: str, **kwargs: Any) -> asyncio.subprocess.Process:
         """Start a subprocess in its own process group and begin draining stderr."""
