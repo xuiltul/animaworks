@@ -32,6 +32,7 @@ from core.platform.atomic_io import atomic_write_json, atomic_write_text
 from core.platform.tasks import spawn
 from core.runtime.cron_diagnostics import cron_diagnostics_digest, diagnose_cron_task
 from core.runtime.cron_followup import command_followup_output, should_suppress_cron_followup
+from core.runtime.rust_cron import RustCron
 from core.runtime.schedule_parser import parse_cron_md, parse_heartbeat_config, parse_schedule
 from core.runtime.task_runner_supervisor import TaskRunnerSupervisor
 from core.schemas import CronTask
@@ -890,7 +891,7 @@ class SchedulerManager:
                 return candidate
         return None
 
-    async def _run_command_cron(self, task: CronTask) -> dict[str, Any]:
+    async def _run_command_cron(self, task: CronTask, *, dispatcher: list[str] | None = None) -> dict[str, Any]:
         """Run a shell-command cron in this scheduler process, isolating only its LLM follow-up."""
         current = asyncio.current_task()
         if current is not None:
@@ -903,6 +904,7 @@ class SchedulerManager:
                 args=task.args,
                 env=self._task_runner_supervisor.build_cron_command_environment(),
                 serialize=False,
+                **({"dispatcher": dispatcher} if dispatcher else {}),
             )
             success = result.get("exit_code", 1) == 0
             followup_result: dict[str, Any] | None = None
@@ -936,7 +938,19 @@ class SchedulerManager:
         self._cron_running.add(task.name)
         success = False
         interrupted = False
+        bridge = RustCron.for_owner(self._anima_dir)
+        claim = None
         try:
+            if bridge:
+                if rerun:
+                    self._log_cron_event(task, "skipped", "interrupted dispatch requires reconciliation")
+                    return
+                receipt = await bridge.reserve(task)
+                if receipt == "duplicate":
+                    self._log_cron_event(task, "skipped", "duplicate scheduled minute")
+                    success = True
+                    return
+                claim = receipt
             if rerun:
                 logger.info("Executing cron rerun: anima=%s task=%s", self._anima_name, task.name)
                 try:
@@ -951,7 +965,10 @@ class SchedulerManager:
             # Raw shell crons already bypass ToolHandler policy; tool-only crons
             # stay in the runner so their existing ToolHandler checks are preserved.
             if task.type == "command" and (task.command or not task.tool):
-                isolated = await self._run_command_cron(task)
+                if bridge and claim:
+                    isolated = await self._run_command_cron(task, dispatcher=bridge.command(claim))
+                else:
+                    isolated = await self._run_command_cron(task)
             else:
                 isolated = await self._task_runner_supervisor.run_cron(task)
             success = bool(isolated.get("success"))
@@ -976,6 +993,11 @@ class SchedulerManager:
         except Exception:
             logger.exception("Cron task failed: %s -> %s", self._anima_name, task.name)
         finally:
+            if bridge and claim:
+                try:
+                    await bridge.finish(claim, success, interrupted)
+                except Exception:
+                    logger.exception("Could not finalize Rust cron receipt for %s", self._anima_name)
             if not success:
                 self._log_cron_event(task, "failed", "execution failed")
             if not interrupted:

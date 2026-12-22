@@ -446,6 +446,7 @@ class LifecycleMixin:
         args: dict[str, Any] | None = None,
         env: dict[str, str] | None = None,
         serialize: bool = True,
+        dispatcher: list[str] | None = None,
     ) -> dict[str, Any]:
         """Execute a command-type cron task (bash or internal tool).
 
@@ -536,8 +537,9 @@ class LifecycleMixin:
                                 }
                         # Execute bash command
                         logger.debug("[%s] Executing bash: %s", self.name, command)
-                        proc = await asyncio.create_subprocess_shell(
-                            command,
+                        spawn_proc = asyncio.create_subprocess_exec if dispatcher else asyncio.create_subprocess_shell
+                        proc = await spawn_proc(
+                            *(dispatcher or [command]),
                             stdout=asyncio.subprocess.PIPE,
                             stderr=asyncio.subprocess.PIPE,
                             env=env,
