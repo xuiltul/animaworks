@@ -138,6 +138,8 @@ def _resolve_voice_model_config(model_config: Any, voice_mode: bool) -> Any:
     """Override thinking effort for this voice message only."""
     if not voice_mode or not isinstance(model_config, ModelConfig):
         return model_config
+    from core.config.model_config import with_fixed_effort
+
     effort = model_config.voice_thinking_effort or "low"
     logger.info(
         "Voice mode: thinking_effort %s -> %s (model=%s)",
@@ -145,7 +147,7 @@ def _resolve_voice_model_config(model_config: Any, voice_mode: bool) -> Any:
         effort,
         model_config.model,
     )
-    return model_config.model_copy(update={"thinking_effort": effort})
+    return with_fixed_effort(model_config, effort)
 
 
 def _build_chat_background_notification_context(owner: Any) -> str:

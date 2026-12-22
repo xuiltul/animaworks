@@ -113,6 +113,7 @@ def _make_mixin(model: str = "openai/deepseek-v4-flash", thinking: bool | None =
         model=model,
         thinking=thinking,
         thinking_effort=effort,
+        model_thinking_efforts={},
         max_tokens=65536,
         api_base_url=None,
         frequency_penalty=None,

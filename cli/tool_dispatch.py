@@ -61,6 +61,7 @@ ANIMA_SUBCOMMANDS: frozenset[str] = frozenset(
         "disable",
         "set-model",
         "set-background-model",
+        "set-effort",
         "reload",
         "set-role",
         "rename",

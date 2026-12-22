@@ -17,7 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from core.config.model_mode import _match_models_json
+from core.config import model_mode
+from core.config.model_mode import _match_models_json, _pattern_specificity
 from core.config.schemas import AnimaWorksConfig
 from core.i18n import t
 from core.platform.status_store import update_status
@@ -94,6 +95,7 @@ def load_model_config(anima_dir: Path) -> ModelConfig:
         resolved_mode=mode,
         thinking=resolved.thinking,
         thinking_effort=resolved.thinking_effort,
+        model_thinking_efforts=resolved.model_thinking_efforts,
         background_thinking_effort=resolved.background_thinking_effort,
         voice_thinking_effort=resolved.voice_thinking_effort,
         heartbeat_enabled=resolved.heartbeat_enabled,
@@ -102,6 +104,42 @@ def load_model_config(anima_dir: Path) -> ModelConfig:
         mode_s_auth=resolved.mode_s_auth,
         extra_mcp_servers=resolved.extra_mcp_servers,
     )
+
+
+# ---------------------------------------------------------------------------
+# Thinking effort per model
+# ---------------------------------------------------------------------------
+
+
+def configured_model_effort(model_config: ModelConfig) -> str | None:
+    """Return the effort set for this model specifically, or ``None``.
+
+    The Anima's own ``model_thinking_efforts`` (status.json) wins over the
+    fleet-wide ``reasoning_effort`` of the matching models.json entry.
+    """
+    efforts = model_config.model_thinking_efforts
+    model = model_config.model
+    if model in efforts:
+        return efforts[model]
+    for pattern in sorted(efforts, key=_pattern_specificity):
+        if fnmatch.fnmatchcase(model, pattern):
+            return efforts[pattern]
+    value = (model_mode._match_models_json(model) or {}).get("reasoning_effort")
+    return value if isinstance(value, str) and value else None
+
+
+def effort_for_model(model_config: ModelConfig) -> str | None:
+    """Return the effort for the model that actually runs, fallbacks included.
+
+    A fallback inherits the Anima's ``thinking_effort``, which its provider may
+    reject, so a setting for the model itself always comes first.
+    """
+    return configured_model_effort(model_config) or model_config.thinking_effort
+
+
+def with_fixed_effort(model_config: ModelConfig, effort: str) -> ModelConfig:
+    """Copy *model_config* so *effort* applies to whichever model runs."""
+    return model_config.model_copy(update={"thinking_effort": effort, "model_thinking_efforts": {"*": effort}})
 
 
 # ---------------------------------------------------------------------------
@@ -508,7 +546,7 @@ def resolve_model_selection(
             primary = candidate
         reason = "explicit_override"
     if lane == "voice":
-        primary = primary.model_copy(update={"thinking_effort": base.voice_thinking_effort or "low"})
+        primary = with_fixed_effort(primary, base.voice_thinking_effort or "low")
     effective = resolve_effective_model_config(primary, config=config) if apply_fallback else primary
     if effective is not primary:
         reason = "rate_guard_fallback"
