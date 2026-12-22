@@ -103,6 +103,25 @@ def _resolve_task(store, task_id: str) -> dict:
 def _task_details(store, match: dict) -> dict:
     owner, task_id = match["anima"], match["task_id"]
     with store.reader() as db:
+        row = db.execute(
+            "SELECT t.input_json IS NOT NULL AS has_input, t.ready, w.until, "
+            "json_extract(t.entry_json, '$.status') AS status, t.archived "
+            "FROM tasks t LEFT JOIN task_waits w ON w.anima=t.anima AND w.task_id=t.task_id AND w.kind='time' "
+            "WHERE t.anima=? AND t.task_id=?",
+            (owner, task_id),
+        ).fetchone()
+        execution = {
+            "has_input": bool(row["has_input"]),
+            "ready": bool(row["ready"]),
+            "timer_until": row["until"],
+            "scheduled": bool(
+                row["has_input"]
+                and row["until"]
+                and not row["ready"]
+                and row["status"] == "pending"
+                and not row["archived"]
+            ),
+        }
         attempts = [
             dict(row)
             for row in db.execute(
@@ -123,6 +142,7 @@ def _task_details(store, match: dict) -> dict:
         "owner": owner,
         "task_id": task_id,
         "entry": match["entry"],
+        "execution": execution,
         "attempts": attempts,
         "lease": store.get_lease(owner, task_id),
         "aliases": aliases,
@@ -271,6 +291,13 @@ def _cmd_show(args: argparse.Namespace) -> None:
     label = waiting_label((entry.get("meta") or {}).get("waiting_for"))
     if label:
         print(label)
+    execution = details["execution"]
+    if execution["scheduled"]:
+        print(f"Automatic execution scheduled: {execution['timer_until']}")
+    elif entry.get("status") == "pending" and not execution["has_input"]:
+        print("Tracking only: no saved execution input. A timer cannot start this task.")
+    elif (entry.get("meta") or {}).get("waiting_for", {}).get("kind") == "time":
+        print("Warning: automatic execution is not scheduled.")
     print(f"Created: {entry.get('ts', '')}  Updated: {entry.get('updated_at', '')}")
     print("Original instruction:")
     print(entry.get("original_instruction", ""))
@@ -433,6 +460,9 @@ def _cmd_add(args: argparse.Namespace, manager) -> None:
         "working_directory": resolved_wd,
         "model": "",
     }
+    run_at = getattr(args, "run_at", None)
+    if run_at is not None:
+        task_desc["waiting_for"] = {"kind": "time", "until": run_at}
     try:
         entry = publish_tasks(manager.anima_dir, [task_desc], source=source, meta={"relay_chain": relay_chain})[0]
     except Exception as e:
@@ -441,7 +471,11 @@ def _cmd_add(args: argparse.Namespace, manager) -> None:
 
     result = entry.model_dump()
     result["executable"] = True
-    result["note"] = "picked up by the pending watcher within a few seconds"
+    result["note"] = (
+        f"Queued for automatic execution at or after {run_at}"
+        if run_at
+        else "picked up by the pending watcher within a few seconds"
+    )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
@@ -635,6 +669,9 @@ def register_task_command(subparsers) -> None:
     p_add.add_argument("--instruction", required=True, help="Original instruction text")
     p_add.add_argument("--assignee", required=True, help="Assignee anima name")
     p_add.add_argument("--summary", default=None, help="1-line summary (default: instruction[:100])")
+    p_add.add_argument(
+        "--run-at", help="Queue for automatic execution at or after a future ISO8601 timestamp with timezone"
+    )
     p_add.add_argument("--relay-chain", default=None, help="Comma-separated relay chain")
     p_add.add_argument("--workspace", default=None, help="Workspace alias or path for the task's working_directory")
 

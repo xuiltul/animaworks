@@ -125,3 +125,38 @@ def test_show_resolves_alias_id(runtime, monkeypatch, capsys):
     assert details["owner"] == "worker"
     assert details["task_id"] == "child-task"
     assert details["aliases"] == [{"viewer": "boss", "alias": "tracking-id"}]
+
+
+def test_add_run_at_schedules_once_and_show_distinguishes_tracking(runtime, monkeypatch, capsys):
+    queue, _ = _add(runtime, "tracking")
+    _invoke(["show", "tracking", "--json"])
+    tracking = json.loads(capsys.readouterr().out)["execution"]
+    assert not tracking["has_input"] and not tracking["scheduled"]
+    monkeypatch.setenv("ANIMAWORKS_ANIMA_DIR", str(queue.anima_dir))
+    later = datetime.now(UTC) + timedelta(hours=1)
+    _invoke(["add", "--assignee", "worker", "--instruction", "Check again", "--run-at", later.isoformat()])
+    task_id = json.loads(capsys.readouterr().out)["task_id"]
+    _invoke(["show", task_id, "--json"])
+    assert json.loads(capsys.readouterr().out)["execution"] == {
+        "has_input": True,
+        "scheduled": True,
+        "ready": False,
+        "timer_until": later.isoformat(),
+    }
+    assert queue.store.get_input("worker", task_id)["description"] == "Check again"
+    assert queue.store.satisfy_due_time_waits("worker", now=later - timedelta(seconds=1)) == 0
+    assert queue.store.satisfy_due_time_waits("worker", now=later) == 1
+    assert queue.store.satisfy_due_time_waits("worker", now=later) == 0
+    _invoke(["show", task_id, "--json"])
+    execution = json.loads(capsys.readouterr().out)["execution"]
+    assert execution["ready"] and not execution["scheduled"] and execution["timer_until"] is None
+
+
+@pytest.mark.parametrize("when", ["2000-01-01T00:00:00+09:00", "2099-01-01T00:00:00", "bad", ""])
+def test_add_run_at_invalid_never_runs_immediately(runtime, monkeypatch, when):
+    _, animas = runtime
+    monkeypatch.setenv("ANIMAWORKS_ANIMA_DIR", str(animas / "worker"))
+    with pytest.raises(SystemExit) as stopped:
+        _invoke(["add", "--assignee", "worker", "--instruction", "Check again", "--run-at", when])
+    assert stopped.value.code == 3
+    assert not TaskQueueManager(animas / "worker").list_tasks()
