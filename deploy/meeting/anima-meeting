@@ -704,6 +704,63 @@ def face_tunnel_pids() -> list[int]:
     return [pid for pid, command in processes(f"127.0.0.1:{FACE_PORT}:{conf['host']}:{FACE_PORT}") if "ssh" in command]
 
 
+def start_face_tunnel(conf: dict) -> int:
+    """Forward the guest's existing face endpoint without touching Zoom or its voice connection."""
+    FACE_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with FACE_LOG.open("ab") as out:
+        return subprocess.Popen(
+            vm_ssh(
+                [
+                    "-N",
+                    "-o",
+                    "ExitOnForwardFailure=yes",
+                    "-o",
+                    "ServerAliveInterval=15",
+                    "-R",
+                    f"127.0.0.1:{FACE_PORT}:{conf['host']}:{FACE_PORT}",
+                ]
+            ),
+            stdin=subprocess.DEVNULL,
+            stdout=out,
+            stderr=out,
+            start_new_session=True,
+        ).pid
+
+
+def repair_meeting_face(anima: str) -> None:
+    """A lost SSH forward leaves Zoom connected but the avatar still. The GPU exits after 15 idle minutes."""
+    if not VM or UB or not anima:
+        return
+    state = read_json(FACE_STATE)
+    if state.get("anima") != anima or state.get("mode") not in ("loop", "flashhead"):
+        return
+    conf = face_conf()
+    if state.get("host") != conf.get("host"):
+        return
+    try:
+        if not face_tunnel_pids():
+            state["tunnel_pid"] = start_face_tunnel(conf)
+            FACE_STATE.write_text(json.dumps(state))
+            log("Voice-driven face: restarted missing VM forward")
+        # Only a successful, empty listing proves the container has stopped. Never replace a running
+        # container on an SSH timeout, a Docker error, or while another meeting owns the body.
+        result = face_ssh(f"docker ps -aq --filter 'name=^/{FACE_CONTAINER}$'", timeout=12)
+        if result.returncode or result.stdout.strip() or read_json(CURRENT).get("anima") != anima:
+            return
+        if time.time() - state.get("last_recovery", 0) < 300:
+            return
+        state["last_recovery"] = time.time()
+        log("Voice-driven face: restoring missing server for the active meeting")
+        try:
+            face_up(anima)
+        finally:
+            restored = read_json(FACE_STATE) or state
+            restored["last_recovery"] = state["last_recovery"]
+            FACE_STATE.write_text(json.dumps(restored))
+    except (OSError, VmDown, subprocess.SubprocessError) as exc:
+        log("Voice-driven face: recovery unavailable", type(exc).__name__)
+
+
 def face_up(anima: str) -> dict | None:
     """Start anima-face on the GPU machine and return the values for the meeting page (face, face_url, ...). None if
     it cannot be started (then it joins with the usual pictures)."""
@@ -835,25 +892,7 @@ def face_up(anima: str) -> dict | None:
     elif VM:
         # VM's meeting page → the VM's 127.0.0.1:18520 → (relayed by this Mac over ssh -R) → the GPU machine's address
         try:
-            FACE_LOG.parent.mkdir(parents=True, exist_ok=True)
-            with FACE_LOG.open("ab") as out:
-                tunnel = subprocess.Popen(
-                    vm_ssh(
-                        [
-                            "-N",
-                            "-o",
-                            "ExitOnForwardFailure=yes",
-                            "-o",
-                            "ServerAliveInterval=15",
-                            "-R",
-                            f"127.0.0.1:{FACE_PORT}:{conf['host']}:{FACE_PORT}",
-                        ]
-                    ),
-                    stdin=subprocess.DEVNULL,
-                    stdout=out,
-                    stderr=out,
-                    start_new_session=True,
-                ).pid
+            tunnel = start_face_tunnel(conf)
             if not vm_copy(FACE_TOKEN, ".config/anima-meeting/face.token"):
                 raise VmDown("could not copy the token to the VM")
         except VmDown as e:
@@ -1463,6 +1502,94 @@ def start_virtualcam(wait: float = 90) -> bool:
     return False
 
 
+def mac_meeting_guest() -> bool:
+    return bool(os.environ.get("ANIMA_MEETING_BODY")) and sys.platform == "darwin" and in_vm()
+
+
+def keep_bridge_front(pid: int) -> None:
+    """Keep only the dedicated meeting window visible while its Chrome process lives."""
+    import fcntl
+
+    if not mac_meeting_guest() or pid <= 0:
+        return
+    with (STATE / f"front-{pid}.lock").open("a") as guard:
+        try:
+            fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        try:
+            while CURRENT.exists() and bridge_pid() == pid:
+                try:
+                    if not cdp_eval("document.hasFocus() && document.visibilityState === 'visible'"):
+                        # The helper serves requests serially. Wait for any Zoom share picker interaction.
+                        windows = control("GET", f"/windows?pid={pid}", timeout=4)
+                        if windows.get("_status") == 200 and CURRENT.exists():
+                            with (STATE / "zoom-controls.lock").open("a") as lock:
+                                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                                cdp_call("Page.bringToFront", {})
+                except BlockingIOError:
+                    pass  # audio setup owns the foreground
+                except Exception as exc:
+                    log("Camera: could not raise meeting page", type(exc).__name__)
+                time.sleep(2)
+        finally:
+            Path(guard.name).unlink(missing_ok=True)
+
+
+def start_front_guard() -> None:
+    """The guest starts this after Zoom setup. A later camera check replaces a lost worker."""
+    if not mac_meeting_guest() or not CURRENT.exists():
+        return
+    pid = bridge_pid()
+    if not pid or processes(f"anima-meeting keep-front {pid}"):
+        return
+    with (STATE / "front.log").open("ab") as out:
+        subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), "keep-front", str(pid)],
+            stdin=subprocess.DEVNULL,
+            stdout=out,
+            stderr=out,
+            start_new_session=True,
+        )
+
+
+def check_camera_motion() -> None:
+    """The guest may keep serving one MJPEG frame even while the animated page is drawing new ones."""
+    if not os.environ.get("ANIMA_MEETING_BODY") or not in_vm():
+        return
+    if not obs_request("GetVirtualCamStatus")[0].get("outputActive"):
+        return
+
+    def sample():
+        # Keep only a digest, never the meeting image. Probe the actual OBS program scene.
+        data, _ = obs_request(
+            "GetSourceScreenshot", {"sourceName": SCENE, "imageFormat": "png", "imageWidth": 160, "imageHeight": 90}
+        )
+        image = data.get("imageData")
+        return hashlib.sha256(image.encode()).digest() if image else None
+
+    if not cdp_eval("Boolean(window.__meetingFace?.live)"):
+        return
+    first = sample()
+    if not first:
+        return
+    for delay in (1.1, 1.5):
+        time.sleep(delay)
+        if sample() != first:
+            return
+    if not cdp_eval("Boolean(window.__meetingFace?.live)"):
+        return
+    # An overlapping board or Zoom window can stop macOS capture updates without stopping the canvas.
+    cdp_call("Page.bringToFront", {})
+    for delay in (1.5, 2.5):
+        time.sleep(delay)
+        current = sample()
+        if current and current != first:
+            log("Camera: OBS frames changed again after bringing the meeting page forward")
+            return
+    log("Camera: OBS output still static after bringing the meeting page forward")
+
+
 def obs_screenshot(out: Path) -> bool:
     try:
         data, status = obs_request("GetSourceScreenshot", {"sourceName": SCENE, "imageFormat": "png"})
@@ -1539,7 +1666,58 @@ def audio_boxes() -> dict[str, str]:
     return found
 
 
+def move_zoom_settings() -> bool:
+    """Move only Zoom's Settings out from under a centered system prompt. Never answer the prompt."""
+    if sys.platform != "darwin" or not os.environ.get("ANIMA_MEETING_BODY"):
+        return False
+    import ctypes as c
+
+    # Use the guest interpreter's existing Accessibility grant. No simulated clicks on a system dialog.
+    ax = c.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+    if not ax.AXIsProcessTrusted():
+        return False
+    p = c.c_void_p
+    for name in ("AXUIElementCreateApplication", "AXValueCreate", "CFStringCreateWithCString", "CFArrayGetValueAtIndex"):
+        getattr(ax, name).restype = p
+
+    def string(value: str):
+        return p(ax.CFStringCreateWithCString(None, value.encode(), 0x08000100))
+
+    def attr(element, key):
+        value = p()
+        if ax.AXUIElementCopyAttributeValue(element, string(key), c.byref(value)) == 0:
+            return value
+        return None
+
+    result = subprocess.run(["pgrep", "-x", "zoom.us"], capture_output=True, text=True, timeout=5)
+    if not result.stdout.strip().isdigit():
+        return False
+    app = p(ax.AXUIElementCreateApplication(int(result.stdout)))
+    windows = attr(app, "AXWindows")
+    if not windows:
+        return False
+    for index in range(ax.CFArrayGetCount(windows)):
+        window = p(ax.CFArrayGetValueAtIndex(windows, index))
+        title = attr(window, "AXTitle")
+        if title and any(ax.CFEqual(title, string(name)) for name in SETTINGS_TITLES):
+            point = (c.c_double * 2)(20, 60)
+            position = p(ax.AXValueCreate(1, c.byref(point)))  # kAXValueCGPointType
+            return ax.AXUIElementSetAttributeValue(window, string("AXPosition"), position) == 0
+    return False
+
+
 def ensure_audio() -> bool:
+    if not mac_meeting_guest():
+        return _ensure_audio()
+    import fcntl
+
+    STATE.mkdir(parents=True, exist_ok=True)
+    with (STATE / "zoom-controls.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _ensure_audio()
+
+
+def _ensure_audio() -> bool:
     """Check that Zoom's speaker is EARS and its mic is MOUTH, and choose them again if not. join relies on the devices
     Zoom remembers, and Zoom in the meeting VM kept the virtual speaker, so participants' voices never reached the
     meeting page and the anima neither heard nor answered. Opens the settings window, reads, chooses and closes it."""
@@ -1552,13 +1730,25 @@ def ensure_audio() -> bool:
             break
     time.sleep(2)
     ok = False
-    for _ in range(4):
+    previous = None
+    moved = False
+    for attempt in range(5):
         boxes = audio_boxes()
         wrong = [(names, device) for names, device in AUDIO_BOXES if not boxes.get(names[0], "").endswith(device)]
         if not wrong:
             ok = True
             break
         names, device = wrong[0]  # one at a time, then read again (changing the speaker can change the mic too)
+        if attempt == 4:  # read back the fourth selection too
+            break
+        if previous == device and not moved:
+            moved = True
+            try:
+                if move_zoom_settings():
+                    time.sleep(0.5)
+            except (OSError, subprocess.SubprocessError):
+                log("Could not reposition Zoom Settings")
+        previous = device
         dismiss_notices()  # a dialog over the settings window swallows clicks (e.g. an update's "Done")
         log(f"Setting Zoom's {names[0]} to {device} (now: {boxes.get(names[0]) or 'unreadable'})")
         for name in names:
@@ -1631,7 +1821,9 @@ def cmd_join(anima: str | None, url: str | None, title: str = "Meeting", face: d
         )
         face = face_up(anima) if face_mode(anima) != "frames" else None
         log(f"{body_label()}: joining Zoom")
-        vm_run(["join", anima, url, title, *([f"--face={json.dumps(face)}"] if face else [])], timeout=900)
+        result = vm_run(["join", anima, url, title, *([f"--face={json.dumps(face)}"] if face else [])], timeout=900)
+        if VM and not UB and result.returncode == 42:
+            tell_anima(anima, "[anima-meeting] Zoom joined but speaker/mic routing could not be verified. Check audio.")
         return
     if state.get("_status") != 200:
         log(
@@ -1705,9 +1897,12 @@ def cmd_join(anima: str | None, url: str | None, title: str = "Meeting", face: d
         f"Joined (mic: {'on' if mic.get('muted') is False else 'off'}, video: {'on' if video.get('video') else 'off'}"
         f", speaker and mic devices: {'checked' if audio else 'not checked'})"
     )
+    start_front_guard()
     for _ in range(10):  # notices right after joining (recording, transcription)
         time.sleep(3)
         dismiss_notices()
+    if not audio and os.environ.get("ANIMA_MEETING_BODY"):
+        raise SystemExit(42)  # connected, audio setup failed
 
 
 def cmd_leave() -> None:
@@ -1923,10 +2118,16 @@ def load_schedule() -> list[dict]:
 
 def save_schedule(items: list[dict]) -> None:
     STATE.mkdir(parents=True, exist_ok=True)
-    tmp = SCHEDULE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.chmod(0o600)
-    tmp.replace(SCHEDULE)
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=STATE, delete=False) as stream:
+        tmp = Path(stream.name)
+        try:
+            json.dump(items, stream, ensure_ascii=False, indent=1)
+            stream.close()
+            tmp.replace(SCHEDULE)
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 def next_id(items: list[dict]) -> int:
@@ -1941,7 +2142,7 @@ def cmd_schedule(args: list[str]) -> None:
         for i in sorted(items, key=lambda i: i["start"]):
             start = datetime.fromisoformat(i["start"]).astimezone()
             state = {"joined": "joined", "skipped": "missed"}.get(i.get("state", ""), "upcoming")
-            source = "calendar" if i.get("source") == "calendar" else "manual"
+            source = i.get("source", "manual")
             print(f"  {i['id']:>3}  {start:%m/%d %H:%M}  {i['anima']}  {i.get('title') or ''}  ({source}, {state})")
         return
     if len(args) < 3:
@@ -2162,6 +2363,68 @@ def others_in_meeting(anima: str) -> bool | None:
     return any(not name.startswith(own) for name in names)
 
 
+def sync_weekly(items: list[dict], now: datetime) -> None:
+    """Register host-owned weekly meetings once per occurrence, even if the anima cannot write STATE."""
+    from datetime import timedelta
+
+    path = CONFIG.with_name("weekly.json")
+    if not path.exists():
+        return
+    try:
+        rules = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(rules, dict):
+            raise ValueError
+    except (OSError, ValueError):
+        log("Cannot read weekly.json")
+        return
+    for key, rule in rules.items():
+        try:
+            if not re.fullmatch(r"[a-zA-Z0-9_-]+", key) or not isinstance(rule, dict):
+                raise ValueError
+            hour, minute = map(int, rule["start"].split(":"))
+            start = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            marker = STATE / f"weekly-{key}.date"
+            if rule["weekday"] != now.isoweekday() or not (
+                start - timedelta(minutes=30) <= now < start + timedelta(seconds=JOIN_LATE)
+            ):
+                continue
+            today = start.date().isoformat()
+            if marker.exists() and marker.read_text() == today:
+                continue  # an explicit unschedule must stick
+            anima, url, title = rule["anima"], rule["url"], rule["title"]
+            if (
+                not known_anima(anima)
+                or not ZOOM_URL.fullmatch(url)
+                or not re.fullmatch(r"(?:[\w-]+\.)*zoom\.us", urllib.parse.urlparse(url).netloc)
+            ):
+                raise ValueError
+            room = zoom_join_url(url, "check")[0]
+            existing = next(
+                (
+                    i
+                    for i in items
+                    if i["anima"] == anima
+                    and start - timedelta(hours=1)
+                    <= datetime.fromisoformat(i["start"])
+                    <= start + timedelta(minutes=30)
+                    and ZOOM_URL.fullmatch(i.get("url", ""))
+                    and zoom_join_url(i["url"], "check")[0] == room
+                ),
+                None,
+            )
+            if existing is None:
+                existing = dict(
+                    id=next_id(items), start=start.isoformat(), anima=anima, url=url, title=title, source="weekly"
+                )
+                save_schedule([*items, existing])
+                items.append(existing)
+                log(f"Registered weekly meeting {key} #{existing['id']} for {start:%F %R}")
+            if existing in load_schedule():
+                marker.write_text(today)
+        except (AttributeError, KeyError, OSError, TypeError, ValueError):
+            log("Weekly meeting registration failed; check weekly.json and schedule storage")
+
+
 def cmd_tick() -> None:
     """Every minute: import calendars, join scheduled meetings, leave Zoom meetings that have ended (for each body)."""
     from datetime import timedelta
@@ -2172,6 +2435,7 @@ def cmd_tick() -> None:
     if CALENDARS.is_file() and (not marker.exists() or time.time() - marker.stat().st_mtime >= CALENDAR_EVERY):
         items = sync_calendars(items)
         marker.touch()
+    sync_weekly(items, now)
     # Drop past schedule entries after a day
     items = [i for i in items if datetime.fromisoformat(i["start"]) > now - timedelta(days=1)]
 
@@ -2225,6 +2489,17 @@ def tick_body(items: list[dict], now: datetime) -> None:
             joined_at = joined_at.replace(tzinfo=local_tz())
         if state.get("_status") == 200 and state.get("meeting"):
             current.update(seen=True, gone=0)
+            repair_meeting_face(current.get("anima", ""))
+            if VM and not UB and FACE_STATE.is_file() and state.get("video") is True:
+                try:
+                    result = vm_run(["check-camera"], timeout=25, capture=True)
+                    if result.returncode:
+                        log("Camera: could not verify OBS output")
+                    for line in result.stderr.splitlines():
+                        if "Camera: OBS" in line:
+                            log(line)
+                except (OSError, VmDown):
+                    log("Camera: guest unavailable for OBS check")
             # Everyone else has left but the meeting goes on (the host left without ending it): leave after a while
             others = others_in_meeting(current.get("anima") or "")
             if others:
@@ -2471,8 +2746,13 @@ def main(argv: list[str]) -> None:
         cmd_toggle(cmd, args[0] if args else None)
     elif cmd == "dismiss":
         print("\n".join(control("POST", "/dismiss").get("pressed") or ["(no dialogs to close)"]))
+    elif cmd == "keep-front":
+        keep_bridge_front(int(args[0]))
+    elif cmd == "check-camera":
+        start_front_guard()
+        check_camera_motion()
     elif cmd == "audio":
-        if UB:  # Ubuntu or Windows body: check and fix the audio routing in the VM
+        if (VM or UB) and not os.environ.get("ANIMA_MEETING_BODY"):  # run inside the guest so it can reposition Settings
             try:
                 sys.exit(vm_run(["audio"], timeout=120).returncode)
             except VmDown as e:

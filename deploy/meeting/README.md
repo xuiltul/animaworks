@@ -114,8 +114,38 @@ All in `~/.config/anima-meeting/` on the controller; examples are in [`config/`]
 | `bodies.json` | Ubuntu and Windows bodies (`kind`): VM address, ssh jump host and key, tunnel unit, face port and container, the Animas that use it |
 | `remotes.json` | Animas that live on another machine's AnimaWorks: ssh host and server port (their files are copied for each meeting and notices go through that machine's `animaworks send`) |
 | `face.json` | the GPU machine of the face server (required for the `loop` and `flashhead` faces) |
+| `weekly.json` | Optional weekly schedule managed by the host. See below. |
 | `calendars.json` | Google Calendar private iCal URLs: events whose title or description matches `match` and contain a Zoom URL are scheduled for `anima` up to 24 hours ahead |
 | `control.token`, `vm-control.token`, `face.token` | shared secrets for the helper and the face server (created on first use) |
+
+### Weekly meetings
+
+Use the controller's existing one-minute tick for a fixed weekly room. Keep
+`~/.config/anima-meeting/weekly.json` private (mode 0600). Each unique rule name maps to one room.
+Use ISO weekdays (Monday = 1) and the host's local time. Example with a fictitious room:
+
+```json
+{"weekly-team": {"anima": "alice", "weekday": 1, "start": "11:00", "title": "Team", "url": "https://example.zoom.us/j/123456789"}}
+```
+
+Tick registers the occurrence 30 minutes before the start and catches up until the normal late-join cutoff.
+An existing entry for the same anima and room from one hour before to 30 minutes after the start takes precedence.
+After verifying the saved entry, tick records the date in `weekly-<rule>.date` in the state directory.
+Use `unschedule` after registration to skip that occurrence. Remove the rule to stop future registrations.
+Update the rule when the invitation changes. No write access to the host schedule is needed by the anima.
+
+### Mac guest camera and audio
+
+After Zoom setup, the guest checks the dedicated meeting page's focus every two seconds and raises
+it if another window has covered it. Zoom audio setup takes priority. The guard exits when the meeting
+ends or its browser process changes. The host camera check can restart the guard and compares small
+OBS scene snapshots in memory to detect a frozen output even when the face connection is live.
+The host's own desktop is unaffected.
+
+On a Mac guest, if a Zoom audio selection does not take effect,
+the guest attempts to move the Settings window out from under a centered prompt before retrying.
+It never answers the prompt. If verification still fails, the guest reports exit code 42 to the host,
+which alerts the anima without disconnecting the meeting. Install the controller on both host and guest.
 
 ## macOS body
 
