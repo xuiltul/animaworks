@@ -723,37 +723,37 @@ def _set_background_model_via_server(
     return response.json()
 
 
-_EFFORT_LEVELS = ("minimal", "low", "medium", "high", "xhigh", "max", "ultra")
-
-
 def cmd_anima_set_effort(args: argparse.Namespace) -> None:
     """Set or clear the thinking effort one anima uses on one model."""
+    from core.config.model_config import update_status_model_effort
     from core.paths import get_data_dir
-    from core.platform.status_store import update_status
 
     if bool(args.effort) == args.clear:
         print("Error: give either an effort or --clear")
         sys.exit(1)
-    if args.effort and args.effort not in _EFFORT_LEVELS:
-        print(f"Error: effort must be one of {', '.join(_EFFORT_LEVELS)}")
-        sys.exit(1)
-    anima_dir = get_data_dir() / "animas" / args.anima
+    data_dir = get_data_dir()
+    anima_dir = data_dir / "animas" / args.anima
     if not (anima_dir / "status.json").exists():
         print(f"Error: Anima '{args.anima}' not found")
         sys.exit(1)
-
-    def apply(status: dict[str, Any]) -> dict[str, Any]:
-        efforts = dict(status.get("model_thinking_efforts") or {})
-        if args.clear:
-            efforts.pop(args.model, None)
+    try:
+        if (data_dir / "server.pid").exists():
+            response = gateway_request(
+                args,
+                "PUT",
+                f"/api/animas/{args.anima}/model-effort",
+                json={"model": args.model, "effort": args.effort},
+                timeout=30.0,
+                raw_response=True,
+            )
+            response.raise_for_status()
+            efforts = response.json()["model_thinking_efforts"]
         else:
-            efforts[args.model] = args.effort
-        status["model_thinking_efforts"] = efforts
-        return status
-
-    status = update_status(anima_dir, apply)
-    print(f"{args.anima}: model_thinking_efforts = {json.dumps(status['model_thinking_efforts'], ensure_ascii=False)}")
-    print(f"Apply to the running process: animaworks anima reload {args.anima}")
+            efforts = update_status_model_effort(anima_dir, args.model, args.effort)
+    except Exception as e:
+        print(f"Error: Failed to set effort: {e}")
+        sys.exit(1)
+    print(f"{args.anima}: model_thinking_efforts = {json.dumps(efforts, ensure_ascii=False)}")
 
 
 def cmd_anima_set_background_model(args: argparse.Namespace) -> None:

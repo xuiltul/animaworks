@@ -137,6 +137,25 @@ def effort_for_model(model_config: ModelConfig) -> str | None:
     return configured_model_effort(model_config) or model_config.thinking_effort
 
 
+EFFORT_LEVELS = ("minimal", "low", "medium", "high", "xhigh", "max", "ultra")
+
+
+def update_status_model_effort(anima_dir: Path, model: str, effort: str | None) -> dict[str, str]:
+    """Set (or with ``None`` remove) one model's effort in status.json."""
+    if effort is not None and effort not in EFFORT_LEVELS:
+        raise ValueError(f"effort must be one of {', '.join(EFFORT_LEVELS)}")
+
+    def apply(status: dict[str, Any]) -> dict[str, Any]:
+        efforts = dict(status.get("model_thinking_efforts") or {})
+        efforts.pop(model, None)
+        if effort is not None:
+            efforts[model] = effort
+        status["model_thinking_efforts"] = efforts
+        return status
+
+    return update_status(anima_dir, apply)["model_thinking_efforts"]
+
+
 def with_fixed_effort(model_config: ModelConfig, effort: str) -> ModelConfig:
     """Copy *model_config* so *effort* applies to whichever model runs."""
     return model_config.model_copy(update={"thinking_effort": effort, "model_thinking_efforts": {"*": effort}})

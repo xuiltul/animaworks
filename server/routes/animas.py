@@ -547,6 +547,32 @@ def create_animas_router() -> APIRouter:
                 logger.info("Background model reload deferred until next start for anima=%s", name, exc_info=True)
         return {"status": "ok", "name": name, "background_model": "" if clear else model.strip()}
 
+    @router.put("/animas/{name}/model-effort")
+    async def update_anima_model_effort(name: str, request: Request):
+        """Set or clear (``effort: null``) one model's thinking effort in root-owned status.json."""
+        _validate_anima_name(name)
+        anima_dir = request.app.state.animas_dir / name
+        if not anima_dir.is_dir() or not (anima_dir / IDENTITY_FILE).is_file():
+            raise HTTPException(status_code=404, detail=f"Anima not found: {name}")
+        data = await request.json()
+        model = data.get("model") if isinstance(data, dict) else None
+        effort = data.get("effort") if isinstance(data, dict) else None
+        if not isinstance(model, str) or not model.strip():
+            raise HTTPException(status_code=400, detail="model is required")
+        from core.config.model_config import update_status_model_effort
+
+        try:
+            efforts = await asyncio.to_thread(update_status_model_effort, anima_dir, model.strip(), effort)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        supervisor = getattr(request.app.state, "supervisor", None)
+        if supervisor is not None and name in getattr(supervisor, "processes", {}):
+            try:
+                await supervisor.send_request(name, "reload_config", {}, timeout=10.0)
+            except Exception:
+                logger.info("Model effort reload deferred until next start for anima=%s", name, exc_info=True)
+        return {"status": "ok", "name": name, "model_thinking_efforts": efforts}
+
     @router.put("/animas/{name}/role")
     async def update_anima_role(name: str, request: Request):
         """Update role settings and role permission template through root writers."""
