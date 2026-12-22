@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py cli -->
-<!-- generator: gen_reference/1  kind: cli  source-sha256: d8cf46be19d6ce4d0401bcf972d77ce3dcd8062b35acdcfc66b60f92d84c89db -->
+<!-- generator: gen_reference/1  kind: cli  source-sha256: 2576b764b329ca31cdee2a32307b766ab2b54161dfd9e8429d8f1c93bf96cd23 -->
 
 # CLI リファレンス: `animaworks`
 
@@ -17,7 +17,7 @@
 Manage anima processes
 
 `usage: animaworks anima [-h]
-                        {restart,status,create,export,delete,disable,enable,list,info,permissions,set-model,set-background-model,reload,set-role,rename,audit}
+                        {restart,status,create,export,delete,disable,enable,list,info,permissions,set-model,set-background-model,set-effort,reload,set-role,rename,audit}
                         ...`
 
 | 名前 | 種別 | 既定値 | 選択肢 | 説明 |
@@ -179,6 +179,19 @@ Set heartbeat/cron model
 | --credential | option | — | — | Credential name |
 | --all | flag | false | — | Apply to all enabled animas |
 | --clear | flag | false | — | Remove background model override |
+
+## `anima set-effort`
+
+Set thinking effort for one model of an anima
+
+`usage: animaworks anima set-effort [-h] [--clear] anima model [effort]`
+
+| 名前 | 種別 | 既定値 | 選択肢 | 説明 |
+|---|---|---|---|---|
+| anima | positional | — | — | Anima name |
+| model | positional | — | — | Model name or pattern (e.g. codex/gpt-6.3-astra, openai/deepseek-*) |
+| effort | positional | — | — | Effort level the model accepts |
+| --clear | flag | false | — | Remove the setting for this model |
 
 ## `anima set-model`
 

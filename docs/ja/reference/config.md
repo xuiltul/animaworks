@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py config -->
-<!-- generator: gen_reference/1  kind: config  source-sha256: 12c4b09d9b95b35a01c33044b72b555c26a742595140896e53d3508a9883c4c1 -->
+<!-- generator: gen_reference/1  kind: config  source-sha256: b6a990a08c144747e7a67ae1123a02729856e1f271b613acc454419e2c6a6633 -->
 
 # 設定リファレンス
 
@@ -87,6 +87,7 @@
 | `anima_defaults.extra_mcp_servers` | `dict[str, dict]` | `{}` | — |
 | `anima_defaults.thinking` | `bool \| None` | `null` | Extended thinking (Bedrock: reasoning_effort, Ollama: think) |
 | `anima_defaults.thinking_effort` | `str \| None` | `null` | "low"/"medium"/"high"/"max" (default: "high") |
+| `anima_defaults.model_thinking_efforts` | `dict[str, str]` | `{}` | per model name/pattern |
 | `anima_defaults.mode_s_auth` | `str \| None` | `null` | Mode S auth: "max"\|"api"\|"bedrock"\|"vertex"\|None(=max) |
 | `anima_defaults.default_workspace` | `str` | `""` | — |
 | `anima_defaults.heartbeat_enabled` | `bool` | `true` | 既定true。falseで定期heartbeatのみ無効化。メッセージ起因HB・cronは影響なし |
@@ -711,6 +712,7 @@
 | `max_tokens` | `int` | `8192` | モデルの最大出力トークン数。 |
 | `mode_s_auth` | `str \| None` | `null` | — |
 | `model` | `str` | `"claude-sonnet-5-5"` | anima の主モデル。 |
+| `model_thinking_efforts` | `dict[str, str]` | `{}` | — |
 | `speciality` | `str \| None` | `null` | — |
 | `supervisor` | `str \| None` | `null` | 上位 supervisor anima の名前。 |
 | `task_compaction_max` | `int` | `6` | — |

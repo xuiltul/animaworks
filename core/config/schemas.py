@@ -81,6 +81,7 @@ class AnimaDefaults(BaseModel):
     extra_mcp_servers: dict[str, dict] = Field(default_factory=dict)
     thinking: bool | None = None  # Extended thinking (Bedrock: reasoning_effort, Ollama: think)
     thinking_effort: str | None = None  # "low"/"medium"/"high"/"max" (default: "high")
+    model_thinking_efforts: dict[str, str] = Field(default_factory=dict)  # per model name/pattern
     mode_s_auth: str | None = None  # Mode S auth: "max"|"api"|"bedrock"|"vertex"|None(=max)
     default_workspace: str = ""
     heartbeat_enabled: bool = True  # 既定true。falseで定期heartbeatのみ無効化。メッセージ起因HB・cronは影響なし
