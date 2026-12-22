@@ -84,6 +84,11 @@ logger = logging.getLogger("animaworks.execution.agent_sdk")
 __all__ = ["AgentSDKExecutor", "StreamDisconnectedError"]
 
 
+# Animas share the host's Claude login.  While another process rotates that
+# login, a new CLI can briefly report "Not logged in", so wait before retrying.
+_AUTH_RETRY_DELAYS_S: tuple[float, ...] = (5.0, 20.0, 60.0)
+
+
 def _detect_sdk_auth_failure(text: str) -> str | None:
     """Return auth failure text when Claude Code surfaced a 401 auth error."""
     body = (text or "").strip()
@@ -95,11 +100,11 @@ def _detect_sdk_auth_failure(text: str) -> str | None:
         "failed to authenticate",
         "invalid authentication credentials",
         "authentication_error",
+        "authentication_failed",
         "not authenticated",
+        "not logged in",
     )
     if not any(marker in folded for marker in auth_markers):
-        return None
-    if not any(marker in folded for marker in ("401", "api error", "unauthorized", "auth")):
         return None
     return body
 
@@ -689,11 +694,28 @@ class AgentSDKExecutor(SDKOptionsMixin, BaseExecutor):
             _cleanup_tool_outputs(self._anima_dir)
             _cleanup_prompt_files(_prompt_files)
 
-        auth_failure = _detect_sdk_auth_failure(
-            _sdk_failure_text(state.result_message, "\n".join(state.response_text), state.sdk_error) or ""
-        )
-        if auth_failure and self._should_retry_sdk_auth_failure() and (not emitted_text_delta or _aggregate_result):
-            logger.warning("Claude SDK returned auth failure text during streaming; retrying fresh session once")
+        for attempt, delay in enumerate(_AUTH_RETRY_DELAYS_S, start=1):
+            auth_failure = _detect_sdk_auth_failure(
+                _sdk_failure_text(state.result_message, "\n".join(state.response_text), state.sdk_error) or ""
+            )
+            # A fresh session replays the prompt, so never retry after tools ran.
+            if (
+                not auth_failure
+                or not self._should_retry_sdk_auth_failure()
+                or state.pending_records
+                or (emitted_text_delta and not _aggregate_result)
+            ):
+                break
+            logger.warning(
+                "Claude SDK auth failure; retrying fresh session in %.0fs (%d/%d)",
+                delay,
+                attempt,
+                len(_AUTH_RETRY_DELAYS_S),
+            )
+            await asyncio.sleep(delay)
+            if self._check_interrupted():
+                state.interrupted = True
+                break
             if session_type in _RESUMABLE_SESSION_TYPES:
                 await asyncio.to_thread(
                     _sdk_session._clear_session_id,

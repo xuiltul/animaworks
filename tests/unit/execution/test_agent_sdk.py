@@ -75,6 +75,11 @@ def _patch_agent_sdk_sequences(message_sequences: list[list[Any]]):
 # ── Fixtures ──────────────────────────────────────────────────
 
 
+@pytest.fixture(autouse=True)
+def _no_auth_retry_wait(monkeypatch):
+    monkeypatch.setattr("core.execution.engines.claude.executor._AUTH_RETRY_DELAYS_S", (0.0, 0.0, 0.0))
+
+
 @pytest.fixture
 def model_config() -> ModelConfig:
     return ModelConfig(
@@ -993,7 +998,7 @@ async def test_structured_assistant_error_preserves_provider_reason(model_config
 
     assistant = MockAssistantMessage([MockTextBlock("Provider request failed")])
     assistant.error = error
-    with _patch_agent_sdk_sequences([[assistant, MockResultMessage()]]):
+    with _patch_agent_sdk_sequences([[assistant, MockResultMessage()]] * 4):
         executor = AgentSDKExecutor(model_config=model_config, anima_dir=anima_dir)
         events = [
             event
@@ -1003,6 +1008,82 @@ async def test_structured_assistant_error_preserves_provider_reason(model_config
         ]
     assert events[-1]["type"] == "error"
     assert events[-1]["reason"] == reason
+
+
+def _logged_out_messages(*blocks):
+    assistant = MockAssistantMessage([*blocks, MockTextBlock("Not logged in · Please run /login")])
+    assistant.error = "authentication_failed"
+    result = MockResultMessage()
+    result.is_error = True
+    result.result = "Not logged in · Please run /login"
+    return [assistant, result]
+
+
+async def _run_auth_sequences(model_config, anima_dir, sequences):
+    """Return (events, number of sessions opened)."""
+    from core.execution.engines.claude.executor import AgentSDKExecutor
+    from core.prompt.context import ContextTracker
+
+    with _patch_agent_sdk_sequences(sequences) as sdk_module:
+        factory = sdk_module.ClaudeSDKClient
+        opened = []
+
+        def _counting_factory(**kwargs):
+            opened.append(kwargs)
+            return factory(**kwargs)
+
+        sdk_module.ClaudeSDKClient = _counting_factory
+        executor = AgentSDKExecutor(model_config=model_config, anima_dir=anima_dir)
+        events = [
+            event
+            async for event in executor.execute_streaming(
+                "sys", "test", ContextTracker(model=model_config.model), trigger="heartbeat"
+            )
+        ]
+    return events, len(opened)
+
+
+@pytest.mark.parametrize("failures", [1, 3])
+async def test_transient_logged_out_error_recovers(model_config, anima_dir, failures):
+    recovered = [MockAssistantMessage([MockTextBlock("Recovered")]), MockResultMessage()]
+    events, opened = await _run_auth_sequences(
+        model_config, anima_dir, [_logged_out_messages() for _ in range(failures)] + [recovered]
+    )
+    assert events[-1]["type"] == "done"
+    assert events[-1]["full_text"] == "Recovered"
+    assert opened == failures + 1
+
+
+async def test_persistent_logged_out_error_is_reported_as_auth(model_config, anima_dir):
+    events, opened = await _run_auth_sequences(model_config, anima_dir, [_logged_out_messages() for _ in range(5)])
+    assert events[-1]["type"] == "error"
+    assert events[-1]["reason"] == "auth"
+    assert opened == 4
+
+
+async def test_auth_error_after_tool_use_is_not_replayed(model_config, anima_dir):
+    tool = MockToolUseBlock(id="t1", name="Bash", input={"command": "true"})
+    events, opened = await _run_auth_sequences(model_config, anima_dir, [_logged_out_messages(tool), []])
+    assert events[-1]["type"] == "error"
+    assert opened == 1
+
+
+async def test_interrupt_while_waiting_to_retry_is_not_an_auth_error(model_config, anima_dir, monkeypatch):
+    from core.execution.engines.claude.executor import AgentSDKExecutor
+
+    real_sleep = asyncio.sleep
+    interrupted = []
+
+    async def _sleep(delay):
+        interrupted.append(True)
+        await real_sleep(0)
+
+    monkeypatch.setattr("core.execution.engines.claude.executor.asyncio.sleep", _sleep)
+    monkeypatch.setattr(AgentSDKExecutor, "_check_interrupted", lambda self: bool(interrupted))
+    events, opened = await _run_auth_sequences(model_config, anima_dir, [_logged_out_messages(), []])
+    assert events[-1]["type"] == "done"
+    assert events[-1]["stop_kind"] == "interrupted"
+    assert opened == 1
 
 
 class TestAgentSDKImageInput:
