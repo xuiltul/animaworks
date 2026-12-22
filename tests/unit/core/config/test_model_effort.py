@@ -96,3 +96,25 @@ def test_cli_sets_and_clears_one_model(tmp_path: Path, monkeypatch):
     assert run(clear=True)["model_thinking_efforts"] == {"codex/x": "low"}
     with pytest.raises(SystemExit):
         run("hihg")
+
+
+def test_cli_goes_through_a_running_server(tmp_path: Path, monkeypatch, capsys):
+    from unittest.mock import MagicMock
+
+    from cli.commands import anima_mgmt
+
+    monkeypatch.setattr("core.paths.get_data_dir", lambda: tmp_path)
+    status = tmp_path / "animas" / "aoi" / "status.json"
+    status.parent.mkdir(parents=True)
+    status.write_text("{}")
+    (tmp_path / "server.pid").write_text("1")
+    gateway = MagicMock()
+    gateway.return_value.json.return_value = {"model_thinking_efforts": {DEEPSEEK: "high"}}
+    monkeypatch.setattr(anima_mgmt, "gateway_request", gateway)
+
+    anima_mgmt.cmd_anima_set_effort(argparse.Namespace(anima="aoi", model=DEEPSEEK, effort="high", clear=False))
+
+    assert gateway.call_args.args[1:] == ("PUT", "/api/animas/aoi/model-effort")
+    assert gateway.call_args.kwargs["json"] == {"model": DEEPSEEK, "effort": "high"}
+    assert status.read_text() == "{}"
+    assert "high" in capsys.readouterr().out

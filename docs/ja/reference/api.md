@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py api -->
-<!-- generator: gen_reference/1  kind: api  source-sha256: 482d12c7f893bd50410ac02c2911fedb8e5d7b92dce25faddb5a6921b5948498 -->
+<!-- generator: gen_reference/1  kind: api  source-sha256: b68e419e402434a7ff838dc384312e47f93ccf49997695a9d714762ebaa3541c -->
 
 # API リファレンス
 
@@ -49,6 +49,7 @@ FastAPI の OpenAPI 定義、WebSocket、`server/app.py` の直書きルート�
 | POST | `/api/animas/{name}/interactions/{callback_id}/resolve` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Resolve an interactive call_human request from the main chat UI. | `server/routes/animas.py:resolve_interaction` |
 | POST | `/api/animas/{name}/interrupt` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Interrupt the current LLM session without stopping the process. | `server/routes/animas.py:interrupt_anima` |
 | PUT | `/api/animas/{name}/model` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Update the model setting in status.json for an anima. | `server/routes/animas.py:update_anima_model` |
+| PUT | `/api/animas/{name}/model-effort` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Set or clear (``effort: null``) one model's thinking effort in root-owned status.json. | `server/routes/animas.py:update_anima_model_effort` |
 | GET | `/api/animas/{name}/permissions` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Return permissions.json for an anima. | `server/routes/animas.py:get_anima_permissions` |
 | PUT | `/api/animas/{name}/permissions` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Update permissions.json for an anima. | `server/routes/animas.py:update_anima_permissions` |
 | POST | `/api/animas/{name}/reload` | セッション必須（local_trust モード、または localhost 信頼が有効なら省略可） | Hot-reload ModelConfig from status.json without process restart. | `server/routes/animas.py:reload_anima_config` |

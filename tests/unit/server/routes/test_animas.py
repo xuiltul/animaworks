@@ -858,6 +858,31 @@ class TestRootOwnedPromptSettings:
         )
         app.state.supervisor.send_request.assert_awaited_once_with("alice", "reload_config", {}, timeout=10.0)
 
+    async def test_model_effort_is_set_cleared_and_validated(self, tmp_path):
+        anima_dir = tmp_path / "animas" / "alice"
+        anima_dir.mkdir(parents=True)
+        (anima_dir / "IDENTITY.md").write_text("Alice\n", encoding="utf-8")
+        (anima_dir / "status.json").write_text(json.dumps({"enabled": True}), encoding="utf-8")
+        app = _make_test_app(animas_dir=tmp_path / "animas")
+        app.state.supervisor.processes = {"alice": MagicMock()}
+        url = "/api/animas/alice/model-effort"
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            bad = await client.put(url, json={"model": "codex/x", "effort": "hihg"})
+            no_model = await client.put(url, json={"effort": "low"})
+            app.state.supervisor.send_request.assert_not_awaited()
+            changed = await client.put(url, json={"model": "codex/x", "effort": "low"})
+            app.state.supervisor.send_request.assert_awaited_once_with("alice", "reload_config", {}, timeout=10.0)
+            cleared = await client.put(url, json={"model": "codex/x", "effort": None})
+
+        assert bad.status_code == no_model.status_code == 400
+        assert changed.json()["model_thinking_efforts"] == {"codex/x": "low"}
+        assert cleared.json()["model_thinking_efforts"] == {}
+        assert json.loads((anima_dir / "status.json").read_text(encoding="utf-8")) == {
+            "enabled": True,
+            "model_thinking_efforts": {},
+        }
+
     async def test_identity_injection_and_permissions_use_atomic_settings_writers(self, tmp_path):
         anima_dir = tmp_path / "animas" / "alice"
         anima_dir.mkdir(parents=True)
