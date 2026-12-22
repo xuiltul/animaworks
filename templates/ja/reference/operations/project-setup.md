@@ -121,6 +121,7 @@ AnimaWorks の統合設定ファイルは `~/.animaworks/config.json` に配置�
 | `extra_mcp_servers` | `dict[str, dict]` | `{}` |  |
 | `thinking` | `bool | None` | None |  |
 | `thinking_effort` | `str | None` | None |  |
+| `model_thinking_efforts` | `dict[str, str]` | `{}` |  |
 | `mode_s_auth` | `str | None` | None |  |
 | `default_workspace` | `str` | `""` |  |
 | `heartbeat_enabled` | `bool` | `True` |  |

@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py cli -->
-<!-- generator: gen_reference/1  kind: cli  source-sha256: 2576b764b329ca31cdee2a32307b766ab2b54161dfd9e8429d8f1c93bf96cd23 -->
+<!-- generator: gen_reference/1  kind: cli  source-sha256: 92ee5c27da9f524f6b80969f9443e0ea61595c9c24202d2a215407a1d9082ffd -->
 
 # CLI リファレンス: `animaworks`
 
@@ -1272,7 +1272,8 @@ Publishes an executable TaskExec task; backlog_task only queues tracking work.
 
 `usage: animaworks task add [-h] [--source {human,anima}] --instruction
                            INSTRUCTION --assignee ASSIGNEE [--summary SUMMARY]
-                           [--relay-chain RELAY_CHAIN] [--workspace WORKSPACE]`
+                           [--run-at RUN_AT] [--relay-chain RELAY_CHAIN]
+                           [--workspace WORKSPACE]`
 
 | 名前 | 種別 | 既定値 | 選択肢 | 説明 |
 |---|---|---|---|---|
@@ -1280,6 +1281,7 @@ Publishes an executable TaskExec task; backlog_task only queues tracking work.
 | --instruction | option | — | — | Original instruction text |
 | --assignee | option | — | — | Assignee anima name |
 | --summary | option | — | — | 1-line summary (default: instruction[:100]) |
+| --run-at | option | — | — | Queue for automatic execution at or after a future ISO8601 timestamp with timezone |
 | --relay-chain | option | — | — | Comma-separated relay chain |
 | --workspace | option | — | — | Workspace alias or path for the task's working_directory |
 

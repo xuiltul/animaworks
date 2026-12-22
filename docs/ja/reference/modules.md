@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: 549a06782bf08039ddf8e9dd4acd5f54422bb09e3c21d58a37aad53c8a4680f3 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: eeccec7d1c27037fbfca433b84346ea69cb24b8fccbb7f592e27e7b96f22a8a4 -->
 
 # モジュール一覧
 
@@ -17,8 +17,8 @@
 | `cli._gateway（非公開）` | 93 | — |
 | `cli.codex_command_hook` | 64 | CLI adapter for Codex's ``PreToolUse`` command-policy hook. |
 | `cli.demo` | 409 | Native ``animaworks demo`` command. |
-| `cli.parser` | 1063 | — |
-| `cli.tool_dispatch` | 395 | CLI dispatch for external tools, submit tasks, and command aliases. |
+| `cli.parser` | 1077 | — |
+| `cli.tool_dispatch` | 396 | CLI dispatch for external tools, submit tasks, and command aliases. |
 
 ## `cli.commands`
 
@@ -29,7 +29,7 @@
 | `cli.commands` | 5 | — |
 | `cli.commands.anima` | 303 | — |
 | `cli.commands.anima_export_cmd` | 67 | — |
-| `cli.commands.anima_mgmt` | 1144 | CLI commands for anima process management. |
+| `cli.commands.anima_mgmt` | 1179 | CLI commands for anima process management. |
 | `cli.commands.board` | 216 | — |
 | `cli.commands.company_cmd` | 272 | — |
 | `cli.commands.config_cmd` | 238 | CLI handlers and interactive wizard for ``animaworks config``. |
@@ -50,7 +50,7 @@
 | `cli.commands.server` | 891 | — |
 | `cli.commands.skills` | 211 | — |
 | `cli.commands.supervisor_cmd` | 91 | — |
-| `cli.commands.task_cmd` | 677 | — |
+| `cli.commands.task_cmd` | 714 | — |
 | `cli.commands.task_store_cmd` | 259 | Operator-only, cohort-scoped task migration and current-state export. |
 | `cli.commands.timeline` | 81 | — |
 | `cli.commands.tmp_cmd` | 173 | — |
@@ -101,7 +101,7 @@
 | `core.host_api` | 88 | — |
 | `core.internal_api` | 51 | — |
 | `core.paths` | 230 | Centralized path resolution for AnimaWorks. |
-| `core.schemas` | 241 | — |
+| `core.schemas` | 242 | — |
 | `core.time_utils` | 103 | — |
 | `core.trust` | 445 | — |
 
@@ -161,8 +161,8 @@ Digital Anima のライフサイクルと実行時オブジェクト。
 | `core.anima.inbox` | 1166 | — |
 | `core.anima.inbox_overflow` | 100 | — |
 | `core.anima.initiatives` | 472 | — |
-| `core.anima.lifecycle` | 656 | — |
-| `core.anima.messaging` | 1284 | — |
+| `core.anima.lifecycle` | 658 | — |
+| `core.anima.messaging` | 1286 | — |
 | `core.anima.response_normalize` | 150 | — |
 | `core.anima.roster` | 83 | — |
 | `core.anima.settings_store` | 111 | — |
@@ -207,14 +207,14 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.config.local_llm` | 69 | Helpers for local Ollama-backed model defaults and role presets. |
 | `core.config.migrate` | 201 | — |
 | `core.config.model_catalog` | 197 | Static model catalog and per-request model override validation. |
-| `core.config.model_config` | 885 | Model configuration resolution: load_model_config, penalties, max_tokens. |
+| `core.config.model_config` | 942 | Model configuration resolution: load_model_config, penalties, max_tokens. |
 | `core.config.model_discovery` | 581 | Dynamic discovery of the "mode + model" catalog from the installed CLIs. |
 | `core.config.model_mode` | 489 | Model execution mode resolution for canonical S/C/D/G/X/Y/A modes. |
 | `core.config.models` | 99 | Central configuration module — facade re-exporting split modules. |
 | `core.config.onepassword` | 126 | Thin wrapper around the 1Password ``op`` CLI. |
 | `core.config.ops` | 203 | Application operations for reading and updating AnimaWorks configuration. |
-| `core.config.resolver` | 152 | Configuration resolution: status.json merge with anima_defaults. |
-| `core.config.schemas` | 1374 | Pydantic configuration schemas for AnimaWorks. |
+| `core.config.resolver` | 153 | Configuration resolution: status.json merge with anima_defaults. |
+| `core.config.schemas` | 1375 | Pydantic configuration schemas for AnimaWorks. |
 | `core.config.vault` | 476 | Credential vault with PyNaCl SealedBox encryption. |
 | `core.config.vault_ops` | 615 | Core operator operations for the vault and its 1Password mapping. |
 | `core.config.vault_sources` | 219 | Mapping between vault keys and 1Password references. |
@@ -277,22 +277,22 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.busy_probe` | 99 | Congestion probe for self-hosted fallback models (vLLM ``/metrics`` or llm-gate). |
 | `core.execution.cli_stream` | 441 | — |
 | `core.execution.engine_base` | 76 | — |
-| `core.execution.engines.agy.executor` | 704 | — |
+| `core.execution.engines.agy.executor` | 699 | — |
 | `core.execution.engines.claude._sdk_hooks（非公開）` | 502 | — |
 | `core.execution.engines.claude._sdk_interrupt（非公開）` | 112 | — |
-| `core.execution.engines.claude._sdk_options（非公開）` | 560 | — |
+| `core.execution.engines.claude._sdk_options（非公開）` | 562 | — |
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
 | `core.execution.engines.claude._sdk_security（非公開）` | 314 | — |
 | `core.execution.engines.claude._sdk_session（非公開）` | 586 | — |
 | `core.execution.engines.claude._sdk_stream（非公開）` | 502 | — |
-| `core.execution.engines.claude.executor` | 767 | — |
+| `core.execution.engines.claude.executor` | 789 | — |
 | `core.execution.engines.codex.events` | 664 | — |
 | `core.execution.engines.codex.executor` | 838 | — |
-| `core.execution.engines.codex.setup` | 964 | — |
+| `core.execution.engines.codex.setup` | 958 | — |
 | `core.execution.engines.cursor.executor` | 584 | — |
 | `core.execution.engines.gemini.executor` | 445 | — |
-| `core.execution.engines.grok.executor` | 1011 | — |
-| `core.execution.engines.litellm._litellm_context（非公開）` | 521 | — |
+| `core.execution.engines.grok.executor` | 1016 | — |
+| `core.execution.engines.litellm._litellm_context（非公開）` | 523 | — |
 | `core.execution.engines.litellm._litellm_tools（非公開）` | 404 | — |
 | `core.execution.engines.litellm._llm_call（非公開）` | 326 | — |
 | `core.execution.engines.litellm.executor` | 926 | — |
@@ -776,8 +776,9 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.runtime.ipc_v2` | 414 | Persistent duplex IPC v2 used between an Anima main and task runners. |
 | `core.runtime.process_role` | 25 | Process role metadata shared by AnimaWorks process entry points. |
 | `core.runtime.runner` | 1227 | Child process entry point for Anima subprocess. |
+| `core.runtime.rust_cron` | 60 | Optional single-dispatch adapter. APScheduler remains the only clock. |
 | `core.runtime.schedule_parser` | 484 | — |
-| `core.runtime.scheduler_manager` | 1080 | APScheduler management for heartbeat and cron tasks. |
+| `core.runtime.scheduler_manager` | 1102 | APScheduler management for heartbeat and cron tasks. |
 | `core.runtime.state_writer` | 27 | — |
 | `core.runtime.streaming_handler` | 445 | Streaming IPC message handler. |
 | `core.runtime.task_runner` | 1083 | Disposable task runner entry point. |
@@ -1048,7 +1049,7 @@ LLM 利用量とコストの記録・集計。
 | モジュール | 行数 | docstring 1行目 |
 |---|---:|---|
 | `server.routes` | 67 | — |
-| `server.routes.animas` | 1287 | — |
+| `server.routes.animas` | 1313 | — |
 | `server.routes.approve` | 89 | — |
 | `server.routes.assets` | 1740 | — |
 | `server.routes.attachment_preview` | 741 | — |
