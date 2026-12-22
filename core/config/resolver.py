@@ -37,6 +37,7 @@ STATUS_JSON_FIELD_MAP: dict[str, str] = {
     "fallback_models": "fallback_models",
     "thinking": "thinking",
     "thinking_effort": "thinking_effort",
+    "model_thinking_efforts": "model_thinking_efforts",
     "background_thinking_effort": "background_thinking_effort",
     "voice_thinking_effort": "voice_thinking_effort",
     "mode_s_auth": "mode_s_auth",

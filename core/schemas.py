@@ -98,6 +98,7 @@ class ModelConfig(BaseModel):
     thinking_effort: str | None = None  # "low"/"medium"/"high"/"max" (default: "high")
     background_model: str | None = None  # heartbeat/cron override model
     background_credential: str | None = None  # credential for background_model
+    model_thinking_efforts: dict[str, str] = Field(default_factory=dict)  # per model name/pattern
     background_thinking_effort: str | None = None  # heartbeat/cron thinking effort override
     voice_thinking_effort: str | None = None  # voice chat thinking effort override
     heartbeat_enabled: bool = True  # periodic heartbeat switch; message-triggered heartbeat and cron are unaffected

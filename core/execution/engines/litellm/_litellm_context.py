@@ -70,6 +70,7 @@ class ContextMixin:
         Sends ``thinking: {type: enabled|disabled}`` plus the vLLM chat
         template toggle, and ``reasoning_effort`` when enabled.
         """
+        from core.config.model_config import effort_for_model
         from core.execution.base import resolve_thinking_effort
 
         eb = kwargs.setdefault("extra_body", {})
@@ -80,7 +81,7 @@ class ContextMixin:
             # reasoning_effort for unknown models (UnsupportedParamsError).
             eb["reasoning_effort"] = resolve_thinking_effort(
                 self._model_config.model,
-                self._model_config.thinking_effort,
+                effort_for_model(self._model_config),
             )
 
     @staticmethod
@@ -92,6 +93,7 @@ class ContextMixin:
 
     def _build_llm_kwargs(self) -> dict[str, Any]:
         """Credential + model kwargs for ``litellm.acompletion``."""
+        from core.config.model_config import effort_for_model
         from core.config.models import resolve_max_tokens
         from core.execution.base import (
             is_adaptive_model,
@@ -138,7 +140,7 @@ class ContextMixin:
                 if self._model_config.thinking:
                     kwargs["reasoning_config"] = resolve_thinking_effort(
                         model,
-                        self._model_config.thinking_effort,
+                        effort_for_model(self._model_config),
                     )
             elif is_bedrock_qwen(model) or is_bedrock_glm(model):
                 # Qwen / GLM on Bedrock: pass enable_thinking which LiteLLM
@@ -151,7 +153,7 @@ class ContextMixin:
                 if self._model_config.thinking:
                     kwargs["reasoning_effort"] = resolve_thinking_effort(
                         model,
-                        self._model_config.thinking_effort,
+                        effort_for_model(self._model_config),
                     )
             elif is_anthropic_claude(model):
                 if self._model_config.thinking:
@@ -159,7 +161,7 @@ class ContextMixin:
                         kwargs["thinking"] = {"type": "adaptive"}
                         kwargs["reasoning_effort"] = resolve_thinking_effort(
                             model,
-                            self._model_config.thinking_effort,
+                            effort_for_model(self._model_config),
                         )
                     else:
                         # budget_tokens thinking requires temperature 1; adaptive

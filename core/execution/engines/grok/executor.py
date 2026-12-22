@@ -296,6 +296,10 @@ class GrokCLIExecutor(CLIStreamExecutor):
         binary = _find_grok_binary()
         if not binary:
             return []
+        from core.config.model_config import configured_model_effort
+
+        # Grok keeps its own default unless an effort is set for this model.
+        effort = configured_model_effort(self._model_config)
         return [
             binary,
             "agent",
@@ -303,6 +307,7 @@ class GrokCLIExecutor(CLIStreamExecutor):
             "--no-leader",
             "-m",
             _resolve_grok_model(self._model_config.model),
+            *(["--reasoning-effort", effort] if effort else []),
             "stdio",
         ]
 

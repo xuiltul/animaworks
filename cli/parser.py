@@ -589,6 +589,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_bg.add_argument("--clear", action="store_true", help="Remove background model override")
     p_bg.set_defaults(func=_lazy_anima_set_background_model)
 
+    # anima set-effort
+    p_effort = anima_sub.add_parser("set-effort", help="Set thinking effort for one model of an anima")
+    p_effort.add_argument("anima", help="Anima name")
+    p_effort.add_argument("model", help="Model name or pattern (e.g. codex/gpt-6.3-astra, openai/deepseek-*)")
+    p_effort.add_argument("effort", nargs="?", default=None, help="Effort level the model accepts")
+    p_effort.add_argument("--clear", action="store_true", help="Remove the setting for this model")
+    p_effort.set_defaults(func=_lazy_anima_set_effort)
+
     # anima reload
     p_anima_reload = anima_sub.add_parser("reload", help="Hot-reload anima config from status.json")
     p_anima_reload.add_argument(
@@ -965,6 +973,12 @@ def _lazy_anima_set_model(args: argparse.Namespace) -> None:
     from cli.commands.anima_mgmt import cmd_anima_set_model
 
     cmd_anima_set_model(args)
+
+
+def _lazy_anima_set_effort(args: argparse.Namespace) -> None:
+    from cli.commands.anima_mgmt import cmd_anima_set_effort
+
+    cmd_anima_set_effort(args)
 
 
 def _lazy_anima_set_background_model(args: argparse.Namespace) -> None:

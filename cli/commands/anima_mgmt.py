@@ -287,6 +287,8 @@ def cmd_anima_info(args: argparse.Namespace) -> None:
         print(f"Thinking:         {data['thinking']}")
     if data.get("thinking_effort"):
         print(f"Thinking Effort:  {data['thinking_effort']}")
+    for model, effort in (data.get("model_thinking_efforts") or {}).items():
+        print(f"  {model}: {effort}")
     if data.get("supervisor"):
         print(f"Supervisor:       {data['supervisor']}")
     if data.get("mode_s_auth"):
@@ -719,6 +721,39 @@ def _set_background_model_via_server(
     )
     response.raise_for_status()
     return response.json()
+
+
+_EFFORT_LEVELS = ("minimal", "low", "medium", "high", "xhigh", "max", "ultra")
+
+
+def cmd_anima_set_effort(args: argparse.Namespace) -> None:
+    """Set or clear the thinking effort one anima uses on one model."""
+    from core.paths import get_data_dir
+    from core.platform.status_store import update_status
+
+    if bool(args.effort) == args.clear:
+        print("Error: give either an effort or --clear")
+        sys.exit(1)
+    if args.effort and args.effort not in _EFFORT_LEVELS:
+        print(f"Error: effort must be one of {', '.join(_EFFORT_LEVELS)}")
+        sys.exit(1)
+    anima_dir = get_data_dir() / "animas" / args.anima
+    if not (anima_dir / "status.json").exists():
+        print(f"Error: Anima '{args.anima}' not found")
+        sys.exit(1)
+
+    def apply(status: dict[str, Any]) -> dict[str, Any]:
+        efforts = dict(status.get("model_thinking_efforts") or {})
+        if args.clear:
+            efforts.pop(args.model, None)
+        else:
+            efforts[args.model] = args.effort
+        status["model_thinking_efforts"] = efforts
+        return status
+
+    status = update_status(anima_dir, apply)
+    print(f"{args.anima}: model_thinking_efforts = {json.dumps(status['model_thinking_efforts'], ensure_ascii=False)}")
+    print(f"Apply to the running process: animaworks anima reload {args.anima}")
 
 
 def cmd_anima_set_background_model(args: argparse.Namespace) -> None:

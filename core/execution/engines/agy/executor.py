@@ -188,14 +188,9 @@ class AgyCLIExecutor(QueuedCLIExecutor):
         """Resolve the agy ``--effort`` value from model config or models.json."""
         effort = (self._model_config.extra_keys or {}).get("agy_effort")
         if not effort:
-            try:
-                from core.config.model_mode import _match_models_json
+            from core.config.model_config import effort_for_model
 
-                model_entry = _match_models_json(self._model_config.model) or {}
-            except Exception:
-                logger.debug("Could not read models.json effort for agy model", exc_info=True)
-                model_entry = {}
-            effort = model_entry.get("reasoning_effort") or self._model_config.thinking_effort
+            effort = effort_for_model(self._model_config)
         if not effort:
             return None
         value = str(effort).strip().lower()
