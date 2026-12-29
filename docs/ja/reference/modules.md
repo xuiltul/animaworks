@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: eeccec7d1c27037fbfca433b84346ea69cb24b8fccbb7f592e27e7b96f22a8a4 -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: b53bca39d474d3200662d4c17b3266af03a3e92bbaef971156039b796c75944f -->
 
 # モジュール一覧
 
@@ -909,7 +909,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling._handler_protocols（非公開）` | 222 | Structural host protocols for the compositional mixins. |
 | `core.tooling.codex_command_hook` | 31 | Core command-policy decision for Codex's PreToolUse hook. |
 | `core.tooling.dispatch` | 256 | — |
-| `core.tooling.handler` | 873 | — |
+| `core.tooling.handler` | 881 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
 | `core.tooling.handler_comms` | 1050 | — |
