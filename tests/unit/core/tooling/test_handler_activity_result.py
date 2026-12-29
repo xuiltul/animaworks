@@ -49,6 +49,6 @@ def test_vault_values_reach_the_caller_but_not_the_activity_log(tmp_path: Path, 
     assert "synthetic-secret" in vault.store.call_args.args
     written = "".join(path.read_text(encoding="utf-8") for path in anima_dir.rglob("*.jsonl"))
     assert "synthetic-secret" not in written
-    assert written.count("<伏せ字>") == 2
+    assert written.count("[REDACTED]") == 2
     assert '"result_bytes": 16' in written
     assert "TOKEN" in written
