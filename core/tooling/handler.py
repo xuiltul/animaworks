@@ -79,7 +79,7 @@ class ProcessSupervisorLike(Protocol):
 
 
 # Written to the activity log in place of a secret.
-_MASKED = "<伏せ字>"
+_MASKED = "[REDACTED]"
 
 
 class ToolHandler(
