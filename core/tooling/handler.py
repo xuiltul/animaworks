@@ -78,6 +78,10 @@ class ProcessSupervisorLike(Protocol):
     def get_process_status(self, anima_name: str) -> dict[str, Any]: ...
 
 
+# Written to the activity log in place of a secret.
+_MASKED = "<伏せ字>"
+
+
 class ToolHandler(
     MemoryToolsMixin,
     CommsToolsMixin,
@@ -635,7 +639,9 @@ class ToolHandler(
                 meta["tool_use_id"] = tool_use_id
 
             if activity_type is None:
-                self._activity.log("tool_use", tool=name, summary=str(args)[:200], meta=meta or None)
+                # The value given to vault_store is a secret; never write it to the log.
+                shown = {**args, "value": _MASKED} if name == "vault_store" and "value" in args else args
+                self._activity.log("tool_use", tool=name, summary=str(shown)[:200], meta=meta or None)
             elif name == "read_channel":
                 self._activity.log(
                     activity_type,
@@ -693,10 +699,12 @@ class ToolHandler(
                 except (_json.JSONDecodeError, TypeError):
                     pass
 
+            # Callers still get the real value; only the logged copy is masked.
+            logged = _MASKED if name == "vault_get" else result
             self._activity.log(
                 "tool_result",
                 tool=name,
-                content=result[:20_000] if len(result) > 20_000 else result,
+                content=logged[:20_000],
                 meta=meta,
             )
         except Exception as e:

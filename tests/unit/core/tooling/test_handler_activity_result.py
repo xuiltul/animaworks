@@ -32,3 +32,23 @@ def test_tool_result_activity_writes_success_flag(tmp_path: Path) -> None:
     meta = handler._activity.log.call_args.kwargs["meta"]
     assert meta["result_status"] == "ok"
     assert meta["is_error"] is False
+
+
+def test_vault_values_reach_the_caller_but_not_the_activity_log(tmp_path: Path, monkeypatch) -> None:
+    anima_dir = tmp_path / "animas" / "test-anima"
+    anima_dir.mkdir(parents=True)
+    vault = MagicMock()
+    vault.get.return_value = "synthetic-secret"
+    monkeypatch.setattr("core.config.vault.get_vault_manager", lambda: vault)
+    handler = ToolHandler(anima_dir=anima_dir, memory=MagicMock())
+
+    assert handler.handle("vault_get", {"key": "TOKEN"}) == "synthetic-secret"
+    handler.handle("vault_store", {"key": "TOKEN", "value": "synthetic-secret"})
+
+    vault.store.assert_called_once()
+    assert "synthetic-secret" in vault.store.call_args.args
+    written = "".join(path.read_text(encoding="utf-8") for path in anima_dir.rglob("*.jsonl"))
+    assert "synthetic-secret" not in written
+    assert written.count("<伏せ字>") == 2
+    assert '"result_bytes": 16' in written
+    assert "TOKEN" in written
