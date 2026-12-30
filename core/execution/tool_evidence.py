@@ -15,15 +15,34 @@ activity-log writes. Activity logging is deliberately best-effort so a failed
 log write never interrupts tool execution.
 """
 
+import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from core.execution.base import ToolCallRecord
 
+_REDACTED = "[REDACTED]"
+
+
+def is_sensitive_shell(tool_name: str, tool_input: Any) -> bool:
+    """Conservatively mask shell calls mentioning vault, before any truncation.
+
+    Mask the whole call: substitutions, pipelines and tracing can move a value
+    anywhere in its input/output. This is not a shell evaluator; indirect calls
+    hidden in scripts or dynamically constructed names are outside this filter.
+    """
+    if tool_name not in ("Bash", "execute_command"):
+        return False
+    command = str(tool_input.get("command", "")) if isinstance(tool_input, dict) else str(tool_input)
+    normalized = command.replace("\\\n", "").translate(str.maketrans("", "", "'\"\\"))
+    return re.search(r"(?<![a-zA-Z0-9_])vault(?![a-zA-Z0-9_])", normalized) is not None
+
 
 def summarise_tool_input(tool_name: str, tool_input: dict[str, Any]) -> str:
     """Return a concise one-line summary of tool input for the activity log."""
+    if is_sensitive_shell(tool_name, tool_input):
+        return _REDACTED
     if tool_name == "Bash":
         cmd = tool_input.get("command", "")
         return cmd[:300] if cmd else "(empty)"
@@ -36,6 +55,8 @@ def summarise_tool_input(tool_name: str, tool_input: dict[str, Any]) -> str:
 
 def sanitise_tool_args(tool_name: str, tool_input: dict[str, Any]) -> dict[str, Any]:
     """Strip or bound large payload fields before persisting tool arguments."""
+    if is_sensitive_shell(tool_name, tool_input):
+        return {"command": _REDACTED}
     if tool_name == "Write":
         sanitised = {key: value for key, value in tool_input.items() if key != "content"}
         if "content" in tool_input:
@@ -134,6 +155,7 @@ class ToolEvidence:
         *,
         is_error: bool = False,
         extra_meta: dict[str, Any] | None = None,
+        sensitive: bool = False,
     ) -> None:
         """Write a normalized ``tool_result`` activity entry (best-effort)."""
         if self._anima_dir is None:
@@ -145,6 +167,7 @@ class ToolEvidence:
             if extra_meta:
                 for key, value in extra_meta.items():
                     meta.setdefault(key, value)
+            result_content = _REDACTED if sensitive else result_content
             content = result_content[:20_000] if len(result_content) > 20_000 else result_content
             ActivityLogger(self._anima_dir).log("tool_result", tool=tool_name, content=content, meta=meta)
         except Exception:
@@ -176,6 +199,7 @@ class ToolEvidence:
             result_content,
             is_error=is_error,
             extra_meta=extra_meta,
+            sensitive=is_sensitive_shell(tool_name, tool_input),
         )
 
     def __bool__(self) -> bool:

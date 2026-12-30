@@ -40,7 +40,7 @@ from core.execution.events import (
     tool_end_event,
     tool_start_event,
 )
-from core.execution.tool_evidence import ToolEvidence, sanitise_tool_args, summarise_tool_input
+from core.execution.tool_evidence import ToolEvidence, is_sensitive_shell, sanitise_tool_args, summarise_tool_input
 from core.execution.watchdog import wait_for_engine_event
 from core.prompt.context import resolve_context_window
 
@@ -86,6 +86,7 @@ def _log_tool_result(
     *,
     is_error: bool = False,
     extra_meta: dict[str, Any] | None = None,
+    sensitive: bool = False,
 ) -> None:
     """Record a tool result to the activity log (best-effort, never raises).
 
@@ -99,6 +100,7 @@ def _log_tool_result(
         result_content,
         is_error=is_error,
         extra_meta=extra_meta,
+        sensitive=sensitive,
     )
 
 
@@ -123,7 +125,9 @@ def _handle_tool_use_block(
         tool_name=block.name,
         tool_id=block.id,
         input_summary=_truncate_for_record(
-            str(getattr(block, "input", "")),
+            "[REDACTED]"
+            if is_sensitive_shell(block.name, getattr(block, "input", {}))
+            else str(getattr(block, "input", "")),
             tool_input_save_budget(context_window),
         ),
         result_summary="",
@@ -200,6 +204,7 @@ def _handle_tool_result_block(
             block.tool_use_id,
             content_str,
             is_error=is_error,
+            sensitive=bool(record and record.input_summary == "[REDACTED]"),
         )
 
 

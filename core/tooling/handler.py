@@ -593,7 +593,10 @@ class ToolHandler(
                         result = f"Unknown tool: {name}"
 
             self._log_tool_activity(name, args, tool_use_id=tool_use_id)
-            self._log_tool_result_activity(name, result, tool_use_id=tool_use_id)
+            from core.execution.tool_evidence import is_sensitive_shell
+
+            logged_result = _MASKED if is_sensitive_shell(name, args) else result
+            self._log_tool_result_activity(name, logged_result, tool_use_id=tool_use_id)
             return self._truncate_output(result)
 
         except ToolExecutionError:
@@ -640,7 +643,11 @@ class ToolHandler(
 
             if activity_type is None:
                 # The value given to vault_store is a secret; never write it to the log.
+                from core.execution.tool_evidence import is_sensitive_shell
+
                 shown = {**args, "value": _MASKED} if name == "vault_store" and "value" in args else args
+                if is_sensitive_shell(name, args):
+                    shown = {"command": _MASKED}
                 self._activity.log("tool_use", tool=name, summary=str(shown)[:200], meta=meta or None)
             elif name == "read_channel":
                 self._activity.log(

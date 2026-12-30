@@ -1,5 +1,5 @@
 <!-- 自動生成ファイル・編集禁止。再生成: uv run python scripts/gen_reference.py modules -->
-<!-- generator: gen_reference/1  kind: modules  source-sha256: b53bca39d474d3200662d4c17b3266af03a3e92bbaef971156039b796c75944f -->
+<!-- generator: gen_reference/1  kind: modules  source-sha256: 40a0f89507ec80b7d953fb3a2153c33c09550f64002f5ac48bc61162d7c3191b -->
 
 # モジュール一覧
 
@@ -284,7 +284,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.engines.claude._sdk_patch（非公開）` | 261 | — |
 | `core.execution.engines.claude._sdk_security（非公開）` | 314 | — |
 | `core.execution.engines.claude._sdk_session（非公開）` | 586 | — |
-| `core.execution.engines.claude._sdk_stream（非公開）` | 502 | — |
+| `core.execution.engines.claude._sdk_stream（非公開）` | 507 | — |
 | `core.execution.engines.claude.executor` | 789 | — |
 | `core.execution.engines.codex.events` | 664 | — |
 | `core.execution.engines.codex.executor` | 838 | — |
@@ -308,7 +308,7 @@ Slack、Discord、Chatwork の共通送信クライアントとトークン解�
 | `core.execution.session.session_ids` | 116 | — |
 | `core.execution.session.session_store` | 139 | — |
 | `core.execution.session.session_types` | 73 | — |
-| `core.execution.tool_evidence` | 182 | — |
+| `core.execution.tool_evidence` | 206 | — |
 | `core.execution.watchdog` | 139 | — |
 | `core.execution.workspace_env` | 75 | — |
 
@@ -909,7 +909,7 @@ anima メインの実行時コンポーネント、プロセス間通信、タ�
 | `core.tooling._handler_protocols（非公開）` | 222 | Structural host protocols for the compositional mixins. |
 | `core.tooling.codex_command_hook` | 31 | Core command-policy decision for Codex's PreToolUse hook. |
 | `core.tooling.dispatch` | 256 | — |
-| `core.tooling.handler` | 881 | — |
+| `core.tooling.handler` | 888 | — |
 | `core.tooling.handler_base` | 292 | — |
 | `core.tooling.handler_chat_files` | 87 | — |
 | `core.tooling.handler_comms` | 1050 | — |
